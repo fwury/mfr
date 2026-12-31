@@ -197,4 +197,15 @@ export const TRAUMA = {
     d: ['A crushed fingertip with blood trapped under the nail.', 'machine', false, 'jewel coldPack splintHand', { local: true }], minor: true,
     see: (v, h) => v.marks.unshift({ kind: 'nail', at: h.injury.pt.rest, r: h.size('nail'), k: 1 }),
   },
+  /* helmets */
+  helmetCrack: {
+    c: ['Head injury with a cracked helmet', 'ice boards skate road sport', [[3, 'A', 'supine floorSit'], [2, 'V', 'supine curled']], { w: 4, age: [18, 64], hr: [72, 94], helmet: { road: 'fullFaceCracked', ice: 'hockeyCracked', boards: 'hockeyCracked', skate: 'hockeyCracked', '': 'bikeCracked' }, injury: [['neck'], 'bruise'], signs: { sore: 1, swell: 0.3 }, symptom: 'My head’s ringing, and my neck’s sore.', pain: 'My neck, and my head.', score: 'Five.', story: { road: 'I came off my motorcycle.', ice: 'I went head first into the boards.', boards: 'I went head first into the boards.', '': 'I flipped over and landed on my head.' }, hit: 'Yes. Right on the helmet.', out: 'I’m not sure.', saw: 'They landed on their head. You could hear the helmet crack.' }],
+    d: ['A blow hard enough to crack the helmet, so the head and neck are treated as injured. They could breathe, so the helmet stayed on.', 'sport', true, 'cspine visor headQ csm', { spine: true, avoid: ['helmetGone'] }], serious: true,
+    plan: (r, h) => h.headInjury(r, 0.8),
+  },
+  helmetAirway: {
+    c: ['Motorcycle crash with a blocked airway', 'road', [[1, 'P', 'supine'], [1, 'U', 'supine']], { w: 6, mfr: true, age: [19, 62], hr: [104, 124], rr: [9, 12], o2: [78, 86], look: { pale: 0.3, cyan: 0.4 }, helmet: { '': 'fullFace' }, injury: [['neck'], 'bruise'], signs: { sore: 1 }, saw: 'They came off the motorcycle. They’re making an awful snoring noise in there.' }],
+    d: ['A blocked airway inside a full-face helmet. The chin bar kept everything out, so this was the one time to take a helmet off, with someone else holding the head.', 'vehicle', true, 'cspine visor helmetOff openAir', { spine: true }], serious: true,
+    plan: (r, h) => [h.drift('o2', -h.between(r, 1.5, 3), 55, 'airway', 20), h.drift('rr', -0.6, 5, 'airway', 60)],
+  },
 };

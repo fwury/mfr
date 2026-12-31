@@ -35,12 +35,12 @@ export const OUTDOORS = {
     pain: ['No, over the last few days.', 'Warming them hurts.', 'It burns, and it’s numb in between.', 'No, just my feet.', 'Three days.'],
   },
   lightning: {
-    c: ['Struck by lightning, heart stopped', 'nature sport water walk', [[1, 'U', 'supine prone', { arrest: true }]], { warm: true, w: 3, weather: 'rain', age: [18, 66], look: { pale: 0.6 }, saw: 'There was a flash and a huge bang, and they just dropped.' }],
+    c: ['Struck by lightning, heart stopped', 'nature sport water', [[1, 'U', 'supine prone', { arrest: true }]], { warm: true, w: 3, weather: 'rain', age: [18, 66], look: { pale: 0.6 }, saw: 'There was a flash and a huge bang, and they just dropped.' }],
     d: ['Cardiac arrest from lightning. Nobody stays charged after a strike, so it’s safe to touch them, and they have a better chance than most.', 'electric', true, 'cpr aed breaths'], serious: true,
     see: (v, h) => v.marks.unshift({ kind: 'fern', at: h.AT.upperChest, r: h.size('fern'), k: 1 }),
   },
   lightningHurt: {
-    c: ['Hurt by lightning', 'nature sport water walk', [[2, 'V', 'supine curled'], [2, 'A', 'supine floorSit']], { warm: true, w: 2, weather: 'rain', age: [18, 66], hr: [98, 120], rr: [18, 26], look: { pale: 0.3 }, skin: [LR('forearm'), 'fern'], symptom: 'My ears are ringing. I can’t feel my legs.', pain: 'All over. My arm’s tingling.', score: 'Six.', story: 'What? There was a flash. I don’t remember.', hit: 'I don’t know. I was on the ground.', out: 'I think so.', chest: 'It feels like it’s skipping.', saw: 'The lightning hit right by them and threw them down.' }],
+    c: ['Hurt by lightning', 'nature sport water', [[2, 'V', 'supine curled'], [2, 'A', 'supine floorSit']], { warm: true, w: 2, weather: 'rain', age: [18, 66], hr: [98, 120], rr: [18, 26], look: { pale: 0.3 }, skin: [LR('forearm'), 'fern'], symptom: 'My ears are ringing. I can’t feel my legs.', pain: 'All over. My arm’s tingling.', score: 'Six.', story: 'What? There was a flash. I don’t remember.', hit: 'I don’t know. I was on the ground.', out: 'I think so.', chest: 'It feels like it’s skipping.', saw: 'The lightning hit right by them and threw them down.' }],
     d: ['Hurt by lightning. The fern-shaped marks fade within hours. The heart can still go wrong, and being thrown can injure the spine.', 'electric', true, 'cspine aedNear breathCheck chestQ', { spine: true }], serious: true,
     plan: (r, h) => h.maybe(r, 0.25, h.ev('arrest', h.between(r, 130, 420), { shockable: true })),
     see: (v) => { v.limbs = { footL: { weak: 0.7, numb: 0.7 }, footR: { weak: 0.7, numb: 0.7 } }; },
