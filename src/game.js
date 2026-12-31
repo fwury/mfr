@@ -335,7 +335,8 @@ function approach(p, then, off = 0.66) {
   }
   const side = Math.sign(player.x - 0) || 1, z = p.z, x = Math.abs(p.x) < 0.7 && Math.abs(p.z) < 1.4 ? side * Math.max(0.62, Math.abs(p.x) * (Math.sign(p.x) === side ? 1 : 0) + off * 0.75) : null;
   if (x !== null) walk = { x, z, then };
-  else { const dx = player.x - p.x, dz = player.z - p.z, l = Math.hypot(dx, dz) || 1; walk = { x: p.x + (dx / l) * off, z: p.z + (dz / l) * off, then }; }
+  else { const dx = player.x - p.x, dz = player.z - p.z, l = Math.hypot(dx, dz) || 1; let a = 0; const at = (q) => [p.x + ((dx * Math.cos(q) - dz * Math.sin(q)) / l) * off, p.z + ((dx * Math.sin(q) + dz * Math.cos(q)) / l) * off]; for (const q of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3, 3.1]) if (!world.risky(...at(q))) { a = q; break; } // stand on the side that's out of danger
+    walk = { x: at(a)[0], z: at(a)[1], then }; }
   focus = () => p;
 }
 /** Get within reach of a part, or of one spot on it (p), then do something there. */
@@ -359,6 +360,12 @@ function target() {
   const h = getHold('look') ?? getHold('watch'); return h ? { region: h.region, p: h.p ?? regionPos(h.region) } : null;
 }
 const DO = { look, expose, cut: cutOff, under: (r, p) => S.feel?.kind !== 'under' && (getHold('hands') || claim(1)) && feel('under', r, p), rest: (r, p) => pulse(r, p), press, item: (r, p) => useItem(S.item, r, p) };
+/** The artery the dot is truly on, even when the hand lies against the body and the body is what the click met first. */
+function aimedArtery(p) {
+  if (!p) return null; const o = camera.position, d = p.clone().sub(o), far = d.length(); d.normalize(); let best = null, w = 0.032;
+  for (const at of ARTERIES) { const m = patient.mark(at), v = m.clone().sub(o), t = v.dot(d), off = v.addScaledVector(d, -t).length(); if (off < w && Math.abs(t - far) < 0.16) { w = off; best = { at, p: m, region: at.startsWith('radial') ? 'hand' + at.at(-1) : 'neck' }; } }
+  return best && !patient.headwear?.covers.includes(best.region) ? best : null;
+}
 /** Doing a technique again stops it. */
 const techOn = (id) => ({ hold: getHold('head'), tilt: getHold('airway')?.how === 'tilt' && getHold('airway'), jaw: getHold('airway')?.how === 'jaw' && getHold('airway'), watch: getHold('watch'), skin: getHold('skin'), nose: getHold('nose'), ...Object.fromEntries(['blows', 'belly', 'thrust'].map((k) => [k, getHold('blow')?.tech === k && getHold('blow')])) }[id] || null);
 /** What can work on this part right now. Keys stay with their action, so a missing one leaves a gap instead of moving the rest. */
@@ -369,6 +376,7 @@ function bodyRows(r) {
 }
 /** A hand's width from a wound is on the wound, even where the edge of an arm becomes the shoulder. */
 function onWound(t, id) {
+  if (id === 'rest' && t) { const a = aimedArtery(t.p); return a ? { ...t, region: a.region, p: a.p } : t; }
   if (!t?.p || !(/^(press|look)$/.test(id) || (id === 'item' && /^(gauze|dressing|abdominal|bandaid|pressure|roller|wipe)/.test(S.item)))) return t; let best = null, d = 0.085;
   for (const w of wounds()) if (w.pt && w.region !== t.region) { const q = patient.surfaceWorld(w.pt), l = q.distanceTo(t.p); if (l < d) { d = l; best = { ...t, region: w.region, p: q }; } }
   return best ?? t;
@@ -1757,6 +1765,13 @@ function finishMCI(first) {
 }
 
 /* ================= loop ================= */
+/** Walking somewhere on a click goes around a danger, never through it. */
+function skirt(x, z) {
+  const bad = (a) => { const c = Math.cos(a), s = Math.sin(a); return world.risky(player.x + (x * c - z * s) * 0.45, player.z + (x * s + z * c) * 0.45); };
+  if (!bad(0) || world.risky(player.x, player.z) || world.risky(walk.x, walk.z)) return [x, z];
+  for (let a = 0.3; a < 2.4; a += 0.3) for (const k of [walk.side ?? 1, -(walk.side ?? 1)]) if (!bad(a * k)) { walk.side = k; const c = Math.cos(a * k), s = Math.sin(a * k); return [x * c - z * s, x * s + z * c]; }
+  return [x, z];
+}
 function movePlayer(dt) {
   const f = (keys.has('W') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('S') || keys.has('ArrowDown') ? 1 : 0), s = (keys.has('D') ? 1 : 0) - (keys.has('A') ? 1 : 0), tr = (keys.has('ArrowLeft') ? 1 : 0) - (keys.has('ArrowRight') ? 1 : 0);
   if (tr) { player.yaw += tr * dt * 1.7 * S.set.sens; focus = null; }
@@ -1766,7 +1781,7 @@ function movePlayer(dt) {
   } else movePlayer.warned = false;
   if (walk && !busy) {
     const dx = walk.x - player.x, dz = walk.z - player.z, l = Math.hypot(dx, dz);
-    if (l < 0.07) { const t = walk.then; walk = null; t?.(); } else { const sp = Math.min(2.6, l * 5 + 0.3); vx = (dx / l) * sp; vz = (dz / l) * sp; walk.life = (walk.life ?? 0) + dt; if (walk.life > 10) { const t = walk.then; walk = null; t?.(); } }
+    if (l < 0.07) { const t = walk.then; walk = null; t?.(); } else { const sp = Math.min(2.6, l * 5 + 0.3); [vx, vz] = skirt(dx / l, dz / l).map((q) => q * sp); walk.life = (walk.life ?? 0) + dt; if (walk.life > 14) { const t = walk.then; walk = null; t?.(); } }
   } else if (busy) walk = walk && busy ? null : walk;
   player.vx += (vx - player.vx) * Math.min(1, dt * 11); player.vz += (vz - player.vz) * Math.min(1, dt * 11);
   let x = player.x + player.vx * dt, z = player.z + player.vz * dt;
