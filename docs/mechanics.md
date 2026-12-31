@@ -1,0 +1,248 @@
+# Game mechanics (draft v1)
+
+Companion to `scope.md`, which defines what is correct. This file defines how it plays.
+
+**Design rule:** the game shows you what a rescuer would see, hear and feel. It never shows what it means, what you missed, or what comes next.
+
+---
+
+## 1. Shape of a call
+
+1. **Dispatch.** One line, sometimes vague or wrong.
+2. **Scene.** A wide view of the location. You can look around before stepping in.
+3. **Patient.** A close view of the body, where most of the call happens.
+4. **End.** EMS handover, discharge with advice, or a completed refusal.
+5. **Debrief.**
+
+Target length: 5–10 minutes of play.
+
+## 2. Time
+
+- The clock runs in real time. Every action takes a realistic amount of time, and the patient keeps changing while you work.
+- Long tasks are shortened on screen but cost full time on the game clock. A femur splint might take 25 seconds to play and 4 minutes on the clock.
+- **Watch and wait** fast-forwards. It stops when something visible changes, someone speaks or you cancel. It does not stop because vitals are due.
+- EMS arrival is random within the setting's range and starts only when 911 is called. A long wait makes the 5- and 15-minute vitals intervals matter.
+- Pausing: always allowed in teaching mode. In exam mode, pausing hides the scene.
+
+## 3. Controls
+
+### Screen
+- **Centre:** the scene or patient
+- **Edges:** bag, phone, notebook, wristwatch, and the people present
+- No health bar, objective list, or highlighted "next" item
+
+### Working on the body
+Select a body region, then **Look**, **Feel**, **Move/position** or **Use item**.
+- Clothing hides findings until you move or cut it. Exposure affects warmth and privacy.
+- You get only what that action would reveal. Looking at a leg shows swelling; it doesn't reveal a missing pulse.
+- Findings are described plainly: "The skin is cool and damp", never "signs of shock".
+
+### Talking
+Select a person, then a topic, then a line. The same full set of lines appears in every call, in the same order, including poor choices such as "You'll be fine". Its presence is therefore never a clue.
+- Patients answer according to their consciousness, pain, language, honesty and mood.
+- Leading questions can get misleading answers.
+
+### Bag
+Opens to real compartments with every item, every time. Used items are gone. Scene objects can be picked up and used as improvised equipment.
+
+## 4. Measuring, not reading
+
+Nothing is measured for you if you would do it yourself in real life.
+
+| Check | How it plays |
+|---|---|
+| Pulse | Feel a beat (visual and sound) and count it against your watch. You decide when to stop and do the multiplication |
+| Respirations | Watch the chest rise. Rhythm and depth are visible |
+| Skin | Colour is seen; temperature and moisture need touch |
+| Cap refill | Press, release and judge the time |
+| CSM | Ask, touch and compare both sides |
+| Pupils | Compare size; at MFR level, swing the penlight and use the gauge |
+| Blood pressure (MFR) | Inflate, deflate, and read the needle as sounds start and stop; palpation uses the returning pulse |
+| SpO2 (MFR) | A reading after a delay. Unreliable with cold hands or poor circulation |
+| GCS (MFR) | You choose the stimuli, see the responses and score it yourself |
+
+Counting for 10 seconds is quicker but less precise than 30. That trade-off is real, so the game doesn't enforce it artificially.
+
+## 5. Hands and helpers
+
+Everyone has **two hands**, which is the main constraint in the game.
+
+| Task | Hands | Can you do anything else? |
+|---|---|---|
+| In-line stabilization | 2 | Talk only |
+| Direct pressure | 1 | One-handed tasks |
+| CPR | 2 | No |
+| 911 on speaker | 0 | Yes |
+| Bandaging, splinting | 2 | Talk only |
+
+Letting go has consequences: bleeding resumes, or the neck moves.
+
+### Bystanders (SFA, and sometimes MFR)
+- Each has hidden traits: calm or panicked, strong, trained, squeamish, related to the patient.
+- Pick **one person** and give one task. Calling to "someone" may get no response.
+- Skilled tasks must be **shown** first. A bystander taught to hold the head does it well; one who isn't drifts.
+- Ask the AED runner to come back and tell you. Otherwise you won't know whether they found one.
+
+### Partner (MFR)
+- Give a task, and optionally a detail such as "non-rebreather, 15 litres".
+- The partner repeats it back, does it at realistic speed, and reports the result.
+- They follow unclear or wrong orders literally, with one exception: they refuse anything dangerous or out of scope.
+- They mention changes they can directly see or feel, such as "I've lost the pulse". They never say you forgot a step.
+- They get tired in CPR, and compression quality falls unless you swap.
+
+## 6. Hands-on skills
+
+Short interactions, used only where technique is part of the knowledge.
+
+- **CPR:** tap the rhythm at 100–120 per minute, count your own 30, then give breaths. Too fast, too slow or too long a pause lowers perfusion. After two good cycles it can continue automatically until something changes.
+- **AED:** switch on, expose, dry or shave if needed, place the pads yourself, clear everyone, shock, and resume compressions.
+- **Bandaging:** choose a dressing, cover the wound, choose a bandage, set the tension. Too tight harms circulation; too loose lets it bleed.
+- **Splinting:** support, check CSM, choose and pad the splint, place each bandage, tie in order, recheck CSM. You must know the number and positions.
+- **Slings:** choose the type, the tie side and the supporting broad bandage.
+- **Auto-injector / inhaler / naloxone:** check the medication, then do the steps in order.
+- **Oxygen, OPA/NPA, suction, tourniquet, binder, collar, traction splint (MFR):** size, position, setting and order are all your choice.
+- **Log roll:** assign positions, then give the count.
+
+## 7. The patient simulation
+
+### Hidden state, updated every second
+
+| System | Variables |
+|---|---|
+| Airway | Openness, obstruction, fluid |
+| Breathing | Drive, effort, lung function, oxygen level |
+| Circulation | Blood volume, bleeding rate for each wound, vessel tone, heart function |
+| Brain | Oxygen and sugar supply, injury, consciousness |
+| Other | Temperature, blood sugar, pain, anxiety, drug effects |
+
+Each condition acts on these variables, and everything you observe is calculated from them. A bleeding patient's pulse rises, then their skin cools, then they become confused, without a script. Combined conditions therefore behave sensibly.
+
+### Rules
+- Blood sugar exists internally but is never shown, because neither level measures it.
+- Treatment changes the variables, not a hidden "correct" flag. Nitroglycerin lowers blood pressure, and is dangerous with an erectile dysfunction drug.
+- Children compensate for longer, then deteriorate faster. Older patients and some medications hide signs, such as a beta blocker masking a fast pulse.
+- Treatments have delays: naloxone takes 2–3 minutes and may wear off in 20–30.
+- Some patients deteriorate despite perfect care, and some recover despite poor care. **Outcome and score are separate.**
+- Cardiac arrest is possible. Death is never declared; you continue until EMS takes over.
+
+### Example: untreated heavy forearm bleeding (illustrative timings)
+
+| Time | What you can observe |
+|---|---|
+| 0–2 min | Blood on the sleeve, anxious, pulse about 100 |
+| 2–5 min | Pale, cool, damp; pulse 120; thirsty |
+| 5–8 min | Confused, breathing fast, weak radial pulse |
+| 8+ min | Responds only to pain, no radial pulse |
+
+## 8. Building a scenario
+
+1. **Scope:** SFA or MFR, plus your settings.
+2. **Core problem and severity,** weighted toward your weak areas.
+3. **Patient:** age, history, medications, allergies, personality, all plausible together.
+4. **Setting:** location, weather, hazards, objects, bystanders, EMS time.
+5. **Story:** the mechanism that connects them, and what the caller thinks happened.
+6. **Twist** (about 1 in 3 calls).
+7. **Checks:** signs match, required objects exist or a safe alternative does, and an ideal rescuer can score full marks.
+
+### Twists
+- Medical cause behind a trauma: a low-sugar driver, a faint before a fall
+- Second, quieter injury
+- Unreliable story from a bystander or patient
+- Consent withdrawn mid-care
+- Hazard that appears later
+- Expired medication, or one that belongs to someone else
+- Helper who quits or panics
+- Second patient; full triage at MFR level only
+- Equipment fault, such as a low oxygen cylinder (MFR)
+
+### Look-alike groups
+The generator uses these deliberately, so that you can't match by keyword:
+- Low blood sugar / stroke / intoxication / head injury / after a seizure
+- Panic / asthma / anaphylaxis / heart attack
+- Fainting / arrhythmia / internal bleeding / heat illness
+- Opioid emergency / stroke / cardiac arrest with gasping
+
+### Difficulty
+- **Routine:** clear signs, helpful people, one problem
+- **Realistic:** incomplete information, distractions, occasional twists
+- **Challenging:** look-alikes, few helpers, long EMS time, frequent twists
+
+Minor calls appear at every level, so not every patient is dying.
+
+A **seed code** recreates a call exactly, given the same actions.
+
+## 9. 911, notes and handover
+
+- **911:** you choose who calls and what they say. Leaving out the location or the patient's condition delays help. Update them if things change.
+- **Notebook:** you decide what to record. Choose from your own actions and findings, or type freely, then enter the time from your watch. Nothing is logged for you.
+- **Handover:** build ATMIST from your notes and memory. The paramedic may ask a follow-up question. Wrong statements count more heavily than an honest "I didn't check".
+
+## 10. Scoring
+
+Each call builds its own marking sheet from `scope.md` and the hidden condition. Items have a time window and an order, not just done or not done.
+
+| Category | Weight |
+|---|---|
+| Scene safety and consent | 15% |
+| Primary survey and life threats | 25% |
+| Secondary survey and history | 15% |
+| Treatment choice and technique | 25% |
+| Ongoing care and reassessment | 10% |
+| Communication, notes and handover | 10% |
+
+- Unneeded weights are redistributed. A cardiac arrest isn't marked down for lacking a head-to-toe.
+- Harmful or unnecessary treatment loses marks. Harmless extra checks only cost time.
+- Reasonable alternative orders are accepted.
+
+### Critical errors (automatic fail in exam mode)
+- Entering an unsafe scene
+- Treating a capable patient who refused
+- Missing or badly delaying treatment for a life threat
+- Not calling 911 when it was needed
+- Giving a contraindicated medication
+- Moving a suspected spinal injury without need or support
+- Working outside scope in a way that causes harm
+- Abandoning the patient
+
+**Pass:** at least 80% with no critical errors. The pass mark can be changed.
+
+### Debrief
+1. What was wrong, in two sentences
+2. Timeline: your actions beside the patient's hidden condition
+3. Critical errors and missed items, each with the reason and source
+4. Your recorded vitals beside the true values
+5. One thing done well and one priority to practise
+6. Replay the same seed, or try a similar call
+
+## 11. Exam and teaching modes
+
+| | Exam | Teaching |
+|---|---|---|
+| Wrong action | Patient reacts | Flagged at once, with the reason |
+| Missed step | Shown in the debrief | Gentle flag when it becomes important |
+| Hints | None | On request, in three steps: a question, a direction, the answer |
+| Undo | No | Rewind to just before the mistake |
+| Pause | Hides the scene | Free |
+| Results | Count toward your record | Recorded separately |
+
+Teaching mode flags only real errors, not a different but valid order.
+
+## 12. Progress and fun
+
+- **Skill map:** strength in each topic, based on exam calls. Weak and long-unseen topics come up more often.
+- **Casebook:** each condition you've handled correctly, with your best result.
+- **Shift mode:** 3–5 calls in a row, restocking between them from a limited supply.
+- **Daily call:** one seed for everyone.
+- **Tone:** illustrated, not gory, with some humour in minor calls and none at a patient's expense.
+
+## 13. Build order
+
+1. **Slice:** one setting and one patient, with severe bleeding, SFA, both modes, and debrief. Proves the controls are fun.
+2. **SFA release:** about 12 conditions, 4 settings, generator, seeds, skill map.
+3. **MFR release:** partner, equipment, oxygen, more conditions, triage.
+4. **Extras:** shift mode, casebook, daily call, childbirth and other optional skills.
+
+### Technical shape
+- Runs entirely in the browser, with no account; progress is stored on the device.
+- Clinical rules live in data files, separate from the code, so corrections don't need programming.
+- The simulation runs without graphics, so automated tests can play thousands of generated calls and check that signs and scoring make sense.

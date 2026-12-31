@@ -1,4 +1,4 @@
-# Scope of practice and interventions (draft v2)
+# Scope of practice and interventions (v3)
 
 This is the rulebook the game will be built from. Nothing here is a medical protocol for real use.
 
@@ -12,8 +12,6 @@ This is the rulebook the game will be built from. Nothing here is a medical prot
 | **(none)** | In neither scope. Off by default, and can be switched on in settings |
 
 **Which source wins:** 1. your explicit rulings; 2. the Ontario MFR supplement (2019); 3. the national MFR manual (2015); 4. the SJA First Aid Reference Guide (2025).
-
-Items marked **[?]** are assumptions still to be confirmed.
 
 ---
 
@@ -32,7 +30,18 @@ Items marked **[?]** are assumptions still to be confirmed.
 ## 2. Equipment
 
 ### SFA kit
-Gloves, CPR mask, triangular bandages, roller bandages, gauze pads and dressings (various sizes), trauma shears, thermal blanket, one SAM splint, BZK antiseptic wipes. **On the body:** notebook, pen, phone.
+| Item | Quantity |
+|---|---|
+| Triangular bandages | 7 (exactly one femur splint) |
+| SAM splint | 1 |
+| CPR mask, trauma shears, thermal blanket | 1 each |
+| Gloves | 4 pairs* |
+| Roller bandages | 4* |
+| Gauze pads | 10 small, 4 large* |
+| Large dressings | 2* |
+| BZK antiseptic wipes | 10* |
+
+**On the body:** notebook, pen, phone. *Starred quantities are placeholders and easy to change.*
 
 **Not in the kit:** penlight, AED, any medication, cold packs, tape, rigid leg splints, sterile water.
 These must be found, improvised or sent for: ice, clean water, a sugary drink, boards, pillows, coats, plastic bags. Scenes must therefore contain searchable objects.
@@ -119,7 +128,7 @@ Based on the manual's sample vehicle checklist, plus your rulings.
 - Two-rescuer CPR: 30:2 adult, 15:2 child/infant, swap about every 2 minutes **(MFR)**
 - Three-rescuer CPR with two-person BVM **(MFR)**
 - AED: expose, dry, shave, remove patches, avoid implanted devices, pediatric pads, follow prompts
-- Drowning (casualty already out of the water): 2 rescue breaths, then CPR and AED **[?]**
+- Drowning (casualty already out of the water): **5 rescue breaths**, then CPR at the usual ratio, and AED
 - Pulse returns: reassess ABCs, take vitals, position, monitor for re-arrest
 - Recovery position, including a log roll with 2–3 people for spinal injury
 - OPA **(MFR)**
@@ -140,8 +149,8 @@ Based on the manual's sample vehicle checklist, plus your rulings.
 - Shock: treat the cause, position, keep warm, nothing by mouth
 - Commercial tourniquet; record the time **(MFR)**
 - Wound packing **(none)**
-- Hemostatic gauze **(none)** **[?]**
-- Improvised tourniquet **(none)** **[?]**
+- Hemostatic gauze **(none)**
+- Improvised tourniquet **(none)**
 
 ## 9. Wounds and burns
 - Cleaning, dressing and bandaging minor wounds
@@ -209,13 +218,13 @@ All need the rights of medication administration: person, medication, amount, ro
 |---|---|---|---|
 | ASA | Assist; not in kit | Carries and gives | Age 18+; 2 × 80/81 mg, chewed. Not with ASA allergy, GI bleed or recent major trauma |
 | Nitroglycerin | Assist with patient's own | Assist with patient's own | Up to 3 doses, 5 minutes apart. Not with erectile dysfunction drugs. Sequence: nitro, ASA, nitro, nitro |
-| Epinephrine auto-injector | Give **(SFA solo)**; not in kit | Assist, or give if patient can't | Patient's own, or an authorized venue supply. MFRs never use a bystander's. Mid-outer thigh |
+| Epinephrine auto-injector | Give **(SFA solo)**; not in kit | Assist, or give if patient can't | Patient's own, or an authorized venue supply. **Never a bystander's**, at either level. Mid-outer thigh |
 | Salbutamol inhaler | Assist with patient's own | Assist with patient's own | Shake, exhale, inhale slowly, hold; spacer if available |
 | Oral glucose | Assist, or sugary food/drink from the scene | Carries and gives | 15 g = 4 tablets; must be able to swallow safely |
-| Naloxone, intranasal | Give **(SFA solo)**; not in kit | Carries and gives | MFR: age 12+, unresponsive, breathing absent or under 10/min; repeat after 2–3 minutes |
+| Naloxone, intranasal | Give **(SFA solo)**; not in kit | Carries and gives | Both levels: age 12+, unresponsive, breathing absent or under 10/min; repeat after 2–3 minutes |
 
 ## 14. Moving patients
-- Emergency drags and carries, when there is immediate danger or CPR needs a firm surface **[?]**
+- Emergency drags and carries, when there is immediate danger or CPR needs a firm surface
 - Lifts, carries, stretcher, stair chair **(MFR)**
 - Simple extrication: cutting a seatbelt, breaking a window **(MFR)**
 
