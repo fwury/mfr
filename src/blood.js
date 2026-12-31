@@ -1,5 +1,6 @@
 // Bleeding you can read at a glance: an artery spurts bright red with each heartbeat, a vein runs dark and steady, small vessels ooze.
 // Blood runs downhill over the body, soaks clothes, drips off and spreads on the ground. Everything follows P.wound.flow, so pressure, dressings and tourniquets show straight away.
+// One of these draws one wound. For a second or third wound on the same body, give it its own: createBlood(scene, renderer, { id: 1, of: (P) => P.cuts?.[0] })
 //   const blood = createBlood(scene, renderer);  blood.update(P, patient, world, { gdt, dt, fast });  blood.level = 'full' | 'less';  blood.quality = 'high' | 'low'
 import * as THREE from 'three';
 import { getBin } from './assets.js';
@@ -10,8 +11,8 @@ const COLOR = { artery: [0.52, 0.006, 0.010], vein: [0.115, 0.002, 0.007], capil
 /** How strongly blood leaves with the heartbeat: a sharp rise, then it falls away before the next one. */
 export const pulseAt = (beat) => { const f = ((beat % 1) + 1) % 1; return f < 0.1 ? f / 0.1 : Math.exp(-(f - 0.1) / 0.17); };
 /** Speed of an arterial jet in metres a second. None once it's pressed, padded or covered, or when the heart stops. It weakens as volume falls. */
-export function jetSpeed(P, bare = true) {
-  const w = P.wound; if (!w || w.vessel !== 'artery' || P.arrest || !bare) return 0; const d = P.dressings?.[w.region]; if (d?.pad || d?.wrap) return 0;
+export function jetSpeed(P, bare = true, w = P.wound) {
+  if (!w || w.vessel !== 'artery' || P.arrest || !bare) return 0; const d = P.dressings?.[w.region]; if (d?.pad || d?.wrap) return 0;
   return 2.7 * Math.sqrt(clamp((w.flow ?? 0) / 230, 0, 1.3)) * clamp((P.volume - 2300) / 2500, 0.15) * clamp(1 - (w.held ?? 0) / 0.45);
 }
 /** How far blood has run over the skin, in metres, for this much lost. */
@@ -46,12 +47,14 @@ ${cloth ? `  float k = max(b.x * 0.93, 0.95 * (1.0 - smoothstep(uBs * 0.8, uBs, 
 `;
 function uniforms() {
   const v = (n) => Array.from({ length: n }, () => new THREE.Vector4());
-  return { uBt: { value: v(TRAILS * PTS) }, uBr: { value: v(TRAILS) }, uBb: { value: v(TRAILS) }, uBw: { value: new THREE.Vector4() }, uBc: { value: new V3() }, uBs: { value: 0 } };
+  return { uBt: { value: v(TRAILS * PTS) }, uBr: { value: v(TRAILS) }, uBb: { value: v(TRAILS) }, uBw: { value: new THREE.Vector4() }, uBc: { value: new V3() }, uBs: { value: 0 }, uBo: { value: new V3() } };
 }
-function wear(m, u, cloth) {
+/** Each wound after the first has its own names in the shader, and its own middle. */
+const named = (glsl, id) => (id ? glsl.replace(/\buWound\b/g, 'uBo').replace(/\b(uB[trbwcso]|bloodAt)\b/g, `$1${id}`).replace(/uniform vec3 uBc(\d)/, 'uniform vec3 uBo$1, uBc$1') : glsl);
+function wear(m, u, cloth, id) {
   const was = m.onBeforeCompile, key = m.customProgramCacheKey();
-  m.onBeforeCompile = function (s, r) { was.call(this, s, r); Object.assign(s.uniforms, u); s.fragmentShader = s.fragmentShader.replace('void main() {', HEAD + 'void main() {').replace('#include <roughnessmap_fragment>', BODY(cloth) + '#include <roughnessmap_fragment>'); };
-  m.customProgramCacheKey = () => key + '-blood'; m.needsUpdate = true;
+  m.onBeforeCompile = function (s, r) { was.call(this, s, r); for (const k in u) s.uniforms[id ? k + id : k] = u[k]; s.fragmentShader = s.fragmentShader.replace('void main() {', named(HEAD, id) + 'void main() {').replace('#include <roughnessmap_fragment>', named(BODY(cloth), id) + '#include <roughnessmap_fragment>'); };
+  m.customProgramCacheKey = () => key + '-blood' + id; m.needsUpdate = true;
 }
 
 /* ---------- which way blood runs ---------- */
@@ -66,7 +69,7 @@ function net(patient) {
 }
 const closest = (N, p) => { let b = 0, d = 9; N.rest.forEach((q, i) => { if (!q) return; const e = (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2 + (q[2] - p[2]) ** 2; if (e < d) { d = e; b = i; } }); return b; };
 
-export function createBlood(scene, renderer) {
+export function createBlood(scene, renderer, { id = '', of = (P) => P.wound } = {}) {
   const U = uniforms(), T = { v: new V3(), m: new THREE.Matrix4(), q: new THREE.Quaternion(), s: new V3(), up: new V3(0, 1, 0) };
   let level = 'full', quality = 'high', wound = null, man = null, place = null, start = 0, shed = 0, spread = 0, given = 0, trails = [], look = 0, facing = null, fresh = 1, owed = 0, drip = 0, idle = 0, age = 0;
 
@@ -155,7 +158,7 @@ float blood(vec2 p) { float v = texture2D(uField, vec2(p.x, -p.y) / ${SPAN.toFix
   const down = () => { const n = normal(start), a = at(start, new V3()), o = at([...NET.near[start]][0], new V3()).sub(a).normalize(); return [n.y, o.y]; };
 
   function begin(P, patient, world) {
-    clear(); wound = P.wound; man = patient; place = world; net(patient); start = closest(NET, wound.pt.rest); if (!patient.bled) { patient.bled = true; wear(patient.skin.material, U, false); for (const c of patient.cloth) wear(c.material, U, true); }
+    clear(); wound = of(P); U.uBo.value.set(...wound.pt.rest); man = patient; place = world; net(patient); start = closest(NET, wound.pt.rest); const on = (patient.bled ??= {}); if (!on['w' + id]) { on['w' + id] = true; wear(patient.skin.material, U, false, id); for (const c of patient.cloth) wear(c.material, U, true, id); }
     target(); settle(); trace(true); age = 0; shed = 5 + (wound.rate ?? 60) * 0.12; spread = wound.spread ?? 0; given = 0; fresh = 1; for (const t of trails) if (t) t.front = Math.min(t.len, reach(shed) * t.share); // it was bleeding before you got here
     floor.visible = true;
   }
@@ -170,7 +173,7 @@ float blood(vec2 p) { float v = texture2D(uField, vec2(p.x, -p.y) / ${SPAN.toFix
 
   /** gdt: seconds that passed for the patient. dt: seconds on screen. fast: time is being skipped, so nothing is seen flying. */
   function update(P, patient, world, { gdt = 0, dt = gdt, fast = gdt > dt * 1.5 } = {}) {
-    if (!P.wound?.pt) { if (wound) clear(); return; } if (P.wound !== wound || patient !== man || world !== place) begin(P, patient, world);
+    if (!of(P)?.pt) { if (wound) clear(); return; } if (of(P) !== wound || patient !== man || world !== place) begin(P, patient, world);
     const w = wound, flow = w.flow ?? 0, k = clamp(flow / 230, 0, 1.4), art = w.vessel === 'artery', d = P.dressings?.[w.region], covered = !!(d?.pad || d?.wrap), beat = P.arrest || !art ? 0 : pulseAt(P.beat ?? 0), bare = patient.bare(w.region);
     if (floor.userData.shift && place?.shift) { const [x, z] = floor.userData.shift, dx = place.shift.x - x, dz = place.shift.z - z; if (dx || dz) { floor.position.x -= dx; floor.position.z -= dz; floor.userData.shift = [place.shift.x, place.shift.z]; } }
     if ((w.spread ?? 0) < spread - 0.02) { shed = 0; for (const t of trails) if (t) t.front = 0; } spread = w.spread ?? 0; // wiped or rinsed
@@ -179,13 +182,13 @@ float blood(vec2 p) { float v = texture2D(uField, vec2(p.x, -p.y) / ${SPAN.toFix
     const C = COLOR[w.vessel] ?? COLOR.capillary, V = COLOR.vein, low = art ? clamp((90 - P.o2) / 45) * 0.7 : 0; U.uBc.value.set(...C.map((c, i) => c + (V[i] - c) * low)); air.material.color.setRGB(...U.uBc.value);
     fresh += ((flow > 4 ? 1 : 0) - fresh) * (1 - Math.exp(-gdt / (flow > 4 ? 2 : 90)));
     shed += (flow * gdt) / 60;
-    const well = covered ? 0 : (w.at ? 0.0032 : 0.007 + 0.009 * Math.sqrt(k)); patient.woundR = Math.min(patient.woundR || 1, (0.011 + 0.014 * spread) * (w.at ? 0.3 : 1)); U.uBs.value = (0.02 + 0.05 * spread) * (w.at ? 0.5 : 1); U.uBw.value.set(well, beat, clamp(0.25 + flow / 25) * fresh, ((P.beat ?? 0) % 1000) * 6.283);
+    const well = covered ? 0 : (w.at ? 0.0032 : 0.007 + 0.009 * Math.sqrt(k)); if (!id) patient.woundR = Math.min(patient.woundR || 1, (0.011 + 0.014 * spread) * (w.at ? 0.3 : 1)); U.uBs.value = (0.02 + 0.05 * spread) * (w.at ? 0.5 : 1); U.uBw.value.set(well, beat, clamp(0.25 + flow / 25) * fresh, ((P.beat ?? 0) % 1000) * 6.283);
     let out = 0; trails.forEach((t, i) => { if (!t) return U.uBr.value[i].set(0, 0, 0, 0);
       if (!t.old) { const most = Math.min(t.len, reach(shed) * t.share), go = 0.012 + 0.1 * Math.sqrt(k); if (flow > 1.5) t.front = Math.min(Math.max(t.front, most), t.front + go * gdt * (art ? 0.45 + 1.4 * beat : 1)); t.width = Math.max(t.width, (0.0019 + 0.0036 * Math.sqrt(k)) * (0.6 + 0.4 * t.share)); if (t.front >= t.len - 0.004) out += t.share; }
       U.uBr.value[i].set(t.front, t.width, PTS, t.old ? fresh * 0.35 : fresh); });
 
     /* an artery spurts */
-    const jet = level === 'full' && !fast ? jetSpeed(P, bare) : 0; let sprayed = 0;
+    const jet = level === 'full' && !fast ? jetSpeed(P, bare, w) : 0; let sprayed = 0;
     if (jet > 0.35 && gdt > 0) {
       const from = at(start, new V3()), n = normal(start), b = Math.floor(P.beat), dir = n.clone().multiplyScalar(0.8).add(T.v.set(0.16 * Math.sin(b * 2.4), 0.45, 0.16 * Math.cos(b * 3.7))).addScaledVector(T.s.copy(n).cross(T.up).normalize(), 0.24).normalize(); from.addScaledVector(n, 0.003);
       owed += (quality === 'low' ? 110 : 420) * beat * dt; sprayed = 0.4;

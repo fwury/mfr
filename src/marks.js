@@ -1,9 +1,9 @@
 // More things that can be seen on the skin and in the eyes, for the emergencies in the first aid guide. The first 17 kinds are in visible.js and body.js.
 // Each is a mark like the others: { kind, at: [x, y, z] on the chart, r: size in metres, k: strength 0 to 1, to?: where it runs to }, and works on any part of the body.
-export const MORE = ['deep', 'laceration', 'flap', 'sunburn', 'blisters', 'frostnip', 'frostbite', 'trench', 'sting', 'stinger', 'tick', 'leech', 'snakebite', 'fern', 'whip', 'bite', 'ivy', 'splinter', 'blast', 'corrosive'];
+export const MORE = ['deep', 'laceration', 'flap', 'sunburn', 'blisters', 'frostnip', 'frostbite', 'trench', 'sting', 'stinger', 'tick', 'leech', 'snakebite', 'fern', 'whip', 'bite', 'ivy', 'splinter', 'blast', 'corrosive', 'nail'];
 export const FIRST = 18; // the number of the first of them in the shader
 /** A sensible size for each, in metres. */
-export const SIZE = { deep: 0.05, laceration: 0.032, flap: 0.03, sunburn: 0.14, blisters: 0.05, frostnip: 0.03, frostbite: 0.045, trench: 0.09, sting: 0.02, stinger: 0.02, tick: 0.012, leech: 0.024, snakebite: 0.045, fern: 0.10, whip: 0.012, bite: 0.024, ivy: 0.012, splinter: 0.014, blast: 0.09, corrosive: 0.03 };
+export const SIZE = { deep: 0.05, laceration: 0.032, flap: 0.03, sunburn: 0.14, blisters: 0.05, frostnip: 0.03, frostbite: 0.045, trench: 0.09, sting: 0.02, stinger: 0.02, tick: 0.012, leech: 0.024, snakebite: 0.045, fern: 0.10, whip: 0.012, bite: 0.024, ivy: 0.012, splinter: 0.014, blast: 0.09, corrosive: 0.03, nail: 0.006 };
 /** Which number a kind has in the shader. kinds: the first list, as visible.js keeps it. 0 for one nobody knows. */
 export const markNumber = (kind, kinds) => { const i = kinds.indexOf(kind), j = MORE.indexOf(kind); return i >= 0 && i < FIRST - 1 ? i + 1 : j >= 0 ? FIRST + j : 0; };
 
@@ -21,7 +21,7 @@ export const LOOK = `
           float in_ = (1.0 - smoothstep(0.25, 0.85, w)) * k, out_ = (1.0 - smoothstep(0.85, 1.35, w)) * k; c = mix(c, c * vec3(1.02, 0.62, 0.60), 0.75 * out_); c = mix(c, c * vec3(0.52, 0.34, 0.56) + vec3(0.012, 0.0, 0.022), 0.85 * m); c = mix(c, c * vec3(0.48, 0.48, 0.66), 0.75 * in_ * (0.6 + 0.5 * n3(p * 120.0)));
           float z = min(1.0, d / (r * 1.25)); gH += 0.0075 * k * (1.0 - z * z) * (1.0 - z * z); }
         else if (${of('laceration')}) { // torn, with ragged edges, deep and wet inside
-          float u = dot(q, B) + 0.3 * dot(q, T), v = dot(q, T) - 0.3 * dot(q, B) + 0.0045 * sin(u * 150.0 + s) + 0.0035 * (n3(p * 260.0) - 0.5) + 0.002 * (n3(p * 620.0) - 0.5), open = 0.0052 * k * sqrt(max(0.0, 1.0 - pow(u / r, 2.0))) * (0.75 + 0.5 * n3(p * 90.0)), a = abs(v);
+          float u = dot(q, B) + 0.3 * dot(q, T), v = dot(q, T) - 0.3 * dot(q, B) + 0.0045 * sin(u * 150.0 + s) + 0.0035 * (n3(p * 260.0) - 0.5) + 0.002 * (n3(p * 620.0) - 0.5), open = 0.0052 * min(1.0, r / 0.022) * k * sqrt(max(0.0, 1.0 - pow(u / r, 2.0))) * (0.75 + 0.5 * n3(p * 90.0)), a = abs(v);
           c = mix(c, c * vec3(1.08, 0.58, 0.54), 0.75 * (1.0 - smoothstep(open + 0.001, open + 0.008, a)) * step(abs(u), r * 1.12)); float edge = smoothstep(open + 0.0014, open + 0.0004, a) * step(0.0002, open), in_ = smoothstep(open + 0.0003, open - 0.0004, a) * step(0.0004, open);
           c = mix(c, vec3(0.46, 0.16, 0.13), edge); c = mix(c, mix(vec3(0.34, 0.02, 0.022), vec3(0.055, 0.0, 0.002), smoothstep(0.75, 0.1, a / max(open, 1e-4))), in_); c = mix(c, vec3(0.60, 0.42, 0.22), in_ * smoothstep(0.70, 0.76, n3(p * 520.0)) * smoothstep(0.3, 0.7, a / max(open, 1e-4)) * 0.8); // a little fat at the sides
           gH += 0.0012 * edge - 0.0030 * in_ * (1.0 - a / max(open, 1e-4)); gWet = max(gWet, in_); }
@@ -59,7 +59,8 @@ export const LOOK = `
         else if (${of('blast')}) { // peppered with small wounds of different sizes
           vec2 g = vec2(dot(q, T), dot(q, B)) / 0.0145, id = floor(g); float fade = (1.0 - smoothstep(0.35, 1.1, d / r)) * k; for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) { vec2 i = id + vec2(x, y); if (h31(vec3(i, s)) > 0.62 * fade + 0.06 * step(0.01, fade)) continue; vec2 o = (g - i - 0.5 - 0.7 * (vec2(h31(vec3(i, s + 1.0)), h31(vec3(i, s + 2.0))) - 0.5)) * 0.0145; float R = 0.0009 + 0.0024 * pow(h31(vec3(i, s + 3.0)), 2.0), e = length(o) + 0.0009 * (n3(p * 700.0) - 0.5); c = mix(c, c * vec3(1.05, 0.58, 0.55), 0.7 * (1.0 - smoothstep(R, R + 0.0045, e))); c = mix(c, vec3(0.20, 0.010, 0.012), 1.0 - smoothstep(R, R + 0.0007, e)); c = mix(c, vec3(0.035, 0.0, 0.0), 1.0 - smoothstep(R * 0.4, R * 0.75, e)); gWet = max(gWet, 1.0 - smoothstep(R, R + 0.0006, e)); }
           c = mix(c, c * 0.62, 0.40 * fade * smoothstep(0.45, 0.7, n3(p * 150.0))); }
-        else if (${of('corrosive')}) { c = mix(c, c * vec3(1.08, 0.50, 0.46), 0.8 * k * (1.0 - smoothstep(0.9, 1.35, w))); vec3 dead = mix(vec3(0.47, 0.40, 0.31), vec3(0.24, 0.12, 0.07), smoothstep(0.45, 0.7, n3(p * 110.0 + s))); c = mix(c, dead, 0.80 * m); gWet = max(gWet, 0.45 * m); gH += 0.0008 * m * n3(p * 300.0); }`;
+        else if (${of('corrosive')}) { c = mix(c, c * vec3(1.08, 0.50, 0.46), 0.8 * k * (1.0 - smoothstep(0.9, 1.35, w))); vec3 dead = mix(vec3(0.47, 0.40, 0.31), vec3(0.24, 0.12, 0.07), smoothstep(0.45, 0.7, n3(p * 110.0 + s))); c = mix(c, dead, 0.80 * m); gWet = max(gWet, 0.45 * m); gH += 0.0008 * m * n3(p * 300.0); }
+        else if (${of('nail')}) { float on = (1.0 - smoothstep(0.75, 1.0, d / r + 0.25 * (n3(p * 420.0) - 0.5))) * k; c = mix(c, c * vec3(1.05, 0.66, 0.64), 0.5 * k * (1.0 - smoothstep(1.0, 1.8, d / r))); c = mix(c, vec3(0.055, 0.012, 0.030), 0.88 * on); gWet = max(gWet, 0.5 * on); }`; // blood trapped under a fingernail
 
 /* ---------- eyes ---------- */
 /** What can be wrong with an eye, each 0 to 1. red: bloodshot. blood: blood in the white. pool: blood lying in the front of the eye. speck: something on it. cut: a cut across it. */
