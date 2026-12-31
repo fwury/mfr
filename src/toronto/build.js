@@ -34,6 +34,8 @@ import * as museum from './museum.js';
 import * as nuitblanche from './nuitblanche.js';
 import * as orchard from './orchard.js';
 import * as ruralroad from './ruralroad.js';
+import * as zoo from './zoo.js';
+import * as cottage from './cottage.js';
 import * as skatepark from './skatepark.js';
 import * as stadium from './stadium.js';
 import * as streetcar from './streetcar.js';
@@ -77,6 +79,8 @@ const ALL = {
   nuitblanche,
   orchard,
   ruralroad,
+  zoo,
+  cottage,
   skatepark,
   stadium,
   streetcar,
