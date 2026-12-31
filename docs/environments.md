@@ -1,10 +1,12 @@
 # Environments: proposal for discussion
 
-**Status: nothing here is agreed or built.** Agreed points will move into "Decisions" as they are made. `scope.md` stays the rulebook; this file only says where calls happen.
+**Status: nothing here is built.** Only the points under "Decisions" are agreed; the rest is a proposal. `scope.md` stays the rulebook; this file only says where calls happen.
 
 ## Decisions
 
-None yet. Open questions are at the end.
+1. **First places to build:** main street, waterfront, then fairground. Building waits for the user's go-ahead.
+
+Open questions are at the end.
 
 ---
 
@@ -255,7 +257,7 @@ With the existing park dressed as a Canada Day festival using the same event kit
 ## 6. Open questions
 
 Asked one at a time, in this order:
-1. **Which places come first?**
+1. ~~Which places come first?~~ Decided, see the top.
 2. **How should events and everyday places be split?** Suggestion: MFR nearly always at events; SFA about half everyday places, half events you're attending as a guest.
 3. **How does an MFR call start?** Suggestion: usually at the first aid post, with a radio call and a short walk, so that finding the way and bringing the right equipment matter. Sometimes a person runs up, or it happens in front of you.
 4. **How dangerous can hazards get?** Suggestion: ignoring one can hurt your partner, a bystander or you, shown without gore, and ends an exam call.
