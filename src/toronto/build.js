@@ -11,6 +11,7 @@ import * as kensington from './kensington.js';
 import * as bluffs from './bluffs.js';
 import * as condo from './condo.js';
 import * as rouge from './rouge.js';
+import * as royalalex from './royalalex.js';
 import * as gym from './gym.js';
 import * as climbing from './climbing.js';
 import * as foodcourt from './foodcourt.js';
@@ -66,6 +67,7 @@ const ALL = {
   bluffs,
   condo,
   rouge,
+  royalalex,
   gym,
   climbing,
   foodcourt,
