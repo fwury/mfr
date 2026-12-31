@@ -8,3 +8,7 @@ Real recordings of patients, shared under the Creative Commons Attribution 4.0 l
   Recording: `DP64`, asthma, expiratory wheeze.
 
 Both were downloaded from a public copy (https://huggingface.co/datasets/test-authoring/lung-sound-flags-pooled-annotation-schemes). The second one's checksum matches the publisher's; the first was repacked by whoever made the copy, so it couldn't be checked that way.
+
+# Around you
+
+The background recordings in `around/` are by Joseph Sardin, BigSoundBank.com, released under CC0 1.0 (https://bigsoundbank.com/licenses.html). Changes made: half a minute cut from each, rumble and the highest treble filtered out, evened in volume, and saved as MP3. `tools/ambience.py` lists which recording each one comes from and does all of this.

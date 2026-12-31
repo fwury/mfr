@@ -187,6 +187,7 @@ const CASED = { anaphylaxis: 'epi', asthma: 'inhaler', copd: 'inhaler', angina: 
 for (const [id, x] of Object.entries(MORE)) CONDITIONS[id] = C(...x.c);
 const fits = (c, sp) => c.at.some((t) => sp.tags.includes(t));
 /** Every spot where a condition could happen. */
+const KIDS_ONLY = new Set(Object.keys(CONDITIONS).filter((c) => CONDITIONS[c].age?.[1] < 18 || CONDITIONS[c].infant));
 const HOMES = new Map(); // worked out once: neither the places nor the conditions change while playing
 export function homes(id, { event } = {}) {
   const key = `${id} ${event}`; if (HOMES.has(key)) return HOMES.get(key); const c = CONDITIONS[id], out = [];
@@ -204,17 +205,23 @@ export function fitPose(pose, spot, loc) {
 
 /**
  * A complete situation. Anything in `want` (condition, place, spot, pose, response, age, sex, time, weather, words…) is used when it makes sense and quietly replaced when it doesn't.
- * recent: situations played lately, so the next one is different.
+ * recent: situations played lately, so the next one is different. only: the conditions that may come up. without: parts of a call to leave out (kids, trap, evac, refuse). Neither changes a condition asked for by name.
  */
-export function roll({ seed = Math.floor(Math.random() * 2 ** 31), level = 'sfa', want = {}, recent = [], difficulty = 'standard', packs = [] } = {}) {
+export function roll({ seed = Math.floor(Math.random() * 2 ** 31), level = 'sfa', want = {}, recent = [], difficulty = 'standard', packs = [], only, without = [] } = {}) {
+  if (without.length) want = { ...(without.includes('kids') && !KIDS_ONLY.has(want.condition) && { adult: true }), ...(without.includes('trap') && want.condition !== 'crash' && { trap: null, leak: null }), ...(without.includes('evac') && { evac: null }), ...(without.includes('refuse') && { refuses: null }), ...want };
   const r = maker(seed), old = (k) => recent.slice(-4).map((x) => x[k]);
   let event = level === 'mfr' ? r() < 0.93 : r() < 0.5;
   if (PLACES[want.place]) { const P = PLACES[want.place]; if (typeof want.event === 'boolean') event = want.event; if (event && !P.event) event = false; if (!event && !P.daily) event = true; }
   // What happened
   let id = CONDITIONS[want.condition] ? want.condition : null; const inPlace = (c) => homes(c, { event }).filter((h) => !PLACES[want.place] || h.place === want.place);
   if (id && !inPlace(id).length && PLACES[want.place] && !want.fixed) want = { ...want, place: null };
-  const extra = !id && packs.length && maker(seed ^ 0x2f61)() < 0.12 + 0.12 * packs.length; // calls from the optional packs only come up when they're on
-  if (!id) id = weigh(r, Object.keys(CONDITIONS).filter((c) => (extra ? packs.includes(CONDITIONS[c].pack) : !CONDITIONS[c].pack) && inPlace(c).length && !(level === 'sfa' && CONDITIONS[c].mfr) && !old('condition').includes(c)), (c) => weightAt(c, CONDITIONS[c].w, difficulty));
+  const may = (c) => !only || only.includes(c), rests = (l) => { const x = l.filter((c) => !old('condition').includes(c)); return x.length ? x : l; }, open = () => Object.keys(CONDITIONS).filter((c) => may(c) && inPlace(c).length && !(level === 'sfa' && CONDITIONS[c].mfr) && (!CONDITIONS[c].pack || packs.includes(CONDITIONS[c].pack)));
+  if (!id && only) { // chosen kinds of call: if none of them can happen here, or at this sort of time, look further
+    if (!open().length && !(PLACES[want.place] && !(PLACES[want.place].event && PLACES[want.place].daily))) event = !event;
+    if (!open().length && PLACES[want.place]) { want = { ...want, place: null, fixed: false }; if (!open().length) event = !event; }
+  }
+  const plain = !id && open().some((c) => !CONDITIONS[c].pack), extra = !id && packs.length && open().some((c) => CONDITIONS[c].pack) && (!plain || maker(seed ^ 0x2f61)() < 0.12 + 0.12 * packs.length); // calls from the optional packs only come up when they're on
+  if (!id) id = weigh(r, rests(open().filter((c) => !!CONDITIONS[c].pack === !!extra)), (c) => weightAt(c, CONDITIONS[c].w, difficulty));
   const c = CONDITIONS[id]; if (!inPlace(id).length) event = !event;
   // The place that suits it best: a close match, somewhere not seen lately
   const spots = inPlace(id), named = spots.find((h) => h.place === want.place && h.spot === want.spot);
@@ -270,9 +277,9 @@ const near = (d) => d.replace(/^lying or sitting /, '').split(',')[0];
 
 /* ---------- asking Claude ---------- */
 /** Claude writes the situation. A short random list of conditions keeps it from always choosing the same few. */
-export function askPrompt({ level = 'sfa', recent = [], seed = 1, place, difficulty } = {}) {
+export function askPrompt({ level = 'sfa', recent = [], seed = 1, place, difficulty, only } = {}) {
   const r = maker(seed), event = level === 'mfr' ? true : r() < 0.5, seen = recent.slice(-6);
-  const able = Object.keys(CONDITIONS).filter((c) => !CONDITIONS[c].pack && !(CONDITIONS[c].age?.[1] < 18) && !(level === 'sfa' && CONDITIONS[c].mfr) && homes(c, { event }).some((h) => !place || h.place === place) && !seen.slice(-4).some((x) => x.condition === c)), short = []; while (short.length < Math.min(7, able.length)) { const c = weigh(r, able.filter((x) => !short.includes(x)), (x) => weightAt(x, CONDITIONS[x].w, difficulty)); short.push(c); }
+  const able = Object.keys(CONDITIONS).filter((c) => !CONDITIONS[c].pack && !(CONDITIONS[c].age?.[1] < 18) && !(level === 'sfa' && CONDITIONS[c].mfr) && homes(c, { event }).some((h) => !place || h.place === place) && !seen.slice(-4).some((x) => x.condition === c) && (!only || only.includes(c))), short = []; if (!able.length) return null; while (short.length < Math.min(7, able.length)) { const c = weigh(r, able.filter((x) => !short.includes(x)), (x) => weightAt(x, CONDITIONS[x].w, difficulty)); short.push(c); }
   const could = Object.entries(PLACES).filter(([p, P]) => (event ? P.event : P.daily) && (!place || p === place)), some = new Set(); // about ten places, with somewhere for every condition on the list
   for (const c of short) { const h = homes(c, { event }).filter((x) => (!place || x.place === place)); if (h.length && !h.some((x) => some.has(x.place))) some.add(pick(r, h).place); }
   while (some.size < Math.min(10, could.length)) some.add(pick(r, could)[0]); const maps = could.filter(([p]) => some.has(p));
@@ -302,7 +309,7 @@ Reply with only this JSON:
 export function readAnswer(text, o = {}) {
   const a = text.indexOf('{'), b = text.lastIndexOf('}'); if (a < 0 || b < a) return null;
   let w; try { w = JSON.parse(text.slice(a, b + 1)); } catch { return null; }
-  if (!CONDITIONS[w.condition] || CONDITIONS[w.condition].pack || CONDITIONS[w.condition].age?.[1] < 18) return null; // children's calls are never written by Claude
+  if (!CONDITIONS[w.condition] || (o.only && !o.only.includes(w.condition)) || CONDITIONS[w.condition].pack || CONDITIONS[w.condition].age?.[1] < 18) return null; // children's calls are never written by Claude
   const [p, q] = `${w.spot ?? ''}`.includes('/') ? w.spot.split('/') : [w.place, w.spot], P = PLACES[p];
   const naming = new RegExp(CONDITIONS[w.condition].name.split(' ').slice(-2).join(' '), 'i');
   for (const k of ['dispatch', 'saw', 'story', 'symptom']) if (naming.test(w[k] ?? '')) delete w[k];
