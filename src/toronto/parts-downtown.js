@@ -125,7 +125,7 @@ export const stick = (a, b, r, n = 5) => { const A = new V3(...a), B = new V3(..
 /* ---------- trees ---------- */
 let thin = null;
 /** The park's tree with a third of its leaves, each larger: a fifth of the triangles, much the same from a few metres away. */
-function leaves() {
+export function thinLeaves() {
   if (thin) return thin; const g = art().GEO.tree.leaf, q = g.index ? g.toNonIndexed() : g.clone(), p = q.attributes.position, out = {}, take = [], c = new V3(), v = new V3();
   for (let i = 0; i + 5 < p.count; i += 6) if ((i / 6) % 3 === 0) take.push(i);
   for (const k of ['position', 'normal', 'uv']) { const a = q.attributes[k], n = a.itemSize, f = new Float32Array(take.length * 6 * n); take.forEach((s, i) => { for (let j = 0; j < 6; j++) for (let e = 0; e < n; e++) f[(i * 6 + j) * n + e] = a.getComponent(s + j, e); }); out[k] = new THREE.BufferAttribute(f, n); }
@@ -136,7 +136,7 @@ const LEAF = { summer: [0.66, 0.76, 0.46], autumn: [1.7, 0.95, 0.3] };
 /** Street trees. list: [x, z, size, y]. Winter trees keep only their branches. */
 export function streetTrees(D, list, season) {
   const { T, GEO } = art(), M = new THREE.Matrix4(), q = new THREE.Quaternion(), S = [['trunk', GEO.tree.trunk, new THREE.MeshStandardMaterial({ map: T.bark_color, normalMap: D.low ? null : T.bark_normal, roughness: 0.95 })]];
-  if (season === 'winter') S.push(['branch', GEO.tree.branch, new THREE.MeshStandardMaterial({ color: '#6d6152', roughness: 1 })]); else S.push(['leaf', leaves(), foliage(T.leaf, { color: new THREE.Color(...LEAF[season]) }, 0.12)]);
+  if (season === 'winter') S.push(['branch', GEO.tree.branch, new THREE.MeshStandardMaterial({ color: '#6d6152', roughness: 1 })]); else S.push(['leaf', thinLeaves(), foliage(T.leaf, { color: new THREE.Color(...LEAF[season]) }, 0.12)]);
   for (const [, g, m] of S) { const im = new THREE.InstancedMesh(g, m, list.length); list.forEach(([x, z, s, y = 0], i) => { const p = new V3(x, y - 0.04, z).applyMatrix4(D.b.m); im.setMatrixAt(i, M.compose(p, q.setFromAxisAngle(UP, x * 3.7 + z), new V3(s, s, s))); }); im.castShadow = im.receiveShadow = true; D.b.extras.add(im); }
   for (const [x, z, , y = 0] of list) { D.b.solid(0.5, 0.5, x, z); D.blob(4.6, 4.6, x, z, { y: y + 0.014 }); }
 }
