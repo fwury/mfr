@@ -1,6 +1,6 @@
 // Marking a call: what was wrong, what was done and when, and whether the handover was true. No graphics, so it can be tested on its own.
 // Every rule here comes from docs/scope.md; the number after § is its section. Time limits are this game's own.
-import { signs, bloodPressure, temperature, sequence, RAPID } from './sim.js';
+import { signs, bloodPressure, temperature, palpated, HEAD_TO_TOE, RAPID } from './sim.js';
 import { CONDITIONS } from './situations.js';
 
 /* ---------- the truth, at the moment something happened ---------- */
@@ -174,7 +174,7 @@ export function mark(c) {
     if (s0.loc === 'A' && !l.sit.mute) { const got = ['S', 'A', 'M', 'P', 'L', 'E'].filter((x) => l.first('sample' + x)), it = add('secondary', `SAMPLE history${got.length && got.length < 6 ? ` (missing ${['Symptoms', 'Allergies', 'Medications', 'Past history', 'Last meal', 'Events'].filter((x, i) => !l.first('sample' + 'SAMPLE'[i])).join(', ').toLowerCase()})` : ''}`, 'Six questions that often give the answer.', 5, got.length === 6 ? { t: Math.max(...got.map((x) => l.first('sample' + x).t)) } : null, 720, 4); it.part = got.length / 6; add('secondary', 'Asked about the pain', 'Where, how bad, and what it’s like.', 5, l.first('pain'), 480, 1); }
     const full = (id) => l.check(id, 25); add('secondary', 'Counted breathing for 30 seconds', 'Ten seconds isn’t accurate enough to compare later.', 5, full('breathing'), 720, 2); add('secondary', 'Counted the pulse for 30 seconds', 'Ten seconds isn’t accurate enough to compare later.', 5, full('pulse'), 720, 2);
     if (l.mfr) { add('secondary', 'Took a blood pressure', 'Part of a full set of vitals.', 5, l.check('bp'), 720, 2); add('secondary', 'Used the oximeter', 'Part of a full set of vitals.', 5, l.check('spo2'), 480, 2); }
-    add('secondary', 'Checked the pupils', 'Unequal or unusual pupils point to the brain or to drugs.', 5, l.check('pupils'), 720, 1); const toe = sequence(l.ev, { alert: s0.loc === 'A' })[2].items.find((i) => /^Head to toe/.test(i.label)); const n = toe?.label.match(/\((\d+) of (\d+)\)/), ex = add('secondary', `Head-to-toe exam${n ? ` (${n[1]} of ${n[2]} regions)` : ''}`, 'A second, slower pass finds what the first one missed.', 5, toe?.done || null, 9999, 3); if (n) ex.part = n[1] / n[2];
+    add('secondary', 'Checked the pupils', 'Unequal or unusual pupils point to the brain or to drugs.', 5, l.check('pupils'), 720, 1); const toe = palpated(l.ev, HEAD_TO_TOE), h2t = add('secondary', `Head-to-toe exam${toe.n && toe.n < toe.of ? ` (${toe.n} of ${toe.of} regions)` : ''}`, 'A slower pass, one region at a time, finds what the rapid survey missed.', 5, toe.n === toe.of ? { t: toe.end } : null, 9999, 3); h2t.part = toe.n / toe.of;
   }
 
   /* ongoing: only what there was time for */

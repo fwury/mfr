@@ -18,7 +18,7 @@ const KIND = {
   ribs: { fat: 6, give: 0.3, rise: (x) => 2.5 * Math.cos((x - MID) / 11), ovals: [58, 25, 20, 11], moves: 1.2 },
   belly: { fat: 17, give: 1, rise: (x) => 5 * bump(x, MID, 90), soft: 1, moves: 0.8 },
   crest: { fat: 12, give: 0.4, rise: () => 0, bone: (x) => 62 - 32 * bump(x, MID, 66) },
-  spine: { fat: 6, give: 0.24, rise: (x) => 3.5 * Math.cos((x - MID) / 8.6), bone: (x) => 25 - 9 * Math.cos((x - MID) / 8.6), deep: 46 },
+  spine: { fat: 6, give: 0.24, rise: (x) => 3.5 * Math.cos((x - MID) / 8.6), bone: (x) => 25 - 9 * Math.cos((x - MID) / 8.6), deep: 42, joints: 54, phase: 27, block: 1 },
   trachea: { fat: 4, give: 0.2, rise: (x) => 9 * bump(x, MID, 32), ring: 1 },
   thigh: { fat: 14, give: 0.72, rise: () => 0, bone: () => 72, deep: 22 }, deep: { fat: 11, give: 0.62, rise: () => 0, bone: () => 54, deep: 19 },
   shaft: { fat: 8, give: 0.45, rise: () => 0, bone: () => 34, deep: 16 }, shin: { fat: 4, give: 0.16, rise: () => 0, bone: () => 16, deep: 24 },
@@ -62,9 +62,9 @@ export function drawCloseup(g, o) {
     const [x, y, rx, ry] = k.round, off = h?.broken ? 7 : 0; g.beginPath(); g.ellipse(x + off, TOP + y + down + off, rx, ry, 0, 0, 7); g.fill(); g.stroke();
   } else {
     const top = (x) => TOP + (k.bone(x) ?? 0) - (k.moves ? lift : 0) + down, part = (a, b, dy) => {
-      g.beginPath(); for (let x = a; x <= b; x += 3) g.lineTo(x, top(x) + dy(x)); if (k.deep) for (let x = b; x >= a; x -= 3) g.lineTo(x, top(x) + k.deep + dy(x)); else { g.lineTo(b, H + 6); g.lineTo(a, H + 6); } g.closePath(); g.fill(); g.stroke(); };
+      g.beginPath(); for (let x = a; x <= b; x += 3) g.lineTo(x, top(x) + dy(x)); if (k.deep) for (let x = b; x >= a; x -= 3) g.lineTo(x, (k.block ? TOP + 25 + down : top(x)) + k.deep + dy(x)); else { g.lineTo(b, H + 6); g.lineTo(a, H + 6); } g.closePath(); g.fill(); g.stroke(); };
     if (h?.broken) { const c = clamp(h.x, -60, W + 60), shift = 9 + 5 * o.press; part(-8, c - 2, () => 0); part(c + 5, W + 8, (x) => shift * clamp(1 - (x - c) / 260)); }
-    else if (k.joints) for (let x = -k.joints + ((MID - s) % k.joints); x < W + k.joints; x += k.joints) part(x + 2, x + k.joints - 3, () => 0);
+    else if (k.joints) for (let x = -k.joints + ((MID + (k.phase ?? 0) - s) % k.joints); x < W + k.joints; x += k.joints) part(x + 2, x + k.joints - 3, () => 0);
     else part(-8, W + 8, () => 0);
     if (k.deep && !k.joints && k.deep < 30) { g.save(); g.globalAlpha = 0.35; g.strokeStyle = '#c9a869'; g.lineWidth = 3; g.setLineDash([9, 15]); g.lineDashOffset = s; g.beginPath(); for (let x = -8; x < W + 8; x += 6) g.lineTo(x, top(x) + k.deep / 2); g.stroke(); g.restore(); }
   }

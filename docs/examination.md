@@ -4,7 +4,7 @@ Only what is listed under "Agreed" is settled. `docs/mechanics.md` describes wha
 
 **Built so far:** step 1, the controls (item 1 below, and the CSM lines in Talk), and step 2, the 36 regions and the close-up. The close-up shows normal tissue, plus simple swelling or a shifted bone for the practice patients' existing injuries. **Not built:** the rest of the findings, and the MFR parts.
 
-**Techniques (built):** the menu is gone. Techniques for the selected body part have their own letter keys, listed above 1, 2, 3. This replaces the Techniques row and the rule about its list in item 1 below. The letters are in `mechanics.md`.
+**Changed since it was agreed, and built:** techniques have their own letter keys, listed first on the body part they belong to, and options that can't work there are left out. So the list is no longer identical everywhere. CSM is still never listed.
 
 ## What the player asked for (their words)
 
@@ -20,19 +20,7 @@ Only what is listed under "Agreed" is settled. `docs/mechanics.md` describes wha
 
 1. **Controls:** a click palpates one small region, H sweeps the hands over large areas for the rapid body survey, and keys do everything else. This replaces the menu that opens on a click today.
    - A dot in the centre of the screen marks the target. Esc is the only way to go back or let go.
-   - **The on-screen list is always beside the dot and identical for every body part.** It replaces the tailored lists on the practice-ground branch (commit 7f4ac2c), where a click opens a list and hands and feet offer CSM.
-
-   | Input | Action | Covers |
-   |---|---|---|
-   | Click | Palpate | The 36 regions, with the close-up |
-   | 1 | Look closely | Skin, pupils, inside the mouth, nose and ears |
-   | 2 | Move clothing | Lifting, rolling up, covering again |
-   | 3 | Cut clothing | The whole garment |
-   | 4 | Slide a hand underneath | The back of the neck, or blood under a limb |
-   | 5 | Rest your fingers here | Pulses, skin temperature |
-   | 6 | Press firmly and hold | Direct pressure, or blanching a nail for cap refill |
-   | 7 | Use the item | Only while something is held |
-
+   - The options are always beside the dot. The keys are in `docs/mechanics.md`, "Working on the body".
    - "Rest your fingers here" works anywhere, but a pulse is felt only over an artery.
    - The CSM questions move to the general Talk list.
    - Options shown during a head hold stay as they are, because they depend on what the hands are doing.

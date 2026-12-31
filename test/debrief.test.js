@@ -11,7 +11,7 @@ function ideal(sit) {
   add('scan', -5); add('arrived', 0); add('gloves', 2); add('identify', 3); add('voice', 4); add('consent', 6); add('moi', 8, { text: 'Asked a bystander about their head' }); add('guard', 5); for (const h of ['fan', 'stove', 'power', 'lever', 'window']) add('control', 6, { text: `Used the ${h}` });
   add('cspine', 10, { region: 'head' }); add('pressure', 12, { region: w }); add('airway', 14); add('mouth', 15); add('breathing', 20, { secs: 30 }); add('compressions', 22, { count: 400, rate: 110 }); add('aedSent', 24); add('breath', 25); add('911', 30); add('pulse', 60, { secs: 30, region: 'handL' }); add('skin', 61); add('oxygen', 65, { device: 'nonrebreather', flow: 15 }); add('aedAnalyse', 70); add('clear', 71); add('shock', 72, { text: 'Delivered a shock' });
   RAPID.forEach((r, i) => add('feel', 80 + i, { region: r })); add('reassure', 100); add('fast', 101); add('when', 102); add('say', 103, { text: 'Take slow, deep breaths with me.' }); add('lossC', 104); add('breathQ', 105); add('rinse', 110); add('dressing', 115, { region: w }); add('bandage', 118, { region: w }); add('warm', 120); add('splint', 130); add('sling', 131); add('csm', 135, { region: 'handL' }); add('csm', 136, { region: 'footL' });
-  'SAMPLE'.split('').forEach((x, i) => add('sample' + x, 140 + i)); add('pain', 150); add('bp', 160); add('spo2', 165); add('pupils', 170); add('explain', 172); HEAD_TO_TOE.forEach((c, i) => add('feel', 180 + i, { region: 'chest', spots: c })); add('breathing', 300, { secs: 30 }); add('pulse', 330, { secs: 30, region: 'handL' });
+  'SAMPLE'.split('').forEach((x, i) => add('sample' + x, 140 + i)); add('pain', 150); add('bp', 160); add('spo2', 165); add('pupils', 170); add('explain', 172); HEAD_TO_TOE.forEach((spots, i) => add('feel', 180 + i, { region: 'chest', spots })); add('breathing', 300, { secs: 30 }); add('pulse', 330, { secs: 30, region: 'handL' });
   const semi = ['mi', 'angina', 'asthma', 'copd', 'anaphylaxis', 'chlorine', 'ribs'].includes(sit.condition); if (semi) add('move', 140, { text: 'Moved the patient: half sitting' }); if (sit.condition === 'seizure') add('move', 140, { text: 'Moved the patient: recovery position' }); if (sit.condition === 'faint') add('move', 100, { text: 'Moved the patient: on their back' });
   if (sit.condition === 'copd') ev.splice(ev.findIndex((e) => e.id === 'oxygen'), 1);
   const now = snapshot(p), base = { sit, events: ev.sort((a, b) => a.t - b.t), notes: [{ time: '14:12' }, { time: '14:20' }], end: t0 + 400, kit: ['aed'], hazards: [] };
@@ -24,6 +24,11 @@ test('an ideal rescuer passes every call, at both levels', () => {
 });
 test('doing nothing fails every call, with a critical error whenever 911 was needed', () => {
   for (const c in CONDITIONS) { const sit = roll({ seed: 5, want: { condition: c } }), p = patient(sit), m = mark({ sit, events: [{ id: 'arrived', t: 0, text: '', s: snapshot(p) }], notes: [], end: 600, hazards: [] }); assert.ok(!m.pass && m.total < 35, `${c} ${m.total}`); if (CASES[c].call === true) assert.ok(m.crit.length, c); }
+});
+test('a full head-to-toe is recognized region by region, and part of one earns part of the marks', () => {
+  const x = ideal(roll({ seed: 3, level: 'mfr', want: { condition: 'mi' } })), toe = (ev) => mark({ ...x, events: ev }).items.find((i) => /^Head-to-toe/.test(i.label)); assert.equal(toe(x.events).state, 'done');
+  let n = 0; const half = toe(x.events.filter((e) => !e.spots || n++ < 10)); assert.equal(half.state, 'missed'); assert.match(half.label, /10 of/); assert.ok(half.part > 0.2 && half.part < 0.5);
+  assert.equal(toe(x.events.filter((e) => e.spots || e.region !== 'shinL')).state, 'done'); // missing one part of the rapid survey costs only that
 });
 test('late compressions, ignored bleeding and moving a spine are critical', () => {
   const crit = (c, f, seed = 3) => { const x = ideal(roll({ seed, want: { condition: c, response: c === 'spine' ? 'A' : undefined } })); f(x); return mark(x).crit.map((q) => q.label).join('|'); };
