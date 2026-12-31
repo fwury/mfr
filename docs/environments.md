@@ -44,9 +44,9 @@ Suggested alongside these, with no objection but not explicitly confirmed:
 | Carbon monoxide | Apartment (alarm sounds), arena (no alarm; others feel ill too) | Open the window in the apartment. Nothing to control in the arena yet |
 
 **First aid post and partner (MFR level)** (`src/partner.js`)
-- You start at the post with a radio call and four bags: first aid, oxygen, AED and vitals. You choose before knowing what's wrong. Each bag slows you by about 8%.
+- You start at the post with a radio call and three kits: first aid, oxygen and AED. Their contents are in `scope.md`. You choose before knowing what's wrong. Each bag slows you by about 8%.
 - A bystander waves from the scene. There's always a clear way there, and helpers find their own way round obstacles.
-- You can tell your partner to: count the pulse or breathing, take a blood pressure or temperature, use the oximeter, check pupils, hold the head, press on a wound, do compressions, use the bag-valve-mask, give oxygen, put the AED on, radio for an ambulance, stop traffic, or go back for a bag.
+- You can tell your partner to: count the pulse or breathing, take a blood pressure, use the oximeter, check pupils, hold the head, press on a wound, do compressions, use the bag-valve-mask or hold its mask, give oxygen, suction, put in an OPA or NPA, put on a collar or pelvic binder, give naloxone or aspirin, put the AED on, radio for an ambulance, stop traffic, or go back for a bag.
 - They repeat the order back, take a realistic time, and report only what they measured or felt. They follow a wrong order literally, ask if an oxygen order is unclear, finish one check before the next, and take their hands off for the AED. Compressions weaken after about two minutes.
 - You can do the same checks yourself. The blood pressure cuff is read from the needle and the beats.
 - The partner’s white shirt and dark trousers are a guess at the uniform.
@@ -70,9 +70,13 @@ These time limits are agreed with the user. They count from reaching the patient
 
 Consent refused or withdrawn, and abandoning the patient, can't happen in the game yet, so they aren't marked.
 
+**How the calls were tested**
+
+An automatic rescuer plays each condition at both levels in a real browser, using only what the game offers on screen, then checks the marking sheet for anything it couldn't do or that wasn't credited. It knows the diagnosis, so it tests whether a call can be done, not how hard it is. The script is `tools/playtest/`.
+
 **Not done yet**
 - Only the player can be hurt so far, not a partner or bystander.
-- MFR equipment is limited to the four bags below. Collars, boards, stretcher, OPA and NPA, suction, tourniquet, binder and carried medications aren't built, and there's no optional third rescuer.
+- There's no long board, stretcher or optional third rescuer.
 - The walk from the post is 7 to 60 metres, about 3 to 25 seconds. That's shorter than the 20 to 40 seconds suggested.
 - An event's own first aiders can't take over yet.
 - These conditions are never drawn, because the body can't show them yet: burns, frostbite, embedded objects, evisceration, amputation, eye injuries, nosebleeds, knocked-out teeth and open chest wounds.

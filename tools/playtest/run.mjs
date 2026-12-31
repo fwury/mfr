@@ -1,0 +1,29 @@
+// Plays calls from start to finish in a real browser, using only what the game offers on screen, and prints the marking.
+//   RAW=1 OUT=/tmp/play node build.js
+//   NODE_PATH=$(npm root -g) node tools/playtest/run.mjs /tmp/play wrist:sfa:3 opioid:mfr:4      condition:level:seed
+// With no calls named, it plays every condition at both levels. Set PART=1/4 to share them between four runs. Needs Playwright.
+import { createRequire } from 'node:module';
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { join, normalize, extname } from 'node:path';
+import { build } from 'esbuild';
+import { CONDITIONS } from '../../src/situations.js';
+
+const { chromium } = createRequire(import.meta.url)('playwright'), here = import.meta.dirname, [dir, ...named] = process.argv.slice(2), [part, of] = (process.env.PART ?? '1/1').split('/').map(Number);
+const jobs = named.length ? named : Object.keys(CONDITIONS).flatMap((c, i) => [`${c}:sfa:${i * 7 + 3}`, `${c}:mfr:${i * 11 + 4}`]).filter((_, i) => i % of === part - 1);
+const TYPES = { '.html': 'text/html', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.png': 'image/png', '.json': 'application/json' };
+const server = createServer(async (q, res) => { const p = normalize(q.url.split('?')[0]).replace(/^(\.\.[/\\])+/, ''); try { const f = p === '/' ? 'index.html' : p, b = await readFile(join(dir, f)); res.setHeader('content-type', TYPES[extname(f)] ?? 'application/octet-stream'); res.end(b); } catch { res.statusCode = 404; res.end(); } }).listen(0);
+const facts = (await build({ entryPoints: [join(here, 'facts.js')], bundle: true, format: 'iife', write: false })).outputFiles[0].text;
+const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--use-gl=angle', '--use-angle=swiftshader'] }), page = await browser.newPage({ viewport: { width: 1366, height: 768 }, ignoreHTTPSErrors: true });
+page.on('pageerror', (e) => console.log('ERROR', e.message));
+await page.goto(`http://localhost:${server.address().port}/#test`); await page.waitForFunction(() => window.__on && !document.getElementById('go').disabled, null, { timeout: 60000 });
+await page.evaluate(() => { window.__on.manual(true); window.__on.S.set.look = 'drag'; const later = window.setTimeout.bind(window); window.__st = later; window.setTimeout = (f, t, ...a) => later(f, (t || 0) / 12, ...a); });
+await page.click('#ground'); await page.addScriptTag({ content: facts }); await page.addScriptTag({ path: join(here, 'rescuer.js') });
+let failed = 0;
+for (const j of jobs) {
+  const [cond, level, seed] = j.split(':'); let r; try { r = await Promise.race([page.evaluate((o) => window.playCall(o), { cond, level, seed: +(seed ?? 5) }), new Promise((_, no) => setTimeout(() => no(new Error('took over 2 minutes')), 120000))]); } catch (e) { r = { cond, level, seed, dead: e.message.slice(0, 500) }; }
+  if (!r.pass) failed++;
+  console.log(`${r.pass ? 'PASS' : 'FAIL'} ${r.total ?? '-'} ${r.cond} ${r.level} seed ${r.seed}, ${r.place ?? ''} ${r.pose ?? ''}/${r.loc ?? ''}, ended ${r.end ?? r.dead} after ${r.mins ?? '?'} min`);
+  for (const [k, v] of [['critical', r.crit], ['not credited', r.left], ['notes', r.notes]]) if (v?.length) console.log(`     ${k}: ${v.join('; ')}`); if (process.env.LOG) console.log('     ' + r.log);
+}
+console.log(`${jobs.length - failed} of ${jobs.length} passed`); await browser.close(); server.close(); process.exit(failed ? 1 : 0);

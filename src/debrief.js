@@ -102,7 +102,7 @@ const CARE = {
   onset: ['Asked when it started', 'Stroke treatment depends on the time of onset.', 12, (l) => l.first('when'), 480, 3],
   nilByMouth: ['Gave nothing by mouth', 'They could choke, or need surgery.', 8, (l) => !l.first('drink') || null, 9999, 1],
   coach: ['Coached slow breathing', 'It helps them get more from each breath.', 12, (l) => l.first('say', (e) => /breath/i.test(e.text)), 300, 2],
-  oxygenLow: ['Gave oxygen for a low reading', 'The target is 92 to 96%.', 7, (l) => (l.mfr ? l.first('oxygen', (e) => e.device) : 'skip'), 300, 3],
+  oxygenLow: ['Gave oxygen for a low reading', 'The target is 92 to 96%.', 7, (l) => (l.mfr ? l.first('oxygen', (e) => e.device) ?? (l.ev.some((e) => e.s?.o2 < 92) ? null : 'skip') : 'skip'), 300, 3],
   oxygenHigh: ['Gave high-flow oxygen, whatever the oximeter said', 'Gas poisoning needs it regardless of the reading.', 7, (l) => (l.mfr ? l.first('oxygen', (e) => e.flow >= 10) : 'skip'), 300, 4],
   recovery: ['Turned them into the recovery position', 'It keeps the airway clear if they vomit.', 7, (l) => (has(l.sit, 'curled') ? true : position(l, 'recovery', 'side')), 420, 3],
   headCheck: ['Checked the head for injury', 'Alcohol can hide a head injury.', 5, (l) => l.first(['feel', 'look'], (e) => e.region === 'head'), 480, 2],
@@ -123,7 +123,7 @@ const CARE = {
   csm: ['Checked circulation, sensation and movement beyond the injury', 'A lost pulse or feeling makes it urgent.', 11, (l) => l.first('csm'), 600, 2],
   dontMove: ['Left the hip in the position found', 'Moving it causes pain and bleeding.', 11, (l) => !l.first('move') || null, 9999, 2],
   bellyFeel: ['Felt all of the abdomen', 'Tenderness is the only outward sign.', 5, (l) => l.first(['feel', 'look'], (e) => e.region === 'abdomen'), 420, 3],
-  askSugar: ['Asked about medications, conditions and the last meal', 'Insulin without food explains it.', 5, (l) => l.first('sampleL') && l.first(['sampleM', 'sampleP']), 420, 3],
+  askSugar: ['Asked about medications, conditions and the last meal', 'Insulin without food explains it.', 5, (l) => (l.sit.base.loc !== 'A' && l.first('moi', (e) => /bystander/i.test(e.text))) || (l.first('sampleL') && l.first(['sampleM', 'sampleP'])), 420, 3],
   air: ['Let in fresh air', 'The gas was still there.', 3, (l) => (l.hazards?.some((h) => h.kind === 'gas' && h.control) ? l.first('control') : 'skip'), 180, 4],
   aspirin: ['Gave aspirin: 2 × 80 mg, chewed', 'It slows the clot that’s blocking the artery.', 13, (l) => (l.mfr && !allergicTo(l.sit.facts, 'aspirin|asa\\b') ? l.first('aspirin', (e) => e.right) : 'skip'), 480, 4],
   naloxone: ['Gave naloxone into a nostril', 'It reverses the opioid. Breaths keep them alive until it works.', 13, (l) => (l.mfr ? l.first('naloxone', (e) => e.ok) : 'skip'), 240, 4],
@@ -166,6 +166,8 @@ export const CATEGORY = { scene: 'Scene safety and consent', primary: 'Primary s
 /** The marking sheet for one call. c: { sit, events, notes, end, kit, hazards, handover, turns } */
 export function mark(c) {
   const l = new Log(c), K = l.case, items = [], crit = [], s0 = l.sit.base, dead = l.arrestAt !== null, early = dead && l.arrestAt - l.t0 < 90;
+  /** Alone with someone who needs a breath every 5 seconds, there's no time for anything else. */
+  const breathing = !l.mfr && !dead && K.care.includes('breaths') && s0.rr < 10;
   /** found: the event, true, null (missed) or 'skip' (doesn't apply). late: seconds allowed. */
   const add = (cat, label, why, src, found, late = 9999, w = 1, from = l.t0) => { if (found === 'skip' || found === undefined && late === 'na') return null; const at = found?.t, secs = at === undefined ? null : Math.max(0, at - from), it = { cat, label, why, src, w, at, secs, state: !found ? 'missed' : secs !== null && secs > late ? 'late' : 'done' }; items.push(it); return it; };
   const touch = l.first(TOUCH), before = (e, x) => (e ? (!x || e.t <= x.t ? e : { ...e, t: e.t, tardy: true }) : null);
@@ -184,17 +186,18 @@ export function mark(c) {
   if (!dead || !early) {
     add('primary', 'Checked breathing for about 10 seconds', 'Rate, rhythm and depth.', 4, l.check('breathing', 8), 120, 3); add('primary', 'Checked the pulse for about 10 seconds', 'Rate, rhythm and strength.', 4, l.check('pulse', 8), 150, 3);
     add('primary', 'Checked the skin', 'Colour, temperature and moisture show how the blood is flowing.', 4, l.first(['skin']) ?? l.first(['pulse', 'touch', 'feel'], (e) => /hand|face|neck|head/.test(e.region ?? '')), 240, 1);
-    const at = RAPID.map((r) => l.first(['feel', 'look'], (e) => e.region === r)), n = at.filter(Boolean).length, it = add('primary', `Rapid body survey${n && n < RAPID.length ? ` (${n} of ${RAPID.length} parts)` : ''}`, 'It finds bleeding and injuries nobody has mentioned.', 4, n === RAPID.length ? { t: Math.max(...at.map((e) => e.t)) } : null, 300, 3); it.part = n / RAPID.length;
+    if (!breathing) { const at = RAPID.map((r) => l.first(['feel', 'look'], (e) => e.region === r)), n = at.filter(Boolean).length, it = add('primary', `Rapid body survey${n && n < RAPID.length ? ` (${n} of ${RAPID.length} parts)` : ''}`, 'It finds bleeding and injuries nobody has mentioned.', 4, n === RAPID.length ? { t: Math.max(...at.map((e) => e.t)) } : null, 300, 3); it.part = n / RAPID.length; }
   } else add('primary', 'Recognized that they weren’t breathing normally', 'No longer than 10 seconds before starting CPR.', 4, l.check('breathing') ?? l.first(['compressions', 'cprStart', 'partnerCPR']), 60, 3);
   const nine = l.first('911');
   if (K.call === true) add('primary', 'Called 911', 'This needed paramedics.', 3, nine, dead ? 90 : 180, 4);
 
   /* life threats belong to the primary survey, whatever caused them */
   const low = l.mfr && !dead && (s0.o2 ?? 98) < 90 && l.sit.condition !== 'copd', more = [...(l.sit.fluid && !(l.sit.arrest && !l.mfr) ? ['clearAir'] : []), ...(l.mfr && l.sit.internal && l.sit.injury?.region === 'pelvis' ? ['binder'] : []), ...(low && !K.care.includes('oxygenHigh') ? ['oxygenLow'] : [])];
-  const LIFE = ['cpr', 'breaths', 'openAir', 'bleed', 'cspine', 'aed', 'clearAir'], care = [...new Set([...K.care, ...more, ...(dead ? ['cpr', 'aed'] : [])])].filter((k) => !(l.sit.condition === 'drowning' && k === 'breaths' && s0.rr > 0 && !l.sit.arrest));
+  const LIFE = ['cpr', 'breaths', 'openAir', 'bleed', 'cspine', 'aed', 'clearAir'], care = [...new Set([...K.care, ...more, ...(dead ? ['cpr', 'aed'] : [])])].filter((k) => !(l.sit.condition === 'drowning' && k === 'breaths' && s0.rr > 0 && !l.sit.arrest) && !(dead && k === 'warm'));
   for (const k of care) { const [label, why, src, find, late, w] = CARE[k]; add(LIFE.includes(k) ? 'primary' : 'treatment', label, why, src, find(l), late, w, /^(cpr|aed)$/.test(k) && dead ? l.arrestAt : l.t0); }
   if (dead) { const last = l.all('compressions').reduce((n, e) => n + e.count, 0) + (l.first('partnerCPR') ? 200 : 0); add('treatment', 'Kept compressions going', 'Every pause lets blood flow drop.', 7, last >= 150 ? true : null, 9999, 4); const rate = l.all('compressions', (e) => e.count > 20 && e.rate); if (rate.length) add('treatment', 'Kept a rate of 100 to 120 a minute', 'Too fast or too slow moves less blood.', 7, rate.at(-1).rate >= 98 && rate.at(-1).rate <= 123 ? true : null, 9999, 3); if (l.first('shock')) add('treatment', 'Cleared everyone before the shock', 'A shock can hurt anyone touching the patient.', 7, l.all('shock').every((e) => !/without/.test(e.text)) || null, 9999, 3); }
   for (const e of l.all('bandage')) if (e.tight) { add('treatment', 'Kept bandages loose enough for blood flow', 'One was tight enough to cut off circulation.', 11, null, 9999, 2); break; }
+  if (breathing) { const b = l.all('breath', (e) => e.good !== false), n = b.length, span = n ? l.end - b[0].t : 0; add('treatment', 'Kept giving breaths, about one every 5 seconds', 'They can’t breathe enough on their own, so stopping means their heart stops too.', 7, n && n >= span / 9 ? true : null, 9999, 6); }
   if (dead && l.mfr) add('treatment', 'Gave high-flow oxygen with the breaths', 'Cardiac arrest needs 10 to 15 litres.', 7, l.after(l.arrestAt).find((e) => e.id === 'oxygen' && e.device === 'bvm' && e.flow >= 10) ?? l.first('oxygen', (e) => e.flow >= 10), 360, 2, l.arrestAt);
   if (l.first('tourniquet')) { const at = l.first('tourniquet'); add('treatment', 'Wrote the time on the tourniquet', 'The hospital needs to know how long it’s been on.', 8, l.first('tourniquetTime'), 120, 2, at.t); }
   if (l.mfr) for (const [label, why, src, find, w] of MISUSE) { const e = find(l); if (e) { const it = add('treatment', label, why, src, null, 9999, w); it.harm = true; it.at = e.t; } }
@@ -202,7 +205,7 @@ export function mark(c) {
 
   /* secondary: not expected while someone is in cardiac arrest */
   const mins = (l.end - l.t0) / 60;
-  if (!dead) {
+  if (!dead && !breathing) {
     if (s0.loc === 'A' && !l.sit.mute) { const got = ['S', 'A', 'M', 'P', 'L', 'E'].filter((x) => l.first('sample' + x)), it = add('secondary', `SAMPLE history${got.length && got.length < 6 ? ` (missing ${['Symptoms', 'Allergies', 'Medications', 'Past history', 'Last meal', 'Events'].filter((x, i) => !l.first('sample' + 'SAMPLE'[i])).join(', ').toLowerCase()})` : ''}`, 'Six questions that often give the answer.', 5, got.length === 6 ? { t: Math.max(...got.map((x) => l.first('sample' + x).t)) } : null, 720, 4); it.part = got.length / 6; add('secondary', 'Asked about the pain', 'Where, how bad, and what it’s like.', 5, l.first('pain'), 480, 1); }
     const full = (id) => l.check(id, 25); add('secondary', 'Counted breathing for 30 seconds', 'Ten seconds isn’t accurate enough to compare later.', 5, full('breathing'), 720, 2); add('secondary', 'Counted the pulse for 30 seconds', 'Ten seconds isn’t accurate enough to compare later.', 5, full('pulse'), 720, 2);
     if (l.mfr) { add('secondary', 'Took a blood pressure', 'Part of a full set of vitals.', 5, l.check('bp'), 720, 2); add('secondary', 'Used the oximeter', 'Part of a full set of vitals.', 5, l.check('spo2'), 480, 2); }
@@ -211,7 +214,7 @@ export function mark(c) {
 
   /* ongoing: only what there was time for */
   const v = l.ev.filter((e) => /^(pulse|breathing)$/.test(e.id) && (e.secs ?? 0) >= 8 || (e.id === 'partnerReport' && /pulse|breathing/.test(e.task))), unstable = l.ev.some((e) => e.s && (e.s.loc !== 'A' || e.s.shock > 0.3 || e.s.o2 < 90)), gap = unstable ? 5 : 15;
-  if (!dead && v.length && (l.end - v[0].t) / 60 > gap + 1) { const again = v.find((e) => e.t - v[0].t > 90); add('ongoing', `Repeated the vitals within ${gap} minutes`, unstable ? 'They were unstable, so every 5 minutes.' : 'They were stable, so every 15 minutes.', 6, again, gap * 60 + 60, 4, v[0].t); }
+  if (!dead && !breathing && v.length && (l.end - v[0].t) / 60 > gap + 1) { const again = v.find((e) => e.t - v[0].t > 90); add('ongoing', `Repeated the vitals within ${gap} minutes`, unstable ? 'They were unstable, so every 5 minutes.' : 'They were stable, so every 15 minutes.', 6, again, gap * 60 + 60, 4, v[0].t); }
   if (dead && !c.turns?.some((t) => /pulse came back/.test(t.text))) { /* compressions cover it */ } else if (dead) { const back = c.turns.find((t) => /pulse came back/.test(t.text)); add('ongoing', 'Rechecked breathing and pulse once it came back', 'They can arrest again.', 7, l.after(back.t).find((e) => /^(pulse|breathing|partnerReport)$/.test(e.id)), 90, 3, back.t); }
   if (l.ev.some((e) => /^(bandage|splint)$/.test(e.id))) { const d = l.first(['bandage', 'splint']); add('ongoing', 'Rechecked circulation below the bandage', 'Swelling can make it too tight.', 6, l.after(d.t).find((e) => e.id === 'csm'), 300, 2, d.t); }
 
@@ -233,9 +236,9 @@ export function mark(c) {
     const dr = l.first('drink'); if (dr && dr.s && dr.s.loc !== 'A') crit.push({ label: 'Gave a drink to someone who couldn’t swallow safely', why: 'It can go into the lungs.', at: dr.t });
   }
 
-  /* score: categories with nothing in them hand their weight to the rest */
-  const cats = {}; for (const k of Object.keys(WEIGHTS)) { const a = items.filter((i) => i.cat === k); if (!a.length) continue; const of = a.reduce((n, i) => n + i.w, 0), got = a.reduce((n, i) => n + i.w * (i.state === 'done' ? 1 : i.state === 'late' ? 0.5 : i.harm ? 0 : 0.9 * (i.part ?? 0) * (i.part < 1 ? 1 : 0)), 0); cats[k] = { name: CATEGORY[k], score: got / of }; }
-  const W = Object.keys(cats).reduce((n, k) => n + WEIGHTS[k], 0), total = Math.round(Object.keys(cats).reduce((n, k) => n + (cats[k].score * WEIGHTS[k]) / W, 0) * 100);
+  /* score: a category with little or nothing in it hands its weight to the rest, so one small item never decides a call */
+  const cats = {}; for (const k of Object.keys(WEIGHTS)) { const a = items.filter((i) => i.cat === k); if (!a.length) continue; const of = a.reduce((n, i) => n + i.w, 0), got = a.reduce((n, i) => n + i.w * (i.state === 'done' ? 1 : i.state === 'late' ? 0.5 : i.harm ? 0 : 0.9 * (i.part ?? 0) * (i.part < 1 ? 1 : 0)), 0); cats[k] = { name: CATEGORY[k], score: got / of, weight: WEIGHTS[k] * Math.min(1, of / 6) }; }
+  const W = Object.keys(cats).reduce((n, k) => n + cats[k].weight, 0), total = Math.round(Object.keys(cats).reduce((n, k) => n + (cats[k].score * cats[k].weight) / W, 0) * 100);
   const best = items.filter((i) => i.state === 'done' && /primary|treatment/.test(i.cat)).sort((a, b) => b.w - a.w || (a.secs ?? 99) - (b.secs ?? 99))[0] ?? items.find((i) => i.state === 'done'), worst = crit[0] ?? items.filter((i) => i.state !== 'done').sort((a, b) => b.w * (b.state === 'missed' ? 1 : 0.5) - a.w * (a.state === 'missed' ? 1 : 0.5))[0];
   return { name: CONDITIONS[l.sit.condition].name, tell: K.tell, items, cats, total, crit, pass: total >= 80 && !crit.length, best, worst, later: (K.later ?? []).filter((x) => !(l.sit.condition === 'choking' && l.lay && !x)), minutes: Math.max(0, mins), noCall: K.call === false && !!nine };
 }

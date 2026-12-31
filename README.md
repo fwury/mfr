@@ -31,8 +31,10 @@ Then open http://localhost:5173. `npm test` runs the tests for the patient model
 - `src/body.js`, `src/people.js`, `src/assets.js`: the 3D bodies, who they are, and loading
 - `src/situations.js`: the places, conditions and positions, the random call generator, and what Claude is asked for
 - `src/debrief.js`: what each condition needs, the marking sheet, critical errors and handover marking
-- `src/partner.js`: the MFR equipment bags, and what your partner can do and say
+- `src/gear.js`, `src/kitwork.js`, `src/models.js`: the MFR equipment: its rules, using it by hand, and how it looks on the patient
+- `src/partner.js`: the MFR kits, and what your partner can do and say
 - `src/world.js`: puts a place together around the patient: light, weather, crowds, traffic, hazards and collisions
 - `src/places.js`, `src/kit.js`: the eleven places and the parts they share. `src/park.js`: the park and the props
+- `tools/playtest/`: an automatic rescuer that plays every condition in a browser
 - `tools/`: scripts that made the files in `assets/` (credits in each folder's `CREDITS.md`)
 - `VIEW=places node build.js` builds a test page for the places on their own

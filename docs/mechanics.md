@@ -41,7 +41,7 @@ Target length: 5–10 minutes of play.
 - **Popups look like the thing they are,** show everything at once, and are never more than one key away. Pick with the number keys, the arrow keys, or the mouse, which moves a cursor inside the popup. Esc, clicking outside, or walking off closes them
   - *Bag (B):* the open bag, with a picture of every item and how many are left
   - *Turn or move them (M):* pictures of each position
-  - *First aid post, oxygen and vitals (MFR):* the four bags to choose from, the masks with every flow rate, and the vitals tools, all as pictures
+  - *First aid post and kits (MFR):* the three kits to choose from, all as pictures. **Tab** turns to the next kit once they're beside the patient
   - *Partner:* click them, or press T, for every order at once
   - *Bandages and AED pads:* pictures of each way to use them
   - *AED:* the front of the machine, with its screen and buttons
@@ -108,6 +108,28 @@ There is no button that does a survey. You run your hands over each part yoursel
 ### Bag
 Opens to real pockets with a picture of every item, every time, in the same order. A used-up item leaves an empty pocket. Scene objects can be picked up and used as improvised equipment.
 
+### Responder equipment (`src/gear.js`, `src/kitwork.js`)
+Nothing sets itself up, and nothing says when it's wrong. You see or hear the result.
+
+| Item | What you do | What can go wrong |
+|---|---|---|
+| Oxygen tank | Slide the regulator on, tighten it, open the valve with the key, plug in a tube, set the dial, and for a non-rebreather hold the inner valve until the bag fills | Any order is allowed. A loose regulator hisses and leaks, a shut valve gives nothing, a flat bag gives less oxygen, and the tank runs down |
+| OPA | Measure it, then choose how it goes in | They gag if they're awake enough. Straight in pushes the tongue back |
+| NPA | Jelly, then along the floor of the nose or upward | Bleeds without jelly. Not for facial injury or a possible basilar skull fracture |
+| Suction | Squeeze the handle until the mouth is clear | Vomit or blood spoils every breath until it's out. Turning them on their side drains it too |
+| Bag-valve-mask | Alone you seal and squeeze with less air. With your partner on the mask, breaths are full | Too fast or too much fills the stomach |
+| Tourniquet | Choose the place, turn the rod, lock it, write the time | Too loose bleeds more. Over a joint it doesn't work |
+| Pressure dressing | Place it and pull it tight | Too tight cuts off circulation |
+| Pelvic binder | Choose the height, then pull it snug | Too high doesn't hold the pelvis |
+| Collar | Goes on with someone holding the head | Without that, the neck moves |
+| Naloxone | Read the label, one spray in one nostril | Testing it wastes the dose. It takes about two minutes, and some people need a second |
+| Aspirin | Read the label, choose how many and how it's taken | Allergy, not fully alert, wrong dose |
+| Cold and heat packs | Squeeze to start, wrap, place | Bare skin burns. Heat goes on the core first |
+| Penlight | Shine it in each eye and compare with the printed gauge | |
+| Cuff | Listen at the elbow for both numbers, or feel the wrist for the top one | |
+
+Misusing any of these costs marks as harm. It isn't a critical error.
+
 ## 4. Measuring, not reading
 
 Nothing is measured for you if you would do it yourself in real life.
@@ -147,7 +169,7 @@ Letting go has consequences: bleeding resumes, or the neck moves.
 - Ask the AED runner to come back and tell you. Otherwise you won't know whether they found one.
 
 ### Partner (MFR)
-Built, with the first aid post and four equipment bags. See `environments.md` for what they can do so far.
+Built, with the first aid post and three kits. See `environments.md` for what they can do so far.
 - Give a task, and optionally a detail such as "non-rebreather, 15 litres".
 - The partner repeats it back, does it at realistic speed, and reports the result.
 - They follow unclear or wrong orders literally, with one exception: they refuse anything dangerous or out of scope.

@@ -2,7 +2,7 @@
 import { icon } from './icons.js';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '='];
+const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '=', ...'QWEYIASDGJKLZV'];
 const kbd = (k) => (k === 'Click' ? `<kbd class="ms" title="Click">${icon('mouse')}</kbd>` : `<kbd>${esc(k)}</kbd>`);
 const cap = (t) => t[0].toUpperCase() + t.slice(1);
 const pad = (n) => String(n).padStart(2, '0');
@@ -11,7 +11,7 @@ export const ui = {
   $, esc, kbd, icon, cap, active: null, x: 0, y: 0,
 
   /* ---------- popups ---------- */
-  /** Open something with buttons in it. make(b) returns the HTML; b({label, run, ...}) registers a button and gives it the next number key. */
+  /** Open something with buttons in it. make(b) returns the HTML; b({label, run, ...}) registers a button and gives it the next key: the number row, then letters that nothing else uses. */
   open(el, { title, sub, make, close, back, bare, cls = '' }) {
     const keyed = []; let k = 0;
     const b = (r) => { const key = r.nokey ? null : KEYS[k++]; keyed.push({ ...r, key }); return `<button class="${r.cls ?? 'row'} ${r.off ? 'off' : ''} ${r.on ? 'on' : ''}" data-i="${keyed.length - 1}" ${r.tip ? `title="${esc(r.tip)}"` : ''}>${r.html ?? `${key ? kbd(key) : ''}${r.icon ? icon(r.icon) : ''}<span>${esc(r.label)}</span>${r.note ? `<em>${esc(r.note)}</em>` : ''}`}${r.html && key ? kbd(key) : ''}</button>`; };

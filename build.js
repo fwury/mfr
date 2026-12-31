@@ -9,7 +9,7 @@ import { join, normalize, extname } from 'node:path';
 
 const OUT = process.env.OUT ?? 'dist', ENTRY = /^(places|items)$/.test(process.env.VIEW) ? `src/viewer-${process.env.VIEW}.js` : process.env.VIEW ? 'src/viewer.js' : 'src/game.js';
 async function make() {
-  const js = await build({ entryPoints: [ENTRY], bundle: true, minify: !process.env.VIEW, format: 'iife', target: 'es2022', write: false });
+  const js = await build({ entryPoints: [ENTRY], bundle: true, minify: !process.env.VIEW && !process.env.RAW, format: 'iife', target: 'es2022', write: false });
   const [html, css] = await Promise.all(['src/index.html', 'src/style.css'].map((f) => readFile(f, 'utf8')));
   const code = js.outputFiles[0].text.replaceAll('</script', '<\\/script');
   const page = process.env.VIEW ? `<!doctype html><canvas></canvas><script>${code}</script>` : html.replace('/*CSS*/', () => css).replace('/*JS*/', () => code);

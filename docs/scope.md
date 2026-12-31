@@ -46,17 +46,28 @@ This is the rulebook the game will be built from. Nothing here is a medical prot
 **Not in the kit:** penlight, AED, any medication, cold packs, tape, rigid leg splints, sterile water.
 These must be found, improvised or sent for: ice, clean water, a sugary drink, boards, pillows, coats, plastic bags. Scenes must therefore contain searchable objects.
 
-### MFR kit
-Based on the manual's sample vehicle checklist, plus your rulings.
-- **Everything in the SFA kit**, plus tape, cold packs, eye pads, pressure dressings, burn kit, sterile water, rigid splints
-- **PPE:** masks, gowns, eye protection
-- **Assessment:** BP cuff, stethoscope, pulse oximeter, thermometer, penlight, pupil gauge
-- **Airway and oxygen:** cylinder and regulator, nasal cannula, simple mask, non-rebreather, BVMs and masks by size, OPA set, NPA set with lubricant, manual suction (electric with training)
-- **Trauma:** commercial tourniquet, pelvic binder, traction splint, cervical collars, long board, scoop, straps, head blocks or towel rolls, KED
-- **Movement:** stretcher, stair chair
-- **Extrication:** simple trauma multi-tool
-- **Medications:** ASA (in the AED kit), intranasal naloxone, glucose tablets
-- **AED**
+### MFR kits
+Set by the user (December 2026). This replaces the longer list from the manual's vehicle checklist, and is exactly what the game carries.
+
+| First aid kit | Qty | Oxygen kit | Qty | AED kit | Qty |
+|---|---|---|---|---|---|
+| Gloves | 5 pairs | Oxygen tank, regulator and key | 1 | AED | 1 |
+| Bandaids | 1 box | Non-rebreather | 2 | Aspirin | 1 bottle |
+| 4 × 4 gauze | 10 | Nasal cannula | 1 | | |
+| Abdominal pad | 2 | Bag-valve-mask with reservoir | 1 | | |
+| Eye pads | 2 | Resuscitation mask: adult, child, infant | 1 each | | |
+| Gauze rolls | 6 | OPA; NPA with jelly | 1 each | | |
+| Pressure dressing | 2 | Manual suction | 1 | | |
+| Triangular bandages | 10 | Spinal collar | 1 | | |
+| Tourniquet | 1 | Pelvic binder | 1 | | |
+| SAM splint | 1 | Blood pressure cuff, stethoscope, oximeter | 1 each | | |
+| Cold pack, heat pack | 1 each | Penlight | 1 | | |
+| Shock blankets | 2 | Naloxone kit | 1 (2 sprays*) | | |
+| Penlight | 1 | | | | |
+
+*Assumed. Clothing can still be cut, although shears aren't on the list: they're taken to be in your pocket. Aspirin tablets are 80 mg, matching the directive.*
+
+**No longer carried:** thermometer, simple mask, glucose tablets, tape, burn kit, sterile water, rigid splints, boards, stretchers and extrication tools. Water, boards and coats can still be found at the scene.
 
 ---
 
@@ -99,7 +110,7 @@ Based on the manual's sample vehicle checklist, plus your rulings.
 - Glasgow Coma Scale **(MFR)**
 - Blood pressure by auscultation and palpation **(MFR)**
 - SpO2 **(MFR)**
-- Temperature with a thermometer **(MFR)**
+- Temperature by touch (no thermometer in the kits)
 - Pelvis: press gently, once, down and then inward; stop at any instability or pain and don't repeat
 - Lung sounds with a stethoscope **(none)**: optional extra for MFR, added later
 - Head-to-toe exam (DCAP-BTLS), in your order:
@@ -223,7 +234,7 @@ All need the rights of medication administration: person, medication, amount, ro
 | Nitroglycerin | Assist with patient's own | Assist with patient's own | Up to 3 doses, 5 minutes apart. Not with erectile dysfunction drugs. Sequence: nitro, ASA, nitro, nitro |
 | Epinephrine auto-injector | Give **(SFA solo)**; not in kit | Assist, or give if patient can't | Patient's own, or an authorized venue supply. **Never a bystander's**, at either level. Mid-outer thigh |
 | Salbutamol inhaler | Assist with patient's own | Assist with patient's own | Shake, exhale, inhale slowly, hold; spacer if available |
-| Oral glucose | Assist, or sugary food/drink from the scene | Carries and gives | 15 g = 4 tablets; must be able to swallow safely |
+| Oral glucose | Assist, or sugary food/drink from the scene | Same: none in the kits | 15 g = 4 tablets; must be able to swallow safely |
 | Naloxone, intranasal | Give **(SFA solo)**; not in kit | Carries and gives | Both levels: age 12+, unresponsive, breathing absent or under 10/min; repeat after 2–3 minutes |
 
 ## 14. Moving patients
