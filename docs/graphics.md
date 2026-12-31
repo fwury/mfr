@@ -42,6 +42,10 @@ Patients wear nothing on the head unless asked: `setScene({ …, headwear: true 
 
 **Caught in the skin:** `seen.stuck: [{ kind: 'hook', at }, { kind: 'ring', side: 'L', finger: 'ring', swollen: 0 to 1 }]`. Add a `fresh` mark for the colour of a swollen finger.
 
+## Seated people
+- **In the distance:** in a place's `crowd`, `{ x, z, w, d, n, face: 'z-', kind: 'sit', seats: 0.55, rows: [z, z, …] }` fills seats that far apart along x, in those rows, one person to a seat. Seats should be about 0.4 m high; `rise` works as it does for a standing crowd.
+- **Close by:** `new Human({ person, pose: 'seated' })` (hands in the lap) or `'seatedKnees'` (leaning forward), with `makePerson({ role: 'bystander', seated: true })`, which leaves out skirts. Bystanders breathe and look at the patient. Children sit at the same height with their feet off the ground.
+
 ## Children
 Anyone under 18, and anyone whose age isn't known, stays fully clothed. The rule is in `src/minors.js`, applied in `src/body.js`, and tested in `test/minors.test.js`.
 

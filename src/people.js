@@ -128,7 +128,7 @@ export function makePerson(o = {}) {
   const head = o.look?.clothes ? null : o.helmet ? c(HELMET[o.helmet] ?? o.helmet, pick(/Cracked|_cracked/.test(o.helmet) ? HELMETS_IN.filter((x) => x !== '#26282c') : HELMETS_IN)) /* a crack has to show */ : covering(kin, sex, age, role, setting.headwear), shown = !head || !/headscarf|turban/.test(head.id);
   const beard = head?.id === 'turban' ? 'beard_viking' : role !== 'medic' && sex === 'male' && age > 21 && rnd() < 0.26 ? pick(['beard_viking', 'moustache_viking']) : null;
   const hairColor = pick(kin === 'european' ? LIGHTHAIR : DARKHAIR), feet = pick(FEET[sex]);
-  let clothes = role === 'medic' ? [c('polo', '#141d33'), c('cargo_pants', null, '#12161f'), c('black_shoes')] : pick(role === 'bystander' && sex === 'female' && rnd() < 0.4 ? SKIRTS : OUTFIT[sex])();
+  let clothes = role === 'medic' ? [c('polo', '#141d33'), c('cargo_pants', null, '#12161f'), c('black_shoes')] : pick(role === 'bystander' && sex === 'female' && !o.seated && rnd() < 0.4 ? SKIRTS : OUTFIT[sex])();
   if (kid) clothes = childClothes(age, sex);
   if (isInfant(age) && kid) void 0; else if (kid) clothes.push(c(pick(['runners', 'trainers', 'worn_shoes']))); else if (role !== 'medic') clothes.push(clothes[0].id === 'business_suit' ? c('black_shoes') : c(feet, feet === 'flats' && rnd() < 0.5 ? pick(TROUSER) : null));
   if (role === 'medic') { if (seasonOf(setting) === 'winter' && setting.weather !== 'indoor') clothes = [c('sweater', '#141d33'), ...clothes.slice(1, 2), c('work_boots'), c('hivis_jacket', '#1b2744', '#d3d6d8'), ...(rnd() < 0.6 ? [c('knit_hat', '#26282c')] : [])]; } else clothes = dressFor(clothes, setting, { role, kid, age, headed: head?.id });

@@ -280,6 +280,13 @@ def item(args):
         return a
     for _, f in faces:
         for c in f[1:]: par[find(c[0])] = find(f[0][0])
+    if id == 'polo':  # its buttons point at an empty, black part of the picture, and there is a hole behind the top one
+        dark = np.asarray(Image.open(os.path.join(path, os.path.basename(mhmat(path)['diffuseTexture']))).convert('L')).astype(float); H, W_ = dark.shape; look = lambda q: dark[np.clip(((1 - q[:, 1]) * H).astype(int), 0, H - 1), np.clip((q[:, 0] * W_).astype(int), 0, W_ - 1)]; T_ = tr.reshape(-1, 3); mid = vt[t][T_].mean(1); lum = look(mid); bad = np.unique(T_[lum < 12]); good = mid[np.argsort(np.abs(lum - np.median(lum)))[0]]; vt = np.concatenate([vt, good[None]]); t = t.copy(); t[bad] = len(vt) - 1
+        E_ = defaultdict(int); [E_.__setitem__((r[q[i]], r[q[(i + 1) % 3]]), 1) for q in T_ for i in range(3)]; nxt = {b: a for a, b in E_ if (b, a) not in E_}  # free edges, turned round
+        for s0 in list(nxt):
+            loop = [s0]
+            while nxt.get(loop[-1], s0) != s0 and len(loop) < 5: loop.append(nxt[loop[-1]])
+            if len(loop) == 4 and s0 == min(loop) and nxt.get(loop[-1]) == s0: n_ = len(r); r = np.r_[r, loop]; t = np.r_[t, [len(vt) - 1] * 4]; tr = np.r_[tr, n_, n_ + 1, n_ + 2, n_, n_ + 2, n_ + 3]
     if opt.get('tris') and len(tr) // 3 > opt['tris']:
         import ctypes as ct, meshoptimizer as mo; from meshoptimizer._loader import lib; q_, z_ = ct.c_void_p, ct.c_size_t
         lib.meshopt_simplifyWithAttributes.argtypes = [q_, q_, z_, q_, z_, z_, q_, z_, q_, z_, q_, z_, ct.c_float, ct.c_uint, q_]; lib.meshopt_simplifyWithAttributes.restype = z_  # the package leaves these out
