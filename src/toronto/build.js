@@ -20,6 +20,7 @@ import * as backyard from './backyard.js';
 import * as ballpark from './ballpark.js';
 import * as carnival from './carnival.js';
 import * as cathedral from './cathedral.js';
+import * as airport from './airport.js';
 import * as chinatown from './chinatown.js';
 import * as concerthall from './concerthall.js';
 import * as cottage from './cottage.js';
@@ -65,6 +66,7 @@ const ALL = {
   ballpark,
   carnival,
   cathedral,
+  airport,
   chinatown,
   concerthall,
   cottage,
