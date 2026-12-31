@@ -1,4 +1,3 @@
-// DRAFT, never built or looked at: not registered in ../data.js, so the game does not use it.
 // A block of Queen Street West: streetcar tracks, brick storefronts, and the painted lane behind them. The shops are made up.
 const s = (d, tags, act, seat) => ({ d, tags: tags.split(' '), act, seat });
 export const place = {

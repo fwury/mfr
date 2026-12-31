@@ -62,6 +62,7 @@ export class Dress {
     const S = SCAN[k === 'paint' ? 'brick' : k], glow = this.night ? 1.25 : this.dusk ? 0.8 : 0;
     if (S) {
       const wet = this.wet && /slabs|walk|road|formed/.test(k), n = k === 'paint' ? 'brick' : k, m = new THREE.MeshStandardMaterial({ map: tex.get(`${n}_color`) ?? null, normalMap: this.low ? null : tex.get(`${n}_normal`) ?? null, roughness: wet ? (k === 'formed' ? 0.6 : 0.24) : S[1], vertexColors: true }); if (wet) m.color.setScalar(0.62); if (k === 'stone') m.normalScale.set(0.8, 0.8);
+      if (k === 'brick') { m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '{ vec3 t = texture2D(map, vMapUv).rgb; diffuseColor.rgb *= mix(vec3(dot(t, vec3(0.3, 0.6, 0.1))) * vec3(1.18, 1.0, 0.88), t, 0.66) * 1.06; }'); }; m.customProgramCacheKey = () => 'mellowBrick'; }
       if (k === 'paint') { m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '{ vec3 t = texture2D(map, vMapUv).rgb; float l = dot(t, vec3(0.33)); diffuseColor.rgb *= clamp(0.62 + l * 2.6, 0.55, 1.08); }'); }; m.customProgramCacheKey = () => 'paintedBrick'; m.roughness = 0.7; }
       return m;
     }
@@ -72,6 +73,7 @@ export class Dress {
     if (k === 'art') return new THREE.MeshStandardMaterial({ map: this.art.t, vertexColors: true, roughness: 0.8 });
     if (k.startsWith('win:')) return new THREE.MeshStandardMaterial({ map: windowsTex(k.slice(4), 0), vertexColors: true, roughness: k === 'win:glass' ? 0.18 : 0.6, metalness: k === 'win:glass' ? 0.5 : 0.1, ...(glow && { emissive: '#ffffff', emissiveMap: windowsTex(k.slice(4), 1), emissiveIntensity: glow * 0.9 }) });
     if (k === 'soft' || k === 'blob') return new THREE.MeshBasicMaterial({ map: k === 'soft' ? softTex() : blobTex(), transparent: true, depthWrite: false, opacity: this.night ? 0.6 : 0.8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    if (k === 'puddle') return new THREE.MeshStandardMaterial({ map: this.signs.t, vertexColors: true, transparent: true, depthWrite: false, roughness: 0.03, metalness: 0.1, envMapIntensity: 1.7, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
     if (k === 'stain') return new THREE.MeshStandardMaterial({ map: this.signs.t, vertexColors: true, transparent: true, depthWrite: false, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
     return this.own?.[k]?.() ?? new THREE.MeshStandardMaterial({ vertexColors: true });
   }
@@ -106,7 +108,7 @@ export class Dress {
   many(key, make) { if (!this.sets.has(key)) this.sets.set(key, { make, at: [], tint: [] }); const s = this.sets.get(key); return (x, y, z, ry = 0, k = 1, color = '#ffffff') => { s.at.push(new THREE.Matrix4().compose(new V3(x, y, z), new THREE.Quaternion().setFromAxisAngle(UP, ry), new V3(k, k, k)).premultiply(this.b.m)); s.tint.push(new THREE.Color(color)); return this; }; }
   finish() {
     const out = [], cache = new Map(), mat = (k) => { if (!cache.has(k)) cache.set(k, k === 'shade' ? new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }) : this.material(k)); return cache.get(k); };
-    for (const [key, list] of this.parts) { const [k, , s] = key.split('|'), m = new THREE.Mesh(mergeGeometries(list), mat(k)); list.forEach((g) => g.dispose()); m.castShadow = s === '1'; m.receiveShadow = !/glow|shade|soft|blob/.test(k); if (/soft|blob|stain/.test(k)) m.renderOrder = 1; if (k === 'glass') m.renderOrder = 3; m.name = key; out.push(m); }
+    for (const [key, list] of this.parts) { const [k, , s] = key.split('|'), m = new THREE.Mesh(mergeGeometries(list), mat(k)); list.forEach((g) => g.dispose()); m.castShadow = s === '1'; m.receiveShadow = !/glow|shade|soft|blob/.test(k); if (/soft|blob|stain|puddle/.test(k)) m.renderOrder = 1; if (k === 'glass') m.renderOrder = 3; m.name = key; out.push(m); }
     for (const [key, s] of this.sets) if (s.at.length) for (const [k, g, o = {}] of s.make()) { const im = new THREE.InstancedMesh(o.painted || g.attributes.color ? g : white(g), typeof k === 'string' ? mat(k) : k, s.at.length); s.at.forEach((m, i) => { im.setMatrixAt(i, m); if (o.tint) im.setColorAt(i, s.tint[i]); }); im.castShadow = !!o.shadow; im.receiveShadow = true; im.name = key; out.push(im); }
     if (this.night && !this.wet && this.v.weather !== 'snow') for (const [k, m] of cache) if (/^(win:|steel|rib|arches|clock|glow)/.test(k)) m.fog = false; // lit windows carry on a clear night
     out.forEach((o) => this.b.extras.add(o)); return out;
@@ -174,7 +176,7 @@ export function flowers(D, w, d, y, color = null) {
 export function litter(D, [x0, x1, z0, z1], n, y = 0.006) { if (!D.at(1)) return; const r = D.b.rnd; for (let i = 0; i < n; i++) { const x = x0 + r() * (x1 - x0), z = z0 + r() * (z1 - z0), k = r(); if (k < 0.3) D.cyl('matte', 0.035, 0.1, ['#f1ece0', '#b8392e', '#3c6f8a'][i % 3], x, y - 0.015, z, { rx: PI / 2, ry: r() * 6, n: 7, top: 0.045 }); else if (k < 0.75) D.box('matte', 0.05 + r() * 0.12, 0.004, 0.04 + r() * 0.1, ['#e9e4d6', '#c9b48c', '#8f9b6a', '#a8653a'][i % 4], x, y, z, { ry: r() * 6 }); else D.box('matte', 0.016, 0.006, 0.05, '#d9c9a4', x, y, z, { ry: r() * 6 }); } }
 export function stain(D, kind, w, d, x, z, o = {}) {
   const s = Math.floor((o.seed ?? 1) % 3), r = D.signs.cell(`stain:${kind}${s}`, 128, 128, (g, n) => { const R = dice(s * 77 + kind.length * 13); g.clearRect(-4, -4, n + 8, n + 8); const c = { puddle: '20,24,28', oil: '10,10,12', patch: '26,26,28', salt: '236,240,244' }[kind]; if (kind === 'patch') { g.fillStyle = `rgba(${c},.55)`; g.fillRect(6, 9, n - 12, n - 18); g.strokeStyle = 'rgba(8,8,8,.8)'; g.lineWidth = 3; g.strokeRect(6, 9, n - 12, n - 18); return; } for (let i = 0; i < 26; i++) { const a = R() * 6.28, q = R() * n * 0.24, rad = n * (0.08 + R() * 0.14), X = n / 2 + Math.cos(a) * q * 1.2, Y = n / 2 + Math.sin(a) * q, G = g.createRadialGradient(X, Y, 0, X, Y, rad); G.addColorStop(0, `rgba(${c},.2)`); G.addColorStop(kind === 'puddle' ? 0.8 : 0.4, `rgba(${c},.14)`); G.addColorStop(1, `rgba(${c},0)`); g.fillStyle = G; g.fillRect(0, 0, n, n); } });
-  return D.card('stain', r, w, d, x, o.y ?? 0.008, z, { flat: true, ry: o.ry ?? 0 });
+  return D.card(kind === 'puddle' ? 'puddle' : 'stain', r, w, d, x, o.y ?? 0.008, z, { flat: true, ry: o.ry ?? 0 });
 }
 
 /* ---------- the city beyond ---------- */

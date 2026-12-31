@@ -16,6 +16,8 @@ export async function loadGround(names) {
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (k === 'color') t.colorSpace = THREE.SRGBColorSpace; tex.set(f, t);
   })));
 }
+/** One already fetched by loadGround(), or nothing. */
+export const fetched = (n) => tex.get(n);
 const PARK = { grass: ['grass_color', 'grass_normal'], paving: ['pave_color', 'pave_normal'], brick: ['brick_color', null], wood: ['wood_color', null] };
 const pair = (n) => { const p = PARK[n]; return p ? p.map((x) => (x ? art().T[x] : null)) : [tex.get(n + '_color'), tex.get(n + '_normal')]; };
 /** Texture repeats per metre, roughness, and a tint that evens out how bright the photographs are. */
