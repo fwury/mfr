@@ -255,7 +255,7 @@ const FRAG_HEAD = `
 varying vec3 vRest, vCover; varying float vPart;
 uniform vec4 uSpot; uniform float uSpotSide; uniform float uHover, uSel, uPale, uCyan, uFlush, uWet, uWoundR, uSoak, uBra, uScalp, uExposed[23], uGrey, uAnkle;
 uniform vec3 uWound, uHair, uMeanA, uMeanB, uTintA, uTintB, uLip;
-uniform vec4 uMk[12], uMt[12]; uniform vec3 uMe[12]; uniform float uVein, uTime, uFoam, uSoiled; uniform vec3 uMouthK, uInjAx; float gH = 0.0, gWet = 0.0; // height of the skin's surface, and how wet it is
+uniform vec4 uMk[12], uMt[12]; uniform vec3 uMe[12]; uniform float uVein, uTime, uFoam, uSoiled; uniform vec3 uMouthK, uInjAx; float gH = 0.0, gWet = 0.0, gScalp = 0.0; // height of the skin's surface, and how wet it is
 uniform vec4 uBand, uPad, uBruise, uMark; uniform float uMarkK; uniform vec3 uBO, uBD, uBN; uniform vec2 uPupil, uGaze;
 float h31(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f);
@@ -286,13 +286,15 @@ const FRAG = {
     if ((vCover.x > 1.5 && !openAt(p, 0)) || (vCover.y > 1.5 && !openAt(p, 1)) || (vCover.z > 1.5 && !openAt(p, 2))) discard;
     vec3 c = diffuseColor.rgb;
     float line = 1.462 + 0.155 * smoothstep(-0.02, 0.095, p.z) + 0.006 * (n3(p * 260.0) - 0.5);
-    float scalp = smoothstep(line - 0.004, line + 0.014, p.y) * uScalp * (1.0 - smoothstep(0.078, 0.084, ax) * step(p.y, 1.585));
-    c = mix(c, uHair * (0.55 + 0.6 * n3(p * vec3(900.0, 500.0, 900.0))), scalp * 0.88);
+    line -= 0.034 * step(1.5, uScalp) * smoothstep(0.050, 0.064, ax); // lower at the sides under thin styles
+    float scalp = smoothstep(line - 0.014, line + 0.018, p.y + 0.012 * (n3(p * vec3(700.0, 260.0, 700.0)) - 0.5)) * min(uScalp, 1.0) * (1.0 - smoothstep(0.078, 0.084, ax) * step(p.y, 1.585));
+    gScalp = scalp; c = mix(c, uHair * (0.55 + 0.6 * n3(p * vec3(900.0, 500.0, 900.0))), scalp * 0.96); vec3 hair0 = c;
     float face = step(1.43, p.y) * smoothstep(0.08, 0.11, p.z);
     float cheek = exp(-(pow((ax - 0.045) / 0.020, 2.0) + pow((p.y - 1.513) / 0.017, 2.0))) * face;
     c = mix(c, mix(c * vec3(1.10, 0.70, 0.66), c * vec3(1.50, 0.80, 0.86) + vec3(0.050, 0.004, 0.010), 1.0 - smoothstep(0.07, 0.30, luma(c))) /* dark skin: a deeper, warmer red, since it has little green or blue to lose */, min(1.0, cheek * 1.1 + 0.35 * face + step(p.y, 1.43) * 0.22) * uFlush * (1.0 - uPale));
     float lip = exp(-pow(pow(p.x / 0.025, 2.0) + pow((p.y - 1.4825) / 0.0092, 2.0), 1.6)) * smoothstep(0.128, 0.142, p.z);
 ${PALLOR}${SWEAT}
+    c = mix(c, hair0, 0.95 * gScalp * gScalp * gScalp); // skin goes pale, hair does not
     float tips = smoothstep(0.445, 0.475, ax) * step(0.9, p.y) + smoothstep(0.062, 0.074, ax) * step(1.49, p.y) * step(p.y, 1.60) * 0.6;
     c = mix(c, vec3(luma(c)) * vec3(0.90, 0.90, 1.14), uCyan * clamp(0.26 + 0.62 * lip + 0.5 * tips, 0.0, 0.88));
     if (uBruise.w > 0.0) {
@@ -398,7 +400,7 @@ const LIGHT = {
 void lightOnHair( const in IncidentLight L, const in vec3 P, const in vec3 N, const in vec3 V, const in vec3 C, const in PhysicalMaterial m, inout ReflectedLight R ) {
   float nl = dot( N, L.direction ), wrap = clamp( ( nl + 0.2 ) / 1.2, 0.0, 1.0 ); R.directDiffuse += L.color * wrap * wrap * BRDF_Lambert( m.diffuseColor ) * 0.72; vec3 H = normalize( L.direction + V );
   float a = dot( normalize( gStrand + N * ( gShift - 0.06 ) ), H ), b = dot( normalize( gStrand + N * ( gShift + 0.1 ) ), H ); float s1 = pow( sqrt( max( 0.0, 1.0 - a * a ) ), 130.0 ), s2 = pow( sqrt( max( 0.0, 1.0 - b * b ) ), 60.0 );
-  R.directSpecular += L.color * wrap * ( vec3( 0.03 ) * s1 + ( m.diffuseColor * 0.22 + 0.002 ) * s2 ) * gGloss; }
+  R.directSpecular += L.color * wrap * ( vec3( 0.03 ) * mix( 0.3, 1.0, smoothstep( 0.012, 0.14, luma( uHair ) ) ) * s1 + ( m.diffuseColor * 0.22 + 0.002 ) * s2 ) * gGloss; }
 #undef RE_Direct
 #define RE_Direct lightOnHair`,
 };
@@ -427,6 +429,8 @@ function material(kind, { lite = false, ...params }, uniforms) {
     s.vertexShader = VERT_HEAD + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + VERT_BODY).replace('#include <project_vertex>', GROUND);
     let fs = s.fragmentShader;
     if (kind === 'eye') fs = fs.replace('#include <map_fragment>', MAP_EYE);
+    // Shaved scalp and black hair hardly mirror the sky: on dark skin that read as grey patches. Sweat still shines.
+    if (kind === 'skin' || kind === 'hair') fs = fs.replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\n{ float dull = ${kind === 'skin' ? '1.0 - 0.85 * gScalp * (1.0 - gWet)' : 'mix(0.35, 1.0, smoothstep(0.012, 0.14, luma(uHair)))'}; material.specularColor *= dull; material.specularColorBlended *= dull; }`);
     if (LIGHT[kind]) fs = fs.replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + LIGHT[kind]);
     if (kind === 'cloth' || kind === 'hair') fs = fs.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + FUZZ(kind === 'cloth' ? 0.7 : 0.4));
     s.fragmentShader = FRAG_HEAD + fs
@@ -510,7 +514,7 @@ export class Human {
       uCutTop: minor ? NEVER : { value: 0 }, uCutBottom: minor ? NEVER : { value: 0 }, uBra: { value: !minor && this.person.sex === 'female' ? 1 : 0 }, uWound: { value: V3(0, 9, 0) }, uWoundR: { value: 0 }, uSoak: { value: 0 }, uBand: { value: new THREE.Vector4(0, 0, 0, 0) }, uPad: { value: new THREE.Vector4(0, 0, 0, 0) }, uBO: { value: V3(0, 0, 0) }, uBD: { value: V3(0, 1, 0) }, uBN: { value: V3(0, 0, 1) },
       uExposed: { value: new Array(23).fill(0) }, uMouth: { value: 0 }, uShut: { value: 0 }, uWince: { value: 0 }, uBruise: { value: new THREE.Vector4(0, 0, 0, 0) }, uMark: { value: new THREE.Vector4(0, 0, 0, 0) }, uMarkK: { value: 0 }, uInj: { value: new THREE.Vector4(0, 0, 0, 0) }, uInjDir: { value: V3(0, 0, 0) }, uInjAx: { value: V3(0, 1, 0) }, uFlail: { value: new THREE.Vector4(0, 0, 0, 0) }, uBelly: { value: 0 }, uVein: { value: 0 }, uTime: { value: 0 }, uFoam: { value: 0 }, uSoiled: { value: 0 }, uMouthK: { value: V3(0, 0, 0) }, uEyeA: { value: new THREE.Vector4(0, 0, 0, 0) }, uEyeB: { value: new THREE.Vector4(0, 0, 0, 0) }, uEyeC: { value: V3(0, 0, 0) }, uKnee: { value: new THREE.Vector2() }, uStill: { value: new THREE.Vector2() }, uLost: { value: new THREE.Vector4(0, 0, 0, 0) }, uShin: { value: new THREE.Vector2() },
       uMk: { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }, uMt: { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }, uMe: { value: Array.from({ length: 12 }, () => V3(0, 0, 0)) },
-      uHair: { value: col(l.hairColor) }, uScalp: { value: l.bald ? 0 : 1 }, uGrey: { value: l.grey ?? 0 }, uPupil: { value: new THREE.Vector2(0.036, 0.036) }, uAnkle: { value: 0 }, uGaze: { value: new THREE.Vector2() }, uLip: { value: V3(0, 0, 0) },
+      uHair: { value: col(l.hairColor) }, uScalp: { value: l.bald ? 0 : /short04|cornrows/.test(l.hair ?? '') ? 2 : 1 }, uGrey: { value: l.grey ?? 0 }, uPupil: { value: new THREE.Vector2(0.036, 0.036) }, uAnkle: { value: 0 }, uGaze: { value: new THREE.Vector2() }, uLip: { value: V3(0, 0, 0) },
       uMeanA: { value: V3(0.2, 0.2, 0.2) }, uMeanB: { value: V3(0.2, 0.2, 0.2) }, uTintA: { value: V3(-1, 0, 0) }, uTintB: { value: V3(-1, 0, 0) },
     };
     const lite = (this.lite = opt.lite ?? /bystander|medic/.test(opt.person.role ?? '')); this.tiers = []; this.near_ = [];
