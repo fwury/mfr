@@ -544,9 +544,9 @@ let opt = null, optWait = 0;
 /** One place for everything you can do: the thing under the dot, or else whatever your hands are already doing. */
 function tickOptions(t, dt) {
   const h = S.holds.at(-1), still = S.task || ui.active || walk || drag?.moved || getHold('palms') || getHold('tie') || getHold('cuff');
-  if (still) t = null; const own = !still && h && (!t || getHold('hands') || (t.type !== 'npc' && S.holds.some((x) => /^(cpr|blow|inject|puffer)$/.test(x.id) || /^(mask|bvm|light|suction|listen)$/.test(x.id) || x.id === 'look' || x.id === 'watch')) || (t.type === 'region' && mine(t.region)));
+  if (still) t = null; const own = !still && h && (!t || getHold('hands') || (t.type !== 'npc' && S.holds.some((x) => /^(cpr|blow|inject|puffer|birth|newborn)$/.test(x.id) || /^(mask|bvm|light|suction|listen)$/.test(x.id) || x.id === 'look' || x.id === 'watch')) || (t.type === 'region' && mine(t.region)));
   if (own) t = null;
-  const id = own ? 'hold' + h.seq : t && (t.npc?.id ?? t.prop?.id ?? (t.type === 'cas' ? 'cas' + t.cas : t.region)), key = id && `${id}|` + [S.item, S.touch, player.kneel, JSON.stringify(S.exposed), S.holds.map((x) => x.id + (x.how ?? '') + (x.what ?? '')), t?.npc?.job?.type, t?.npc?.known, !!S.aed, own && getHold('hands') ? hover?.name : t?.name].join();
+  const id = own ? 'hold' + h.seq : t && (t.npc?.id ?? t.prop?.id ?? (t.type === 'cas' ? 'cas' + t.cas : t.region)), key = id && `${id}|` + [S.item, S.touch, player.kneel, JSON.stringify(S.exposed), S.holds.map((x) => x.id + (x.how ?? '') + (x.what ?? '')), t?.npc?.job?.type, t?.npc?.known, !!S.aed, S.birth && own && `${S.birth.voice}${S.birth.hand}${BIRTH.choices(S.birth).length}${!!S.birth.baby}`, own && getHold('hands') ? hover?.name : t?.name].join();
   if (key !== (opt?.key ?? null)) { optWait += dt; if (optWait > (key ? (opt?.id === id ? 0 : 0.09) : still ? 0 : 0.3)) {
     if (own) { const rows = nextOptions(), at = getHold('hands')?.touch?.region ?? (/^(look|watch)$/.test(h.id) ? h.region : null); opt = { key, id, rows, title: at ? (getHold('hands') && hover?.type === 'region' && hover.name) || REGION_NAME[at] : h.label, keys: [], none: !rows.length, far: /^(look|watch)$/.test(h.id) || !!getHold('look') }; } else opt = t ? { ...optionsAt(t), key, id, npc: t.type === 'npc' && talkMode() === 'list' } : null;
     optWait = 0; } } else optWait = 0;
@@ -929,11 +929,11 @@ function drape() {
   if (!S.covered) return;
   const c = regionPos('chest'), nx = 64, nz = 84, w = 1.15, l = 1.5, z0 = c.z - 0.12, g = new THREE.PlaneGeometry(w, l, nx, nz).rotateX(-Math.PI / 2).translate(regionPos('pelvis').x, 0, z0 + l / 2);
   const rc = new THREE.Raycaster(), Pp = g.attributes.position, down = new V3(0, -1, 0), H = new Float32Array(Pp.count), list = patient.proxies.filter((p) => !/head|face|neck/.test(p.userData.region));
-  for (let i = 0; i < Pp.count; i++) { rc.set(new V3(Pp.getX(i), 2, Pp.getZ(i)), down); const h = rc.intersectObjects(list, false)[0]; H[i] = h ? h.point.y + 0.05 : 0.01; }
+  for (let i = 0; i < Pp.count; i++) { rc.set(new V3(Pp.getX(i), 2, Pp.getZ(i)), down); const h = rc.intersectObjects(list, false)[0]; H[i] = h ? h.point.y + 0.05 : 0.03; }
   { const G = H.slice(), W = nx + 1; for (let i = 0; i < G.length; i++) for (const d of [-1, 1, -W, W, -W - 1, W + 1, -W + 1, W - 1]) if (G[i + d] !== undefined && Math.abs(((i + d) % W) - (i % W)) < 2) H[i] = Math.max(H[i], G[i + d]); }
   for (let k = 0; k < 14; k++) for (let i = 0; i < H.length; i++) { const W = nx + 1, x = i % W, n = [x ? H[i - 1] : H[i], x < nx ? H[i + 1] : H[i], H[i - W] ?? H[i], H[i + W] ?? H[i]]; H[i] = Math.max(H[i], (n[0] + n[1] + n[2] + n[3]) / 4 - 0.004); }
   for (let i = 0; i < Pp.count; i++) { const x = Pp.getX(i), z = Pp.getZ(i); Pp.setY(i, H[i] + 0.006 + 0.0045 * (Math.sin(x * 41 + z * 23) + Math.sin(x * 27 - z * 49 + 1) * 0.8 + Math.sin(x * 90 + z * 71) * 0.4)); }
-  g.computeVertexNormals(); blanket = mesh(g, new THREE.MeshStandardMaterial({ color: '#d8b04a', metalness: 0.8, roughness: 0.27, side: THREE.DoubleSide, normalMap: crinkle(), normalScale: new THREE.Vector2(1.1, 1.1) })); scene.add(blanket);
+  g.computeVertexNormals(); blanket = mesh(g, new THREE.MeshStandardMaterial(S.birth?.sheet ? { color: '#a9c4cf', roughness: 0.95, side: THREE.DoubleSide } : { color: '#d8b04a', metalness: 0.8, roughness: 0.27, side: THREE.DoubleSide, normalMap: crinkle(), normalScale: new THREE.Vector2(1.1, 1.1) })); scene.add(blanket);
 }
 
 /* ================= what happens to the patient during the call ================= */

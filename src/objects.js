@@ -26,7 +26,7 @@ export function backpack() {
 /** A newborn, only ever as a wrapped bundle with a small face and a cap. tint: 0 is bluish, 1 is pink. */
 export function newborn() {
   const g = new THREE.Group(), towel = std('#e9e4da', { roughness: 0.95 }), skin = std('#c98f7c', { roughness: 0.6 }), pale = new THREE.Color('#8a86a0'), pink = new THREE.Color('#d9988a');
-  const body = mesh(new THREE.CapsuleGeometry(0.07, 0.24, 10, 24).rotateX(Math.PI / 2).scale(1.05, 0.8, 1), towel), head = mesh(new THREE.SphereGeometry(0.052, 28, 20).scale(0.92, 0.96, 1.05), skin), cap = mesh(new THREE.SphereGeometry(0.056, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.52).rotateX(0.75), std('#d8b04a', { roughness: 0.95 })), fold = mesh(new THREE.TorusGeometry(0.06, 0.016, 12, 32), towel), dark = std('#4a2a25');
+  const body = mesh(new THREE.CapsuleGeometry(0.07, 0.24, 10, 24).rotateX(Math.PI / 2).scale(1.05, 0.8, 1), towel), head = mesh(new THREE.SphereGeometry(0.052, 28, 20).scale(0.92, 0.96, 1.05), skin), cap = mesh(new THREE.SphereGeometry(0.056, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.52).rotateX(0.75), std('#dfe9e2', { roughness: 0.95 })), fold = mesh(new THREE.TorusGeometry(0.06, 0.016, 12, 32), towel), dark = std('#4a2a25');
   head.position.set(0, 0.02, 0.2); cap.position.set(0, 0.024, 0.207); fold.position.set(0, 0.012, 0.155); g.add(body, head, cap, fold);
   for (const x of [-0.018, 0.018]) { const lid = mesh(new THREE.SphereGeometry(0.0055, 10, 6).scale(1.5, 0.28, 0.6), dark); lid.position.set(x, 0.07, 0.196); g.add(lid); }
   const nose = mesh(new THREE.SphereGeometry(0.0062, 10, 8), skin), mouth = mesh(new THREE.SphereGeometry(0.0075, 12, 8).scale(1.3, 0.35, 0.6), std('#8a3d3a')); nose.position.set(0, 0.0735, 0.182); mouth.position.set(0, 0.068, 0.167); g.add(nose, mouth);
