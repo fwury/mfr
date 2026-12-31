@@ -1,7 +1,7 @@
 // Marking a call: what was wrong, what was done and when, and whether the handover was true. No graphics, so it can be tested on its own.
 // Every rule here comes from docs/scope.md; the number after § is its section. Time limits are this game's own.
 import { SAID } from './lungs.js';
-import { signs, bloodPressure, temperature, palpated, HEAD_TO_TOE, RAPID } from './sim.js';
+import { signs, bloodPressure, temperature, palpated, HEAD_TO_TOE, RAPID, areaIn } from './sim.js';
 import { CONDITIONS } from './situations.js';
 import { RIGHT } from './treat.js';
 import { allergicTo, noNose } from './gear.js';
@@ -25,6 +25,10 @@ export function turning(a, b) {
 /* ---------- what each condition is, and what it needs ----------
    care: ids from CARE. later: right to do, but not possible in the game yet. avoid: ids from HARM. call: 911 is needed (true) or a judgement call ('maybe'). */
 const D = (tell, mech, call, care, o = {}) => ({ tell, mech, call, care: care.split(' ').filter(Boolean), ...o });
+/** Small injuries in one place, where a look at that place is enough. */
+const LOCAL = ['cut', 'finger', 'tooth', 'nose', 'bite', 'eyeObject', 'eyeSplash', 'burn', 'chemBurn', 'electricBurn', 'frostbite'];
+/** Whether the whole body has to be checked: a rapid body survey, then a full head-to-toe. Medical calls don't need either. */
+export const isTrauma = (sit) => sit.also?.some((x) => x.wound || x.injury) || (/^(fall|height|vehicle|sport|cut|machine|violence)$/.test(CASES[sit.condition].mech) || sit.condition === 'dive') && !LOCAL.includes(sit.condition);
 export const CASES = {
   mi: D('A heart attack: a blocked artery was starving part of the heart. Pressure in the chest, pale damp skin and nausea fit it.', 'illness', true, 'restUp calm aedNear aspirin', {}),
   angina: D('Angina: the heart needed more blood than narrowed arteries could supply. It came on with effort, and they had it before.', 'illness', true, 'restUp calm aedNear nitro', {}),
@@ -230,7 +234,7 @@ export const CATEGORY = { scene: 'Scene safety and consent', primary: 'Primary s
 export function mark(c) {
   const l = new Log(c), K = l.case, items = [], crit = [], s0 = l.sit.base, dead = l.arrestAt !== null && (!!l.sit.arrest || l.end - l.arrestAt > 45) /* no time to act on one in the last moments */, early = dead && l.arrestAt - l.t0 < 90;
   /** Alone with someone who needs a breath every 5 seconds, there's no time for anything else. */
-  const breathing = !l.mfr && !dead && K.care.includes('breaths') && s0.rr < 10;
+  const whole = isTrauma(l.sit), breathing = !l.mfr && !dead && K.care.includes('breaths') && s0.rr < 10;
   /** found: the event, true, null (missed) or 'skip' (doesn't apply). late: seconds allowed. */
   const add = (cat, label, why, src, found, late = 9999, w = 1, from = l.t0) => { if (found === 'skip' || found === undefined && late === 'na') return null; const at = found?.t, secs = at === undefined ? null : Math.max(0, at - from), it = { cat, label, why, src, w, at, secs, state: !found ? 'missed' : secs !== null && secs > late ? 'late' : 'done' }; items.push(it); return it; };
   const touch = l.first(TOUCH), before = (e, x) => (e ? (!x || e.t <= x.t ? e : { ...e, t: e.t, tardy: true }) : null);
@@ -250,7 +254,7 @@ export function mark(c) {
     const wash = K.care.some((k) => /^(eyeRinse|coolBurn|flush)$/.test(k)) ? 90 * l.all('eyewash').filter((e) => e.t - l.t0 < 90).length + 60 * l.all('rinse').filter((e) => e.t - l.t0 < 180).length : 0; // water first is right for these, so checks can wait for it
     add('primary', 'Checked breathing for about 10 seconds', 'Rate, rhythm and depth.', 4, l.check('breathing', 8), 120 + wash, 3); add('primary', 'Checked the pulse for about 10 seconds', 'Rate, rhythm and strength.', 4, l.check('pulse', 8), 150 + wash, 3);
     add('primary', 'Checked the skin', 'Colour, temperature and moisture show how the blood is flowing.', 4, l.first(['skin']) ?? l.first(['pulse', 'touch', 'feel'], (e) => /hand|face|neck|head/.test(e.region ?? '')), 240, 1);
-    if (!breathing) { const at = RAPID.map((r) => l.first(['feel', 'look'], (e) => e.region === r)), n = at.filter(Boolean).length, it = add('primary', `Rapid body survey${n && n < RAPID.length ? ` (${n} of ${RAPID.length} parts)` : ''}`, 'It finds bleeding and injuries nobody has mentioned.', 4, n === RAPID.length ? { t: Math.max(...at.map((e) => e.t)) } : null, 300, 3); it.part = n / RAPID.length; }
+    if (!breathing && whole) { const at = RAPID.map((r) => l.first(['feel', 'look'], (e) => areaIn(e) === r)), n = at.filter(Boolean).length, it = add('primary', `Rapid body survey${n && n < RAPID.length ? ` (${n} of ${RAPID.length} parts)` : ''}`, 'It finds bleeding and injuries nobody has mentioned.', 4, n === RAPID.length ? { t: Math.max(...at.map((e) => e.t)) } : null, 300, 3); it.part = n / RAPID.length; }
   } else add('primary', 'Recognized that they weren’t breathing normally', 'No longer than 10 seconds before starting CPR.', 4, l.check('breathing') ?? l.first(['compressions', 'cprStart', 'partnerCPR']), 60, 3);
   const nine = l.first('911');
   if (K.call === true) add('primary', 'Called 911', 'This needed paramedics.', 3, nine, dead ? 90 : 180, 4);
@@ -282,7 +286,7 @@ export function mark(c) {
     if (s0.loc === 'A' && !l.sit.mute && l.awake > 180) { const got = ['S', 'A', 'M', 'P', 'L', 'E'].filter((x) => l.first('sample' + x)), it = add('secondary', `SAMPLE history${got.length && got.length < 6 ? ` (missing ${['Symptoms', 'Allergies', 'Medications', 'Past history', 'Last meal', 'Events'].filter((x, i) => !l.first('sample' + 'SAMPLE'[i])).join(', ').toLowerCase()})` : ''}`, 'Six questions that often give the answer.', 5, got.length === 6 ? { t: Math.max(...got.map((x) => l.first('sample' + x).t)) } : null, 720, 4); it.part = got.length / 6; add('secondary', 'Asked about the pain', 'Where, how bad, and what it’s like.', 5, l.first('pain'), 480, 1); }
     const full = (id) => l.check(id, 25); add('secondary', 'Counted breathing for 30 seconds', 'Ten seconds isn’t accurate enough to compare later.', 5, full('breathing'), 720, 2); add('secondary', 'Counted the pulse for 30 seconds', 'Ten seconds isn’t accurate enough to compare later.', 5, full('pulse'), 720, 2);
     if (l.mfr) { add('secondary', 'Took a blood pressure', 'Part of a full set of vitals.', 5, l.check('bp'), 720, 2); add('secondary', 'Used the oximeter', 'Part of a full set of vitals.', 5, l.check('spo2'), 480, 2); }
-    add('secondary', 'Checked the pupils', 'Unequal or unusual pupils point to the brain or to drugs.', 5, l.check('pupils'), 720, 1); const toe = palpated(l.ev, HEAD_TO_TOE), h2t = add('secondary', `Head-to-toe exam${toe.n && toe.n < toe.of ? ` (${toe.n} of ${toe.of} regions)` : ''}`, 'A slower pass, one region at a time, finds what the rapid survey missed.', 5, toe.n === toe.of ? { t: toe.end } : null, 9999, 3); h2t.part = toe.n / toe.of;
+    add('secondary', 'Checked the pupils', 'Unequal or unusual pupils point to the brain or to drugs.', 5, l.check('pupils'), 720, 1); if (whole) { const toe = palpated(l.ev, HEAD_TO_TOE), h2t = add('secondary', `Head-to-toe exam${toe.n && toe.n < toe.of ? ` (${toe.n} of ${toe.of} regions)` : ''}`, 'A slower pass, one region at a time, finds what the rapid survey missed.', 5, toe.n === toe.of ? { t: toe.end } : null, 9999, 3); h2t.part = toe.n / toe.of; }
   }
 
   /* ongoing: only what there was time for */

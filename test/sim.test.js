@@ -41,11 +41,11 @@ test('paramedics wait for the full sequence', () => {
   for (const id of ['scan', 'gloves', 'identify', 'voice', 'consent', 'moi', '911', 'answered']) add(id);
   add('breathing', { secs: 10 }); add('pulse', { secs: 10 }); add('skin');
   assert.equal(sequence(ev)[1].done, false);
-  for (const r of RAPID.slice(1)) add('feel', { region: r });
+  for (const r of RAPID.slice(1)) add('feel', { area: r });
   assert.equal(sequence(ev)[1].done, false, 'one part missed');
-  add('look', { region: RAPID[0] });
+  add('look', { area: RAPID[0] });
   assert.equal(sequence(ev)[1].done, false, 'the rapid survey needs hands');
-  add('feel', { region: RAPID[0] });
+  add('feel', { area: RAPID[0] });
   assert.deepEqual(sequence(ev).map((s) => s.done), [true, true, false, false]);
   for (const l of 'SAMPLE') add('sample' + l);
   add('breathing', { secs: 30 }); add('pulse', { secs: 30 }); add('pupils');

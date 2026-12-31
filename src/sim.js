@@ -107,12 +107,18 @@ export const isUnstable = (p) => p.arrest || p.loc !== 'A' || (p.shockLevel ?? 0
 
 /* ---------- the full sequence: scene, primary, secondary, ongoing ---------- */
 const both = (k) => [k + 'L', k + 'R'];
-export const RAPID = ['head', 'neck', 'chest', 'abdomen', 'pelvis', ...['upperArm', 'forearm', 'thigh', 'shin'].flatMap(both)];
+/** The rapid body survey, in large areas. The C-spine and the back count only as extras, because they can't always be reached. */
+export const RAPID = ['head', 'face', 'neck', 'collarbones', 'shoulders', 'ribs', 'abdomen', 'pelvis', ...['upperArm', 'lowerArm', 'hand', 'upperLeg', 'lowerLeg', 'foot'].flatMap(both)];
+const LOOKED = { chest: 'ribs', forearm: 'lowerArm', thigh: 'upperLeg', shin: 'lowerLeg', shoulder: 'shoulders' };
+/** The area a touch or a close look belongs to. */
+export const areaIn = (e) => { if (e.area) return e.area; const [, k, s] = /^(.*?)([LR])?$/.exec(e.region ?? ''), a = LOOKED[k] ?? k; return s && a !== 'shoulders' ? a + s : a; };
+/** Areas still to do. ids: what counts, by hand or by eye. */
+export const rapidLeft = (events, ids = ['feel']) => { const done = new Set(events.filter((e) => ids.includes(e.id)).map(areaIn)); return RAPID.filter((r) => !done.has(r)); };
 /** The careful pass: one entry per click, leaving out what can't always be reached or shouldn't always be pressed. */
 export const HEAD_TO_TOE = CLICKS.filter((c) => !OPTIONAL.includes(c[0]));
 /** How many of these parts were checked after a given time, and when the last one was. */
 function pass(events, ids, parts, after = -Infinity) {
-  const at = parts.map((r) => events.find((e) => ids.includes(e.id) && e.region === r && e.t > after)?.t ?? Infinity);
+  const at = parts.map((r) => events.find((e) => ids.includes(e.id) && areaIn(e) === r && e.t > after)?.t ?? Infinity);
   return { n: at.filter(Number.isFinite).length, of: parts.length, end: Math.max(...at) };
 }
 /** The same for palpated regions. A paired one counts once both sides have been felt. */
@@ -120,7 +126,8 @@ export function palpated(events, clicks, after = -Infinity) {
   const at = clicks.map((c) => Math.max(...c.map((k) => events.find((e) => e.id === 'feel' && e.spots?.includes(k) && e.t > after)?.t ?? Infinity)));
   return { n: at.filter(Number.isFinite).length, of: clicks.length, end: Math.max(...at) };
 }
-export function sequence(events, { alert = true } = {}) {
+/** trauma: only an injury calls for the whole body to be checked, twice. */
+export function sequence(events, { alert = true, trauma = true } = {}) {
   const rapid = pass(events, ['feel'], RAPID), count = (p) => (p.n && p.n < p.of ? ` (${p.n} of ${p.of})` : '');
   const has = (...ids) => events.some((e) => ids.includes(e.id));
   const first = (id, min = 0, after = -Infinity) => events.find((e) => e.id === id && (e.secs ?? 0) >= min && e.t > after);
@@ -139,7 +146,7 @@ export function sequence(events, { alert = true } = {}) {
     ['Breathing, about 10 seconds', first('breathing', 8)],
     ['Pulse, about 10 seconds', first('pulse', 8)],
     ['Skin', has('skin')],
-    ['Rapid body survey: each part felt' + count(rapid), rapid.end < Infinity],
+    ...(trauma ? [['Rapid body survey: each part felt' + count(rapid), rapid.end < Infinity]] : []),
   ]);
   const pt = primary.done ? Math.max(first('breathing', 8).t, first('pulse', 8).t) : Infinity;
   const toe = palpated(events, HEAD_TO_TOE, rapid.end);
@@ -160,11 +167,11 @@ export function sequence(events, { alert = true } = {}) {
   return [scene, primary, secondary, ongoing];
 }
 /** In "after the full sequence" mode, when may paramedics arrive? Arrest calls use CPR and AED instead. */
-export function readyForEMS(events, { alert, arrest }) {
+export function readyForEMS(events, { alert, arrest, trauma }) {
   if (!events.some((e) => e.id === '911')) return false;
   if (arrest) {
     const comps = events.filter((e) => e.id === 'compressions').reduce((s, e) => s + e.count, 0);
     return comps >= 150 && events.some((e) => e.id === 'aedAnalyse');
   }
-  return sequence(events, { alert }).every((s) => s.done);
+  return sequence(events, { alert, trauma }).every((s) => s.done);
 }

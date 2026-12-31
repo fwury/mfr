@@ -24,3 +24,6 @@ test('thick clothing lets only a big deformity through', () => {
 });
 test('sweeping past notices only what’s obvious, and nobody unresponsive guards', () => { assert.ok(obvious({ step: 0.9 })); assert.ok(!obvious({ step: 0.4, swell: 1, air: 1 })); assert.ok(guards({ guard: 1 }, 'A')); assert.ok(!guards({ guard: 1 }, 'U')); });
 test('practice patients only use places you can palpate', () => { const keys = new Set(CLICKS.flat()); for (const [, o] of DRILLS) for (const k of Object.keys(o.tissue ?? {})) assert.ok(keys.has(k), k); });
+test('a quick touch finds a big break and misses a small one', async () => {
+  const { plain, strength } = await import('../src/findings.js'); assert.ok(strength(plain({ sore: 1, step: 0.9, swell: 0.8 })) > 0.8); assert.ok(strength(plain({ sore: 1, step: 0.4, swell: 0.35, air: 0.5 })) < 0.05);
+});

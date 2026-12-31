@@ -3,18 +3,18 @@ import { Human, POSES, sidePose, handGeometry } from './body.js';
 import { loadPeople, nextPerson, makePerson } from './people.js';
 import { loadLook } from './assets.js';
 import { loadPark, firstAidBag, aedUnit, kitBag, jacket, bottle, boards, trolleyBag, std, mesh } from './park.js';
-import { createPatient, step, signs, shock, shockable, chokeAt, dressingEffect, sequence, readyForEMS } from './sim.js';
+import { createPatient, step, signs, shock, shockable, chokeAt, dressingEffect, sequence, readyForEMS, rapidLeft } from './sim.js';
 import { SUPPLY, KITS, supply, lasts, ITEM_NAME, REGION_NAME, TALK } from './data.js';
 import { createGear } from './kitwork.js';
 import { ACTIONS, TECHNIQUES, techniquesFor, nearest, whichDigit } from './exam.js';
-import { SPOTS, spotAt, spotName, spotKey, spotUnder, feltAt, along } from './regions.js';
+import { SPOTS, spotAt, spotName, spotKey, spotUnder, feltAt, along, AREAS, MIDDLE, areaOf, areaName, areaKeys } from './regions.js';
 import { drawCloseup, SIZE } from './closeup.js';
-import { tissueFor, through, obvious, guards, describe, DRILLS, randomDrill } from './findings.js';
+import { tissueFor, through, obvious, guards, describe, DRILLS, randomDrill, plain, strength } from './findings.js';
 import { lungsFor, heardAt, lungTruth, CLIPS, SAID, LISTENS } from './lungs.js';
 import { seenFor, veins, breathNoise, noseRun, MARKS, SIGHTS } from './visible.js';
 import { ui } from './ui.js';
 import * as PANEL from './panels.js';
-import { mark, gradeHandover, handoverPrompt, readHandover, snapshot, turning, MECHANISMS, PARTS as BODY, GIVEN, SKIN, RESPONSE } from './debrief.js';
+import { mark, gradeHandover, handoverPrompt, readHandover, snapshot, turning, MECHANISMS, PARTS as BODY, GIVEN, SKIN, RESPONSE, isTrauma } from './debrief.js';
 import * as audio from './audio.js';
 import * as V from './voice.js';
 import { scenePrompt, callPrompt, COVERS, noteCall, wrapUp, asksBack } from './talk.js';
@@ -70,7 +70,7 @@ const poseOf = (p) => (p === 'curled' ? sidePose(1) : POSES[p]);
 async function stage(sit) {
   const at = sit ?? PRACTICE, person = sit ? await dressed(sit) : nextPerson(), next = await createWorld(scene, renderer, at, { quality: S.set.quality }), old = world;
   hush(); hidePanels(); medics.forEach((m) => m.h.dispose()); medics = []; npcs.forEach((n) => n.h.dispose()); old?.dispose(); props.filter((p) => p.use || p.id === 'aed' || p.kit).forEach((p) => p.group.removeFromParent()); props = props.filter((p) => !p.use && p.id !== 'aed' && !p.kit);
-  world = next; S.sit = sit; Object.assign(S, { events: [], notes: [], call: null, ems: null, ended: false, over: false, handing: null, turns: [], was: null, aed: null, gloves: false, draft: null, walked: !sit, preset: null, fast: false }); document.body.classList.remove('down'); yawSeen = new Set(); sec = 0;
+  world = next; S.sit = sit; Object.assign(S, { events: [], notes: [], call: null, ems: null, ended: false, over: false, handing: null, turns: [], was: null, aed: null, gloves: false, draft: null, touch: 'quick', touchSet: false, walked: !sit, preset: null, fast: false }); document.body.classList.remove('down'); yawSeen = new Set(); sec = 0;
   S.level = sit?.level ?? S.set.level; S.duty = sit?.level === 'mfr' && !!world.packs; S.kit = new Set(S.duty ? [] : S.level === 'mfr' ? KIT.map((k) => k.id) : ['bag']); S.left = !S.duty; partner = null;
   S.t = { morning: 9, evening: 19, night: 21 }[at.time] ? { morning: 9, evening: 19, night: 21 }[at.time] * 3600 + Math.floor((at.seed % 3000) + 120) : sit ? START + (at.seed % 5400) : START;
   if (patient) { resetPatient(sit ? { ...sit, person } : { person }); } else { patient = new Human({ person, pose: 'supine' }); scene.add(patient.group); }
@@ -312,12 +312,22 @@ function feel(kind_, r, p) {
   f.keys = !id ? [] : spot.pair ? f.pts.map((x) => spotKey(id, x.side)) : [spotKey(id, at.side)];
   S.feel = f; sfx.cloth(); return f;
 }
+/** The rapid survey's touch: both hands over a whole area in one go, each taking its own side. It finds what's plain; the rest takes the slower exam. */
+function feelArea(r, p) {
+  const at = locate(r, p), key = areaOf(at), of = AREAS[key]?.of; if (!of || of.length < 2) { const f = feel('press', r, p); f.quick = true; f.area = key; return f; }
+  const all = areaKeys(key), two = free() > 1, f = { kind: 'press', quick: true, area: key, region: at.region, p, t: 0, dur: two ? 1.9 : 2.8, id: of[0], side: at.side, rest: at.rest, cloth: bare(at.region) ? null : patient.cover(at.rest), pts: [], keys: all };
+  const sideOfKey = (k) => (k in MIDDLE ? (SPOTS[k].at ? 0 : Math.sign(MIDDLE[k][0])) : k.endsWith('L') ? 1 : -1), spotOf = (k) => (k in SPOTS ? k : k.slice(0, -1)), where = (k, s) => { const m = MIDDLE[spotOf(k)], x = k in SPOTS ? (SPOTS[k].at ? m[0] * (s || (at.side === 'L' ? 1 : -1)) : m[0]) : m[0] * sideOfKey(k); return patient.chartWorld([x, m[1], m[2]]); };
+  for (const s of two ? [1, -1] : [0]) { const mine = all.filter((k) => !s || !sideOfKey(k) || sideOfKey(k) === s), best = mine.reduce((a, k) => (strength(signsAt(f, k)) > strength(signsAt(f, a)) ? k : a), mine.find((k) => sideOfKey(k)) ?? mine[0]); f.pts.push({ side: s > 0 ? 'L' : s ? 'R' : at.side, key: best, route: mine.map((k) => where(k, s)), p: where(mine[0], s) }); }
+  S.feel = f; sfx.cloth(); return f;
+}
+/** Which touch a click is. It starts quick, and turns careful by itself once the whole body has been felt. Tab changes it at any time. */
+function setTouch(how, asked) { S.touch = how; if (asked) S.touchSet = true; opt = null; drawKit(); }
 function palpate(r, p) {
   if (S.feel?.t < 0.45 || S.feel?.kind === 'under' || (!getHold('hands') && !claim(1))) return;
-  digit(r, p); const f = feel('press', r, p); felt(f.region, f); S.felt = { region: r, p, t: S.t };
+  digit(r, p); const f = S.touch === 'quick' ? feelArea(r, p) : feel('press', r, p); felt(f.region, f); S.felt = { region: r, p, t: S.t };
 }
 /** What this hand can make out here, or null. Thick clothing hides all but the worst. */
-const signsAt = (f, key) => { const t = through(P.tissue[key], f.cloth?.thick); return t && { ...t, guard: guards(t, P.loc) }; };
+const signsAt = (f, key) => { const w = through(P.tissue[key], f.cloth?.thick), t = f.quick ? plain(w) : w; return t && { ...t, guard: guards(t, P.loc) }; };
 /** The moment a hand meets something: its sound, and what it does to them. */
 function meets(f) {
   const found = f.keys.map((k) => signsAt(f, k)).filter(Boolean), any = (p) => found.some((x) => x[p]), bleeds = P.wound && feltAt(P.wound.pt.rest).some((k) => f.keys.includes(k));
@@ -334,6 +344,7 @@ function hurtAgain(keys, region) {
 function tickFeel(dt) {
   const f = S.feel; if (!f) return; const was = f.t; f.t += dt;
   if (f.path) { const u = Math.min(1, f.t / f.dur) * (f.path.length - 1), k = Math.min(f.path.length - 2, Math.floor(u)); if (f.path.length > 1) f.pts[0].p = f.path[k].clone().lerp(f.path[k + 1], u - k); }
+  for (const x of f.pts) if (x.route?.length > 1) { const u = Math.min(1, f.t / f.dur) * (x.route.length - 1), k = Math.min(x.route.length - 2, Math.floor(u)), e = u - k; x.p = x.route[k].clone().lerp(x.route[k + 1], e * e * (3 - 2 * e)); }
   const u = f.path && P.tissue[f.keys[0]]?.u, at = u != null ? Math.max(0.2, Math.min(0.85, u)) * f.dur : 0.4; // along a limb, when your hands reach it
   if (was < at && f.t >= at) { if (f.kind === 'under') slideUnder(f); else meets(f); }
   if (f.t >= f.dur) S.feel = null;
@@ -345,12 +356,12 @@ const [CW, CH_] = SIZE; let closeFade = 0;
 function drawClose(dt) {
   const f = S.feel, box = $('close'), show = f?.id && f.t < f.dur;
   closeFade = Math.max(0, Math.min(1, closeFade + (show ? dt * 9 : -dt * 5))); box.hidden = closeFade <= 0; box.style.opacity = closeFade; if (!show) return;
-  const right = new V3(Math.cos(player.yaw), 0, -Math.sin(player.yaw)), pts = SPOTS[f.id].pair ? [...f.pts].sort((a, b) => a.p.dot(right) - b.p.dot(right)) : f.pts.slice(0, 1);
+  const right = new V3(Math.cos(player.yaw), 0, -Math.sin(player.yaw)), pts = SPOTS[f.id].pair || f.pts[0].route ? [...f.pts].sort((a, b) => a.p.dot(right) - b.p.dot(right)) : f.pts.slice(0, 1);
   const cv = $('closeup'), dpr = 2, w = CW * pts.length + 6 * (pts.length - 1); if (cv.width !== w * dpr) { cv.width = w * dpr; cv.height = CH_ * dpr; cv.style.width = w + 'px'; }
   const g = cv.getContext('2d'), k = f.t / f.dur, s = signs(P), hex = (c) => '#' + c.getHexString(), cloth = f.cloth;
   const skin = hex(patient.skinColor.clone().lerp(new THREE.Color('#cfc4b8'), s.pale * 0.45)), glove = hex(handMesh[0].userData.skin.color);
-  pts.forEach((x, i) => { g.setTransform(dpr, 0, 0, dpr, (CW + 6) * i * dpr, 0); const h = signsAt(f, f.keys[f.pts.indexOf(x)] ?? f.keys[0]), slide = f.path ? k * 300 : 0, seen = h?.dev ? { ...h, dev: h.dev * (right.dot(patient.mark('earL').sub(patient.mark('earR'))) < 0 ? -1 : 1) } : h; // left and right as you face them
-    g.save(); g.beginPath(); g.rect(0, 0, CW, CH_); g.clip(); drawCloseup(g, { tissue: SPOTS[f.id].tissue, press: pressing_(f), time: k, breath: patient.breath, skin, glove, cloth: cloth && hex(cloth.color), thick: cloth?.thick, slide, signs: seen, x: CW / 2 + (h?.u == null || !f.path ? 0 : (h.u - k) * 300) }); g.restore(); });
+  pts.forEach((x, i) => { g.setTransform(dpr, 0, 0, dpr, (CW + 6) * i * dpr, 0); const key = x.key ?? f.keys[f.pts.indexOf(x)] ?? f.keys[0], h = signsAt(f, key), slide = f.path ? k * 300 : 0, seen = h?.dev ? { ...h, dev: h.dev * (right.dot(patient.mark('earL').sub(patient.mark('earR'))) < 0 ? -1 : 1) } : h; // left and right as you face them
+    g.save(); g.beginPath(); g.rect(0, 0, CW, CH_); g.clip(); drawCloseup(g, { tissue: SPOTS[x.key ? (x.key in SPOTS ? x.key : x.key.slice(0, -1)) : f.id].tissue, press: pressing_(f), time: k, breath: patient.breath, skin, glove, cloth: cloth && hex(cloth.color), thick: cloth?.thick, slide, signs: seen, x: CW / 2 + (h?.u == null || !f.path ? 0 : (h.u - k) * 300) }); g.restore(); });
 }
 /** G: lift your hands and look at the palms. */
 function palms() {
@@ -405,7 +416,7 @@ function optionsAt(t) {
   if (t.type === 'npc') { if (aloud) return { title: t.name, rows: [], keys: [talk_] }; const pick = [['Call 911', 'phone'], ['Find an AED', 'aed'], ['Did you see', 'talk'], ['What’s your name', 'id']], all = npcRows(t.npc); return { title: t.name, rows: pick.map(([p, ic]) => { const x = all.find((x) => x.label.startsWith(p)); return [x.label, x.run, false, ic]; }), keys: [['Click', 'More to say']] }; }
   if (t.type === 'prop') return { title: t.name, rows: [], keys: t.prop.post ? (S.walked ? [] : [['Click', 'Take or leave it']]) : [['Click', t.prop.use ? 'Use it' : t.prop.kit || /bag|aed/.test(t.prop.id) ? 'Open it' : 'Pick it up']] };
   if (!player.kneel && !(UP.includes(S.pose) && reachable(regionPos(t.region)))) { const kneel = ['Click', UP.includes(S.pose) ? 'Go to them' : 'Kneel beside them'], say_ = (id) => { const l = TALK[0].lines.find((x) => x.id === id); return [`“${l.t}”`, () => speakLine(l), false, 'talk']; }; return { title: 'Patient', rows: aloud ? [] : ['dontmove', 'identify', 'voice'].map(say_), keys: aloud ? [kneel, talk_] : [kneel] }; }
-  return { title: t.name, rows: bodyRows(t.region), keys: [['Click', 'Palpate']] };
+  return { title: t.name, rows: bodyRows(t.region), keys: [['Click', S.touch === 'quick' ? 'Feel quickly' : 'Palpate']] };
 }
 let opt = null, optWait = 0;
 /** One place for everything you can do: the thing under the dot, or else whatever your hands are already doing. */
@@ -413,7 +424,7 @@ function tickOptions(t, dt) {
   const h = S.holds.at(-1), still = S.task || ui.active || walk || drag?.moved || getHold('palms') || getHold('tie') || getHold('cuff');
   if (still) t = null; const own = !still && h && (!t || getHold('hands') || (t.type !== 'npc' && S.holds.some((x) => /^(cpr|blow|inject|puffer)$/.test(x.id) || /^(mask|bvm|light|suction|listen)$/.test(x.id) || x.id === 'look' || x.id === 'watch')) || (t.type === 'region' && mine(t.region)));
   if (own) t = null;
-  const id = own ? 'hold' + h.seq : t && (t.npc?.id ?? t.prop?.id ?? t.region), key = id && `${id}|` + [S.item, player.kneel, JSON.stringify(S.exposed), S.holds.map((x) => x.id + (x.how ?? '') + (x.what ?? '')), t?.npc?.job?.type, t?.npc?.known, !!S.aed, own && getHold('hands') ? hover?.name : t?.name].join();
+  const id = own ? 'hold' + h.seq : t && (t.npc?.id ?? t.prop?.id ?? t.region), key = id && `${id}|` + [S.item, S.touch, player.kneel, JSON.stringify(S.exposed), S.holds.map((x) => x.id + (x.how ?? '') + (x.what ?? '')), t?.npc?.job?.type, t?.npc?.known, !!S.aed, own && getHold('hands') ? hover?.name : t?.name].join();
   if (key !== (opt?.key ?? null)) { optWait += dt; if (optWait > (key ? (opt?.id === id ? 0 : 0.09) : still ? 0 : 0.3)) {
     if (own) { const rows = nextOptions(), at = getHold('hands')?.touch?.region ?? (/^(look|watch)$/.test(h.id) ? h.region : null); opt = { key, id, rows, title: at ? (getHold('hands') && hover?.type === 'region' && hover.name) || REGION_NAME[at] : h.label, keys: [], none: !rows.length, far: /^(look|watch)$/.test(h.id) || !!getHold('look') }; } else opt = t ? { ...optionsAt(t), key, id, npc: t.type === 'npc' && talkMode() === 'list' } : null;
     optWait = 0; } } else optWait = 0;
@@ -476,7 +487,9 @@ function startHands(r) {
 }
 /** f: a deliberate touch, which reaches known regions. Sweeping past only counts toward the body part. */
 function felt(r, f) {
-  S.felt = null; log('feel', `Felt the ${f ? spotName(f.id, f.side).replace(/^[A-Z](?!-)/, (c) => c.toLowerCase()) : REGION_NAME[r].toLowerCase()}`, { region: r, spots: f?.keys }); if (bare(r)) log('skin', 'Felt the skin');
+  S.felt = null; log('feel', `Felt the ${f ? (f.quick ? areaName(f.area) : spotName(f.id, f.side)).replace(/^[A-Z](?!-)/, (c) => c.toLowerCase()) : REGION_NAME[r].toLowerCase()}`, { region: r, ...(f?.quick ? { area: f.area, ...(f.area === 'pelvis' && { spots: f.keys }) } : { spots: f?.keys }) }); // pressing the pelvis once is enough
+  if (S.touch === 'quick' && !S.touchSet && !rapidLeft(S.events).length) { setTouch('careful'); no('You’ve felt the whole body once. From now on, each click feels one small part.'); }
+   if (bare(r)) log('skin', 'Felt the skin');
 }
 /** Your hands met the body at p: leave blood on them, and hurt the patient, if there's a reason to. */
 function meet(p, region, d, firm) {
@@ -1208,7 +1221,7 @@ function openNotes() {
 }
 function openPractice() {
   const pre = (label, o) => ({ label, on: S.preset === label, run: () => { S.preset = label; resetPatient(o); openPractice(); } });
-  const seq = sequence(S.events, { alert: P.loc === 'A' }), sg = signs(P);
+  const seq = sequence(S.events, { alert: P.loc === 'A', trauma: !S.sit || isTrauma(S.sit) }), sg = signs(P);
   show('K', { title: 'Practice patient', cls: 'side', rows: [
     { text: 'Change the patient to try different things. This panel won’t be in the real game.' },
     ...(S.sit ? [] : [pre('Healthy and alert', {})]), pre('Bleeding forearm', { wound: 'forearmL' }), pre('Closed fracture, right forearm', { injury: 'forearmR' }), { label: 'Hidden injury, somewhere random', on: S.preset === 'hidden', run: () => { S.preset = 'hidden'; resetPatient(hidden()); openPractice(); } }, pre('Unresponsive, breathing', { base: { loc: 'U', rr: 11 } }), pre('Not breathing, has a pulse', { base: { loc: 'U', rr: 0 }, o2: 82 }), pre('Cardiac arrest', { arrest: true }),
@@ -1252,7 +1265,7 @@ function drawKit() {
   const busy = !free(), at = S.panel, live = S.call?.live, L = [], Rr = [];
   ui.belt([['B', S.level === 'mfr' ? 'Equipment' : 'Bag', 'bag', busy || (S.left && !S.kit.size), at === 'B' || at === 'G'], ['M', 'Move them', 'recovery', busy, at === 'M'], ['T', 'Talk', 'talk', false, at === 'T' || mic.on?.kind === 'people'], ['P', live ? 'Talk to 911' : 'Call 911', 'phone', false, at === 'P' || mic.on?.kind === '911'], ['N', 'Notebook', 'note', false, at === 'N'], ...(S.holds.length || S.item || at ? [] : [['Esc', 'Menu', 'menu']])]);
   for (const h of S.holds) for (let i = 0; i < h.hands; i++) (Rr.length === 0 ? Rr : L).push(h.short);
-  ui.hands(L[0], Rr[0], S.item && { id: S.item, name: ITEM_NAME[S.item] }, S.gloves, [['H', 'Hands on', busy], ['G', 'Check hands', busy], ['C', player.kneel ? 'Stand' : 'Kneel', false]]); drawKit.kneel = player.kneel;
+  ui.hands(L[0], Rr[0], S.item && { id: S.item, name: ITEM_NAME[S.item] }, S.gloves, [['H', 'Hands on', busy], ['G', 'Check hands', busy], ['C', player.kneel ? 'Stand' : 'Kneel', false], ['Tab', S.touch === 'quick' ? 'Quick touch' : 'Careful touch', false]]); drawKit.kneel = player.kneel;
   drawCall();
 }
 const drawCall = () => ui.call(S.call?.live && S.panel !== 'P', S.t - (S.call?.at ?? S.t), [['P', 'Talk'], ['X', 'Hang up']]);
@@ -1294,7 +1307,7 @@ if (o.arrest) { P.arrest = true; P.loc = 'U'; P.o2 = 90; }
 /* ================= paramedics ================= */
 function tickEMS() {
   if (S.ems || S.ended || S.over) return;
-  const go = S.set.ems === 'timed' ? S.call?.sent && S.t - S.call.sent > S.set.eta * 60 : readyForEMS(S.events, { alert: P.loc === 'A', arrest: P.arrest || P.shocks > 0 });
+  const go = S.set.ems === 'timed' ? S.call?.sent && S.t - S.call.sent > S.set.eta * 60 : readyForEMS(S.events, { alert: P.loc === 'A', arrest: P.arrest || P.shocks > 0, trauma: isTrauma(S.sit) });
   if (!go) return;
   S.ems = { at: S.t }; S.fast = false;
   const e = world.entryAt(), far = Math.max(1, e.length() / 17), from = (i) => { const p = world.near(e.x / far + i * 0.8, e.z / far, 0.3); return [p.x, world.height(p.x, p.z), p.z]; };
@@ -1424,6 +1437,7 @@ function holdKey(k, d) {
 function command(k) {
   if (k === 'H') return getHold('hands') ? dropHands() : S.task ? null : startHands();
   if (k === 'G') return palms();
+  if (k === 'Tab') return setTouch(S.touch === 'quick' ? 'careful' : 'quick', true);
   if (k === 'C') { player.kneel = !player.kneel; walk = null; return drawKit(); }
   if (k === 'Esc') return openPause();
   if (k === 'X' && S.call?.live) return hangUp();
@@ -1571,10 +1585,12 @@ function placeHands(dt) {
 }
 /** The palpation region under the dot, refreshed a few times a second, once you're down beside them. */
 let seen = null, seenAt = 0;
+/** How a whole area lights up: 1 for the body part it matches, or a point and a radius on both sides. */
+const WIDE_ = { head: 1, face: 1, abdomen: 1, pelvis: 1, back: 1, ribs: [0.075, 1.2, 0.1, 0.15], collarbones: [0.08, 1.35, 0.07, 0.085], shoulders: [0.19, 1.34, 0.02, 0.1], neck: [0, 1.4, 0.06, 0.04], cspine: [0.05, 1.42, 0, 0.05] };
 function spotUnderDot(ms) {
   if (hover?.type !== 'region' || !(player.kneel || (UP.includes(S.pose) && reachable(regionPos(hover.region)))) || S.task) return (seen = null);
   if (!seen || ms - seenAt > 90) { seenAt = ms; seen = locate(hover.region, hover.point); }
-  hover.name = spotName(seen.id, seen.side); return seen;
+  hover.name = S.touch === 'quick' ? areaName(areaOf(seen)) : spotName(seen.id, seen.side); return seen;
 }
 const regionRadius = (r) => r ? patient.regionRadius(r) : null;
 /** Temperature under your fingers: a soft warm or cool wash, on bare skin only. */
@@ -1649,7 +1665,7 @@ function tick(dt, ms) {
   world.held = !!helperHas('traffic'); const live = S.running && !S.ended && !S.over && gdt > 0; world.tick(ms / 1000, live || !S.running ? dt : 0, live ? player : null, camera.position); if (live && world.lanes.length) audio.passing(world.loudest); audio.listening(S.holds.some((h) => /^(pulse|watch|cuff|listen)$/.test(h.id)), getHold('listen')?.held ? 0.35 : 0.12); flashT = Math.max(0, flashT - dt); tickFeel(dt); drawClose(dt); if (S.running) placeHands(dt);
   const lid = bagProp.group.userData.lid; lid.rotation.x += ((S.panel === 'B' ? -1.9 : 0) - lid.rotation.x) * Math.min(1, dt * 7);
   if (S.running) {
-    hover = drag?.moved || T ? null : pick(); const by = getHold('hands'); const plain = by || (zoom && S.t < zoom.until) || S.feel, sp = spotUnderDot(ms), lit = sp && !plain && !SPOTS[sp.id].limb; patient.setSpotGlow(lit ? SPOTS[sp.id].at ?? sp.rest : null, /head|face|neck/.test(sp?.region) ? 0.032 : 0.055, lit && (!SPOTS[sp.id].pair && !SPOTS[sp.id].at || free() < 2) ? (sp.side === 'L' ? 1 : -1) : 0); patient.setRegionGlow(plain || lit ? null : hover?.region, !plain && S.sel && (T || S.panel === 'PICK') ? S.sel : null); canvas.classList.toggle('hot', !!hover && !by); canvas.classList.toggle('touch', !!by?.touch);
+    hover = drag?.moved || T ? null : pick(); const by = getHold('hands'); const busy_ = by || (zoom && S.t < zoom.until) || S.feel, sp = spotUnderDot(ms), lit = sp && !busy_ && !SPOTS[sp.id].limb; const wide = lit && S.touch === 'quick' && WIDE_[areaOf(sp)]; if (wide) patient.setSpotGlow(wide === 1 ? null : wide, wide[3] ?? 0, 0); else patient.setSpotGlow(lit ? SPOTS[sp.id].at ?? sp.rest : null, /head|face|neck/.test(sp?.region) ? 0.032 : 0.055, lit && (!SPOTS[sp.id].pair && !SPOTS[sp.id].at || free() < 2) ? (sp.side === 'L' ? 1 : -1) : 0); patient.setRegionGlow(busy_ || (lit && wide !== 1) ? null : hover?.region, !busy_ && S.sel && (T || S.panel === 'PICK') ? S.sel : null); canvas.classList.toggle('hot', !!hover && !by); canvas.classList.toggle('touch', !!by?.touch);
     const lk = looking(), over = lk || $('opts').matches(':hover') || document.elementFromPoint?.(mouse.x, mouse.y) === canvas; $('dot').hidden = !lk || !!by?.touch || !!T || !!ui.active; $('dot').classList.toggle('on', !!hover); $('free').hidden = lk || S.set.look !== 'free' || refused > 1 || !!ui.active; tickOptions(over ? hover : null, dt);
     ui.watch(S.t); if (player.kneel !== drawKit.kneel) drawKit(); if (S.call?.live && Math.floor(S.t) !== drawCall.s) { drawCall.s = Math.floor(S.t); drawCall(); } if (S.t - sec > 0.5) { sec = S.t; tickAED(); tickEMS(); if (S.sit) { const q = snapshot(P), x = turning(S.was, q); S.was = q; if (x) S.turns.push({ t: S.t, text: x, s: q }); giveWay(); } if (S.panel === 'K' && !S.fast && !pressing) openPractice(); }
   }

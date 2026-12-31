@@ -51,7 +51,7 @@ Set by the user (December 2026). This replaces the longer list from the manual's
 
 | First aid kit | Qty | Oxygen kit | Qty | AED kit | Qty |
 |---|---|---|---|---|---|
-| Gloves | 5 pairs | Oxygen tank, regulator and key | 1 | AED | 1 |
+| Gloves | 5 pairs | Oxygen tank with the regulator on, and key | 1 | AED | 1 |
 | Bandaids | 1 box | Non-rebreather | 2 | Aspirin | 1 bottle |
 | 4 × 4 gauze | 10 | Nasal cannula | 1 | | |
 | Abdominal pad | 2 | Bag-valve-mask with reservoir | 1 | | |

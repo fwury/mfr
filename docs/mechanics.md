@@ -128,7 +128,7 @@ Nothing sets itself up, and nothing says when it's wrong. You see or hear the re
 
 | Item | What you do | What can go wrong |
 |---|---|---|
-| Oxygen tank | Slide the regulator on, tighten it, open the valve with the key, plug in a tube, set the dial, and for a non-rebreather hold the inner valve until the bag fills | Any order is allowed. A loose regulator hisses and leaks, a shut valve gives nothing, a flat bag gives less oxygen, and the tank runs down |
+| Oxygen tank | The regulator is on from the start of the shift. Open the valve with the key, plug in a tube, set the dial, and for a non-rebreather hold the inner valve until the bag fills | Any order is allowed. A shut valve gives nothing, a flat bag gives less oxygen, and the tank runs down |
 | OPA | Measure it, then choose how it goes in | They gag if they're awake enough. Straight in pushes the tongue back |
 | NPA | Jelly, then along the floor of the nose or upward | Bleeds without jelly. Not for facial injury or a possible basilar skull fracture |
 | Suction | Squeeze the handle until the mouth is clear | Vomit or blood spoils every breath until it's out. Turning them on their side drains it too |

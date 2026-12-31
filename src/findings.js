@@ -32,6 +32,12 @@ export function through(s, thick) {
   if (!s || !thick) return s ?? null; const big = (v) => (v >= 0.7 ? v : 0);
   return { ...s, swell: big(s.swell) * 0.6, step: big(s.step), rough: 0, loose: big(s.loose), air: 0 };
 }
+/** A quick touch over a large area finds what's plain. Small breaks, slight swelling and air under the skin take the slower exam. */
+export function plain(s) {
+  if (!s) return null; const at = (v, k) => (v >= k ? v : 0); return { ...s, swell: at(s.swell, 0.6), step: at(s.step, 0.5), rough: at(s.rough, 0.55), loose: at(s.loose, 0.4), air: at(s.air, 0.8) };
+}
+/** How strongly something stands out, to choose which part of an area the close-up shows. */
+export const strength = (s) => (s ? Math.max(s.swell ?? 0, s.step ?? 0, s.rough ?? 0, s.loose ?? 0, s.air ?? 0, Math.abs(s.dev ?? 0), s.flail ?? 0, s.firm ?? 0, s.guard ?? 0, 0.01) : 0);
 /** What's bad enough to notice when hands only sweep past. */
 export const obvious = (s) => !!s && Math.max(s.step ?? 0, s.loose ?? 0, s.rough ?? 0) >= 0.7;
 /** Guarding needs someone in there to tighten the muscles. */

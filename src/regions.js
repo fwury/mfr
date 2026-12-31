@@ -18,6 +18,27 @@ export const SPOTS = {
 export const spotName = (id, side) => (SPOTS[id].limb ? `${side === 'L' ? 'Left' : 'Right'} ${SPOTS[id].name}` : SPOTS[id].name);
 /** What gets recorded: each side on its own where there are two. */
 export const spotKey = (id, side) => (SPOTS[id].pair || SPOTS[id].limb ? id + side : id);
+/* ---------- the quick touch ----------
+   The rapid body survey is done in large areas, one click each. Once every area is done, or whenever the player asks, touches become the small regions above. */
+export const AREAS = {
+  head: { name: 'Head', of: ['temples', 'topHead', 'backHead', 'behindEars', 'forehead'] }, face: { name: 'Face', of: ['orbits', 'cheekbones', 'nasal', 'upperJaw', 'lowerJaw'] },
+  neck: { name: 'Neck', of: ['trachea'] }, cspine: { name: 'C-spine', of: ['cspine'] }, collarbones: { name: 'Collarbones', of: ['collarbones'] }, shoulders: { name: 'Shoulders', of: ['shoulders'] },
+  ribs: { name: 'Ribs', of: ['ribs', 'sternum'] }, abdomen: { name: 'Abdomen', of: ['ruq', 'luq', 'llq', 'rlq'] }, pelvis: { name: 'Pelvis', of: ['pelvisDown', 'pelvisIn'] }, back: { name: 'Back', of: ['scapulas', 'spine'] },
+  upperArm: { limb: 1, of: ['upperArm'] }, lowerArm: { limb: 1, of: ['lowerArm'] }, hand: { limb: 1, of: ['hand'] }, upperLeg: { limb: 1, of: ['upperLeg'] }, lowerLeg: { limb: 1, of: ['lowerLeg'] }, foot: { limb: 1, of: ['foot'] },
+};
+const HOME = Object.fromEntries(Object.entries(AREAS).flatMap(([a, x]) => x.of.map((s) => [s, a])));
+/** Which area a spot is in: a key like 'ribs' or 'upperArmL'. */
+export const areaOf = ({ id, side, region }) => (region === 'back' ? 'back' : AREAS[HOME[id]].limb ? HOME[id] + side : HOME[id]);
+const split = (k) => { const m = /^(.*)([LR])$/.exec(k); return m && AREAS[m[1]]?.limb ? [m[1], m[2]] : [k]; };
+export const areaName = (k) => { const [a, s] = split(k); return AREAS[a].limb ? spotName(a, s) : AREAS[a].name; };
+/** Every palpation key inside an area, both sides where there are two. */
+export const areaKeys = (k) => { const [a, s] = split(k); return AREAS[a].of.flatMap((id) => (s ? [id + s] : SPOTS[id].pair ? [id + 'L', id + 'R'] : [id])); };
+/** Roughly the middle of each spot on the body chart, on the patient's left where there are two. */
+export const MIDDLE = {
+  topHead: [0, 1.7, 0.02], backHead: [0, 1.55, -0.1], temples: [0.075, 1.56, 0.07], forehead: [0, 1.6, 0.14], orbits: [0.035, 1.55, 0.13], nasal: [0, 1.52, 0.16], cheekbones: [0.05, 1.515, 0.12], upperJaw: [0.028, 1.494, 0.14], lowerJaw: [0.045, 1.46, 0.09], behindEars: [0.08, 1.53, 0],
+  cspine: [0.05, 1.42, 0], trachea: [0, 1.4, 0.06], collarbones: [0.08, 1.345, 0.09], shoulders: [0.19, 1.34, 0.03], scapulas: [0.09, 1.28, -0.12], sternum: [0, 1.22, 0.14], ribs: [0.1, 1.17, 0.12],
+  ruq: [-0.055, 1.04, 0.13], luq: [0.055, 1.04, 0.13], rlq: [-0.055, 0.97, 0.13], llq: [0.055, 0.97, 0.13], pelvisDown: [0.095, 0.93, 0.1], pelvisIn: [0.175, 0.92, 0.04], spine: [0, 1.12, -0.1],
+};
 /** One entry per click of a full head-to-toe, each with everything that click has to reach. */
 export const CLICKS = Object.entries(SPOTS).flatMap(([id, s]) => (s.limb ? [[id + 'L'], [id + 'R']] : [s.pair ? [id + 'L', id + 'R'] : [id]]));
 /** Not always possible or right: the back needs a roll, and the pelvis is squeezed only if the first press was fine. */
