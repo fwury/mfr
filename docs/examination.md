@@ -2,7 +2,7 @@
 
 Only what is listed under "Agreed" is settled. `docs/mechanics.md` describes what exists today.
 
-**Built so far:** step 1, the controls; step 2, the 36 regions and the close-up; step 3, the felt findings (item 6), including muffling by thick clothing, more pain each time a broken place is pressed, and more internal bleeding when an unstable pelvis is pressed again. **Not built:** the seen and heard findings (item 7: JVD, sucking chest wound, fluid from the nose or ear and so on), log rolls limited to MFR, and lung sounds.
+**Built so far:** step 1, the controls; step 2, the 36 regions and the close-up; step 3, the felt findings (item 6); step 4, the seen and heard findings (item 7), including breathing you can hear without a stethoscope. **Not built:** limiting the log roll that examines the back to MFR, and lung sounds through the stethoscope. A sucking chest wound, soot, and a windpipe off the midline are only in practice patients, because no call has a cause for them yet.
 
 **Changed since it was agreed, and built:** techniques have their own letter keys, listed first on the body part they belong to, and options that can't work there are left out. So the list is no longer identical everywhere. CSM is still never listed.
 

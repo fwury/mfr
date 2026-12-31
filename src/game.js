@@ -10,6 +10,7 @@ import { ACTIONS, techniquesFor, nearest, whichDigit } from './exam.js';
 import { SPOTS, spotAt, spotName, spotKey, spotUnder, feltAt, along } from './regions.js';
 import { drawCloseup, SIZE } from './closeup.js';
 import { tissueFor, through, obvious, guards, describe, DRILLS, randomDrill } from './findings.js';
+import { seenFor, veins, breathNoise, noseRun, MARKS, SIGHTS } from './visible.js';
 import { ui } from './ui.js';
 import * as PANEL from './panels.js';
 import { mark, gradeHandover, handoverPrompt, readHandover, snapshot, turning, MECHANISMS, PARTS as BODY, GIVEN, SKIN, RESPONSE } from './debrief.js';
@@ -429,6 +430,14 @@ function look(r, p) {
     const at = nearest([['eyes', d(e.clone().add(x))], ['eyes', d(e.clone().sub(x))], ['mouth', d(patient.mark('mouth'))]], 0.027);
     if (at) { log('look', 'Looked at the face and mouth', { region: r }); return at === 'eyes' ? pupils() : mouth(); }
   }
+  if (p && /head|face/.test(r)) {
+    const at = nearest([['left ear', patient.chartWorld([0.078, 1.527, 0.047]).distanceTo(p)], ['right ear', patient.chartWorld([-0.078, 1.527, 0.047]).distanceTo(p)], ['nose', patient.chartWorld([0, 1.505, 0.162]).distanceTo(p)]], 0.036);
+    if (at) { gaze('part', r, `Looking in the ${at}`, 12, () => p, null, p); return log('look', `Looked in the ${at}`, { region: r, at }); }
+  }
+  if (p && patient.plate?.visible && patient.plate.getWorldPosition(new V3()).distanceTo(p) < 0.075) {
+    const pl = patient.plate; gaze('tag', r, 'Looking at the bracelet', 7, () => pl.getWorldPosition(new V3()), () => pl.quaternion.slerp(pl.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(camera.quaternion), 0.2), p); return log('look', 'Looked at the bracelet', { region: r, tag: true }); // you turn it to face you
+  }
+  if (patient.plate) patient.plate.quaternion.copy(patient.plate.userData.rest);
   gaze('part', r, `Looking at the ${REGION_NAME[r].toLowerCase()}`, /head|face|neck/.test(r) ? 22 : 30, () => p ?? regionPos(r), null, p); log('look', `Looked at the ${REGION_NAME[r].toLowerCase()}`, { region: r });
 }
 
@@ -536,11 +545,11 @@ function capRefill(r, p) {
 /** What the patient can feel you touching right now. */
 function contact() {
   const h = S.holds.findLast((x) => /pulse|cap|pressure/.test(x.id) && x.p), f = h ?? S.feel ?? (S.felt && S.t - S.felt.t < 8 ? S.felt : null); if (!f) return null;
-  return { region: f.region, part: kind(f.region), digit: digit(f.region, f.p), numb: chokeAt(P, f.region) > 0.5, covered: kind(f.region) === 'foot' && !bare(f.region) };
+  return { region: f.region, part: kind(f.region), digit: digit(f.region, f.p), numb: chokeAt(P, f.region) > 0.5 || P.seen?.limbs?.[f.region]?.numb > 0.5, covered: kind(f.region) === 'foot' && !bare(f.region) };
 }
 const logCSM = (part, text, t = S.t) => ['L', 'R'].forEach((s) => log('csm', text, { region: part + s, t }));
 /** Both sides move, each as well as its circulation allows. */
-function moves(kind_) { const part = /Feet|Toes/.test(kind_) ? 'foot' : 'hand', s = ['L', 'R'].map((x) => (chokeAt(P, part + x) > 0.5 ? 0.3 : 1)); patient.gesture(kind_, s, /wiggle/.test(kind_) ? 2.4 : 1.8); }
+function moves(kind_) { const part = /Feet|Toes/.test(kind_) ? 'foot' : 'hand', s = ['L', 'R'].map((x) => Math.min(chokeAt(P, part + x) > 0.5 ? 0.3 : 1, 1 - (P.seen?.limbs?.[part + x]?.weak ?? 0))); patient.gesture(kind_, s, /wiggle/.test(kind_) ? 2.4 : 1.8); }
 /** CSM lines from the Talk list. Nothing here offers them; you have to think of them. */
 function askCSM(l) {
   const which = l.which, quote = `Said: “${l.t}”`;
@@ -1048,7 +1057,7 @@ function openPractice() {
   show('K', { title: 'Practice patient', cls: 'side', rows: [
     { text: 'Change the patient to try different things. This panel won’t be in the real game.' },
     ...(S.sit ? [] : [pre('Healthy and alert', {})]), pre('Bleeding forearm', { wound: 'forearmL' }), pre('Closed fracture, right forearm', { injury: 'forearmR' }), { label: 'Hidden injury, somewhere random', on: S.preset === 'hidden', run: () => { S.preset = 'hidden'; resetPatient(hidden()); openPractice(); } }, pre('Unresponsive, breathing', { base: { loc: 'U', rr: 11 } }), pre('Not breathing, has a pulse', { base: { loc: 'U', rr: 0 }, o2: 82 }), pre('Cardiac arrest', { arrest: true }),
-    { sec: 'Things to feel' }, ...DRILLS.map(([label, o]) => pre(label, o)), { label: 'Any of these, without telling you', on: S.preset === 'drill', run: () => { S.preset = 'drill'; resetPatient(randomDrill()); openPractice(); } }, { sec: 'Change them' },
+    { sec: 'Things to feel' }, ...DRILLS.map(([label, o]) => pre(label, o)), { label: 'Any of these, without telling you', on: S.preset === 'drill', run: () => { S.preset = 'drill'; resetPatient(randomDrill()); openPractice(); } }, { sec: 'Things to see or hear' }, ...SIGHTS.map(([label, o]) => pre(label, o)), { label: 'Any of these, without telling you ', on: S.preset === 'sight', run: () => { S.preset = 'sight'; resetPatient(rand(SIGHTS)[1]); openPractice(); } }, { sec: 'Change them' },
     { label: 'Someone new', run: () => { S.preset = 'Healthy and alert'; resetPatient({ person: nextPerson() }); openPractice(); } },
     { label: 'Randomize pulse and breathing', run: () => { P.base.hr = P.hr = Math.round(52 + Math.random() * 80); if (P.base.rr) P.base.rr = P.rr = Math.round(9 + Math.random() * 20); say('New values set. Count them yourself, then check.'); openPractice(); } },
     { label: S.truth ? 'Hide the true values' : 'Show the true values', run: () => { S.truth = !S.truth; openPractice(); } },
@@ -1110,12 +1119,16 @@ function resetPatient(o) {
   S.level = S.sit?.level ?? S.set.level; P = createPatient({ base: o.base, volume: o.volume, internal: o.internal, opioid: o.opioid, fluid: o.fluid ? 1 : 0, look: { ...o.look, pin: o.pin } }); S.sized = null; S.jelly = false; S.popped = null; S.opened = {}; if (o.o2) P.o2 = o.o2;
 if (o.arrest) { P.arrest = true; P.loc = 'U'; P.o2 = 90; }
   S.covered = false; drape(); S.pads = []; S.splints = {}; S.slings = {}; S.maskOn = false; S.item = null; S.exposed = {}; S.events = S.events.filter((e) => ['scan', 'gloves', '911'].includes(e.id));
-  { const person = o.person ?? patient.person; patient.dispose(); patient = new Human({ person, pose: poseOf(o.pose ?? 'supine') }); scene.add(patient.group); }
+  { let person = o.person ?? patient.person; for (let i = 0; o.short && i < 60 && /long|bob|braid|bangs|pony/.test(person.look.hair ?? ''); i++) person = nextPerson(); // so the ears show
+    patient.dispose(); patient = new Human({ person, pose: poseOf(o.pose ?? 'supine') }); scene.add(patient.group); }
   const wr = o.wound?.region ?? o.wound, ij = o.injury?.region ?? o.injury;
   if (o.wound) { P.wound = { region: wr, rate: o.wound.rate ?? o.rate ?? 230, spread: 0.16, pooled: 0, pt: patient.surface(wr) }; patient.setWound(P.wound.pt); }
   if (o.injury) { P.injury = { region: ij, kind: o.injury.kind ?? o.kind ?? 'fracture', pt: patient.surface(ij) }; }
   P.tissue = { ...tissueFor(P.injury, { volume: o.volume, signs: o.injury?.signs }), ...structuredClone(o.tissue ?? {}) };
   if (P.injury) { const t = P.tissue[feltAt(P.injury.pt.rest)[0]] ?? {}; patient.setInjury({ ...P.injury.pt, kind: ij === 'abdomen' ? 'bruise' : P.injury.kind, bend: Math.max(t.step ?? 0, t.loose ?? 0), swell: Math.max(0.3, t.swell ?? 0.6) }); }
+  P.seen = o.seen ? structuredClone(o.seen) : o.condition ? seenFor(o, { injury: P.injury, wound: P.wound, volume: P.volume }) : { marks: [] }; if (o.open) P.seen.marks.push({ kind: 'bone', at: P.injury.pt.rest, r: 0.026, k: 1 });
+  P.seen.flail = P.tissue.ribsL?.flail ? 'L' : P.tissue.ribsR?.flail ? 'R' : null; if (P.seen.eyes?.slight) P.seen.eyes = { [P.seen.eyes.slight]: 0.47 }; if (/long|bob|braid|bangs/.test(patient.look_.hair ?? '')) for (const m of P.seen.marks) if (m.to && Math.abs(m.at[0]) > 0.06) Object.assign(m, noseRun(m)); // under long hair, nobody could see it
+  patient.setSeen(P.seen, MARKS); S.fluidKind = o.fluid;
   S.pose = o.pose ?? 'supine'; S.bag = supply(S.level); gear.reset(o);
   for (const p of props) if (['jacket', 'boards', 'bottle'].includes(p.id)) { p.group.visible = true; }
   if (S.aed) { S.aed.state = 'idle'; } drawHolds();
@@ -1410,6 +1423,12 @@ function warmth(on, dt) {
   if (show) { wash.position.copy(on.p); wash.position.y += 0.02; { const q = signs(P); wash.material.color.set(q.hot ? '#ff4a1f' : q.cool ? '#4f9dff' : '#ff9a45'); } }
   wash.material.opacity += ((show ? 0.42 : 0) - wash.material.opacity) * Math.min(1, dt * 5);
 }
+/** What a breath sounds like from where you are. You have to be close. */
+function overheard() {
+  if (!S.running || S.fast) return; const near_ = (p, reach) => Math.max(0, 1 - camera.position.distanceTo(p) / reach), open = !!(getHold('airway') || getHold('mask') || S.opa || S.npa || patient.over.head?.[0] < -0.2);
+  const kind_ = breathNoise({ noise: P.seen?.noise, loc: P.loc, rr: P.rr, fluid: P.fluid, open, side: /recovery|side|curled|prone/.test(S.pose) }), v = near_(patient.mark('mouth'), 1.7); if (kind_ && v > 0) sfx[kind_](Math.min(1, v * 1.8));
+  const hole = P.seen?.suck && P.seen.marks.find((m) => m.kind === 'hole'), w = hole ? near_(patient.chartWorld(hole.at), 1.25) : 0; if (w > 0 && !P.dressings.chest?.pad) sfx.suckwound(Math.min(1, w * 1.8));
+}
 let bPhase = 0, lastSound = 0, envCpr = 0;
 function simulate(gdt, dt) {
   const pr = getHold('pressure'), helper = helperHas('press'), cpr = getHold('cpr');
@@ -1420,11 +1439,12 @@ function simulate(gdt, dt) {
     const w = P.wound, d = P.dressings[w.region]; patient.woundR = 0.018 + 0.036 * w.spread; if (d?.pad) patient.soak = Math.min(0.075, (patient.soak || 0.004) + (w.flow * gdt) / 400000);
     w.pooled += Math.max(0, w.flow * gdt) / 60; const at = patient.surfaceWorld(w.pt), k = 0.013 * Math.sqrt(Math.max(0, w.pooled - 25)); pool.visible = k > 0.01; if (S.poolFor !== w) { S.poolFor = w; pool.position.set(at.x, 0.006, at.z); } pool.scale.set(k, 1, k);
   } else pool.visible = false;
-  if (P.rr > 0) { const b = bPhase; bPhase += (P.rr / 60) * gdt; if (Math.floor(b) !== Math.floor(bPhase)) { if (getHold('watch')) sfx.breathe(P.depth); if (getHold('listen')) sfx.breathe(P.depth * 7); } }
+  if (P.rr > 0) { const b = bPhase; bPhase += (P.rr / 60) * gdt; if (Math.floor(b) !== Math.floor(bPhase)) { overheard(); if (getHold('watch')) sfx.breathe(P.depth); if (getHold('listen')) sfx.breathe(P.depth * 7); } }
   const cyc = bPhase % 1, wave = P.rr > 0 ? Math.pow(Math.sin(Math.PI * Math.min(1, cyc < 0.42 ? cyc / 0.84 : 0.5 + (cyc - 0.42) / 0.7)), 1.3) : 0; breathV = Math.max(0, breathV - dt * 1.1);
   patient.breath = wave * P.depth * 1.05 + Math.sin(Math.min(1, breathV) * Math.PI) * 1.5;
   patient.lidTarget = (patient.lidHold ?? 0) > S.t ? 0 : P.loc === 'A' ? 0 : P.loc === 'V' ? 0.8 : 1;
-  patient.pupil = s.pupils; patient.mouthOpen = S.t < (S.mouthUntil ?? 0) ? 1 : S.opa ? 0.4 : 0;
+  patient.pupil = s.pupils; for (const e of ['L', 'R']) if (P.seen?.eyes?.[e]) patient['pupil' + e] = P.arrest ? 0.9 : P.seen.eyes[e]; // a blown pupil doesn't answer to light
+  patient.vein = veins(P.seen?.jvd, { flat: flat(), volume: P.volume }); patient.mouthOpen = S.t < (S.mouthUntil ?? 0) ? 1 : S.opa ? 0.4 : 0;
   jolt = Math.max(0, jolt - dt * 4); patient.pos.y = jolt * 0.03; const slide = Math.min(1, dt * 2.6); patient.pos.x -= patient.pos.x * slide; patient.pos.z -= patient.pos.z * slide;
 }
 let last = 0, sec = 0;
@@ -1484,4 +1504,4 @@ setTimeout(async () => {
   try { build(); apply(); drawLevel(); drawPlaces(); $('go').disabled = $('ground').disabled = false; setTimeout(extras, 1500); $('load').textContent = 'Best on a laptop with a mouse or trackpad. Nothing here replaces real training.'; requestAnimationFrame(frame); }
   catch (e) { $('load').textContent = 'This browser couldn’t start 3D graphics. Try turning on hardware acceleration, or use Chrome or Edge.'; console.error(e); }
 }, 60);
-if (location.hash === '#test') window.__on = { camera, sfx, DRILLS, pick, loadLook, voice, mic,  S, player, get P() { return P; }, get patient() { return patient; }, get npcs() { return npcs; }, info: () => ({ ...renderer.info.memory, ...renderer.info.render }), act, palpate, locate, spotName, contact, bodyRows, nextOptions, get opt() { return opt; }, ui, near, useItem, command, resetPatient, step: (s) => (S.t += s), set zoom(z) { zoom = z; }, manual(v) { manual = v; }, run(secs) { for (let t = 0; t < secs; t += 0.04) tick(0.04, (last += 40)); }, draw() { renderer.render(scene, camera); }, hold: (id) => getHold(id), get medics() { return medics; }, get world() { return world; }, get props() { return props; }, get partner() { return partner; }, send, order, sendBack, openKit, toggleKit, setOff, cuff, gear, orderOxygen, openBag, take, practiceKit, putBagDown, newCall, finish, openHandover, drawHandover, sendHandover, stage, roll, extras, openMove, hurtBy, lower, give, guard, arrive, spots: () => Object.entries(PLACES).flatMap(([p, P]) => Object.keys(P.spots).map((q) => [p, q, Object.keys(CONDITIONS).filter((c) => homes(c).some((h) => h.place === p && h.spot === q))])) };
+if (location.hash === '#test') window.__on = { camera, sfx, DRILLS, SIGHTS, seenFor, askCSM, pick, loadLook, voice, mic,  S, player, get P() { return P; }, get patient() { return patient; }, get npcs() { return npcs; }, info: () => ({ ...renderer.info.memory, ...renderer.info.render }), act, palpate, locate, spotName, contact, bodyRows, nextOptions, get opt() { return opt; }, ui, near, useItem, command, resetPatient, step: (s) => (S.t += s), set zoom(z) { zoom = z; }, manual(v) { manual = v; }, run(secs) { for (let t = 0; t < secs; t += 0.04) tick(0.04, (last += 40)); }, draw() { renderer.render(scene, camera); }, hold: (id) => getHold(id), get medics() { return medics; }, get world() { return world; }, get props() { return props; }, get partner() { return partner; }, send, order, sendBack, openKit, toggleKit, setOff, cuff, gear, orderOxygen, openBag, take, practiceKit, putBagDown, newCall, finish, openHandover, drawHandover, sendHandover, stage, roll, extras, openMove, hurtBy, lower, give, guard, arrive, spots: () => Object.entries(PLACES).flatMap(([p, P]) => Object.keys(P.spots).map((q) => [p, q, Object.keys(CONDITIONS).filter((c) => homes(c).some((h) => h.place === p && h.spot === q))])) };

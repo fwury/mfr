@@ -74,6 +74,15 @@ Techniques come first in the list, only for the part you're looking at. The list
 - **In calls:** broken ribs sometimes bring a flail section or air under the skin. An injured belly guards, or turns firm if it's bleeding inside. A windpipe off the midline is only a practice patient so far.
 - **Practice patients (Esc, then K):** one for each finding, and one that picks at random without telling you.
 
+**What you can see and hear** is on the patient, never in the close-up or in words:
+- **Skin:** bruises by age (red within minutes, purple after hours, yellow after days), grazes, punctures, cuts, burns, hives, needle marks, patches and old scars. Most are under clothing; nothing is ever hidden under underwear.
+- **Head:** clear or pink fluid from the nose or ear, unequal pupils, broken teeth, a bitten tongue, soot, vomit. Aim at an ear, the nose, the mouth or an eye and press 1.
+- **Neck and body:** neck veins, a chest section moving the wrong way, a swollen belly, bone through the skin, wet clothing, and a medical ID bracelet you turn to read, often under a sleeve.
+- **Movement and feeling:** a weak or numb hand or foot shows only when you ask with the CSM lines.
+- **Sounds, from close by:** wheeze, stridor, gurgling, and snoring that stops when you open the airway. A sucking chest wound is heard with each breath.
+- **False leads:** old scars, healing bruises, mild neck veins when lying flat, and slightly unequal pupils can mean nothing.
+- **In calls** they fit the cause, and the same call always shows the same ones. Practice patients (Esc, then K) have one of each, and one picked without telling you.
+
 **M** turns or moves the whole patient. **G** lifts your hands, palms toward you, to check for blood. CSM questions are ordinary lines in Talk: the patient names the finger or toe you're really touching. For a survey, use **hands-on mode** (H).
 - Clothing hides findings until you move or cut it. Exposure affects warmth and privacy. Shears take off the whole piece: the shirt, one pant leg, or the whole skirt.
 - You get only what that action would reveal. Looking at a leg shows swelling; it doesn't reveal a missing pulse.
