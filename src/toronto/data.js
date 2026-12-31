@@ -13,6 +13,7 @@ import { place as rouge } from './rouge.data.js';
 import { place as library } from './library.data.js';
 import { place as cathedral } from './cathedral.data.js';
 import { place as gurdwara } from './gurdwara.data.js';
+import { place as concerthall } from './concerthall.data.js';
 
 export const TORONTO = {
   nathan,
@@ -29,4 +30,5 @@ export const TORONTO = {
   library,
   cathedral,
   gurdwara,
+  concerthall,
 };
