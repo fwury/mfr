@@ -16,7 +16,8 @@ Only what is listed under "Agreed" is settled; the rest of the proposal is still
 >
 > Also consider all the possible findings (DCAP-BTLS and other signs) and how they will show up in the game.
 
-   - *Changed since (practice-ground branch, commit d6594b8):* the cursor is hidden and a dot in the centre of the screen marks the target, so a click palpates whatever the dot is on. Right-click now closes a list or lets go, so it can't open the action list. That list needs a key instead, still to be chosen.
+   - *Changed since (practice-ground branch, commit 7f4ac2c):* a dot in the centre of the screen marks the target. Looking at a body part lists its main options beside the dot, each on a number key, and a click opens the full list. Esc is the only way to close, let go or put away. Shears cut off a whole garment. The player asked for more on-screen prompting of keys.
+   - *Conflicts to settle:* there, a click opens a list instead of palpating, and the list changes with the body part, so hands and feet offer CSM. *Suggested, not agreed:* click palpates, and the on-screen list is identical for every body part, with the CSM questions in Talk.
 2. **Regions:** 36 clicks for a full head-to-toe.
 
    | Area | Regions | Clicks |
