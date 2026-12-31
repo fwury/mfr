@@ -6,7 +6,7 @@ import { TORONTO_BUILD, TORONTO_NEEDS } from './toronto/build.js';
 import { Human, POSES, EYE, SHADE, setDetail } from './body.js';
 import { REACH } from './render.js';
 import { maker, PLACES } from './situations.js';
-import { rain, puddles } from './weather.js';
+import { rain, snow, puddles } from './weather.js';
 import { blazeLook, reach, START, SAFE } from './extricate.js';
 
 const V3 = THREE.Vector3, PI = Math.PI, BUILD = { ...OWN.BUILD, ...TORONTO_BUILD }, NEEDS = { ...OWN.NEEDS, ...TORONTO_NEEDS };
@@ -16,7 +16,7 @@ export const setPlaces = setBase;
 // top, horizon, ground bounce, sun colour and strength, height of the sun, cloud cover, fog, light from the sky, exposure
 const SKY = {
   morning: ['#3f7fc4', '#dfe4e2', '#8f8b7c', '#ffd9ab', 4.4, 0.52, 0.35, 0.0045, 0.95, 1.02], day: ['#2f74c4', '#c9dbe8', '#8f8b7c', '#fff1de', 4.7, 0.92, 0.35, 0.0032, 0.95, 0.92],
-  evening: ['#3f62a0', '#f0b67c', '#7d6656', '#ffa964', 4.2, 0.27, 0.42, 0.005, 1.0, 1.1], night: ['#070d1c', '#18233a', '#15181f', '#e9ecf6', 1.9, 1.0, 0.2, 0.008, 3.6, 1.25],
+  evening: ['#3f62a0', '#f0b67c', '#7d6656', '#ffa964', 4.2, 0.27, 0.42, 0.005, 1.0, 1.1], night: ['#070d1c', '#18233a', '#15181f', '#e9ecf6', 1.6, 1.0, 0.2, 0.008, 7.5, 1.4],
 };
 const COVER = { clear: null, cloudy: ['#8f9aa3', '#ccd2d4', 0.95, 1.1, 0.006, 1.28], rain: ['#6d777f', '#a7b0b4', 1, 0.75, 0.014, 1.5], snow: ['#a9b2ba', '#dfe4e8', 1, 0.9, 0.017, 1] };
 /** Colour grading by time and weather: tint of the shadows, tint of the lights, colour strength. Small, so skin can still be read. */
@@ -45,12 +45,6 @@ function dome(s, grey) { const u = { uTop: { value: s.top }, uHor: { value: s.ho
 export function surround(renderer, s, warm) {
   const sc = new THREE.Scene(); if (s) sc.add(dome(s, 0.8)); else { const m = (c, k) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.BackSide }); sc.add(new THREE.Mesh(new THREE.BoxGeometry(30, 12, 30), [m('#dedbd4', 0.72), m('#dedbd4', 0.5), m(warm ? '#fff0dc' : '#f4f7f8', 2.3), m('#cfc6b8', 0.42), m('#dedbd4', 0.62), m('#dedbd4', 0.5)])); }
   const p = new THREE.PMREMGenerator(renderer), rt = p.fromScene(sc, 0.03, 0.1, 200); p.dispose(); sc.traverse((o) => { o.geometry?.dispose(); [o.material].flat().forEach((x) => x?.dispose()); }); return rt;
-}
-function snowfall() {
-  const n = 1300, R = 13, H = 9, pos = new Float32Array(n * 3), at = Array.from({ length: n }, () => [(Math.random() - 0.5) * 2 * R, Math.random() * H, (Math.random() - 0.5) * 2 * R, Math.random() * 6]);
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); const o = new THREE.Points(g, new THREE.PointsMaterial({ color: '#ffffff', size: 0.045, transparent: true, opacity: 0.85, map: dot(), alphaTest: 0.1, fog: false })); o.frustumCulled = false;
-  o.userData.tick = (t, dt, cam) => { const wrap = (v, c) => ((((v - c + R) % (2 * R)) + 2 * R) % (2 * R)) + c - R; at.forEach((p, i) => { p[1] -= dt * 0.95; if (p[1] < -0.2) p[1] += H; p[0] += Math.sin(t + p[3]) * dt * 0.25; pos.set([wrap(p[0], cam.x), p[1], wrap(p[2], cam.z)], i * 3); }); g.attributes.position.needsUpdate = true; };
-  return o;
 }
 let DOT; const dot = () => (DOT ??= (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), r = g.createRadialGradient(16, 16, 1, 16, 16, 15); r.addColorStop(0, '#fff'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c); })());
 
@@ -131,7 +125,7 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
   } else {
     const k = sky(sit.time, sit.weather, rnd() * PI * 2); env = surround(renderer, k); scene.environment = env.texture; scene.environmentIntensity = k.fill; W.grade = { ...MOOD[sit.time] ?? MOOD.day, exposure: k.exposure }; const m = dome(k, 0); own.push(m); W.sky = m; scene.fog = new THREE.FogExp2(k.hor.clone().multiplyScalar(k.night ? 0.7 : 0.95), k.fog);
     W.sun = new THREE.DirectionalLight(k.key, k.power); W.sun.position.copy(k.dir).multiplyScalar(16); own.push(W.sun); if (d.skyline !== false) { const far = skyline(d.skyline ?? 'trees', new THREE.Color(PLACES[sit.place].cold ? '#8d99a0' : d.skyline ? '#7d8890' : '#55694a').multiplyScalar(k.night ? 0.35 : 1)); group.add(far); } /* skyline: false when a place draws its own background */
-    if (sit.weather === 'rain' || sit.weather === 'snow') { const f = sit.weather === 'snow' ? snowfall() : null; if (f) { own.push(f); W.falling = f; } }
+    if (sit.weather === 'rain' || sit.weather === 'snow') { const f = sit.weather === 'snow' ? snow({ low, glow: k.night ? 0.4 : sit.time === 'evening' ? 0.7 : 1 }) : null; if (f) { own.push(f); W.falling = f; } }
   }
   { // Two shadow maps for the one sun: people and cars, and everything that stands still, which is drawn only once (see render.js).
     const dir = W.sun.position.clone().normalize(), wide = d.indoor ? 15 : REACH.still, fit = (l, r, back) => { l.position.copy(dir).multiplyScalar(back); Object.assign(l.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 1, far: back * 2 + 10 }); l.shadow.camera.updateProjectionMatrix(); l.shadow.bias = -0.0004; l.shadow.normalBias = 0.025; };
