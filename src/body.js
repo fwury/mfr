@@ -223,6 +223,9 @@ const GROUND = `
 vec4 wp = modelMatrix * vec4(transformed, 1.0); wp.y = max(wp.y, 0.004 + 0.12 * min(0.0, 0.03 * wp.y));
 vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;
 #ifdef TOP_LAYER // a shirt always hangs outside the trousers: same place on screen, drawn a little nearer
+#ifdef ONE_PIECE // the shirt half of an outfit made in one piece
+if (aPart < 0.5)
+#endif
 if (aRest.y < 1.06 && abs(aRest.x) < 0.24) { vec4 near = projectionMatrix * vec4(mvPosition.xyz * (1.0 - TOP_LAYER / max(0.2, length(mvPosition.xyz))), 1.0); gl_Position.z = near.z / near.w * gl_Position.w; }
 #endif
 `;
@@ -503,7 +506,7 @@ export class Human {
     const order = { shoes: 0, bottom: 1, suit: 1, top: 2, coat: 3, vest: 3, gloves: 4, scarf: 5, hat: 6 };
     this.cloth = [...l.clothes].sort((a, b) => order[M.items[a.id].kind] - order[M.items[b.id].kind]).map((c, i) => {
       const m = M.items[c.id], T = (x) => (x ? new THREE.Vector3(...col(x).toArray()) : V3(-1, 0, 0)), mean = (a) => new THREE.Vector3(...(a ? lin(a).toArray() : [0.2, 0.2, 0.2]));
-      const mat = material('cloth', { lite, map: getTex(m.map), normalMap: m.normal ? getTex(m.normal) : null, bumpMap: m.bump ? getTex(m.bump) : null, bumpScale: 1.2, roughness: m.kind === 'shoes' ? 0.6 : 0.9, side: THREE.DoubleSide, alphaTest: 0.3, ...(/top|coat|vest/.test(m.kind) && { defines: { STANDARD: '', TOP_LAYER: l.clothes.some((x) => /skirt/.test(x.id)) ? (m.kind === 'coat' ? '0.12' : '0.09') : m.kind === 'coat' ? '0.05' : m.kind === 'vest' ? '0.04' : '0.022' } }), ...SURFACES[c.id.replace('_cracked', '')] }, { ...this.u, uLayer: { value: m.kind === 'shoes' ? 2 : /denim_shirt|overalls/.test(c.id) || /top|coat|vest/.test(m.kind) ? 1 : 0 }, uMeanA: { value: mean(m.mean[0]) }, uMeanB: { value: mean(m.mean[1]) }, uTintA: { value: T(c.top) }, uTintB: { value: T(second(c)) } });
+      const mat = material('cloth', { lite, map: getTex(m.map), normalMap: m.normal ? getTex(m.normal) : null, bumpMap: m.bump ? getTex(m.bump) : null, bumpScale: 1.2, roughness: m.kind === 'shoes' ? 0.6 : 0.9, side: THREE.DoubleSide, alphaTest: 0.3, ...(/top|coat|vest/.test(m.kind) && { defines: { STANDARD: '', TOP_LAYER: l.clothes.some((x) => /skirt/.test(x.id)) ? (m.kind === 'coat' ? '0.12' : '0.09') : m.kind === 'coat' ? '0.05' : m.kind === 'vest' ? '0.04' : '0.022' } }), ...(m.kind === 'suit' && !/overalls|business_suit/.test(c.id) && { defines: { STANDARD: '', ONE_PIECE: '', TOP_LAYER: '0.02' } }), ...SURFACES[c.id.replace('_cracked', '')] }, { ...this.u, uLayer: { value: m.kind === 'shoes' ? 2 : /denim_shirt|overalls/.test(c.id) || /top|coat|vest/.test(m.kind) ? 1 : 0 }, uMeanA: { value: mean(m.mean[0]) }, uMeanB: { value: mean(m.mean[1]) }, uTintA: { value: T(c.top) }, uTintB: { value: T(second(c)) } });
       const mesh = this.add(fitted(c.id, P, (m.kind === 'top' ? (coat ? -0.004 : 0.011) : m.kind === 'coat' ? 0.004 : /hat|scarf|gloves|vest/.test(m.kind) ? 0 : m.kind === 'bottom' ? 0.004 : m.kind === 'shoes' ? -0.001 : 0.0025) * k, 1, { drop: coat && /top|suit/.test(m.kind) ? (x, y, z) => y > 0.935 && !(y > collar(z) - 0.022 && Math.abs(x) < 0.095) : vest && /top|suit/.test(m.kind) ? (x, y, z) => { const a = Math.abs(x); return y > 0.955 && a < 0.135 && (z > 0.02 ? a > 0.03 + 0.36 * Math.max(0, y - 1.16) && y < 1.35 : y < 1.35); } : m.kind === 'bottom' && boots ? (x, y) => y < bootTop : m.kind === 'shoes' && !boots && trousers ? (x, y) => y > 0.105 : null, warp: m.kind === 'coat' && openNeck ? (pos, rest) => { for (let i = 0; i < pos.length; i += 3) { const d = (rest[i + 1] - collar(rest[i + 2])) * 0.88; if (d > 0 && Math.abs(rest[i]) < 0.12) { pos[i + 1] -= d; rest[i + 1] -= d; } } } : null }), mat); mesh.userData.kind = m.kind; Object.assign(mesh.userData, { tintA: T(c.top), tintB: T(second(c)), meanA: mean(m.mean[0]), meanB: mean(m.mean[1]) }); mesh.userData.id = c.id; mesh.userData.skirt = /skirt/.test(c.id); this.lighten(mesh, c.id); return mesh;
     });
     // Hair, brows, lashes, eyes, teeth
@@ -871,7 +874,7 @@ export class Human {
     m.position.copy(this.onHead(MARK.mouth)).add(V3(0, 0.012 * size, -0.012)); const v = solid(new THREE.CylinderGeometry(0.011, 0.013, 0.035, 14).rotateX(Math.PI / 2), '#3b6fb0'); v.position.z = 0.045 * size; m.add(v); this.bone('head').add(m); this.put('mask', m);
   }
   /** Something modelled elsewhere, fixed to the head at a named mark. */
-  addToHead(key, model, mark, [x, y, z] = [0, 0, 0], rx = 0) { const h = holder(model); h.position.copy(this.onHead(MARK[mark])).add(V3(x, y, z)); h.rotation.x = rx; this.bone('head').add(h); return this.put(key, h); }
+  addToHead(key, model, mark, [x, y, z] = [0, 0, 0], rx = 0) { const h = holder(model), k = this.faceSize; h.position.copy(this.onHead(MARK[mark])).add(V3(x * k, y * k, z * k)); h.scale.setScalar(k); h.rotation.x = rx; this.bone('head').add(h); return this.put(key, h); } // child sizes for children
   /** Prongs under the nose, with tubing over both ears and down to the chest. */
   addCannula() {
     const n = this.onHead(MARK.mouth).add(V3(0, 0.017, 0.004)), mat = new THREE.MeshPhysicalMaterial({ color: '#cfeedd', roughness: 0.15, transparent: true, opacity: 0.75, clearcoat: 1 }), g = holder(), tube = (pts, r) => { const t = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, r, 8), mat); t.castShadow = true; g.add(t); };
