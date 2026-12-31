@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { parts as P, water, CANVAS } from '../kit.js';
 import { tallGrass } from '../nature.js';
-import { Dress, dropFar, street } from './parts-downtown.js';
+import { Dress, street } from './parts-downtown.js';
 import { Town, needs as need, line, cnTower, stadium, downtown, maples, farShore, sails, gulls } from './parts-harbour.js';
 import { willows, bushes, joined, ribbon } from './highpark.js';
 
@@ -106,12 +106,12 @@ export function build(b, v, scene, { quality } = {}) {
   { const o = new Town(b, v); o.mats = T.mats; o.zone((z) => { const f = { far: 0.35 }; z.plan([[-9, 0], [-8, 1.8], [8, 1.8], [9, 0], [8, -1.8], [-8, -1.8]], 1, '#24564a', 0, 0, 0, f); z.box(16, 1.1, 3.6, WHITE, 0, 1, 0, f); z.box(13, 1, 3.3, WHITE, 0, 2.3, 0, f); z.box(13.1, 0.4, 3.34, '#33444a', 0, 2.6, 0, f); z.box(14, 0.12, 3.9, '#24564a', 0, 3.3, 0, f); for (const x of [-5, 5]) { z.box(1.6, 1.2, 1.8, WHITE, x, 3.4, 0, f); z.box(1.64, 0.45, 1.84, '#33444a', x, 3.95, 0, f); } z.cyl(0.5, 1.8, BUFF, 0, 3.4, 0, { ...f, n: 10 }); if (dim) z.box(13.2, 0.3, 3.4, '#ffd9a0', 0, 1.4, 0, { mat: 'lit', far: 0.1, gain: 1.1 }); }); const g = o.zones[0].finish(); g.position.set(40, LAKE, -92); g.userData.tick = (t) => { const s = (t * 0.7) % 200; g.position.x = 100 - s; g.position.y = LAKE + 0.03 * sin(t * 0.8); }; b.extras.add(g); moving.push(g); }
   if (q) moving.push(sails(T, night ? [[-42, -62, 1]] : [[-34, -58, 1], [24, -74, 0.8, '#f4d9a0'], [52, -56, 1.1], [-64, -84, 0.9], [74, -96, 0.8, '#e8a08a']], LAKE), gulls(T, q > 1 ? 9 : 5, 0, -8, 10));
 
-  const out = { post: [-6.4, 7.4], entry: [-1, 21], aed: [7.4, 4.3], bounds: [-37, 38, SHIP - L + 0.9, 25], ground: () => 0, skyline: 'none', moving, sound: { birds: 0.4 }, hazards: [{ kind: 'water', x: 0, z: -40 }], lights: [[-3.6, 2.6, SHIP, '#ffe2b8', 18], [1.6, 2.6, SHIP + 13.6, '#ffe2b8', 30], [4.4, 4, 5.4, '#ffe2b8', 24]],
+  const out = { post: [-6.4, 7.4], entry: [-1, 21], aed: [7.4, 4.3], bounds: [-37, 38, SHIP - L + 0.9, 25], ground: () => 0, skyline: false, moving, sound: { birds: 0.4 }, hazards: [{ kind: 'water', x: 0, z: -40 }], lights: [[-3.6, 2.6, SHIP, '#ffe2b8', 18], [1.6, 2.6, SHIP + 13.6, '#ffe2b8', 30], [4.4, 4, 5.4, '#ffe2b8', 24]],
     spots: { deck: [1.2, -7.4, 0.5], bench: [1.93, SHIP + 0.8, PI / 2], stairs: [0.1, SHIP + 12.6, 0.2], ramp: [0.2, 3.2, 0.3], edge: [-11.6, 1.7, 1.45], boardwalk: [15.4, walkZ(15.4) - 0.25, 1.5], table: [-13.6 - 0.11, 16.4 + 0.72, 0.15] },
     crowd: [{ x: -4.4, z: SHIP + 5, w: 1.4, d: 10, n: 3 }, { x: -15.5, z: 4.4, w: 8, d: 0.9, n: Math.round(3 + v.crowd * 4) }, { x: 4, z: 7.4, w: 6, d: 1.6, n: Math.round(2 + v.crowd * 4) }, { x: -20, z: 15, w: 8, d: 3, n: 3 }, { x: 20, z: 11.8, w: 4, d: 0.8, n: 2 }], walkers: [{ path: line(16, (i) => [-38 + i * 5, walkZ(-38 + i * 5)]), n: v.event ? 8 : 4, speed: 1.1 }, { path: [[-1, 24], [0.6, 14], [0, 8]], n: 3, speed: 1 }] };
   // nobody walks on water: the gaps beside the ferry, and both sides of the ramp
   for (const s of [-1, 1]) { b.solid(32, 1, s * 22, -0.55); b.solid(3.2, 1.6, s * 4.2, -1.0); b.solid(32, 42, s * 22.4, SHIP); }
   if (v.event) { b.at(-24.6, 5.2, PI, () => P.firstAid(b)); out.post = [-24.4, 2.4]; for (const [n, c, x, z] of /music/.test(v.occasion) ? [['MUSIC PICNIC', 1, -29, 15.6], ['LEMONADE', 4, 9.6, 21.4], ['PIZZA', 0, -31.6, 20]] : [['WALK CHECK-IN', 3, -29, 15.6], ['WATER', 1, 9.6, 21.4]]) b.at(x, z, PI, () => (n === 'LEMONADE' || n === 'PIZZA' ? P.stall(b, n, CANVAS[c]) : (P.tent(b, 3, 3, CANVAS[c], { sign: n }), P.table(b, 1.8))));
     const flag = D.many('flag', () => { const s = new THREE.Shape([[0, 0], [0.3, 0], [0.15, -0.36]].map((p) => new THREE.Vector2(...p))); return [['cloth', new THREE.ShapeGeometry(s), { tint: true }]]; }); for (const [a, c] of [[[-20, 12.4], [-6, 12.2]], [[-6, 12.2], [7, 12.6]], [[7, 12.6], [21, 12.4]]]) { D.wire([a[0], 3.6, a[1]], [c[0], 3.6, c[1]], 0.5, 0.008, '#d9d6cc', 8); for (let i = 1; i < 18; i++) { const t = i / 18; flag(a[0] + (c[0] - a[0]) * t, 3.6 - 0.5 * 4 * t * (1 - t), a[1] + (c[1] - a[1]) * t, 0, 1, CANVAS[i % 6]); } } out.crowd.push({ x: -22, z: 13.6, w: 16, d: 1.6, n: Math.round(6 + v.crowd * 10) }, { x: 12, z: 14.8, w: 10, d: 2, n: Math.round(4 + v.crowd * 8) }, { x: 0, z: -11, w: 8, d: 5, n: 5 }); }
-  let gone = 0; out.tick = () => { if (!gone) dropFar(b), (gone = 1); }; D.finish(); return out;
+  D.finish(); return out;
 }

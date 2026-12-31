@@ -6,7 +6,7 @@ import { canvasTex, foliage } from '../park.js';
 import { createCar } from '../car.js';
 import { surfaces } from '../vehicles.js';
 import { tallGrass, terrain, farHills, scatter } from '../nature.js';
-import { Dress, dropFar, dice, street } from './parts-downtown.js';
+import { Dress, dice, street } from './parts-downtown.js';
 import { ss, mix, levelled, drawn, ribbon, joined, bushes, leafy, board } from './highpark.js';
 
 const PI = Math.PI, V3 = THREE.Vector3, { sin, cos, abs, min, max, hypot, floor, exp } = Math;
@@ -140,10 +140,10 @@ export function build(b, v, scene, { quality } = {}) {
   const up = (l) => l.map(([x, z, k]) => [x, z, k, land(x, z)]); leafy(b, up([[-20.6, 16.4, 0.52], [-8.2, 19.6, 0.5], [13, 31, 0.6], [-6.4, 35.4, 0.62]]), 'summer', { up: 5 }); { const F = []; for (let i = 0; i < (low ? 14 : 26); i++) { const n = i % 2, x = -104 + (i / 26) * 208 + r() * 6; F.push([x, n ? -84 - r() * 10 : 70 + r() * 18, 0.62 + r() * 0.3]); } F.push([-52, -60, 0.8], [-47, -63, 0.7], [48, -52, 0.75], [-62, 40, 0.7], [18, 47, 0.66], [-12, 58, 0.7]); leafy(b, up(F), 'summer', { far: 2, solid: false }); }
   farHills(b, { r: 98, h: 5.5, colors: ['#5f7348', '#7f917a', '#a3b1a9'] });
 
-  const at = ([x, z, a]) => [x, z, a, G(x, z)], out = { post: [-20, 4.6], entry: [-32, 3.4], aed: [LANE - 1.6, 16.6], bounds: [-46, 46, -12.6, 24], ground: G, skyline: 'none', sound: { birds: v.dim ? 0 : 0.5, traffic: 0 }, moving: [b.blink], spots: Object.fromEntries(Object.entries(SPOTS).map(([k, s]) => [k, at(s)])), hazards: [],
+  const at = ([x, z, a]) => [x, z, a, G(x, z)], out = { post: [-20, 4.6], entry: [-32, 3.4], aed: [LANE - 1.6, 16.6], bounds: [-46, 46, -12.6, 24], ground: G, skyline: false, sound: { birds: v.dim ? 0 : 0.5, traffic: 0 }, moving: [b.blink], spots: Object.fromEntries(Object.entries(SPOTS).map(([k, s]) => [k, at(s)])), hazards: [],
     lights: [[A.x - 3, 2.6, A.z + 2.4, '#ffd9a4', 20], [15, 3.4, 5.6, '#ffe2bc', 26], [0, 4.6, 4.6, '#ffe6c8', 26]], lanes: v.event ? [] : [{ a: [104, -1.75], b: [-104, -1.75], speed: 13, every: [4, 9], kind: 'car', stop: [16, -4.4] }], crowd: [{ x: -22, z: 5, w: 4, d: 0.8, n: 2 }, { x: 24, z: -4.8, w: 3, d: 0.6, n: 1 }, { x: 20, z: 9.4, w: 5, d: 1.4, n: 2 }], walkers: [] };
   if (v.event) { // the tour has stopped, and its road is closed to cars
     b.at(-36, 0, PI / 2, () => { P.barrier(b, 2.4); b.at(-2.6, 0, 0, () => P.barrier(b)); b.at(2.6, 0, 0, () => P.barrier(b)); board(b, 'ROAD CLOSED', 1.8, 0.5, 0, 0.75, 0.08, { bg: '#e2571e', fg: '#fff' }); }); b.at(36, 0, PI / 2, () => { for (const x of [-2.5, 0, 2.5]) b.at(x, 0, 0, () => P.barrier(b)); }); on(-31, -1.6, PI / 2, () => P.firstAid(b)); out.post = [-28.2, -1.6]; b.at(33, -1.8, -PI / 2, () => { P.tent(b, 3, 3, CANVAS[1], { sign: 'WATER' }); P.table(b, 1.8); });
     const bike = street.bike(D2); for (let i = 0; i < 8; i++) { const e = i % 2, x = e ? 10 + i * 2.2 : -30 + i * 2.6, z = e ? -4.3 : -4.5; if (abs(x + 13) < 1) continue; bike(x, -0.03, z, 0.3 + r() * 0.5 + (e ? PI : 0), 1, pick(['#b8392e', '#2b5c8a', '#e9e2d2', '#3f7f5b', '#1f2224', '#d9a02f'])); b.solid(1.6, 0.5, x, z, 0.5); } out.crowd.push({ x: -20, z: -2.4, w: 12, d: 2, n: Math.round(6 + v.crowd * 8) }, { x: 21, z: -2.2, w: 14, d: 2, n: Math.round(6 + v.crowd * 8) }); }
-  let gone = 0; out.tick = () => { if (!gone) dropFar(b), (gone = 1); }; D2.finish(); return out;
+  D2.finish(); return out;
 }
