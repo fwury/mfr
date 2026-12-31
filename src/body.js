@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { manifest, getBin, getTex } from './assets.js';
 
+import { PALLOR, SWEAT } from './pallor.js';
 import { REGIONS, R, regionOf, SH, EL, WR, D1, D2, DE, dot3 } from './chart.js';
 export { REGIONS, R, regionOf };
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -189,10 +190,8 @@ const FRAG = {
     float face = step(1.43, p.y) * smoothstep(0.08, 0.11, p.z);
     float cheek = exp(-(pow((ax - 0.045) / 0.020, 2.0) + pow((p.y - 1.513) / 0.017, 2.0))) * face;
     c = mix(c, c * vec3(1.10, 0.70, 0.66), min(1.0, cheek * 1.1 + 0.35 * face + step(p.y, 1.43) * 0.22) * uFlush * (1.0 - uPale));
-    float g = luma(c);
-    c = mix(c, mix(c, vec3(g) * vec3(1.07, 1.02, 0.95), 0.62) * 1.10, uPale);
     float lip = exp(-pow(pow(p.x / 0.025, 2.0) + pow((p.y - 1.4825) / 0.0092, 2.0), 1.6)) * smoothstep(0.128, 0.142, p.z);
-    c = mix(c, mix(c, vec3(g) * vec3(1.12, 0.93, 0.88), 0.72), lip * uPale);
+${PALLOR}${SWEAT}
     float tips = smoothstep(0.445, 0.475, ax) * step(0.9, p.y) + smoothstep(0.062, 0.074, ax) * step(1.49, p.y) * step(p.y, 1.60) * 0.6;
     c = mix(c, vec3(luma(c)) * vec3(0.90, 0.90, 1.14), uCyan * clamp(0.26 + 0.62 * lip + 0.5 * tips, 0.0, 0.88));
     if (uBruise.w > 0.0) {

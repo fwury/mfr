@@ -18,7 +18,7 @@ const NAMES = {
 const MIX = { european: { caucasian: 1 }, african: { african: 1 }, asian: { asian: 1 }, southasian: { caucasian: 0.7, african: 0.12, asian: 0.18 }, mideast: { caucasian: 0.9, african: 0.1 }, latin: { caucasian: 0.6, asian: 0.3, african: 0.1 }, firstnations: { asian: 0.62, caucasian: 0.38 } };
 const COMMON = { european: 36, african: 15, asian: 16, southasian: 14, mideast: 7, latin: 7, firstnations: 5 };
 const SKIN = { european: 'c', african: 'a', asian: 's', southasian: 'c', mideast: 'c', latin: 'c', firstnations: 's' };
-const TINT = { european: ['#ffffff', '#fff4ec', '#f6e6d8', '#ffeee4'], african: ['#ffffff', '#e2d6cf', '#ffe9d8', '#c9bbb4'], asian: ['#ffffff', '#fff2e4', '#efd9c4', '#f7e6d6'], southasian: ['#d3b49c', '#b99a82', '#dcc0aa', '#a1836c'], mideast: ['#e8d2c0', '#d6bda8', '#efdccd'], latin: ['#dfc5b0', '#ccae97', '#ebd5c4'], firstnations: ['#e6c3a4', '#d6ae8c', '#efd2b8'] };
+const TINT = { european: ['#ffffff', '#fff4ec', '#f6e6d8', '#ffeee4'], african: ['#ffffff', '#e2d6cf', '#ffe9d8', '#c9bbb4'], asian: ['#ffffff', '#fff2e4', '#efd9c4', '#f7e6d6'], southasian: ['#d3c1b3', '#b9a799', '#dcccbf', '#a19082'], mideast: ['#e8dbd1', '#d6c7bb', '#efe4db'], latin: ['#dfd0c4', '#ccbbad', '#ebded4'], firstnations: ['#e6d2c0', '#d6bfab', '#efdecf'] };
 const DARKHAIR = ['#0b0807', '#15100d', '#1d1512', '#241812'], LIGHTHAIR = ['#0f0b09', '#2b1a10', '#3f2716', '#5a3a1f', '#7a5228', '#a67c45', '#c39a5e', '#6b2c14', '#8a3f1c'];
 
 const SHIRT = ['#1f3f66', '#7d1f24', '#2f5b3c', '#d9d4c8', '#26282c', '#c98a2b', '#5b3b6e', '#6f7f8a', '#a8493a', '#3b7f86', '#e6e2da', '#8a6f52', '#b7597a', '#48583a', '#9db3c4', '#d8b14a', '#334a8a', '#57302c'];
@@ -58,7 +58,7 @@ export function makePerson(o = {}) {
   const S = SKIN[kin] + (sex === 'female' ? 'f' : 'm') + '_', band = age < 38 ? 'y' : age < 60 ? 'm' : 'o'; let skin = S + band;
   if (kin === 'european' && sex === 'female' && age < 40 && rnd() < 0.35) skin = 'cf_f'; if (kin === 'european' && sex === 'male' && age > 34 && age < 62 && rnd() < 0.4) skin = 'cm_s';
   if (kin === 'southasian' && sex === 'female' && age < 45 && rnd() < 0.6) skin = 'if_y'; if (/latin|mideast/.test(kin) && sex === 'male' && age < 45 && rnd() < 0.5) skin = 'im_b';
-  const tint = /if_y|im_b/.test(skin) ? pick(['#ffffff', '#f0dccb', '#e2c6ae']) : pick(TINT[kin]);
+  const tint = /if_y|im_b/.test(skin) ? pick(['#ffffff', '#eee1d6', '#dccdc0']) : pick(TINT[kin]);
   const race = Object.fromEntries(['caucasian', 'african', 'asian'].map((k) => [k, Math.max(0, (MIX[kin][k] ?? 0) + between(-0.12, 0.12))])), sum = race.caucasian + race.african + race.asian; for (const k in race) race[k] /= sum;
   const face = []; for (const k of FACE) { if (rnd() < 0.35) continue; const w = between(-0.6, 0.6); for (const n of k.includes('/l-') ? [k, k.replace('/l-', '/r-')] : [k]) for (const e of ENDS) face.push([`${n}-${e[w > 0 ? 1 : 0]}`, Math.abs(w)]); }
   if (rnd() < 0.75) face.push([pick(SHAPE), between(0.25, 0.8)]);
