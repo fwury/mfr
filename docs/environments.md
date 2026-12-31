@@ -100,7 +100,7 @@ Consent withdrawn later, and abandoning the patient, can't happen in the game ye
 | Medical | Heart attack, angina, stroke, TIA, asthma, COPD, mild allergy, anaphylaxis, low and high blood sugar, epilepsy before and after a seizure, opioid, hypothermia, frostbite, heat exhaustion, heat stroke, fainting, panic, abdominal pain |
 | Poisoning | Swallowed, inhaled (carbon monoxide, chlorine, smoke), absorbed (pesticide), injected (opioid) |
 
-**Time limits still to be agreed.** These are new and use the game's own guesses: clearing vomit 30 seconds, back blows 75 seconds, CPR once a choking patient is unresponsive 1 minute, epinephrine 3 minutes, eye rinsing 90 seconds, cooling a burn 2 minutes, turning them after a seizure 90 seconds, going back to the primary survey when they get worse 1 minute. None is a critical error.
+**Time limits for changes and new treatments (agreed).** clearing vomit 30 seconds, back blows 75 seconds, CPR once a choking patient is unresponsive 1 minute, epinephrine 3 minutes, eye rinsing 90 seconds, cooling a burn 2 minutes, turning them after a seizure 90 seconds, going back to the primary survey when they get worse 1 minute. None is a critical error.
 
 **Not done yet**
 - In the rulebook but not playable: anything with children, choking alone, choking in pregnancy, several casualties and triage, stretchers, boards, scoop, KED and lifts, traction splint, helmet removal, cutting someone out of a car, an extruded eyeball, firm refusal or consent withdrawn later, and suspected abuse.
