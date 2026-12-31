@@ -1,6 +1,10 @@
 # Hands-on examination: open design discussion
 
-Nothing in the proposal below is agreed yet, and only the H "hands-on" sweep is built. `docs/mechanics.md` describes what exists today.
+Only what is listed under "Agreed" is settled; the rest of the proposal is still open. Only the H "hands-on" sweep is built. `docs/mechanics.md` describes what exists today.
+
+## Agreed
+
+1. **Controls:** a click palpates one small region, H sweeps the hands over large areas for the rapid body survey, and keys do everything else. This replaces the menu that opens on a click today. The exact key letters are not settled: E and R already have other uses in the game.
 
 ## What the player asked for (their words)
 
@@ -75,4 +79,4 @@ I'd also add:
 - **NPA:** the scope only rules it out for facial trauma. I'd add suspected basilar skull fracture.
 - **Pelvis:** some protocols advise against pressing it, or against repeating it once it's unstable. Please check what your St. John manual says.
 
-**Waiting on the player:** whether to build the click-to-palpate and quick-sweep controls.
+**Waiting on the player:** the exact list of regions. Nothing gets built until the player says so.
