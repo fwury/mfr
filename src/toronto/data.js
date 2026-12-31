@@ -14,8 +14,10 @@ import { place as gym } from './gym.data.js';
 import { place as climbing } from './climbing.data.js';
 import { place as foodcourt } from './foodcourt.data.js';
 import { place as curling } from './curling.data.js';
+import { place as backyard } from './backyard.data.js';
 import { place as carnival } from './carnival.data.js';
 import { place as cathedral } from './cathedral.data.js';
+import { place as chinatown } from './chinatown.data.js';
 import { place as concerthall } from './concerthall.data.js';
 import { place as distillery } from './distillery.data.js';
 import { place as exhibition } from './exhibition.data.js';
@@ -23,9 +25,12 @@ import { place as ferry } from './ferry.data.js';
 import { place as gurdwara } from './gurdwara.data.js';
 import { place as highpark } from './highpark.data.js';
 import { place as library } from './library.data.js';
+import { place as market } from './market.data.js';
+import { place as museum } from './museum.data.js';
 import { place as ruralroad } from './ruralroad.data.js';
 import { place as skatepark } from './skatepark.data.js';
 import { place as stadium } from './stadium.data.js';
+import { place as streetcar } from './streetcar.data.js';
 import { place as village } from './village.data.js';
 import { place as winterwoods } from './winterwoods.data.js';
 
@@ -45,8 +50,10 @@ export const TORONTO = {
   climbing,
   foodcourt,
   curling,
+  backyard,
   carnival,
   cathedral,
+  chinatown,
   concerthall,
   distillery,
   exhibition,
@@ -54,9 +61,12 @@ export const TORONTO = {
   gurdwara,
   highpark,
   library,
+  market,
+  museum,
   ruralroad,
   skatepark,
   stadium,
+  streetcar,
   village,
   winterwoods,
 };

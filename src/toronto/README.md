@@ -54,3 +54,5 @@ Real shops, brands, team names and transit logos are left out or made up. Buildi
 - No white light so strong, or coloured light so heavy, that paleness, blueness or flushing can't be read on skin. No music and no steady noise.
 - Outdoors, return `skyline: false` if you draw your own background.
 - Look at every spot from the way in, from beside the patient and from kneeling, in each time and a few weathers: `tools/look-places.mjs`.
+| `covers: [{ x, z, hw, hd, yaw, y }]` | Up to 8 roofs or bridges that keep rain and snow off what's under them. `hw` and `hd` are half the width and depth, `y` is the height of the underside (3 if left out). Puddles still form there |
+| `vehicle(q, i, colour, lit)` on a lane | Builds something other than a car, such as a streetcar, and returns half its length |
