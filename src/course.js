@@ -61,7 +61,7 @@ export function plan(id, r) { return (PLANS[id]?.(r) ?? []).flat().sort((a, b) =
 
 const DOWN = { A: 'V', V: 'P', P: 'U', U: 'U' }, UP = { U: 'P', P: 'V', V: 'A', A: 'A' };
 /** Set up a patient's course. sit needs: condition, course (a plan), block (null, or how much it takes to clear). */
-export function begin(p, sit) { p.cond = sit.condition; p.did = new Set(); p.time = 0; p.plan = (sit.course ?? []).map((e) => ({ ...e })); p.fluid ??= 0; p.fit = 0; if (sit.block) p.block = makeBlock(sit.block.need, { mild: !!sit.block.mild }); if (sit.recovers) p.recovers = true; }
+export function begin(p, sit) { p.cond = sit.condition; p.did = new Set(); p.time = 0; p.seed = ((sit.seed ?? 0) * 0.618) % 6.28; p.stir = sit.base?.loc === 'A' ? 0.55 : 0; p.plan = (sit.course ?? []).map((e) => ({ ...e })); p.fluid ??= 0; p.fit = 0; if (sit.block) p.block = makeBlock(sit.block.need, { mild: !!sit.block.mild }); if (sit.recovers) p.recovers = true; }
 /**
  * Move time on. where: { side: they lie on their side, up: sitting or standing }. Returns what just happened, for the game to show: [{ kind, … }].
  * Nothing is ever said about it on screen; it can only be seen and heard.
