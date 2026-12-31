@@ -198,8 +198,8 @@ export const parts = {
 };
 
 /* ---------- trees, water, distant things ---------- */
-const TREES = { summer: [0.62, 0.72, 0.5], autumn: [1.6, 0.75, 0.25], evergreen: [0.4, 0.55, 0.42] };
-/** list: [x, z, size, y]. Winter trees keep only their branches. */
+const TREES = { summer: [0.62, 0.72, 0.5], autumn: [1.6, 0.75, 0.25], evergreen: [0.4, 0.55, 0.42], spring: [0.85, 1.0, 0.45], blossom: [3.6, 2.1, 2.9], red: [1.9, 0.42, 0.22], gold: [2.0, 1.25, 0.3] };
+/** list: [x, z, size, y]. season: summer, spring, autumn, red, gold, blossom, evergreen, or winter, which keeps only the branches. */
 export function trees(list, season = 'summer') {
   const { T, GEO } = art(), g = new THREE.Group(), M = new THREE.Matrix4(), q = new THREE.Quaternion(), geo = { trunk: GEO.tree.trunk, branch: GEO.tree.branch, leaf: thinLeaves() };
   const mats = { trunk: new THREE.MeshStandardMaterial({ map: T.bark_color, normalMap: T.bark_normal, roughness: 0.95 }), ...(season === 'winter' ? { branch: new THREE.MeshStandardMaterial({ color: '#6d6152', roughness: 1 }) } : { leaf: foliage(T.leaf, { color: new THREE.Color(...TREES[season]) }, 0.12) }) };
@@ -219,6 +219,11 @@ export function water(w, d, color, o = {}) {
   const n = ripple.clone(); n.repeat.set(w / (o.scale ?? 16), d / (o.scale ?? 11)); n.needsUpdate = true;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color, roughness: 0.12, metalness: 0.15, normalMap: n, normalScale: new THREE.Vector2((o.wave ?? 0.5) * 0.6, (o.wave ?? 0.5) * 0.6), transparent: !!o.clear, opacity: o.clear ?? 1 })); m.receiveShadow = true;
   m.material.addEventListener('dispose', () => n.dispose()); m.userData.tick = (t) => { n.offset.set(t * 0.012, t * 0.02); }; return m;
+}
+/** The thin edge of a wave, running up the sand and back. Lay it along the shore, water towards z-. */
+export function foam(w, d = 1.6) {
+  const t = canvasTex(512, 128, (c, W, H) => { c.clearRect(0, 0, W, H); for (let j = 0; j < 3; j++) for (let x = 0; x < W; x += 2) { const y = H * (0.7 - j * 0.2) + Math.sin((x / W) * 6.283 * 2 + j) * 7 + Math.sin((x / W) * 6.283 * 7 + j * 2) * 4 + Math.sin((x / W) * 6.283 * 19) * 2; c.fillStyle = `rgba(255,255,255,${0.75 - j * 0.24})`; c.fillRect(x, y, 2, 3 + 5 * Math.abs(Math.sin(x * 0.19 + j)) * (1 - j * 0.25)); } }); t.wrapS = THREE.RepeatWrapping; t.repeat.x = w / 7;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, roughness: 0.6 })); m.renderOrder = 1; m.receiveShadow = true; m.material.addEventListener('dispose', () => t.dispose()); let z0 = null; m.userData.tick = (s) => { z0 ??= m.position.z; const k = Math.sin(s * 0.7); m.position.z = z0 + k * 0.32; m.material.opacity = 0.75 + 0.25 * k; t.offset.x = Math.sin(s * 0.13) * 0.04; }; return m;
 }
 /** A far line of trees or roofs, so the ground doesn't end in nothing. */
 export function skyline(kind, color, r = 95, h = 13) {
