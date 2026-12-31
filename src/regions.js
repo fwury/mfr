@@ -26,6 +26,19 @@ export const AREAS = {
   ribs: { name: 'Ribs', of: ['ribs', 'sternum'] }, abdomen: { name: 'Abdomen', of: ['ruq', 'luq', 'llq', 'rlq'] }, pelvis: { name: 'Pelvis', of: ['pelvisDown', 'pelvisIn'] }, back: { name: 'Back', of: ['scapulas', 'spine'] },
   upperArm: { limb: 1, of: ['upperArm'] }, lowerArm: { limb: 1, of: ['lowerArm'] }, hand: { limb: 1, of: ['hand'] }, upperLeg: { limb: 1, of: ['upperLeg'] }, lowerLeg: { limb: 1, of: ['lowerLeg'] }, foot: { limb: 1, of: ['foot'] },
 };
+/* ---------- the careful touch on the head ----------
+   One click covers one of these, with both hands moving over all of it. Findings still belong to the small spots inside. glow: a middle and a radius, on both sides. */
+export const HEAD_PARTS = {
+  skull: { name: 'Skull', of: ['forehead', 'topHead', 'temples', 'backHead'], glow: [0, 1.645, 0.02, 0.17] }, ears: { name: 'Ears', of: ['behindEars'], glow: [0.082, 1.53, 0.02, 0.055] },
+  face: { name: 'Face', of: ['orbits', 'nasal', 'cheekbones'], glow: [0.03, 1.535, 0.135, 0.062] }, jaw: { name: 'Jaw', of: ['upperJaw', 'lowerJaw'], glow: [0.028, 1.465, 0.12, 0.062] },
+};
+const PART = Object.fromEntries(Object.entries(HEAD_PARTS).flatMap(([k, x]) => x.of.map((s) => [s, k])));
+/** Which part of the head a small spot is in, or undefined for the rest of the body. */
+export const partOfHead = (id) => PART[id];
+const sides = (id) => (SPOTS[id].pair ? [id + 'L', id + 'R'] : [id]);
+export const partKeys = (k) => HEAD_PARTS[k].of.flatMap(sides);
+/** What one careful click is called. */
+export const clickName = (id, side) => (PART[id] ? HEAD_PARTS[PART[id]].name : spotName(id, side));
 const HOME = Object.fromEntries(Object.entries(AREAS).flatMap(([a, x]) => x.of.map((s) => [s, a])));
 /** Which area a spot is in: a key like 'ribs' or 'upperArmL'. */
 // The ribs go all the way round: on someone hunched over, the sides and back of them are all you can reach.
@@ -41,7 +54,7 @@ export const MIDDLE = {
   ruq: [-0.055, 1.04, 0.13], luq: [0.055, 1.04, 0.13], rlq: [-0.055, 0.97, 0.13], llq: [0.055, 0.97, 0.13], pelvisDown: [0.095, 0.93, 0.1], pelvisIn: [0.175, 0.92, 0.04], spine: [0, 1.12, -0.1],
 };
 /** One entry per click of a full head-to-toe, each with everything that click has to reach. */
-export const CLICKS = Object.entries(SPOTS).flatMap(([id, s]) => (s.limb ? [[id + 'L'], [id + 'R']] : [s.pair ? [id + 'L', id + 'R'] : [id]]));
+export const CLICKS = [...Object.keys(HEAD_PARTS).map(partKeys), ...Object.entries(SPOTS).filter(([id]) => !PART[id]).flatMap(([id, s]) => (s.limb ? [[id + 'L'], [id + 'R']] : [sides(id)]))];
 /** Not always possible or right: the back needs a roll, and the pelvis is squeezed only if the first press was fine. */
 export const OPTIONAL = ['scapulasL', 'spine', 'pelvisIn'];
 
@@ -64,7 +77,7 @@ export function spotAt([x, y, z]) {
   if (k === 'head') {
     if (y > 1.627) return at('topHead');
     if (y < 1.5 && z > 0.035) return at('lowerJaw');
-    if (a > 0.055 && y < 1.565 && z > -0.045 && z < 0.045) return at('behindEars');
+    if (a > 0.055 && y < 1.575 && z > -0.055 && z < 0.055) return at('behindEars');
     if (z > 0.03) return at(a > 0.055 ? 'temples' : 'forehead');
     return at('backHead');
   }

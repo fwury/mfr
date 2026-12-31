@@ -2,7 +2,7 @@
 
 Only what is listed under "Agreed" is settled. `docs/mechanics.md` describes what exists today.
 
-**Built:** step 1, the controls; step 2, the 36 regions and the close-up; step 3, the felt findings (item 6); step 4, the seen and heard findings (item 7), including breathing you can hear without a stethoscope; step 5, the responder log roll (item 3) and lung sounds (item 9). A windpipe off the midline is only in practice patients, because no call has a cause for it yet.
+**Built:** step 1, the controls; step 2, the 30 regions and the close-up; step 3, the felt findings (item 6); step 4, the seen and heard findings (item 7), including breathing you can hear without a stethoscope; step 5, the responder log roll (item 3) and lung sounds (item 9). A windpipe off the midline is only in practice patients, because no call has a cause for it yet.
 
 **Changed since it was agreed, and built:** techniques have their own letter keys, listed first on the body part they belong to, and options that can't work there are left out. So the list is no longer identical everywhere. CSM is still never listed.
 
@@ -22,14 +22,14 @@ Only what is listed under "Agreed" is settled. `docs/mechanics.md` describes wha
    - A dot in the centre of the screen marks the target. Esc is the only way to go back or let go.
    - The options are always beside the dot. The keys are in `docs/mechanics.md`, "Working on the body".
    - "Rest your fingers here" works anywhere, but a pulse is felt only over an artery.
-   - The CSM questions move to the general Talk list.
+   - Cap refill (**Q**) and squeezing a finger or toe (**E**) are techniques on every hand and foot, whatever the patient's condition. Movement is asked for from the general Talk list.
    - Options shown during a head hold stay as they are, because they depend on what the hands are doing.
    - G lifts the hands to check the palms for blood.
-2. **Regions:** 36 clicks for a full head-to-toe.
+2. **Regions:** 30 clicks for a full head-to-toe. The head and face were 10 small regions at first, which were too hard to find, so each part now takes one click and its name gets a ✓ once you've felt it.
 
    | Area | Regions | Clicks |
    |---|---|---|
-   | Head and face | Top of head, back of head, temples, forehead, orbits, nasal bones, cheekbones, upper jaw, lower jaw, behind the ears | 10 |
+   | Head and face | Skull, ears (the ear and the bone behind it), face (eye sockets, nose, cheekbones), jaw | 4 |
    | Neck | C-spine, trachea | 2 |
    | Upper torso | Collarbones, shoulders, scapulas, breastbone, ribs | 5 |
    | Abdomen | Four quadrants, one click each | 4 |
@@ -40,6 +40,7 @@ Only what is listed under "Agreed" is settled. `docs/mechanics.md` describes wha
 
    - Elbows and knees have no click of their own. *Detail to confirm:* the joint counts as part of both neighbouring regions, so an elbow or knee injury can be found from either one.
    - Paired areas (face, collarbones, shoulders, scapulas, ribs) are felt with both hands in one click. With one hand busy, only the clicked side is felt.
+   - The ears and face stay separate because they decide whether an NPA is safe. Looking closely (**1**) at an ear or the nose shows any blood or clear fluid. The debrief gives marks for looking before putting in an NPA, and counts using one with a head or face injury, or with fluid from the nose or ears, as harm.
 3. **Access:** not every region can be reached in every position. If the patient is on their back with C-spine concerns, they must be log rolled before the scapulas and spine can be palpated, and that log roll is **MFR only**.
 4. **Helpers:** a partner (MFR) or bystander (SFA) can take over jobs such as pressure on a wound or holding C-spine, which frees your hands. A partner can do a jaw thrust; a bystander can't.
 

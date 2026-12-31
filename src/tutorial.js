@@ -3,7 +3,7 @@
 // It names steps, never findings. A step that depends on a finding only appears once the player has made that check.
 import { TAG } from './mci.js';
 import { RAPID, HEAD_TO_TOE, rapidLeft } from './sim.js';
-import { spotName, areaName } from './regions.js';
+import { clickName, partOfHead, areaName } from './regions.js';
 import { STUCK } from './birth.js';
 import { ITEM_NAME, SUPPLY, KITS } from './data.js';
 
@@ -36,7 +36,7 @@ const oxygen = (c, what, flow, device) => (c.partnerBusy || c.tank?.open ? tank(
 const cut = (part, c) => c?.kid ? [['6', `Move the clothing off the ${part} first`, /^(Roll up|Take off the shoe)/]] : [['7', `Cut the clothing off the ${part} first`, /^Cut the/]];
 
 /** Press a nail until it's pale, let go, and watch the colour come back. r: a hand or foot. */
-const refill = (c, r) => { const s = r.at(-1), foot = /^foot/.test(r); return { how: c.holding?.includes('cap') ? (c.capped ? [['Esc', 'Let go once the colour is back']] : [['Space', 'Hold to press the nail, let go to watch the colour come back']]) : c.pressing ? [['Esc', 'That wasn’t the nail. Let go and try again']] : foot && !c.bareFoot?.[s] ? [['6', 'Take off the shoe', /^Take off the shoe/]] : [['3', `Press on a ${foot ? 'toenail' : 'fingernail'}`, /^Press firmly/]], at: (foot ? 'mark:toe' : 'mark:nail') + s }; };
+const refill = (c, r) => { const s = r.at(-1), foot = /^foot/.test(r); return { how: c.holding?.includes('cap') ? (c.capped ? [['Esc', 'Let go once the colour is back']] : [['Space', 'Hold to press the nail, let go to watch the colour come back']]) : foot && !c.bareFoot?.[s] ? [['6', 'Take off the shoe', /^Take off the shoe/]] : [['Q', `Press a ${foot ? 'toenail' : 'fingernail'}`, /^Press a (finger|toe)nail/]], at: (foot ? 'mark:toe' : 'mark:nail') + s }; };
 /** What to do for each kind of care, in the words of an instruction. Anything left out needs no action, only a caution. */
 const TREAT = {
   mindNotice: (c) => ['Say what you’ve noticed', ask(c, 'I noticed you seem really upset')], mindOpen: (c) => ['Ask an open question', ask(c, 'Do you want to tell me')], mindListen: (c) => ['Give them time', ask(c, 'Take your time. I’m listening')], mindValidate: (c) => ['Tell them their feelings make sense', ask(c, 'That sounds really hard')], mindAsk: (c) => ['Ask directly about suicide', ask(c, 'Are you having thoughts of suicide?')], mindSafe: (c) => ['Ask if they feel safe', ask(c, 'Do you feel safe right now?')], mindWho: (c) => ['Ask who they trust', ask(c, 'Is there someone you trust')], mindHelp: (c) => ['Tell them about 9-8-8', ask(c, 'There’s a helpline, 9-8-8')], mindLink: (c) => ['Connect them with help, together', ask(c, 'There’s a helpline, 9-8-8')], mindStay: (c) => ['Tell them you’ll stay', ask(c, 'I’m not going anywhere')], mindReal: (c) => ['Don’t argue about what they see or hear', ask(c, 'I don’t hear or see that')],
@@ -59,7 +59,6 @@ const TREAT = {
   splintHand: (c) => ['Splint or strap the finger', use(c, 'triangular', c.injury ?? c.site, 'the hand', [], [/^Arm sling/])],
   csm: (c) => { // someone who can't answer still has circulation to check
     const foot = /thigh|knee|shin|foot|hip|pelvis/.test(c.injury ?? ''), s = /R$/.test(c.injury ?? '') ? 'R' : 'L', name = 'Check circulation, sensation and movement beyond the injury';
-    if (/[AV]/.test(c.loc)) return [name, ask(c, foot ? 'Wiggle your toes.' : 'Wiggle your fingers.')];
     return [name, refill(c, (foot ? 'foot' : 'hand') + s)];
   },
   bellyFeel: () => ['Feel all four parts of the abdomen', { how: [['Click', 'Press on it, and watch their face']], at: 'abdomen' }], cleanDress: (c) => (c.did('clean', 'rinse') ? ['Cover the cut', use(c, c.mfr ? 'gauze4' : 'gauzeS', c.site, 'the cut')] : ['Clean the cut', c.bareSite ? (c.mfr ? water(c, c.site, 'the cut') : use(c, 'wipe', c.site, 'the cut')) : { how: cut('wound', c), at: c.site }]),
@@ -132,7 +131,7 @@ const HAUL = {
 };
 function* wayOut(c, step) {
   const E = c.evac, spine = E.way !== 'chair', need = E.way === 'ked' ? ['ked', 'board'] : [E.way], get = need.find((k) => !E.got[k]), did = (id, f = () => true) => c.events.some((e) => e.id === id && f(e)), on = E.on, wait = (what, why) => step('evacWait', 3, what, { why, how: [['F', 'Hold to speed up time']] });
-  const csm = (id, what, why) => step(id, 3, what, { why, ...TREAT.csm(c)[1] }), box = (id, what, why, k, label, find) => step(id, 3, what, { why, how: [['Click', `On the ${label}`]], find, at: 'prop:haul-' + k });
+  const csm = (id, what, why) => step(id, 3, what, { why, ...(/[AV]/.test(c.loc) ? ask(c, 'Wiggle your toes.') : TREAT.csm(c)[1]) }), box = (id, what, why, k, label, find) => step(id, 3, what, { why, how: [['Click', `On the ${label}`]], find, at: 'prop:haul-' + k });
   if (spine && !E.held && !E.heading && !on && !E.ked) yield step('evacHead', 3, 'Have a bystander hold the head', { why: 'You need your partner free, and the head can’t be let go until it’s strapped.', ...ask(c, 'Hold their head still, just like this.', 'bystander') });
   if (get && E.tied && !E.coming) yield step('evacFree', 3, 'Free up your partner', { why: 'You need them to fetch something.', ...tell(c, 'Stop what you’re doing.') });
   if (get && !E.coming && !c.partnerBusy) { const [what, why, words] = HAUL[get]; yield step('evacGet-' + get, 3, what, { why: get === 'board' && E.way === 'ked' ? 'The KED isn’t for carrying them. Once they’re out of the seat, they’re carried on the board.' : why, ...tell(c, words) }); }
@@ -347,11 +346,17 @@ function* steps(c) {
   if (missed(/^Wrote timed notes/)) yield step('notes', 2, 'Write down what you found', { why: 'Two notes or more, each with the time from your watch.', careful, n: `${Math.min(2, c.notes.filter((n) => /\d/.test(n.time)).length)} of 2`, how: [['N', 'The time, then their vitals']] });
 
   /* secondary: head to toe, or just the part that hurts */
-  { const felt = (k) => c.events.some((e) => e.id === 'feel' && e.spots?.includes(k)), left = TOE.filter((g) => !g.every(felt)), toe = missed(/^Head-to-toe/), limbs = missed(/^Checked circulation, sensation and movement in both/), bare = ['footL', 'footR', 'handL', 'handR'].filter((r) => r !== c.gone && !c.events.some((e) => e.id === 'csm' && e.region === r));
-    const csm = (part) => { const r = bare.find((x) => x.startsWith(part)); return limbs && r && step('csm-' + part, 2, `Check circulation, sensation and movement in both ${part === 'foot' ? 'feet' : 'hands'}`, { why: 'Warmth and colour, feeling, and strength. Compare one side with the other.', careful, ...(/[AV]/.test(c.loc) ? ask(c, part === 'foot' ? 'Wiggle your toes.' : 'Wiggle your fingers.') : refill(c, r)) }); };
+  { const felt = (k) => c.events.some((e) => e.id === 'feel' && e.spots?.includes(k)), left = TOE.filter((g) => !g.every(felt)), toe = missed(/^Head-to-toe/), limbs = c.m.items.some((i) => /^Checked circulation, sensation and movement in both/.test(i.label)) && !c.car;
+    /** Circulation, then feeling, on each side, then movement on both at once. Someone who can't answer still has circulation. */
+    const csm = (part) => {
+      const foot = part === 'foot', done = (what, r) => c.events.some((e) => e.id === 'csm' && e.what === what && e.region === r), both = ['L', 'R'].map((s) => part + s).filter((r) => r !== c.gone);
+      const list = [...both.map((r) => ['flow', r]), ...(c.loc === 'A' ? both.map((r) => ['feel', r]) : []), ...(/[AV]/.test(c.loc) ? [['move', both[0]]] : [])], left = list.filter((x) => !done(...x)), [what, r] = left[0] ?? []; if (!limbs || !what) return null; const side = /L$/.test(r) ? 'left' : 'right';
+      return step('csm-' + part, 2, `Check circulation, sensation and movement in both ${foot ? 'feet' : 'hands'}`, { careful, n: `${list.length - left.length} of ${list.length}`, why: { flow: `Circulation, ${side} side: press the nail until it’s pale. The colour should be back within 2 seconds.`, feel: `Sensation, ${side} side: squeeze one, and see if they can tell which without looking.`, move: 'Movement: both sides should move the same.' }[what],
+        ...(what === 'flow' || c.holding?.includes('cap') ? refill(c, r) : what === 'feel' ? { how: foot && !c.bareFoot?.[r.at(-1)] ? [['6', 'Take off the shoe', /^Take off the shoe/]] : [['E', `Squeeze a ${foot ? 'toe' : 'finger'} and ask which one`, /^Squeeze a (finger|toe)/]], at: r } : ask(c, foot ? 'Wiggle your toes.' : 'Wiggle your fingers.')) });
+    };
     if (left.length && toe && c.onSide) yield step('flatToe', 2, 'Lay them flat for the head-to-toe exam', { why: 'You can’t reach the side they’re lying on. Keep the head in line as they turn.', ...pose('Lay flat on their back') });
     const next = toe && left[0], arms = !next || c.skipped?.has('toe') || /Arm|hand/.test(next[0]); if (arms) { const s = csm('foot'); if (s) yield s; }
-    if (next) { const g = next.filter((k) => !felt(k))[0], m = SPOT.exec(g); yield step('toe', 2, 'Head-to-toe exam', { why: 'Head, neck, chest, abdomen, pelvis, each leg, each arm. Look and feel for anything that isn’t right (DCAP-BTLS).', careful, n: `${TOE.length - left.length} of ${TOE.length}`, how: [...(c.touch === 'quick' ? [['Tab', 'Careful touch: one small part with each click']] : []), ['Click', `Feel the ${lower(spotName(m[1], m[2]))}${next.length > 1 ? ', both sides' : ''}`]], at: 'spot:' + g, spot: g }); }
+    if (next) { const g = next.filter((k) => !felt(k))[0], m = SPOT.exec(g); yield step('toe', 2, 'Head-to-toe exam', { why: /^(ears|face)$/.test(partOfHead(m[1])) ? 'Look as well as feel. Fluid from the nose or ears, or bruising around the eyes or behind the ears, can mean a broken skull, and then an NPA isn’t used.' : 'Head, neck, chest, abdomen, pelvis, each leg, each arm. Look and feel for anything that isn’t right (DCAP-BTLS).', careful, n: `${TOE.length - left.length} of ${TOE.length}`, how: [...(c.touch === 'quick' ? [['Tab', 'Careful touch: one small part with each click']] : []), ['Click', `Feel the ${lower(clickName(m[1], m[2]))}${next.length > 1 && !partOfHead(m[1]) ? ', both sides' : ''}`]], at: 'spot:' + g, spot: g }); }
     { const s = csm('hand'); if (s) yield s; }
     if (missed(/^Examined the part/) && c.look) yield step('local', 2, 'Examine the part that’s bothering them', { why: 'They’re alert and haven’t been injured all over, so a close look at one part is enough.', careful, how: [['1', `Look closely at the ${lower(c.nameOf(c.look))}`, /^Look closely/], ['Click', 'Then press gently']], at: c.look }); }
 
@@ -373,7 +378,7 @@ function* steps(c) {
   if (care('advise')) yield treat('advise', 3);
   { const v = c.events.filter((e) => (/^(pulse|breathing)$/.test(e.id) && e.secs >= 8) || (e.id === 'partnerReport' && /pulse|breathing/.test(e.task))), at = v.at(-1)?.t, gap = (c.unstable ? 5 : 15) * 60; if (at !== undefined && c.t - at > gap - 30) yield step('repeat', 3, 'Take their vitals again', { why: c.unstable ? 'Every 5 minutes, because they’re unstable.' : 'Every 15 minutes, because they’re stable.', ...partner('Count their breathing.', watch), timer: ['watch', 10] }); }
   if (/^(breathing|pulse|bp|pupils|spo2)$/.test(c.partnerJob ?? '')) yield step('partnerWait', 3, `Let ${c.names?.partner ?? 'your partner'} finish`, { why: 'They’ll tell you what they find.', careful, how: [['F', 'Hold to speed up time']] });
-  if (helped) yield step('wait', 3, 'Stay with them until the paramedics arrive', { why: 'Keep watching for changes. Get your handover ready: ' + (c.mfr ? 'ATMIST, plus allergies, medications and history. Age, Time, Mechanism, Injuries, Signs, Treatment.' : 'age, time, what happened, injuries, signs and treatment.'), careful, how: [['F', 'Hold to speed up time']] });
+  if (helped) yield step('wait', 3, 'Stay with them until the paramedics arrive', { why: 'Keep watching for changes. Get your handover ready: ' + (c.mfr ? 'ATMIST, plus allergies, history, and last food or drink. Age, Time, Mechanism, Injuries, Signs, Treatment.' : 'age, time, what happened, injuries, symptoms, vital signs, treatment, allergies, history, and last food or drink.'), careful, how: [['F', 'Hold to speed up time']] });
   yield step('done', 3, 'You’ve done the full sequence', { why: 'Not every call needs an ambulance. If you aren’t sure, call 911 (P).', careful, how: [['Esc', 'Menu: end the call here']], find: [/^End the call here/] });
 }
 const lower = (t) => t.replace(/^[A-Z](?!-)/, (c) => c.toLowerCase());
@@ -408,7 +413,7 @@ function* triage(c, { step, call, watch, helped }) {
     if (M.right === 'black') yield tag('Not breathing, even with the airway open: black. It’s hard, but others can still be saved.');
     if (opened > 0) yield tag(c.kid ? 'Breathing only once you helped: red.' : 'Breathing only once you opened the airway: red.');
     if (c.kid && c.rr > 45) yield tag('A child breathing more than 45 times a minute: red.'); if (!c.kid && c.rr > 30) yield tag('More than 30 breaths a minute: red.');
-    if (since(/^(pulse|csm)$/) < 0 && c.events.filter((e) => e.t >= M.since && e.id === 'touch' && /^hand/.test(e.region)).length < 2) yield step(id('pulse'), 1, 'Is there a pulse at the wrist?', { why: 'No pulse there means the blood isn’t reaching their hands. You can press on a fingernail instead: more than 2 seconds to turn pink is too slow.', n: count, how: [['2', 'Rest your fingers on the wrist, below the thumb', /^Rest your fingers/]], at: 'mark:radial' + (c.wrist ?? 'L'), timer: ['pulse', 5] });
+    if (since(/^(pulse|csm)$/) < 0 && c.events.filter((e) => e.t >= M.since && e.id === 'touch' && /^hand/.test(e.region)).length < 2) yield step(id('pulse'), 1, 'Is there a pulse at the wrist?', { why: 'No pulse there means the blood isn’t reaching their hands. You can press on a fingernail instead (Q on the hand): more than 2 seconds to turn pink is too slow.', n: count, how: [['2', 'Rest your fingers on the wrist, below the thumb', /^Rest your fingers/]], at: 'mark:radial' + (c.wrist ?? 'L'), timer: ['pulse', 5] });
     if (since(/^(voice|answered)$/) < 0) yield step(id('follow'), 1, 'Can they follow a simple instruction?', { why: c.kid ? 'A child who’s awake or answers to your voice is fine here. One who only reacts to pain in an odd way, or not at all, is red.' : 'If they can’t, their tag is red.', n: count, ...ask(c, 'Can you hear me? Open your eyes.') });
     if (c.kid) yield tag('JumpSTART. Red: under 15 or over 45 breaths, no pulse, or no proper response. Yellow: none of those, but they can’t walk.');
     yield tag('Red: over 30 breaths, no pulse at the wrist, over 2 seconds for the nail to turn pink, or can’t follow an instruction. Yellow: none of those, but they can’t walk.');

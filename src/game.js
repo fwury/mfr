@@ -9,7 +9,7 @@ import { soundscape, sirenAt, duck, SIREN } from './soundscape.js';
 import { createCar } from './car.js';
 import { loadLook } from './assets.js';
 import { loadPark, firstAidBag, aedUnit, kitBag, jacket, bottle, boards, trolleyBag, std, mesh } from './park.js';
-import { createPatient, step, signs, shock, shockable, chokeAt, dressingEffect, sequence, readyForEMS, rapidLeft, vesselOf } from './sim.js';
+import { createPatient, step, signs, shock, shockable, chokeAt, dressingEffect, sequence, readyForEMS, rapidLeft, areaIn, vesselOf } from './sim.js';
 import { SUPPLY, KITS, supply, lasts, ITEM_NAME, REGION_NAME, TALK } from './data.js';
 import { createGear } from './kitwork.js';
 import { createEvac } from './evacplay.js';
@@ -24,7 +24,7 @@ import { saw, STORY as STORY_, AFTER, hint as worryHint } from './worry.js';
 import { smallChest, isBaby, ageText, BACK as PAD_BACK } from './kids.js';
 import { PAD_SPOTS, PREP, inTheWay, loosePads, padPlan } from './chest.js';
 import { ACTIONS, TECHNIQUES, techniquesFor, nearest, whichDigit } from './exam.js';
-import { SPOTS, spotAt, spotName, spotKey, spotUnder, feltAt, along, AREAS, MIDDLE, areaOf, areaName, areaKeys } from './regions.js';
+import { SPOTS, spotAt, spotName, spotKey, spotUnder, feltAt, along, AREAS, MIDDLE, areaOf, areaName, areaKeys, HEAD_PARTS, partOfHead, partKeys, clickName } from './regions.js';
 import { drawCloseup, drawSkin, SIZE } from './closeup.js';
 import { createBlood } from './blood.js';
 import { pullSpeed, roundCar } from './extricate.js';
@@ -329,7 +329,7 @@ const free = () => 2 - busyHolds().reduce((n, h) => n + h.hands, 0); // running 
 const dropHands = () => endHold(getHold('hands'));
 let seq = 0;
 /** Checks you can drop without harm. Starting something else lets go of them for you. */
-const LIGHT = ['pulse', 'cap', 'airway', 'mask', 'look', 'watch', 'bvm', 'light', 'listen', 'suction', 'blow', 'nose'];
+const LIGHT = ['pulse', 'cap', 'digit', 'airway', 'mask', 'look', 'watch', 'bvm', 'light', 'listen', 'suction', 'blow', 'nose'];
 /** Make n hands available. A head, a wound, a knot or compressions are never dropped without you saying so. */
 function claim(n) {
   endHold(getHold('palms'));
@@ -402,7 +402,7 @@ function target() {
   if (hover?.type === 'region') return { region: hover.region, p: hover.point.clone() };
   const h = getHold('look') ?? getHold('watch'); return h ? { region: h.region, p: h.p ?? regionPos(h.region) } : null;
 }
-const DO = { look, expose, cut: cutOff, under: (r, p) => S.feel?.kind !== 'under' && (getHold('hands') || claim(1)) && feel('under', r, p), rest: (r, p) => pulse(r, p), press, item: (r, p) => useItem(S.item, r, p) };
+const DO = { look, expose, cut: cutOff, under: (r, p) => S.feel?.kind !== 'under' && (getHold('hands') || claim(1)) && feel('under', r, p), rest: (r, p) => pulse(r, p), press: pressure, item: (r, p) => useItem(S.item, r, p) };
 /** The artery the dot is truly on, even when the hand lies against the body and the body is what the click met first. */
 function aimedArtery(p) {
   if (!p) return null; const o = camera.position, d = p.clone().sub(o), far = d.length(); d.normalize(); let best = null, w = 0.032;
@@ -415,7 +415,7 @@ const techOn = (id) => ({ hold: getHold('head'), tilt: getHold('airway')?.how ==
 function bodyRows(r) {
   const k = kind(r), worn = !['head', 'face', 'neck', 'hand'].includes(k) && S.exposed[r] !== 'cut' && (!bare(r) || S.exposed[r]), what = worn && patient.garment(r).what;
   const names = { expose: worn && (k === 'foot' ? (S.exposed[r] ? 'Put the shoe back on' : 'Take off the shoe') : S.exposed[r] ? 'Cover it again' : EASY.includes(k) && !(child() && torso(r)) && (torso(r) ? 'Lift the shirt' : k === 'shin' ? 'Roll up the pant leg' : 'Roll up the sleeve')), cut: worn && !child() && `Cut the ${what} off`, item: S.item && `Use the ${ITEM_NAME[S.item].toLowerCase()}` };
-  return [...techniquesFor(k).map((t) => (baby() && t[0] === 'prep' ? ['blows', 'Back blows', 'R'] : t)).map(([id, label, key]) => { const on = techOn(id); return [label, on ? () => endHold(on) : () => technique(id), !!on, id, key]; }), ...ACTIONS.map(([id, label, key]) => [id in names ? names[id] : label, () => act(id), false, id, key]).filter((x) => x[0]), ...gear.rows(r).map((x, i) => [...x, '89V'[i]]), ...(/head|face/.test(r) ? helmetRows() : []), ...(S.birth && /abdomen|pelvis|thigh|knee|shin/.test(r) ? [['Kneel at their feet and help with the birth', attend, false, 'hand', 'L']] : []), ...(clung(r) ? [['Get it off', getOff, false, 'pad', 'L']] : []), ...(mci.on() ? [['Triage tag', openTags, false, 'flag', '0']] : [])];
+  return [...techniquesFor(k).map((t) => (baby() && t[0] === 'prep' ? ['blows', 'Back blows', 'R'] : t)).map(([id, label, key]) => { const on = techOn(id); return [label, on ? () => endHold(on) : () => technique(id, r), !!on, id, key]; }), ...ACTIONS.map(([id, label, key]) => [id in names ? names[id] : label, () => act(id), false, id, key]).filter((x) => x[0]), ...gear.rows(r).map((x, i) => [...x, '89V'[i]]), ...(/head|face/.test(r) ? helmetRows() : []), ...(S.birth && /abdomen|pelvis|thigh|knee|shin/.test(r) ? [['Kneel at their feet and help with the birth', attend, false, 'hand', 'L']] : []), ...(clung(r) ? [['Get it off', getOff, false, 'pad', 'L']] : []), ...(mci.on() ? [['Triage tag', openTags, false, 'flag', '0']] : [])];
 }
 /** A hand's width from a wound is on the wound, even where the edge of an arm becomes the shoulder. */
 function onWound(t, id) {
@@ -447,12 +447,18 @@ function getOff() {
 function act(id) {
   if (id === 'item' && !S.item) return openBag();
   const t = onWound(target(), id); if (!t) return no('Look at the part you mean first.');
-  if (t.p && /^(press|rest)$/.test(id)) digit(t.region, t.p); // which finger is settled where you're pointing from, before you move closer
   near(t.region, () => { S.sel = t.region; DO[id](t.region, t.p); }, t.p);
 }
 const TECH = { skin: ['head', foreheadSkin], hold: ['head', holdHead], tilt: ['face', () => airway('tilt')], jaw: ['face', () => airway('jaw')], tap: ['shoulder', () => stim('tap')], pinch: ['shoulder', () => stim('pinch')], watch: ['chest', watchBreath], cpr: ['chest', compressions], blows: ['back', () => blow('back')], belly: ['abdomen', () => blow('belly')], thrust: ['chest', () => blow('chest')], rings: ['hand', offRings], nose: ['face', pinchNose], prep: ['chest', prepChest], sweep: ['face', sweepOut] };
-function technique(id) { if (S.task) return; const [at, run] = TECH[id]; if (id === 'sweep' && getHold('cpr')) endHold(getHold('cpr')); // asking for it means pausing compressions
+function technique(id, r) { if (S.task) return; if (DIGIT[id]) return onDigit(id, r); const [at, run] = TECH[id]; if (id === 'sweep' && getHold('cpr')) endHold(getHold('cpr')); // asking for it means pausing compressions
   near(/^(shoulder|hand)$/.test(at) ? (target()?.region?.startsWith(at) ? target().region : sideNear(at)) : at, run); }
+/** What you do to one finger or toe: the one under the dot, or else the middle finger or big toe. */
+const DIGIT = { nail: capRefill, digit: squeezeDigit };
+function onDigit(id, r) {
+  const t = target(), foot = kind(r) === 'foot'; if (foot && !bare(r)) return no('The shoe’s in the way.');
+  let p = t?.region === r && t.p; if (!p || !digit(r, p, true)) { p = patient.mark((foot ? 'toe' : 'nail') + sideOf(r)).clone(); p.digit = foot ? 'big toe' : 'middle finger'; p.nail = true; }
+  near(r, () => { S.sel = r; if (claim(1)) DIGIT[id](r, p); }, p);
+}
 /** Which of the palpation regions is at a spot on the skin. */
 const locate = (r, p) => { const rest = patient.locate(camera.position, p, r); return { rest, ...spotAt(rest) }; };
 /** One deliberate touch of a whole region, or a hand slid beneath one. Paired regions take both hands, unless one is busy. */
@@ -470,7 +476,13 @@ function feel(kind_, r, p) {
 /** The rapid survey's touch: both hands over a whole area in one go, each taking its own side. It finds what's plain; the rest takes the slower exam. */
 function feelArea(r, p) {
   const at = locate(r, p), key = areaOf(at), of = AREAS[key]?.of; if (!of || of.length < 2) { const f = feel('press', r, p); f.quick = true; f.area = key; return f; }
-  const all = areaKeys(key), two = free() > 1, f = { kind: 'press', quick: true, area: key, region: at.region, p, t: 0, dur: two ? 1.9 : 2.8, id: of[0], side: at.side, rest: at.rest, cloth: bare(at.region) ? null : patient.cover(at.rest), pts: [], keys: all };
+  return feelOver(at, p, areaKeys(key), { quick: true, area: key });
+}
+/** The careful touch. The head is felt in a few larger parts, everything else one small region at a time. */
+function feelPart(r, p) { const at = locate(r, p), part = partOfHead(at.id); return part ? feelOver(at, p, partKeys(part), { part }) : feel('press', r, p); }
+/** Both hands moving over several small regions in one go. all: their keys. */
+function feelOver(at, p, all, more) {
+  const two = free() > 1, f = { kind: 'press', ...more, region: at.region, p, t: 0, dur: two ? 1.9 : 2.8, id: all[0] in SPOTS ? all[0] : all[0].slice(0, -1), side: at.side, rest: at.rest, cloth: bare(at.region) ? null : patient.cover(at.rest), pts: [], keys: all };
   const sideOfKey = (k) => (k in MIDDLE ? (SPOTS[k].at ? 0 : Math.sign(MIDDLE[k][0])) : k.endsWith('L') ? 1 : -1), spotOf = (k) => (k in SPOTS ? k : k.slice(0, -1)), where = (k, s) => { const m = MIDDLE[spotOf(k)], x = k in SPOTS ? (SPOTS[k].at ? m[0] * (s || (at.side === 'L' ? 1 : -1)) : m[0]) : m[0] * sideOfKey(k); return patient.chartWorld([x, m[1], m[2]]); };
   for (const s of two ? [1, -1] : [0]) { const mine = all.filter((k) => !s || !sideOfKey(k) || sideOfKey(k) === s), best = mine.reduce((a, k) => (strength(signsAt(f, k)) > strength(signsAt(f, a)) ? k : a), mine.find((k) => sideOfKey(k)) ?? mine[0]); f.pts.push({ side: s > 0 ? 'L' : s ? 'R' : at.side, key: best, route: mine.map((k) => where(k, s)), p: where(mine[0], s) }); }
   S.feel = f; sfx.cloth(); return f;
@@ -479,7 +491,7 @@ function feelArea(r, p) {
 function setTouch(how, asked) { S.touch = how; if (asked) S.touchSet = true; opt = null; drawKit(); }
 function palpate(r, p) {
   if (S.feel?.t < 0.45 || S.feel?.kind === 'under' || (!getHold('hands') && !claim(1))) return;
-  digit(r, p); const f = S.touch === 'quick' ? feelArea(r, p) : feel('press', r, p); felt(f.region, f); S.felt = { region: r, p, t: S.t };
+  digit(r, p); const f = S.touch === 'quick' ? feelArea(r, p) : feelPart(r, p); felt(f.region, f); S.felt = { region: r, p, t: S.t };
 }
 /** What this hand can make out here, or null. Thick clothing hides all but the worst. */
 const signsAt = (f, key) => { const w = through(P.tissue[key], f.cloth?.thick), t = f.quick ? plain(w) : w; return t && { ...t, guard: guards(t, P.loc) }; };
@@ -622,7 +634,7 @@ function look(r, p) {
     if (at) { log('look', 'Looked at the face and mouth', { region: r }); return at === 'eyes' ? pupils() : mouth(); }
   }
   if (p && /head|face/.test(r)) {
-    const at = nearest([['left ear', patient.chartWorld([0.078, 1.527, 0.047]).distanceTo(p)], ['right ear', patient.chartWorld([-0.078, 1.527, 0.047]).distanceTo(p)], ['nose', patient.chartWorld([0, 1.505, 0.162]).distanceTo(p)]], 0.036);
+    const at = nearest([['left ear', patient.chartWorld([0.078, 1.527, 0.047]).distanceTo(p)], ['right ear', patient.chartWorld([-0.078, 1.527, 0.047]).distanceTo(p)], ['nose', patient.chartWorld([0, 1.505, 0.162]).distanceTo(p)]], 0.036) ?? { behindEars: `${locate(r, p).side === 'L' ? 'left' : 'right'} ear`, nasal: 'nose' }[locate(r, p).id];
     if (at) { gaze('part', r, `Looking in the ${at}`, 12, () => p, null, p); return log('look', `Looked in the ${at}`, { region: r, at }); }
   }
   if (p && patient.plate?.visible && patient.plate.getWorldPosition(new V3()).distanceTo(p) < 0.075) {
@@ -655,8 +667,8 @@ function startHands(r) {
 }
 /** f: a deliberate touch, which reaches known regions. Sweeping past only counts toward the body part. */
 function felt(r, f) {
-  S.felt = null; log('feel', `Felt the ${f ? (f.quick ? areaName(f.area) : spotName(f.id, f.side)).replace(/^[A-Z](?!-)/, (c) => c.toLowerCase()) : REGION_NAME[r].toLowerCase()}`, { region: r, ...(f?.quick ? { area: f.area, ...(f.area === 'pelvis' && { spots: f.keys }) } : { spots: f?.keys }) }); // pressing the pelvis once is enough
-  if (S.touch === 'quick' && !S.touchSet && !rapidLeft(S.events).length) { setTouch('careful'); no('You’ve felt the whole body once. From now on, each click feels one small part.'); }
+  S.felt = null; log('feel', `Felt the ${f ? (f.quick ? areaName(f.area) : f.part ? HEAD_PARTS[f.part].name : spotName(f.id, f.side)).replace(/^[A-Z](?!-)/, (c) => c.toLowerCase()) : REGION_NAME[r].toLowerCase()}`, { region: r, ...(f?.quick ? { area: f.area, ...(f.area === 'pelvis' && { spots: f.keys }) } : { spots: f?.keys }) }); // pressing the pelvis once is enough
+  if (S.touch === 'quick' && !S.touchSet && !rapidLeft(S.events).length) { setTouch('careful'); no('You’ve felt the whole body once. From now on, each click feels one smaller part.'); }
 }
 /** Your hands met the body at p: leave blood on them, and hurt the patient, if there's a reason to. */
 function meet(p, region, d, firm) {
@@ -729,8 +741,7 @@ function digit(r, p, tip) {
   }
   return tip && !p.nail ? null : p.digit;
 }
-/** Press and hold. On a fingertip or bare toe that blanches the nail; anywhere else it's direct pressure. */
-function press(r, p) { (!wounded(r) && digit(r, p, true) && (kind(r) !== 'foot' || bare(r)) ? capRefill : pressure)(r, p); }
+/** Blanch a nail, let go, and judge how fast the colour comes back. */
 function capRefill(r, p) {
   const foot = kind(r) === 'foot';
   endHold(getHold('pulse')); $('inset').hidden = false;
@@ -743,23 +754,30 @@ function capRefill(r, p) {
       const pale = signs(P).pale, c = new THREE.Color('#e9a08d').lerp(new THREE.Color('#d8c3b4'), pale * 0.6).lerp(new THREE.Color('#fbf3ea'), this.v);
       $('nail').style.fill = '#' + c.getHexString(); $('fing').style.fill = '#' + patient.skinColor.clone().lerp(new THREE.Color('#b9a99c'), pale * 0.5).getHexString();
     },
-    end() { $('inset').hidden = true; if (this.pressed) log('csm', `Checked circulation in the ${REGION_NAME[r].toLowerCase()}`, { region: r }); } });
+    end() { $('inset').hidden = true; if (this.pressed) log('csm', `Checked circulation in the ${REGION_NAME[r].toLowerCase()}`, { region: r, what: 'flow' }); } });
+}
+/** Squeeze one finger or toe and ask which it is. They name the one you're really on, or tell you they can't. */
+function squeezeDigit(r, p) {
+  const what = kind(r) === 'foot' ? 'toe' : 'finger', t = `Without looking, which ${what} am I squeezing?`; endHold(getHold('digit'));
+  startHold({ id: 'digit', p, hands: 1, short: `squeezing a ${what}`, label: `Squeezing a ${what}`, region: r, secs: 0, place: () => [{ p, tip: true }], update(dt) { this.secs += dt; if (this.secs > 3) endHold(this); } });
+  const c = contact(); say(t, 'You'); log('csm', `Squeezed a ${what} on the ${REGION_NAME[r].toLowerCase()} and asked which one`, { region: r, what: 'feel' });
+  setTimeout(() => {
+    if (P.loc === 'U' || P.arrest || c.numb && !alert()) return;
+    if (alert() && !mute() && !(S.sit?.age < 3)) return patientSays(whichDigit(what, c)); if (c.numb) return;
+    patient.gesture(what === 'toe' ? 'wiggleToes' : 'wiggleFingers', [+/L$/.test(r), +/R$/.test(r)], 0.9); if (P.loc === 'V') { patient.lidHold = S.t + 2.4; say('Mmh…', 'Patient'); } // no answer, but they pull away
+  }, 1300);
 }
 /** What the patient can feel you touching right now. */
 function contact() {
-  const h = S.holds.findLast((x) => /pulse|cap|pressure/.test(x.id) && x.p), f = h ?? S.feel ?? (S.felt && S.t - S.felt.t < 8 ? S.felt : null); if (!f) return null;
+  const h = S.holds.findLast((x) => /pulse|cap|pressure|digit/.test(x.id) && x.p), f = h ?? S.feel ?? (S.felt && S.t - S.felt.t < 8 ? S.felt : null); if (!f) return null;
   return { region: f.region, part: kind(f.region), digit: digit(f.region, f.p), numb: chokeAt(P, f.region) > 0.5 || P.seen?.limbs?.[f.region]?.numb > 0.5, covered: kind(f.region) === 'foot' && !bare(f.region) };
 }
-const logCSM = (part, text, t = S.t) => ['L', 'R'].forEach((s) => log('csm', text, { region: part + s, t }));
+const logCSM = (part, text, t = S.t) => ['L', 'R'].forEach((s) => log('csm', text, { region: part + s, t, what: 'move' }));
 /** Both sides move, each as well as its circulation allows. */
 function moves(kind_) { const part = /Feet|Toes/.test(kind_) ? 'foot' : 'hand', s = ['L', 'R'].map((x) => Math.min(chokeAt(P, part + x) > 0.5 ? 0.3 : 1, 1 - (P.seen?.limbs?.[part + x]?.weak ?? 0))); patient.gesture(kind_, s, /wiggle/.test(kind_) ? 2.4 : 1.8); }
-/** CSM lines from the Talk list. Nothing here offers them; you have to think of them. */
+/** Movement, asked for from the Talk list. */
 function askCSM(l) {
-  const which = l.which, quote = `Said: “${l.t}”`;
-  if (which) {
-    const c = contact(); say(l.t, 'You'); log(c && c.part === (which === 'toe' ? 'foot' : 'hand') ? 'csm' : 'say', quote, { region: c?.region });
-    return setTimeout(() => { if (alert()) patientSays(whichDigit(which, c)); else if (P.loc === 'V') { patient.lidHold = S.t + 2.4; say('Mmh…', 'Patient'); } }, 1300);
-  }
+  const quote = `Said: “${l.t}”`;
   const part = /Feet|Toes/.test(l.move) ? 'foot' : 'hand', go = () => {
     say(l.t, 'You'); logCSM(part, quote); if (!alert()) return P.loc === 'V' && setTimeout(() => say('Mmh…', 'Patient'), 1300);
     focus = () => regionPos(sideNear(part)); setTimeout(() => moves(l.move), 1000);
@@ -1265,7 +1283,7 @@ function openTalk() {
   show('T', { title: 'Talk', cls: n?.partner ? 'talk orders' : 'talk', make: (b) => PANEL.talk(b, who.map(([id, label]) => ({ label, on: id === (n ? n.id : 'patient'), run: to(id) })), topics) }).tab = to(who[(who.findIndex((w) => w[0] === (n ? n.id : 'patient')) + 1) % who.length][0]);
 }
 function speakLine(l) {
-  if (l.which || l.move) return askCSM(l);
+  if (l.move) return askCSM(l);
   say(l.t, 'You'); log(l.id, `Said: “${l.t}”`); if (l.id === 'risks') log('repeatBack', ''); // the listed line asks for both
   setTimeout(() => {
     if (mute()) return; if (P.loc === 'A') return patientSays(reply(l));
@@ -1348,7 +1366,7 @@ function carryOut(r, m, quote) {
   for (const id of r.tags) if (id in COVERS && !/^(clear|crowd|push|pant|csm.*)$/.test(id)) log(id, quote, { t, ...(n?.parent && { by: 'parent' }) });
   for (const id of ['push', 'pant']) if (has(id) && S.birth && !S.birth.baby) log('birth', DID[id], { do: id, t, ...((h) => h && { harm: h })(BIRTH.act(S.birth, id).harm) });
   if (has('csmMove')) logCSM(/toe|foot|feet|push/i.test(quote) ? 'foot' : 'hand', quote, t);
-  if (has('csmFeel')) { const c = m.contact; log(c && /hand|foot/.test(c.part) ? 'csm' : 'say', quote, { t, region: c?.region }); }
+  if (has('csmFeel')) { const c = m.contact; log(c && /hand|foot/.test(c.part) ? 'csm' : 'say', quote, { t, region: c?.region, what: 'feel' }); }
   if (has('clear')) { if (S.aed) S.aed.clear = S.t; log('clear', 'Called everyone clear', { t }); }
   if (r.who === 'patient' && alert()) {
     const g = ['squeeze', 'pushFeet', 'wiggleFingers', 'wiggleToes'].find(has); if (g) moves(g); if (has('openMouth')) S.mouthUntil = S.t + 5;
@@ -1630,7 +1648,7 @@ function openPause(tab = 'S') {
     title: 'Paused', lead: S.sit ? `${PLACES[S.sit.place].name}, ${S.sit.level === 'mfr' ? 'Medical First Responder' : 'Standard First Aid'}` : 'Practice ground', first: { label: 'Keep going', key: 'Esc', run: resume },
     acts: [...(S.sit ? [{ label: 'Restart this call', run: () => newCall({ again: S.whole ?? S.sit }) }, ...(done ? [] : [{ label: 'End it and see how you did', run: () => { hidePanels(); finish(); } }])] : [{ label: 'Change the practice patient', run: openPractice }]), { label: 'New call', run: nextCall }],
     tabs: TABS.map(([id, label]) => ({ label, on: id === tab, run: go(id) })), last: [...(S.sit ? [{ label: 'Practice ground', run: () => practise() }] : []), { label: 'Credits', run: openCredits }, { label: 'Main menu', run: toHome }], page: pages[tab], wide: tab === 'L' }) });
-  const at = TABS.findIndex((t) => t[0] === tab); p.tab = go(TABS[(at + 1) % TABS.length][0]); p.outside = () => {}; freeCursor(); wire($('pop'));
+  const at = TABS.findIndex((t) => t[0] === tab); p.tab = go(TABS[(at + 1) % TABS.length][0]); p.outside = () => {}; wire($('pop'));
 }
 function resume() { const d = S.under; S.under = null; hidePanels(); d?.(); }
 /** For screens that stay until you've answered them: Esc opens the menu, and Keep going comes back. */
@@ -1664,9 +1682,9 @@ function show(id, { rows, ...o }) {
   if (S.handing?.say) { const t = $('htext'); if (t) S.handing.text = t.value; } S.panel = id; drawSay();
   const el = $('pop'), same = el.dataset.id === id && !el.hidden, tops = same ? [el, ...el.querySelectorAll('.scroll')].map((e) => e.scrollTop) : [];
   $('paper').hidden = true; if (id !== 'PICK') S.sel = null; S.panel = id; const p = ui.open(el, { close: () => hidePanels(), ...o, make: o.make ?? ((b) => ui.rows(b, rows)) }); el.dataset.id = id;
-  if (same) [el, ...el.querySelectorAll('.scroll')].forEach((e, i) => (e.scrollTop = tops[i] ?? 0)); drawKit(); return p;
+  if (same) [el, ...el.querySelectorAll('.scroll')].forEach((e, i) => (e.scrollTop = tops[i] ?? 0)); freeCursor(); drawKit(); return p;
 }
-function hidePanels(keepSel) { ui.hide($('pop')); $('pop').dataset.id = ''; $('paper').hidden = true; ui.active = null; S.panel = null; if (!keepSel) S.sel = null; drawKit(); canvas.focus({ preventScroll: true }); if (S.lent) lookFreely(); }
+function hidePanels(keepSel) { ui.hide($('pop')); $('pop').dataset.id = ''; $('paper').hidden = true; ui.active = null; S.panel = null; if (!keepSel) S.sel = null; drawKit(); canvas.focus({ preventScroll: true }); lookAgain(); }
 
 const SITES = ['upperArm', 'forearm', 'thigh', 'shin'].flatMap((k) => [k + 'L', k + 'R']);
 function hidden() {
@@ -1726,7 +1744,7 @@ const openEnd = () => (mci.on() ? openTransport() : S.sit ? openHandover() : rep
 /** On the practice ground there's nothing to mark, only a list of what was recorded. */
 function report(title) {
   S.ended = true; const p = show('END', { title, cls: 'end full', close: away, make: (b) => PANEL.report(b, { events: S.events.filter((e) => e.text && e.id !== 'answered').map((e) => [ui.timeS(e.t), e.text]), rows: [{ label: 'Send them away and keep practising', run: away }] }) });
-  p.outside = () => {}; freeCursor();
+  p.outside = () => {};
 }
 
 /* ================= handover ================= */
@@ -1743,11 +1761,12 @@ const giving = () => !!S.handing?.say && !S.over && !S.panel;
 function faceMedic() { const m = medics[0]; if (m) focus = () => m.h.pos.clone().add(new V3(0, 1.52, 0)); }
 function medicSays(t) { const h = S.handing; h.ask = t; if (medics[0]) medics[0].h.talk = 1.4; return Promise.resolve(audio.speak(t, 0.9, 'medic')).catch(() => {}); }
 function drawSay() {
-  const el = $('say'), h = S.handing, on = giving(), old = $('htext'); el.hidden = !on; $('hud').classList.toggle('giving', on); if (!on) return void (el.innerHTML = '');
+  const el = $('say'), h = S.handing, on = giving(), old = $('htext'); el.hidden = !on; $('hud').classList.toggle('giving', on); if (!on) return void (el.innerHTML = ''); freeCursor();
   const at = old && document.activeElement === old ? [old.selectionStart, old.selectionEnd] : null; if (old && h.type) h.text = old.value;
-  el.innerHTML = PANEL.handoverSay({ ...h, mic: voice.mic, notes: S.notes, hint: S.set.guide && !h.asked ? 'Age, time, mechanism, injuries, signs, treatment. Then allergies, medications and history.' : '' });
+  const down = el.querySelector('aside ol')?.scrollTop ?? 0;
+  el.innerHTML = PANEL.handoverSay({ ...h, mic: voice.mic, notes: S.notes, hint: S.set.guide && !h.asked ? 'Age, time, what happened, injuries or illness, symptoms and vital signs, treatment. Then allergies, history, and last food or drink.' : '' });
   for (const b of el.querySelectorAll('[data-do]')) b.onclick = () => ({ talk: listenHandover, done: doneSaying, type: typeInstead, speak: speakInstead })[b.dataset.do]();
-  const w = el.querySelector('.words'); if (w) w.scrollTop = w.scrollHeight;
+  const w = el.querySelector('.words'), book = el.querySelector('aside ol'); if (w) w.scrollTop = w.scrollHeight; if (book) book.scrollTop = down;
   const box = $('htext'); if (!box) return; let fresh = false; box.focus({ preventScroll: true }); if (at) box.setSelectionRange(...at); else box.setSelectionRange(box.value.length, box.value.length);
   box.oninput = () => { h.text = box.value; h.empty = false; };
   box.onkeydown = (e) => { if (!e.repeat) fresh = true; if (!fresh) return e.preventDefault(); if (e.key === 'Tab') { e.preventDefault(); return speakInstead(); } if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!e.repeat) doneSaying(); } }; // a key still held from walking isn't typing
@@ -1759,9 +1778,9 @@ function typeInstead() { const h = S.handing; if (h.listening) { h.listening = f
 /** Speak, pause, and speak again: it all adds up until you say that's everything. */
 function listenHandover(auto) {
   const h = S.handing; if (h.closing) return; if (h.listening) return V.finish(); if (!voice.mic) return typeInstead();
-  const had = h.text ? h.text.trim() + ' ' : ''; h.listening = true; h.empty = false; if (!voice.allowed) freeCursor(); drawSay();
-  V.listen({ patience: 20000, pause: 12000, ready() { if (S.lent && giving()) lookFreely(); }, update(t) { if (S.handing !== h || !h.listening) return; h.text = had + t; drawSay(); }, done(t) { h.listening = false; h.text = (had + t).trim(); if (S.handing !== h) return; h.finish ? ((h.finish = false), doneSaying()) : drawSay(); },
-    fail(why) { h.listening = h.finish = false; if (S.handing !== h) return; if (!voice.mic) h.type = true; drawSay(); if (S.lent && giving()) lookFreely(); if (auto === true || /hidden|stopped/.test(why)) return; no(h.type ? 'The microphone isn’t available here, so type instead.' : 'The microphone didn’t work just now. Try again, or press Tab to type.'); } });
+  const had = h.text ? h.text.trim() + ' ' : ''; h.listening = true; h.empty = false; drawSay();
+  V.listen({ patience: 20000, pause: 12000, update(t) { if (S.handing !== h || !h.listening) return; h.text = had + t; drawSay(); }, done(t) { h.listening = false; h.text = (had + t).trim(); if (S.handing !== h) return; h.finish ? ((h.finish = false), doneSaying()) : drawSay(); },
+    fail(why) { h.listening = h.finish = false; if (S.handing !== h) return; if (!voice.mic) h.type = true; drawSay(); if (auto === true || /hidden|stopped/.test(why)) return; no(h.type ? 'The microphone isn’t available here, so type instead.' : 'The microphone didn’t work just now. Try again, or press Tab to type.'); } });
 }
 function doneSaying() {
   const h = S.handing; if (h.closing) return; if (h.listening) { h.finish = true; return V.finish(); }
@@ -1780,7 +1799,7 @@ function drawHandover() {
   const chips = (k, list) => list.map(([v, label]) => ({ label, on: h.f[k] === v, run: set(k, v) })), many = (k, list) => list.map(([v, label]) => ({ label, on: h.f[k]?.includes(v), run: flip(k, v) }));
   const keep = () => { for (const e of $('pop').querySelectorAll('[data-f]')) h.f[e.dataset.f] = e.value.trim(); };
   const make = (b) => PANEL.handoverForm(b, { f: h.f, mfr: S.sit.level === 'mfr', mech: chips('mech', Object.entries(MECHANISMS)), injuries: many('injuries', BODY.map((p) => [p, p])), response: chips('response', Object.entries(RESPONSE)), skin: chips('skin', Object.entries(SKIN)), lungs: lungsOn() && many('lungs', Object.entries(SAID)), given: many('given', [...GIVEN, ['none', 'Nothing']]), done: { label: 'Hand over', run: () => { keep(); tidy(h.f); lastly(); } }, say: { label: 'Tell them in your own words', run: () => { h.form = false; h.say = true; hidePanels(); faceMedic(); drawSay(); } } });
-  const p = show('HAND', { title: 'Paramedics are here', cls: 'full hform', close: menuOver(drawHandover), make }); p.outside = () => {}; freeCursor(); menuButton(); $('pop').querySelectorAll('[data-f]').forEach((e) => (e.oninput = keep));
+  const p = show('HAND', { title: 'Paramedics are here', cls: 'full hform', close: menuOver(drawHandover), make }); p.outside = () => {}; menuButton(); $('pop').querySelectorAll('[data-f]').forEach((e) => (e.oninput = keep));
 }
 /** Typed answers: "?" or "not checked" is an honest answer, not a blank. */
 function tidy(f) { for (const k of Object.keys(f)) if (typeof f[k] === 'string' && /^(\?+|not (checked|sure)|unknown|didn.t check|don.t know)$/i.test(f[k])) f[k] = 'unknown'; }
@@ -1792,7 +1811,7 @@ const markFor = () => ({ sit: S.sit, events: S.events, notes: S.notes, end: S.t,
 function lastly() {
   if (!child() || !S.handing || S.over) return finish(); const h = S.handing, done = (id) => S.events.some((e) => e.id === id && e.after), quit = { label: 'Finish the call', run: () => finish() };
   const p = show('AFTER', { title: 'Before you finish', sub: 'The paramedics have them now. Is there anything else to do?', cls: 'after', close: menuOver(lastly), rows: [...AFTER.map(([id, label]) => ({ label, on: done(id), run: () => { afterCall(id); lastly(); } })), quit], ...(S.set.guide && { make: (b) => `<p class="txt">${ui.esc(worryHint(S.sit))}</p>${ui.rows(b, [...AFTER.map(([id, label]) => ({ label, on: done(id), run: () => { afterCall(id); lastly(); } })), quit])}` }) });
-  p.outside = () => {}; freeCursor(); menuButton();
+  p.outside = () => {}; menuButton();
 }
 function afterCall(id) { const [, , text, then] = AFTER.find((x) => x[0] === id); if (S.events.some((e) => e.id === id && e.after)) return; log(id, text, { after: true }); say(then, null, '', 4000); }
 function finish(why) {
@@ -1803,7 +1822,7 @@ function drawDebrief() {
   const d = S.debrief, { m, c } = d, go = (tab) => () => { d.tab = tab; drawDebrief(); }, tabs = [['result', 'Result'], ['sheet', 'Marking sheet'], ['time', 'Timeline'], ...(c.handover ? [['hand', 'Handover']] : [])], again = S.sit;
   const p = show('END', { title: 'Debrief', sub: `${PLACES[again.place].name}, ${again.level === 'mfr' ? 'Medical First Responder' : 'Standard First Aid'}`, cls: 'debrief full', close: menuOver(drawDebrief), make: (b) => PANEL.debrief(b, { tabs: tabs.map(([id, label]) => ({ label, on: id === d.tab, run: go(id) })), tab: d.tab, m, handover: c.handover, time: ui.timeS, start: c.events.find((e) => e.id === 'arrived')?.t,
     rows: [...c.events.filter((e) => e.text && !/^(answered|hangup|dial)$/.test(e.id)), ...c.turns.filter((t) => t.text).map((t) => ({ ...t, turn: true }))].sort((a, b) => a.t - b.t), foot: [{ label: 'Next call', run: nextCall }, { label: 'Similar call', run: () => newCall({ like: again.condition }) }, { label: 'Same call again', run: () => newCall({ again }) }, { label: 'Main menu', run: toHome }] }) });
-  p.outside = () => {}; p.tab = go(tabs[(tabs.findIndex((t) => t[0] === d.tab) + 1) % tabs.length][0]); freeCursor(); menuButton();
+  p.outside = () => {}; p.tab = go(tabs[(tabs.findIndex((t) => t[0] === d.tab) + 1) % tabs.length][0]); menuButton();
 }
 function away() {
   medics.forEach((m) => m.h.dispose()); medics = []; S.ems = null; S.ended = false; S.call = null; S.chat = []; S.events = []; hidePanels();
@@ -1933,11 +1952,13 @@ function lookFreely() {
   S.lent = false; if (S.set.look !== 'free' || !S.running || locked() || refused > 1) return; soft(true);
   try { canvas.requestPointerLock()?.catch?.(deny); } catch { deny(); }
 }
-/** Lend the cursor back while a panel needs typing or dragging. */
-function freeCursor() { soft(false); ui.cursor(false); if (locked()) { releasing = true; document.exitPointerLock(); } if (S.set.look === 'free') S.lent = true; }
+/** Back to looking around, once whatever needed the cursor is gone. It waits a moment, because one panel often opens another. */
+let again_ = 0; function lookAgain() { clearTimeout(again_); again_ = setTimeout(() => S.lent && S.running && !ui.active && !giving() && lookFreely(), 40); }
+/** Anything you can click, type in or scroll gets the real cursor for as long as it's open. */
+function freeCursor() { soft(false); if (locked()) { releasing = true; document.exitPointerLock(); } if (S.set.look === 'free') S.lent = true; }
 document.addEventListener('pointerlockerror', deny);
 document.addEventListener('pointerlockchange', () => {
-  document.body.classList.toggle('lock', locked()); locked() && ui.active ? ui.point(0, 0) : ui.cursor(false);   keys.clear(); if (locked()) { ever = true; releasing = false; soft(false); if (S.lent) return freeCursor(); drag = null; mouse.x = innerWidth / 2; mouse.y = innerHeight / 2; return; }
+  document.body.classList.toggle('lock', locked()); keys.clear(); if (locked()) { ever = true; releasing = false; soft(false); if (S.lent) return freeCursor(); drag = null; mouse.x = innerWidth / 2; mouse.y = innerHeight / 2; return; }
   const esc = !releasing; releasing = false; holdKey('Space', false); if (!esc || !S.running) return; // otherwise the player pressed Esc
   if (!document.hasFocus()) return; soft(true); escape('lock'); if (S.soft) setTimeout(() => S.soft && lookFreely(), 1400);
 });
@@ -1945,23 +1966,21 @@ let clicking = false, entering = false, mouseHeld = false;
 addEventListener('pointerdown', (e) => { if (e.button === 0) mouseHeld = true; }, true); for (const k of ['pointerup', 'pointercancel', 'blur']) addEventListener(k, () => { mouseHeld = false; if (S.running) liftOff(); }, true);
 document.documentElement.addEventListener('mouseleave', () => soft(false));
 document.addEventListener('mousemove', (e) => {
-  if (!looking() || Math.abs(e.movementX) > 400 || Math.abs(e.movementY) > 400) return;
-  if (ui.active) return ui.point(e.movementX, e.movementY); // our own cursor, inside the popup
+  if (!looking() || ui.active || Math.abs(e.movementX) > 400 || Math.abs(e.movementY) > 400) return;
   if (Math.abs(e.movementX) + Math.abs(e.movementY) > 2) focus = null;
   const k = 0.0021 * S.set.sens * (camera.fov / 62); player.yaw -= e.movementX * k; player.pitch = Math.max(-1.45, Math.min(1.1, player.pitch - e.movementY * k));
 });
 document.addEventListener('mousedown', (e) => {
-  if (entering) { entering = false; return; } if (!looking() || !S.running) return; e.preventDefault(); if (S.soft) lookFreely();
-  if (giving()) return; if (e.button === 2) return ui.active || S.holds.length || S.item || S.task ? escape() : undefined;
-  if (e.button !== 0) return; if (ui.active) return ui.press();
+  if (entering) { entering = false; return; } if (!looking() || !S.running || ui.active) return; e.preventDefault(); if (S.soft) lookFreely();
+  if (e.button === 2) return S.holds.length || S.item || S.task ? escape() : undefined;
+  if (e.button !== 0) return;
   if (holdKey('Space', true)) { clicking = true; return; }
   hover = pick(); interact(hover);
 });
 document.addEventListener('mouseup', () => { if (clicking) { clicking = false; holdKey('Space', false); } });
-addEventListener('wheel', (e) => { if (looking() && Math.abs(e.deltaY) > 3 && performance.now() - (S.wheelAt ?? 0) > 55) { S.wheelAt = performance.now(); ui.scroll(Math.sign(e.deltaY)); } }, { passive: true });
 let drag = null, pressing = false;
 addEventListener('pointerdown', () => (pressing = true), true); addEventListener('pointerup', () => setTimeout(() => (pressing = false), 60), true);
-canvas.addEventListener('pointerdown', (e) => { if (looking()) return; if (S.set.look === 'free' && S.running && refused < 2) { entering = true; if (ui.active && !paused() && S.panel !== 'END') hidePanels(); return lookFreely(); } drag = { x: e.clientX, y: e.clientY, moved: false }; canvas.setPointerCapture(e.pointerId); canvas.focus({ preventScroll: true });
+canvas.addEventListener('pointerdown', (e) => { if (looking()) return; if (S.running && ui.active) return void (ui.active.outside ?? ui.active.close)?.(); if (S.set.look === 'free' && S.running && refused < 2 && !giving()) { entering = true; return lookFreely(); } drag = { x: e.clientX, y: e.clientY, moved: false }; canvas.setPointerCapture(e.pointerId); canvas.focus({ preventScroll: true });
   if (S.running && lungsOn() && S.item === 'stethoscope' && !ui.active) { hover = pick(); if (hover?.type === 'region' && /chest|back/.test(hover.region)) { drag = null; interact(hover); } } });
 canvas.addEventListener('pointermove', (e) => {
   if (looking()) return; mouse.x = e.clientX; mouse.y = e.clientY; if (!drag) return;
@@ -1969,11 +1988,10 @@ canvas.addEventListener('pointermove', (e) => {
   drag.moved = true; drag.x = e.clientX; drag.y = e.clientY; focus = null; canvas.classList.add('turn');
   player.yaw += dx * 0.0042 * S.set.sens; player.pitch = Math.max(-1.45, Math.min(1.1, player.pitch + dy * 0.0036 * S.set.sens));
 });
-canvas.addEventListener('pointerup', () => { if (drag && !drag.moved && S.running) { hover = pick(); interact(hover); } drag = null; canvas.classList.remove('turn'); });
+canvas.addEventListener('pointerup', () => { if (giving()) $('htext')?.focus({ preventScroll: true }); else if (drag && !drag.moved && S.running) { hover = pick(); interact(hover); } drag = null; canvas.classList.remove('turn'); });
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 for (const id of ['belt', 'hands', 'call']) $(id).onclick = (e) => { const b = e.target.closest('button'); if (b) { b.blur(); command(b.dataset.k); } };
 $('opts').onclick = (e) => { const b = e.target.closest('button'); if (b) pickOption(+b.dataset.n); };
-Object.defineProperty(ui, 'free', { get: looking });
 $('holds').addEventListener('pointerdown', (e) => {
   const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k;
   if (k === 'Esc') return escape(); if (k === '5') return act('item'); if (k === 'Space' || k === 'R' || k === 'U' || k === 'Enter') holdKey(k, true); if (k === 'Space') addEventListener('pointerup', () => holdKey(k, false), { once: true });
@@ -2005,7 +2023,7 @@ function openTransport() {
 function finishMCI(first) {
   const m = mci.marks(first), again = S.incident && S.whole, tab = S.debrief?.mci ? S.debrief.tab : 'result', d = (S.debrief = { mci: true, tab }); S.ended = true; S.handing ??= { over: true }; S.first = null;
   const c = Object.assign(m, { tell: `${S.incident.name}. ${mci.list.length} people were hurt.`, later: [], noCall: false, cats: { mci: { name: 'Triage', score: m.total / 100 } } }), kept_ = remember(m, null, S.incident.name), cas = mci.list.map((x) => ({ name: ui.cap(mci.describe(x)), tag: x.tag, right: x.truth ?? startTag(x.P, { walks: x.sit.walks, bolt: x.sit.bolt }), now: startTag(x.P, { walks: x.sit.walks, bolt: x.sit.bolt }), at: x.tagAt })), events = S.events.filter((e) => e.text && !/^(answered|hangup|dial)$/.test(e.id)), t0 = S.events.find((e) => e.id === 'arrived')?.t ?? S.t;
-  const draw = () => { const go = (t) => () => { d.tab = t; draw(); }, tabs = [['result', 'Result'], ['cas', 'Casualties'], ['sheet', 'Marking sheet'], ['time', 'Timeline']], p = show('END', { title: 'Debrief', sub: `${PLACES[S.sit.place].name}, mass casualty`, cls: 'debrief full', close: menuOver(() => draw()), make: (b) => PANEL.debrief(b, { tabs: tabs.map(([id, label]) => ({ label, on: id === d.tab, run: go(id) })), tab: d.tab, m: c, cas, start: t0, time: ui.timeS, rows: events, foot: [{ label: 'Next call', run: nextCall }, { label: 'Same incident again', run: () => newCall({ again }) }, { label: 'Main menu', run: toHome }] }) }); p.outside = () => {}; p.tab = go(tabs[(tabs.findIndex((t) => t[0] === d.tab) + 1) % tabs.length][0]); freeCursor(); menuButton(); }; draw();
+  const draw = () => { const go = (t) => () => { d.tab = t; draw(); }, tabs = [['result', 'Result'], ['cas', 'Casualties'], ['sheet', 'Marking sheet'], ['time', 'Timeline']], p = show('END', { title: 'Debrief', sub: `${PLACES[S.sit.place].name}, mass casualty`, cls: 'debrief full', close: menuOver(() => draw()), make: (b) => PANEL.debrief(b, { tabs: tabs.map(([id, label]) => ({ label, on: id === d.tab, run: go(id) })), tab: d.tab, m: c, cas, start: t0, time: ui.timeS, rows: events, foot: [{ label: 'Next call', run: nextCall }, { label: 'Same incident again', run: () => newCall({ again }) }, { label: 'Main menu', run: toHome }] }) }); p.outside = () => {}; p.tab = go(tabs[(tabs.findIndex((t) => t[0] === d.tab) + 1) % tabs.length][0]); menuButton(); }; draw();
 }
 
 /* ================= loop ================= */
@@ -2084,7 +2102,9 @@ const WIDE_ = { head: 1, face: 1, abdomen: 1, pelvis: 1, back: 1, ribs: [0.075, 
 function spotUnderDot(ms) {
   if (hover?.type !== 'region' || !(player.kneel || (UP.includes(S.pose) && reachable(regionPos(hover.region)))) || S.task) return (seen = null);
   if (!seen || ms - seenAt > 90) { seenAt = ms; seen = locate(hover.region, hover.point); }
-  hover.name = S.touch === 'quick' ? areaName(areaOf(seen)) : spotName(seen.id, seen.side); return seen;
+  const quick = S.touch === 'quick', area = areaOf(seen), part = partOfHead(seen.id), keys = part ? partKeys(part) : SPOTS[seen.id].pair ? [seen.id + 'L', seen.id + 'R'] : [spotKey(seen.id, seen.side)];
+  const done = quick ? S.events.some((e) => e.id === 'feel' && areaIn(e) === area) : keys.every((k) => S.events.some((e) => e.id === 'feel' && !e.area && e.spots?.includes(k))); // only what you've done yourself, so you don't lose your place
+  hover.name = (quick ? areaName(area) : clickName(seen.id, seen.side)) + (done ? ' ✓' : ''); return seen;
 }
 const regionRadius = (r) => r ? patient.regionRadius(r) : null;
 /** Temperature under your fingers: a soft warm or cool wash, on bare skin only. */
@@ -2160,7 +2180,7 @@ function tick(dt, ms) {
   if (S.running && S.sit) tickTrouble(gdt); world.held = !!helperHas('traffic') || evac.shut; const live = S.running && !S.ended && !S.over && gdt > 0; world.tick(ms / 1000, live || !S.running ? dt : 0, live ? player : null, camera.position); if (live && world.lanes.length) audio.passing(world.loudest); audio.listening(!S.running || paused() ? 0.35 : duck({ steth: getHold('listen'), senses: S.holds.some((h) => /^(pulse|watch|cuff)$/.test(h.id)), speaking: mic.on || mic.busy || audio.speaking() })); flashT = Math.max(0, flashT - dt); tickFeel(dt); drawClose(dt); if (S.running) placeHands(dt);
   const lid = bagProp.group.userData.lid; lid.rotation.x += ((S.panel === 'B' ? -1.9 : 0) - lid.rotation.x) * Math.min(1, dt * 7);
   if (S.running) {
-    hover = drag?.moved || T ? null : pick(); const by = getHold('hands'); const busy_ = by || (zoom && S.t < zoom.until) || S.feel, sp = spotUnderDot(ms), lit = sp && !busy_ && !SPOTS[sp.id].limb; const wide = lit && S.touch === 'quick' && WIDE_[areaOf(sp)]; if (wide) patient.setSpotGlow(wide === 1 ? null : wide, wide[3] ?? 0, 0); else patient.setSpotGlow(lit ? SPOTS[sp.id].at ?? sp.rest : null, /head|face|neck/.test(sp?.region) ? 0.032 : 0.055, lit && (!SPOTS[sp.id].pair && !SPOTS[sp.id].at || free() < 2) ? (sp.side === 'L' ? 1 : -1) : 0); patient.setRegionGlow(busy_ || (lit && wide !== 1) ? null : hover?.region, !busy_ && S.sel && (T || S.panel === 'PICK') ? S.sel : null); canvas.classList.toggle('hot', !!hover && !by); canvas.classList.toggle('touch', !!by?.touch);
+    hover = drag?.moved || T ? null : pick(); const by = getHold('hands'); const busy_ = by || (zoom && S.t < zoom.until) || S.feel, sp = spotUnderDot(ms), lit = sp && !busy_ && !SPOTS[sp.id].limb; const wide = lit && (S.touch === 'quick' ? WIDE_[areaOf(sp)] : HEAD_PARTS[partOfHead(sp.id)]?.glow); if (wide) patient.setSpotGlow(wide === 1 ? null : wide, wide[3] ?? 0, 0); else patient.setSpotGlow(lit ? SPOTS[sp.id].at ?? sp.rest : null, /head|face|neck/.test(sp?.region) ? 0.032 : 0.055, lit && (!SPOTS[sp.id].pair && !SPOTS[sp.id].at || free() < 2) ? (sp.side === 'L' ? 1 : -1) : 0); patient.setRegionGlow(busy_ || (lit && wide !== 1) ? null : hover?.region, !busy_ && S.sel && (T || S.panel === 'PICK') ? S.sel : null); canvas.classList.toggle('hot', !!hover && !by); canvas.classList.toggle('touch', !!by?.touch);
     const lk = looking(), over = lk || $('opts').matches(':hover') || document.elementFromPoint?.(mouse.x, mouse.y) === canvas; $('dot').hidden = !lk || !!by?.touch || !!T || !!ui.active; $('dot').classList.toggle('on', !!hover); $('free').hidden = lk || S.set.look !== 'free' || refused > 1 || !!ui.active; tickOptions(over ? hover : null, dt);
     guide.tick(dt); ui.watch(S.t); if (player.kneel !== drawKit.kneel) drawKit(); if (S.call?.live && Math.floor(S.t) !== drawCall.s) { drawCall.s = Math.floor(S.t); drawCall(); } if (S.t - sec > 0.5) { sec = S.t; tickAED(); tickEMS(); if (S.sit) { const q = snapshot(P), x = turning(S.was, q); S.was = q; if (x) S.turns.push({ t: S.t, text: x, s: q }); giveWay(); } if (S.panel === 'K' && !S.fast && !pressing) openPractice(); }
   }
@@ -2189,4 +2209,4 @@ setTimeout(async () => {
   try { build(); apply(); ready_ = true; setTimeout(extras, 1500); loadText = 'Best on a laptop with a mouse or trackpad. Nothing here replaces real training.'; drawHome(); $('start').classList.remove('dim'); requestAnimationFrame(frame); }
   catch (e) { loadText = 'This browser couldn’t start 3D graphics. Try turning on hardware acceleration, or use Chrome or Edge.'; drawHome(); console.error(e); }
 }, 60);
-if (location.hash === '#test') window.__on = { evac, createCar, makePerson, dragThem, press, interact, unfocus: () => (focus = walk = null), get walking() { return !!walk; }, guide, get blood() { return blood; }, renderer, scene, apply, audio, openSettings, openPause, toHome, drawHome, nextCall, camera, listenTo, liftOff, lungsFor, heardAt, sfx, DRILLS, SIGHTS, seenFor, askCSM, pick, loadLook, voice, mic,  S, player, get P() { return P; }, get patient() { return patient; }, get npcs() { return npcs; }, info: () => ({ ...renderer.info.memory, ...renderer.info.render }), act, palpate, locate, spotName, contact, bodyRows, nextOptions, get opt() { return opt; }, ui, near, useItem, command, resetPatient, step: (s) => (S.t += s), set zoom(z) { zoom = z; }, manual(v) { manual = v; }, run(secs) { for (let t = 0; t < secs; t += 0.04) tick(0.04, (last += 40)); }, draw() { view.draw(scene, camera, world); }, view, hold: (id) => getHold(id), get medics() { return medics; }, get world() { return world; }, get props() { return props; }, get partner() { return partner; }, send, order, sendBack, openKit, toggleKit, setOff, cuff, gear, orderOxygen, openBag, take, practiceKit, putBagDown, newCall, finish, openAED, pulse, takeOver, escape, openHandover, lastly, afterCall, drawHandover, doneSaying, stage, roll, incident, mci, openTransport, finishMCI, openTags, extras, openMove, hurtBy, lower, give, guard, arrive, spots: () => Object.entries(PLACES).flatMap(([p, P]) => Object.keys(P.spots).map((q) => [p, q, Object.keys(CONDITIONS).filter((c) => homes(c).some((h) => h.place === p && h.spot === q))])) };
+if (location.hash === '#test') window.__on = { evac, createCar, makePerson, dragThem, technique, interact, unfocus: () => (focus = walk = null), get walking() { return !!walk; }, guide, get blood() { return blood; }, renderer, scene, apply, audio, openSettings, openPause, toHome, drawHome, nextCall, camera, listenTo, liftOff, lungsFor, heardAt, sfx, DRILLS, SIGHTS, seenFor, askCSM, pick, loadLook, voice, mic,  S, player, get P() { return P; }, get patient() { return patient; }, get npcs() { return npcs; }, info: () => ({ ...renderer.info.memory, ...renderer.info.render }), act, palpate, locate, spotName, contact, bodyRows, nextOptions, get opt() { return opt; }, ui, near, useItem, command, resetPatient, step: (s) => (S.t += s), set zoom(z) { zoom = z; }, manual(v) { manual = v; }, run(secs) { for (let t = 0; t < secs; t += 0.04) tick(0.04, (last += 40)); }, draw() { view.draw(scene, camera, world); }, view, hold: (id) => getHold(id), get medics() { return medics; }, get world() { return world; }, get props() { return props; }, get partner() { return partner; }, send, order, sendBack, openKit, toggleKit, setOff, cuff, gear, orderOxygen, openBag, take, practiceKit, putBagDown, newCall, finish, openAED, pulse, takeOver, escape, openHandover, lastly, afterCall, drawHandover, doneSaying, stage, roll, incident, mci, openTransport, finishMCI, openTags, extras, openMove, hurtBy, lower, give, guard, arrive, spots: () => Object.entries(PLACES).flatMap(([p, P]) => Object.keys(P.spots).map((q) => [p, q, Object.keys(CONDITIONS).filter((c) => homes(c).some((h) => h.place === p && h.spot === q))])) };

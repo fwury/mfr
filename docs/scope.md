@@ -115,7 +115,7 @@ Why oxygen is here and blood pressure comes later: the [Ontario BLS standards](h
 - Repeat vitals: **every 5 minutes if unstable, every 15 minutes if stable**, and compare
 - Recheck treatments, including CSM below any bandage or splint
 - Timed notes of findings and interventions
-- Handover to paramedics. At MFR: ATMIST, plus allergies, medications and history
+- Handover to paramedics, in about a minute: age and any important history, when it happened, what happened, the injuries or illness you suspect, symptoms, latest vital signs, treatment, allergies, other history, and last food or drink. ATMIST order at MFR
 - If no ambulance is coming: when to get medical help
 - Recognize suspected abuse or neglect, and the duty to report. In the game: one rare case, with a child
 

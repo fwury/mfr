@@ -8,7 +8,7 @@ const cap = (t) => t[0].toUpperCase() + t.slice(1);
 const pad = (n) => String(n).padStart(2, '0');
 
 export const ui = {
-  $, esc, kbd, icon, cap, active: null, x: 0, y: 0,
+  $, esc, kbd, icon, cap, active: null,
 
   /* ---------- popups ---------- */
   /** Open something with buttons in it. make(b) returns the HTML; b({label, run, ...}) registers a button and gives it the next key: the number row, then letters that nothing else uses. */
@@ -20,24 +20,11 @@ export const ui = {
     el.className = `panel ${cls}`; el.hidden = false;
     const p = { el, title, close, back, keyed, sel: was?.el === el && was.title === title ? was.sel : -1 };
     el.onclick = (e) => { const t = e.target.closest('button'); if (!t) return; if (t.dataset.a) return (t.dataset.a === 'back' ? back : close)(); const r = keyed[+t.dataset.i]; if (r && !t.disabled) { ui.onpress?.(); r.run(); } };
-    if (was?.el !== el) { ui.x = innerWidth / 2; ui.y = innerHeight / 2; } ui.active = p; ui.mark(); ui.point(0, 0); return p;
+    ui.active = p; ui.mark(); return p;
   },
   /** A plain list: {label, note?, icon?, off?, on?, run} | {sec} | {text} | {html}. */
   rows: (b, rows) => rows.map((r) => (r.sec ? `<h3>${esc(r.sec)}</h3>` : r.text ? `<p class="txt">${esc(r.text)}</p>` : r.html && !r.run ? r.html : b(r))).join(''),
-  hide(el) { el.hidden = true; if (ui.active?.el === el) ui.active = null; ui.cursor(false); },
-  /** Our own cursor, for popups while the real one is hidden. */
-  cursor(on) { $('cur').hidden = !on; if (on) $('cur').style.translate = `${ui.x}px ${ui.y}px`; },
-  under() {
-    const p = ui.active; if (!p) return null; const hit = (e) => { const r = e.getBoundingClientRect(); return ui.x >= r.left && ui.x <= r.right && ui.y >= r.top && ui.y <= r.bottom; };
-    if (!hit(p.el)) return null; return [...p.el.querySelectorAll('button')].reverse().find((e) => hit(e) && (!e.closest('.scroll') || hit(e.closest('.scroll')))) ?? p.el;
-  },
-  point(dx, dy) {
-    ui.x = Math.max(2, Math.min(innerWidth - 4, ui.x + dx)); ui.y = Math.max(2, Math.min(innerHeight - 4, ui.y + dy)); ui.cursor(ui.free);
-    const u = ui.free ? ui.under() : null; ui.active?.el.querySelectorAll('.hov').forEach((e) => e !== u && e.classList.remove('hov')); if (u?.tagName === 'BUTTON') { u.classList.add('hov'); if (dx || dy) { ui.active.sel = -1; ui.mark(); } }
-  },
-  /** Click with our cursor. Outside the popup closes it. */
-  press() { const u = ui.under(); if (u?.tagName === 'BUTTON') u.click(); else if (!u) (ui.active.outside ?? ui.active.close)?.(); },
-  scroll(d) { const p = ui.active, s = p && [...p.el.querySelectorAll('.scroll'), p.el].find((e) => e.scrollHeight > e.clientHeight + 4); if (s) { s.scrollTop += d * 70; ui.point(0, 0); } return !!p; },
+  hide(el) { el.hidden = true; if (ui.active?.el === el) ui.active = null; },
   mark() { const p = ui.active; p?.el.querySelectorAll('[data-i]').forEach((b) => { const on = +b.dataset.i === p.sel; b.classList.toggle('sel', on); if (on) b.scrollIntoView({ block: 'nearest' }); }); },
   /** Number keys press their button. Arrow keys move a highlight, and Enter presses it. */
   key(k) {

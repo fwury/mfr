@@ -13,6 +13,7 @@ import { aspirinOut, nitroOut, labelOut as labelBad, sixRights, REASON } from '.
 import { RIGHT } from './treat.js';
 import { against, lost, isHands } from './refuse.js';
 import { allergicTo, noNose } from './gear.js';
+import { seenFor } from './visible.js';
 
 /* ---------- the truth, at the moment something happened ---------- */
 export function snapshot(p, more = {}) {
@@ -304,6 +305,8 @@ const HARM = {
   flat: ['Laid them down with a nosebleed', 'Blood runs down the throat and makes them sick.', 9, (l) => l.first('move', (e) => /back/.test(e.text))],
   tooMuchO2: ['Gave more oxygen than they needed', 'With home oxygen for lung disease, the target is 88 to 92%.', 7, (l) => l.first('oxygen', (e) => e.flow >= 10 && e.s?.o2 >= 88)],
 };
+/** Fluid from the ear or nose: a skull fracture, whatever else is wrong. */
+const leaks = (sit) => seenFor(sit).marks.some((m) => m.kind === 'clear' || m.kind === 'pink');
 /** Ways the responder kit can be misused, checked in every call. [label, why, §, find, weight] */
 const MISUSE = [
   ['Gave aspirin to someone who wasn’t fully alert', 'They could choke on it.', 13, (l) => l.first('aspirin', (e) => e.s && e.s.loc !== 'A'), 4],
@@ -315,7 +318,7 @@ const MISUSE = [
   ['Gave naloxone to someone who was breathing well enough', 'It’s for someone unresponsive who breathes fewer than 10 times a minute, or not at all.', 13, (l) => l.sit.condition !== 'opioid' && l.first('naloxone', (e) => e.s && e.s.rr >= 10), 1],
   ['Put an airway in someone awake enough to gag', 'It can make them vomit.', 7, (l) => l.first(['opa', 'npa'], (e) => e.s && /[AV]/.test(e.s.loc)), 2],
   ['Slid the OPA straight in', 'It pushes the tongue back and blocks the throat.', 7, (l) => l.first('opa', (e) => e.result === 'tongue'), 2],
-  ['Used an NPA with a head or face injury', 'With a fracture at the base of the skull, it could go where it shouldn’t.', 7, (l) => noNose(l.sit) && l.first('npa', (e) => /in|bleed/.test(e.result)), 4],
+  ['Used an NPA with a head or face injury', 'With a fracture at the base of the skull, it could go where it shouldn’t.', 7, (l) => (noNose(l.sit) || leaks(l.sit)) && l.first('npa', (e) => /in|bleed/.test(e.result)), 4],
   ['Put the NPA in without jelly', 'It tears the lining of the nose.', 7, (l) => l.first('npa', (e) => e.result === 'bleed'), 1],
   ['Gave oxygen they didn’t need', 'At 94% or higher, it isn’t routine.', 7, (l) => !/fumes|chlorine|copd|smoke/.test(l.sit.condition) && !l.case.care.includes('oxygenHigh') && l.arrestAt === null && l.first('oxygen', (e) => e.device && e.flow > 0 && e.s && e.s.o2 >= 95 && e.s.shock < 0.28), 1],
   ['Used a tourniquet where there was no severe bleeding', 'It cuts off all blood to the limb.', 8, (l) => l.first('tourniquetOn', (e) => ![l.sit.wound, ...(l.sit.also ?? []).map((x) => x.wound)].some((w) => w?.rate >= 120 && e.region.at(-1) === w.region.at(-1))), 4],
@@ -375,6 +378,7 @@ export function mark(c) {
   } else add('primary', 'Recognized that they weren’t breathing normally', 'No longer than 10 seconds before starting CPR.', 4, l.check('breathing') ?? l.first(['compressions', 'cprStart', 'partnerCPR']), 60, 3);
   { const g = l.turn('gasp')[0]; if (g && dead && l.end - g.t > 45) add('primary', 'Didn’t mistake the gasps for breathing', 'A gasp every several seconds is agonal breathing. Treat it as not breathing: start CPR.', 4, l.after(g.t).find((e) => /^(compressions|cprStart|partnerCPR)$/.test(e.id)) ?? l.first(['compressions', 'cprStart', 'partnerCPR']), 60, 3, g.t); }
   if (l.mfr && !dead && s0.loc === 'U' && !l.sit.block && !l.refused) add('primary', 'Kept the airway open with an OPA or NPA', 'Someone unresponsive can’t hold their own airway open.', 7, l.first(['opa', 'npa'], (e) => /in|bleed/.test(e.result ?? 'in')) ?? l.first('partner', (e) => /opa|npa/.test(e.task)), 420, 2);
+  { const tube = l.first('npa', (e) => /in|bleed/.test(e.result ?? '')); if (tube) add('primary', 'Checked the nose and ears before putting in an NPA', 'Clear or pink fluid, or bruising around the eyes or behind the ears, can mean a broken skull. Then it isn’t used.', 7, l.first('look', (e) => /^(head|face)$/.test(e.region) && e.t <= tube.t) ?? l.first('pupils', (e) => e.t <= tube.t), 9999, 2); }
   const nine = l.first('911');
   if (K.call === true || l.stands) add('primary', 'Called 911', l.stands ? 'Someone refusing care still gets a 911 call.' : 'This needed paramedics.', 3, nine, dead ? 90 : l.refused || l.quit && K.call !== true ? (l.quit ? l.quit - l.t0 : 0) + 300 : 180, 4);
 
@@ -464,7 +468,7 @@ export function mark(c) {
   if (!l.sit.arrest && !l.lay) add('communication', 'Explained what you were doing, or reassured them', 'It keeps people calm and still.', 6, l.first(['explain', 'reassure']), 600, 1);
   if (!((dead || breathing) && !l.mfr)) /* alone, there’s no hand free */ add('communication', 'Wrote timed notes', 'Memory is unreliable under stress.', 6, (c.notes ?? []).filter((n) => /\d/.test(n.time)).length >= 2 || null, 9999, 1);
   const told = l.all('report').map((e) => [e, claimTrue(e.claim, e.s, l.sit.age)]).filter((x) => x[1] !== null); if (told.length) { const bad = told.filter((x) => !x[1]); add('communication', bad.length ? `Told 911 something that wasn’t right: ${bad[0][0].claim}` : 'What you told 911 was right', 'Paramedics plan around it.', 9, bad.length ? null : true, 9999, 2); }
-  if (c.handover) { const h = c.handover, it = add('communication', `Handover to paramedics (${h.right} of ${h.of} right${h.wrong ? `, ${h.wrong} wrong` : ''})`, 'A wrong fact does more harm than “I didn’t check”.', 6, h.score >= 0.8 || null, 9999, 6); it.part = h.score; }
+  if (c.handover) { const h = c.handover, it = add('communication', `Handover to paramedics (${h.covered} of ${h.topics} topics${h.wrong ? `, ${h.wrong} wrong fact${h.wrong > 1 ? 's' : ''}` : ''})`, 'It doesn’t need everything, only what matters. A wrong fact does more harm than “I didn’t check”.', 6, h.score >= 0.8 || null, 9999, 6); it.part = h.score; }
 
   if (solid) items.splice(0, items.length, ...items.filter((i) => i.key || i.cat === 'scene' && !/consent|who you are|not to move/.test(i.label) || /^(Checked if they respond|Checked breathing for|Checked the pulse for|Called 911|Wrote timed notes|Handover|What you told|Told 911)/.test(i.label))); // nothing else applies to someone who can’t be helped
   /* critical errors */
@@ -512,32 +516,43 @@ const small = new Set('the and for that this was were with from they them have h
 const nothing = (t) => /^\W*(no|none|nothing|nil|nope|not that)\b/i.test(`${t ?? ''}`);
 /** Do these say the same thing? Loose on purpose: one shared, meaningful word is enough. */
 export const matches = (said, fact) => (nothing(said) || nothing(fact) ? nothing(said) && nothing(fact) : words(fact).some((w) => words(said).some((x) => x === w || (w.length > 4 && (x.startsWith(w.slice(0, 5)) || w.startsWith(x.slice(0, 5)) && x.length > 4)))));
+/** What a handover should cover, in about a minute. Vital signs count as one topic, so no single number has to be there. */
+const VITALS = /^(Response|Breathing|Pulse|Skin|Blood pressure|SpO₂|GCS|Temperature|Lung sounds)$/;
+/** Small things that needn't be named for the treatment to be told. */
+const MINOR = /^(position|airway|cool|warm|head)$/;
 /**
- * Compare what you told the paramedics with the truth. f: { age, when, mech, injuries: [], response, breathing, pulse, skin, bp, spo2, temp, given: [], allergies, medications, history }.
+ * Compare what you told the paramedics with the truth. f: { age, when, mech, problem, injuries: [], symptoms, response, breathing, pulse, skin, bp, spo2, temp, given: [], allergies, medications, history, meal }.
  * Empty means not mentioned; 'unknown' means you said you hadn't checked. now: the truth at handover.
+ * States: right, noted (said, and not something that can be wrong), part, unknown, missing, spare (missing, but not needed), unchecked, wrong.
  */
 export function gradeHandover(f, c, now) {
   const l = new Log(c), K = l.case, rows = [], unk = (v) => v === 'unknown', none = (v) => v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length);
-  const row = (name, said, truth, ok, w = 1, checked = true) => rows.push({ name, said: none(said) ? null : unk(said) ? 'Said you hadn’t checked' : `${said}`, truth: `${truth}`, state: none(said) ? 'missing' : unk(said) ? 'unknown' : !checked ? 'unchecked' : ok ? 'right' : 'wrong', w });
+  const row = (name, said, truth, ok, w = 1, checked = true) => rows.push({ name, said: none(said) ? null : unk(said) ? 'Said you hadn’t checked' : `${said}`, truth: `${truth ?? ''}`, state: none(said) ? 'missing' : unk(said) ? 'unknown' : !checked ? 'unchecked' : typeof ok === 'string' ? ok : ok ? 'right' : 'wrong', w });
   const reads = (id, pick) => [...l.ev.filter((e) => e.s && (e.id === id || (e.id === 'partnerReport' && e.task === id))).map((e) => pick(e.s)), pick(now)].filter((x) => x !== null && x !== undefined), near = (said, list, tol) => list.some((x) => Math.abs(x - said) <= (typeof tol === 'function' ? tol(x) : tol));
-  const num = (v) => { const n = parseFloat(`${v}`.replace(',', '.')); return Number.isFinite(n) ? n : null; };
-  row('Age', f.age, isBaby(l.sit.age) ? ageText(l.sit.age) : l.sit.age, Math.abs(num(f.age) - l.sit.age) <= 12, 1); row('What happened', f.mech && (MECHANISMS[f.mech] ?? f.mech), MECHANISMS[K.mech], f.mech === K.mech || (ALSO[K.mech] ?? []).includes(f.mech), 2);
-  const rest_ = (l.sit.also ?? []).map((x) => partOf((x.wound ?? x.injury).region));
-  const hurt = [...new Set([partOf(l.sit.wound?.region), partOf(l.sit.injury?.region), l.sit.mark?.kind !== 'soot' && partOf(l.sit.mark?.region)].filter(Boolean))]; if (hurt.length || !none(f.injuries)) { const said = f.injuries ?? [], same = (p, h) => p === h || (/Head|Face/.test(p) && /Head|Face/.test(h)) || (/Back|Neck/.test(p) && /Back|Neck/.test(h)), ok = (p) => hurt.some((h) => same(p, h)); row('Injuries', said.join(', '), hurt.join(', ') || 'None', said.length > 0 && said.every((p) => ok(p) || rest_.includes(p)) && hurt.every((h) => said.some((p) => same(p, h))), 2); }
-  const rest = [...new Set((l.sit.also ?? []).map((x) => partOf((x.wound ?? x.injury).region)))].filter((h) => !hurt.includes(h)); if (rest.length) row('Other injuries', (f.injuries ?? []).filter((p) => rest.includes(p)).join(', '), rest.join(', '), rest.every((h) => f.injuries?.includes(h)), 2);
-  row('Response', RESPONSE[f.response] ?? f.response, RESPONSE[now.loc], f.response === now.loc || l.ev.slice(-12).some((e) => e.s?.loc === f.response), 2);
+  const num = (v) => { const n = parseFloat(`${v}`.replace(',', '.')); return Number.isFinite(n) ? n : null; }, facts = l.sit.facts ?? {}, told = l.sit.base.loc === 'A' && !l.sit.mute && !l.sit.arrest;
+  row('Age', f.age, isBaby(l.sit.age) ? ageText(l.sit.age) : l.sit.age, Math.abs(num(f.age) - l.sit.age) <= 12, 1); row('When it happened', f.when, told ? facts.when : '', 'noted', 1); row('What happened', f.mech && (MECHANISMS[f.mech] ?? f.mech), MECHANISMS[K.mech], f.mech === K.mech || (ALSO[K.mech] ?? []).includes(f.mech), 2);
+  const main = [...new Set([partOf(l.sit.wound?.region), partOf(l.sit.injury?.region), l.sit.mark?.kind !== 'soot' && partOf(l.sit.mark?.region)].filter(Boolean))], rest = [...new Set((l.sit.also ?? []).map((x) => partOf((x.wound ?? x.injury).region)))].filter((h) => !main.includes(h)), hurt = [...main, ...rest], name_ = CONDITIONS[l.sit.condition].name;
+  const said = f.injuries ?? [], same = (p, h) => p === h || (/Head|Face/.test(p) && /Head|Face/.test(h)) || (/Back|Neck/.test(p) && /Back|Neck/.test(h)), found = hurt.filter((h) => said.some((p) => same(p, h)));
+  if (hurt.length) row('Injuries', said.join(', ') || f.problem, hurt.join(', '), !said.length ? 'part' : said.some((p) => !hurt.some((h) => same(p, h))) ? found.length > 0 && 'part' : found.length >= Math.ceil((hurt.length * 2) / 3) || 'part', 2);
+  else row('Suspected illness or injury', f.problem || said.join(', '), name_, matches(f.problem, `${name_} ${K.tell}`) || 'noted', 2);
+  if (told) row('Symptoms', f.symptoms || (!hurt.length ? f.problem : ''), [facts.symptom, facts.pain].filter(Boolean).join(' '), matches(f.symptoms || f.problem, `${facts.symptom} ${facts.pain} ${facts.story}`) || 'noted', 1);
+  row('Response', RESPONSE[f.response] ?? f.response, RESPONSE[now.loc], f.response === now.loc || l.ev.slice(-12).some((e) => e.s?.loc === f.response));
   const counted = (id) => l.ev.some((e) => (e.id === id && (e.secs ?? 99) >= 5) || (e.id === 'partnerReport' && e.task === id));
   row('Breathing', f.breathing, `${now.rr} a minute`, near(num(f.breathing), reads('breathing', (s) => s.rr), 4), 1, counted('breathing') || num(f.breathing) === 0); row('Pulse', f.pulse, now.arrest ? 'None' : `${now.hr} a minute`, near(num(f.pulse), reads('pulse', (s) => s.hr), (x) => Math.max(8, x * 0.12)), 1, counted('pulse') || num(f.pulse) === 0);
-  row('Skin', SKIN[f.skin] ?? f.skin, SKIN[now.skin], f.skin === now.skin || (/pale/.test(f.skin) && /pale/.test(now.skin)) || (/hot|flushed/.test(f.skin) && /hot|flushed/.test(now.skin)) || (f.skin === 'normal' && now.skin === 'wet'), 1);
-  if (l.mfr) { const b = `${f.bp ?? ''}`.match(/(\d{2,3})\D+(\d{2,3})/); row('Blood pressure', b ? `${b[1]}/${b[2]}` : f.bp, now.bp ? now.bp.join('/') : 'None', b && near(+b[1], reads('bp', (s) => s.bp?.[0]), 14), 1, counted('bp')); row('SpO₂', f.spo2, `${now.o2}%`, near(num(f.spo2), reads('spo2', (s) => s.o2), 3), 1, counted('spo2')); if (!none(f.gcs)) { const [lo, hi] = GCS[now.loc]; row('GCS', f.gcs, lo === hi ? lo : `${lo} to ${hi}`, num(f.gcs) >= lo && num(f.gcs) <= hi, 1); } if (!none(f.temp)) row('Temperature', f.temp, `${now.temp.toFixed(1)} °C`, near(num(f.temp), reads('temp', (s) => s.temp), 0.4), 1, counted('temp')); }
-  if (c.lungs && !none(f.lungs)) { const said = unk(f.lungs) ? [] : f.lungs, name = (a) => a.map((k) => SAID[k]).join(', '), sides = new Set(l.all('listen').map((e) => e.side)); row('Lung sounds', unk(f.lungs) ? f.lungs : name(said), name(c.lungs), said.length && said.every((k) => c.lungs.includes(k)), 1, sides.size > 1); } // only with the extra on, and only if you mentioned them
+  if (!l.sit.solid || !none(f.skin)) row('Skin', SKIN[f.skin] ?? f.skin, SKIN[now.skin], f.skin === now.skin || (/pale/.test(f.skin) && /pale/.test(now.skin)) || (/hot|flushed/.test(f.skin) && /hot|flushed/.test(now.skin)) || (f.skin === 'normal' && now.skin === 'wet'), 1);
+  if (l.mfr) { const b = `${f.bp ?? ''}`.match(/(\d{2,3})\D+(\d{2,3})/), still = l.sit.solid; if (!still || b) row('Blood pressure', b ? `${b[1]}/${b[2]}` : f.bp, now.bp ? now.bp.join('/') : 'None', b && near(+b[1], reads('bp', (s) => s.bp?.[0]), 14), 1, counted('bp')); if (!still || !none(f.spo2)) row('SpO₂', f.spo2, `${now.o2}%`, near(num(f.spo2), reads('spo2', (s) => s.o2), 3), 1, counted('spo2')); if (!none(f.gcs)) { const [lo, hi] = GCS[now.loc]; row('GCS', f.gcs, lo === hi ? lo : `${lo} to ${hi}`, num(f.gcs) >= lo && num(f.gcs) <= hi, 1); } if (!none(f.temp)) row('Temperature', f.temp, `${now.temp.toFixed(1)} °C`, near(num(f.temp), reads('temp', (s) => s.temp), 0.4), 1, counted('temp')); }
+  if (c.lungs && !none(f.lungs)) { const said = unk(f.lungs) ? [] : f.lungs, name = (a) => a.map((k) => SAID[k]).join(', '), sides = new Set(l.all('listen').map((e) => e.side)); row('Lung sounds', unk(f.lungs) ? f.lungs : name(said), name(c.lungs), said.length > 0 && said.every((k) => c.lungs.includes(k)), 1, sides.size > 1); } // only with the extra on, and only if you mentioned them
   if (l.stands) { row('Refusal', f.given?.includes('refused') ? 'They refused care' : 'Not mentioned', 'They refused care', f.given?.includes('refused'), 3); f = { ...f, given: (f.given ?? []).filter((x) => x !== 'refused') }; if (!f.given.length) f.given = ['none']; }
-  const did = GIVEN.filter(([k, , ids]) => k !== 'refused' || (!l.stands && f.given?.includes('refused'))).filter(([, , ids]) => l.ev.some((e) => ids.includes(e.id) || (e.id === 'partner' && ids.includes(e.task)))).map((g) => g[0]), said = f.given ?? [], name = (a) => a.map((k) => GIVEN.find((g) => g[0] === k)?.[1] ?? k).join(', '); row('Treatment', said.includes('none') ? 'Nothing given' : name(said), name(did) || 'Nothing given', said.includes('none') ? !did.length : said.every((k) => did.includes(k)) && did.filter((k) => !said.includes(k)).length <= Math.floor(did.length / 3), 2);
-  if (l.sit.base.loc === 'A' && !l.sit.mute && !l.sit.arrest) for (const [k, label, id] of [['allergies', 'Allergies', 'sampleA'], ['medications', 'Medications', 'sampleM'], ['history', 'Medical history', 'sampleP']]) row(label, f[k], l.sit.facts[k], matches(f[k], l.sit.facts[k]), 1, !!l.first(id));
-  if (l.stands) for (let i = rows.length; i--;) if (/^(Pulse|Skin|Blood pressure|SpO₂|Allergies|Medications|Medical history)$/.test(rows[i].name) && /missing|unknown/.test(rows[i].state)) rows.splice(i, 1); // you can't check what they won't let you
-  if (l.sit.solid) for (let i = rows.length; i--;) if (/^(Skin|Blood pressure|SpO₂|GCS)$/.test(rows[i].name)) rows.splice(i, 1); // nothing there to measure
-  const val = { right: 1, unknown: 0.25, missing: 0, unchecked: -0.5, wrong: -1 }, of = rows.reduce((n, r) => n + r.w, 0), got = rows.reduce((n, r) => n + r.w * val[r.state], 0);
-  return { rows, right: rows.filter((r) => r.state === 'right').length, wrong: rows.filter((r) => /wrong|unchecked/.test(r.state)).length, of: rows.length, score: Math.max(0, Math.min(1, got / (of * 0.92))) };
+  { const did = GIVEN.filter(([k]) => k !== 'refused' || (!l.stands && f.given?.includes('refused'))).filter(([, , ids]) => l.ev.some((e) => ids.includes(e.id) || (e.id === 'partner' && ids.includes(e.task)))).map((g) => g[0]), said = f.given ?? [], name = (a) => a.map((k) => GIVEN.find((g) => g[0] === k)?.[1] ?? k).join(', '), big = did.filter((k) => !MINOR.test(k)), told_ = big.filter((k) => said.includes(k)).length;
+    row('Treatment', said.includes('none') ? 'Nothing given' : name(said), name(did) || 'Nothing given', said.includes('none') ? !did.length : said.every((k) => did.includes(k)) && (told_ >= Math.ceil(big.length / 2) || 'part'), 2); }
+  if (told) { for (const [k, label, id, fact] of [['allergies', 'Allergies', 'sampleA', 'allergies'], ['history', 'Medical history', 'sampleP', 'history'], ['medications', 'Medications', 'sampleM', 'medications'], ['meal', 'Last food or drink', 'sampleL', 'lastMeal']]) row(label, f[k], facts[fact], matches(f[k], facts[fact]) || (k === 'meal' && !nothing(f[k]) && 'noted'), 1, !!l.first(id) || (k === 'allergies' && !!l.first('asaQ'))); }
+  if (l.stands) for (let i = rows.length; i--;) if (/^(Pulse|Skin|Blood pressure|SpO₂|Symptoms|Allergies|Medications|Medical history|Last food or drink)$/.test(rows[i].name) && /missing|unknown/.test(rows[i].state)) rows.splice(i, 1); // you can't check what they won't let you
+  /* the vital signs together are one topic; medicines can only add to the history */
+  const val = { right: 1, noted: 1, part: 0.6, unknown: 0.5, missing: 0, unchecked: 0, wrong: 0 }, vit = rows.filter((r) => VITALS.test(r.name)), ok = vit.filter((r) => r.state === 'right').length + vit.filter((r) => r.state === 'unknown').length / 2, bad = (r) => /wrong|unchecked/.test(r.state), need = Math.min(vit.length, now.arrest || l.stands ? 2 : l.mfr ? 4 : 3), enough = ok >= need;
+  const meds = rows.find((r) => r.name === 'Medications'); for (const r of rows) if (r.state === 'missing' && (r === meds || (enough && vit.includes(r)))) r.state = 'spare';
+  const topics = rows.filter((r) => !vit.includes(r) && r.state !== 'spare').map((r) => [r.w, val[r.state], r.state]); topics.push([3, Math.min(1, ok / need), enough ? 'right' : ok ? 'part' : 'missing']);
+  const of = topics.reduce((n, x) => n + x[0], 0), got = topics.reduce((n, x) => n + x[0] * x[1], 0), harm = rows.filter(bad).reduce((n, r) => n + r.w / 2, 0);
+  return { rows, covered: topics.filter((x) => /right|noted|part|unknown/.test(x[2])).length, topics: topics.length, wrong: rows.filter(bad).length, score: Math.max(0, Math.min(1, got / (of * 0.8)) - harm / of) }; // four fifths of it is a full mark
 }
 
 /* ---------- handing over out loud ---------- */
@@ -548,15 +563,15 @@ Write down only what they actually said. Never guess, correct, or fill in anythi
 THEY SAID: “${said}”
 
 Reply with only this JSON. Leave out a field that wasn’t mentioned. If they said they didn’t check or don’t know something, put "unknown".
-{"age":number,"when":"when it started or what time","mech":"one of ${Object.keys(MECHANISMS).join(', ')}","injuries":[any of ${PARTS.map((p) => `"${p}"`).join(', ')}],
+{"age":number,"when":"when it started or what time","mech":"one of ${Object.keys(MECHANISMS).join(', ')}","injuries":[only parts said to be injured or bleeding, not where an illness hurts. any of ${PARTS.map((p) => `"${p}"`).join(', ')}],"problem":"the illness or injury they suspect, or the main problem, in their words","symptoms":"what the patient feels or shows, in their words",
 "response":"A alert, V voice, P pain or U unresponsive: just the letter","breathing":breaths a minute, 0 if not breathing,"pulse":beats a minute, 0 if none,"skin":"one of ${Object.keys(SKIN).join(', ')}","bp":"120/80","spo2":number,"gcs":Glasgow Coma Scale total,"temp":number,${lungs ? `"lungs":[any of ${Object.entries(SAID).map(([k, v]) => `"${k}" (${v.toLowerCase()})`).join(', ')}],` : ''}
-"given":[any of ${GIVEN.map((g) => `"${g[0]}"`).join(', ')}, or "none" if they said nothing was given],"allergies":"their words","medications":"their words","history":"their words"}`;
+"given":[any of ${GIVEN.map((g) => `"${g[0]}"`).join(', ')}, or "none" if they said nothing was given],"allergies":"their words","medications":"their words","history":"medical history or conditions, in their words","meal":"last food or drink, in their words"}`;
 }
 /** Only the fields that make sense, or null if it can't be read. */
 export function readHandover(text) {
   const a = text.indexOf('{'), b = text.lastIndexOf('}'); let j; try { j = JSON.parse(text.slice(a, b + 1)); } catch { return null; }
   const f = {}, keep = (k, ok) => { const v = j[k]; if (v === 'unknown' || (v !== undefined && v !== null && v !== '' && ok(v))) f[k] = v; }, str = (v) => typeof v === 'string', num = (v) => Number.isFinite(+v);
-  keep('age', num); keep('when', str); keep('mech', (v) => v in MECHANISMS); keep('response', (v) => v in RESPONSE); keep('breathing', num); keep('pulse', num); keep('skin', (v) => v in SKIN); keep('bp', (v) => /\d/.test(v)); keep('spo2', num); keep('gcs', num); keep('temp', num); for (const k of ['allergies', 'medications', 'history']) keep(k, str);
+  keep('age', num); keep('when', str); keep('mech', (v) => v in MECHANISMS); keep('response', (v) => v in RESPONSE); keep('breathing', num); keep('pulse', num); keep('skin', (v) => v in SKIN); keep('bp', (v) => /\d/.test(v)); keep('spo2', num); keep('gcs', num); keep('temp', num); for (const k of ['problem', 'symptoms', 'allergies', 'medications', 'history', 'meal']) keep(k, str);
   if (Array.isArray(j.injuries)) f.injuries = j.injuries.filter((x) => PARTS.includes(x)); if (Array.isArray(j.given)) f.given = j.given.filter((x) => x === 'none' || GIVEN.some((g) => g[0] === x));
   if (Array.isArray(j.lungs)) f.lungs = j.lungs.filter((x) => x in SAID);
   return f;

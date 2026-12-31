@@ -34,7 +34,7 @@ Then open http://localhost:5173. `npm test` runs the tests for the patient model
 - `src/objects.js`: things that belong to a call, such as a medicine or a stuck object
 - `src/visible.js`: what can be seen and heard on a patient, for each kind of call
 - `src/findings.js`: what a palpating hand finds for each injury, and the practice patients
-- `src/chart.js`, `src/regions.js`, `src/closeup.js`: the map of the body, the 36 regions you palpate, and the drawing of what your fingers feel
+- `src/chart.js`, `src/regions.js`, `src/closeup.js`: the map of the body, the 30 regions you palpate, and the drawing of what your fingers feel
 - `src/talk.js`, `src/voice.js`: talking out loud: what Claude is told and how its answers are read, then the microphone and voices (only on the published page; the lists are used elsewhere)
 - `src/body.js`, `src/people.js`, `src/assets.js`: the 3D bodies, who they are, and loading
 - `src/situations.js`: the places, conditions and positions, the random call generator, and what Claude is asked for

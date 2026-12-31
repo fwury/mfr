@@ -1,11 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SPOTS, CLICKS, OPTIONAL, spotAt, spotUnder, feltAt, along, spotName } from '../src/regions.js';
+import { HEAD_PARTS, partOfHead, SPOTS, CLICKS, OPTIONAL, spotAt, spotUnder, feltAt, along, spotName } from '../src/regions.js';
 import { tissues, dent, drawCloseup } from '../src/closeup.js';
 
 const id = (x, y, z) => spotAt([x, y, z]).id;
-test('a full head-to-toe is 36 clicks', () => {
-  assert.equal(CLICKS.length, 36); assert.equal(CLICKS.filter((c) => !OPTIONAL.includes(c[0])).length, 33);
+test('a full head-to-toe is 30 clicks, with 4 for the head and face', () => {
+  assert.equal(CLICKS.length, 30); assert.equal(CLICKS.filter((c) => !OPTIONAL.includes(c[0])).length, 27);
+  assert.deepEqual(Object.keys(HEAD_PARTS), ['skull', 'ears', 'face', 'jaw']); for (const k in HEAD_PARTS) for (const id of HEAD_PARTS[k].of) assert.equal(partOfHead(id), k); assert.equal(partOfHead('ribs'), undefined);
   assert.equal(new Set(CLICKS.flat()).size, CLICKS.flat().length);
 });
 test('landmarks fall in the right regions', () => {

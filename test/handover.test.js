@@ -25,4 +25,8 @@ test('what they own or didn’t get isn’t taken for treatment, and what isn’
   has('She was hit by a car. Pain in both legs, blood pressure of 100 over 60, temperature 36.4, GCS 14.', { mech: 'vehicle', injuries: ['Left leg', 'Right leg'], bp: '100/60', temp: 36.4, gcs: 14, given: undefined });
   has('They refused care.', { given: ['refused'] }); has('Wheezes when I listened, and quiet on the left.', { lungs: ['wheeze', 'quietL'] }, { lungs: true });
 });
+test('what’s wrong, how they feel and what they last ate', () => {
+  has('He’s 58, suspected heart attack. Chest pain and nausea for 20 minutes. He last ate at noon, a sandwich. Allergic to penicillin.', { age: 58, problem: 'heart attack', allergies: 'penicillin', mech: 'illness' }); assert.match(hear('Chest pain and nausea, no dizziness.').symptoms, /chest pain, nausea/); assert.doesNotMatch(hear('Chest pain and nausea, no dizziness.').symptoms, /dizz/);
+  assert.match(hear('He last ate at noon, a sandwich.').meal, /noon/); assert.equal(hear('I don’t know when she last ate.').meal, 'unknown'); assert.match(hear('We think it’s a broken wrist.').problem, /broken wrist/); assert.equal(hear('We put pressure on the wound.').symptoms, undefined);
+});
 test('Claude only writes down what was said, and an unreadable answer is noticed', () => { const p = handoverPrompt({ said: 'x' }); assert.match(p, /Never guess/); assert.doesNotMatch(p, /follow-up/); assert.equal(readHandover('sorry'), null); });
