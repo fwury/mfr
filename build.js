@@ -12,7 +12,7 @@ async function make() {
   const js = await build({ entryPoints: [ENTRY], bundle: true, minify: !process.env.VIEW && !process.env.RAW, format: 'iife', target: 'es2022', write: false });
   const [html, css] = await Promise.all(['src/index.html', 'src/style.css'].map((f) => readFile(f, 'utf8')));
   const code = js.outputFiles[0].text.replaceAll('</script', '<\\/script');
-  const page = process.env.VIEW ? `<!doctype html><canvas></canvas><script>${code}</script>` : html.replace('/*CSS*/', () => css).replace('/*JS*/', () => code);
+  const page = process.env.VIEW ? `<!doctype html><style>body{margin:0}canvas{display:block;width:100vw;height:100vh}</style><canvas></canvas><script>${code}</script>` : html.replace('/*CSS*/', () => css).replace('/*JS*/', () => code);
   await mkdir(OUT, { recursive: true });
   await writeFile(`${OUT}/index.html`, page);
 }
