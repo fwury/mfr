@@ -10,10 +10,10 @@ test('every condition has a place, and every spot can be used', () => {
   const missed = Object.entries(PLACES).flatMap(([p, P]) => Object.keys(P.spots).map((s) => [p, s])).filter(([p, s]) => !used.has(`${p}/${s}`)); assert.ok(missed.length < 6, missed.join(' ')); // there are too many spots for chance to reach every one
   const right = Object.keys(CONDITIONS); for (const [p, s] of missed) assert.ok(right.some((condition) => { const x = roll({ seed: 1, want: { condition, place: p, spot: s } }); return x.condition === condition && x.place === p && x.spot === s && CONDITIONS[condition].at.some((t) => PLACES[p].spots[s].tags.includes(t)); }), `${p}/${s}`);
 });
-test('situations make sense: no seat without a seat, nobody unresponsive upright, adults only', () => {
+test('situations make sense: no seat without a seat, nobody unresponsive upright', () => {
   for (const x of many(4000)) {
     const P = PLACES[x.place], sp = P.spots[x.spot], c = CONDITIONS[x.condition];
-    assert.ok(POSE[x.pose]); assert.ok(x.age >= 18 && x.age <= 90); assert.ok(c.at.some((t) => sp.tags.includes(t)));
+    assert.ok(POSE[x.pose]); assert.ok(x.age >= 1 && x.age <= 90); assert.equal(!!x.kid, x.age < 18); assert.ok(c.at.some((t) => sp.tags.includes(t)));
     if (SEATED.includes(x.pose) && !x.chair) assert.ok(sp.seat, `${x.condition} ${x.pose} at ${x.place}/${x.spot}`);
     if (/[PU]/.test(x.base.loc)) assert.ok(!UP.includes(x.pose) && !x.pose.startsWith('floor') && !/^(sit|sitLean|tripod)$/.test(x.pose), x.pose);
     for (const i of [x.wound, x.injury]) if (i) assert.ok(typeof i.region === 'string' && REGION_NAME[i.region], `${x.condition}: ${i.region}`); if (x.wound) assert.ok(x.wound.rate > 0);
@@ -42,6 +42,6 @@ test('the prompt never offers children, and offers only real spots', () => {
   assert.equal(answer(roll({ seed: 5, want: { condition: 'mi' } }), { t: 'Does your chest hurt?' }), CONDITIONS.mi.chest);
 });
 test('choking comes with large people and people in wheelchairs, never on a seat that’s already there', () => {
-  let large = 0, chair = 0; for (let seed = 0; seed < 300; seed++) { const s = roll({ seed, want: { condition: 'choking' } }); large += !!s.large; if (s.chair) { chair++; assert.equal(s.pose, 'sit'); assert.ok(!PLACES[s.place].spots[s.spot].seat); assert.equal(s.base.loc, 'A'); } } assert.ok(large > 30 && chair > 15, `${large} ${chair}`);
+  let large = 0, chair = 0; for (let seed = 0; seed < 300; seed++) { const s = roll({ seed, want: { condition: 'choking', adult: true } }); large += !!s.large; if (s.chair) { chair++; assert.equal(s.pose, 'sit'); assert.ok(!PLACES[s.place].spots[s.spot].seat); assert.equal(s.base.loc, 'A'); } } assert.ok(large > 30 && chair > 15, `${large} ${chair}`);
   assert.ok(roll({ seed: 1, want: { condition: 'mi' } }).large === undefined);
 });

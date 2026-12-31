@@ -1,9 +1,10 @@
+import { smallChest, FRONT, BACK } from './kids.js';
 // What can stop AED pads from sticking, or shouldn't be under one. No graphics, so it can be tested on its own.
 // From the SJA First Aid Reference Guide: dry a wet chest, remove hair, take off a medication patch, and keep pads about 2.5 cm from an implanted device.
 /** Where each pad can go: name, place on the picture in percent, and place on the body chart. */
 export const PAD_SPOTS = [
   ['Upper right chest', 29, 27, [-0.085, 1.285, 0.11]], ['Upper left chest', 71, 27, [0.085, 1.285, 0.11]], ['Centre of the chest', 50, 48, [0, 1.2, 0.15]],
-  ['Right chest, lower down', 27, 50, [-0.1, 1.18, 0.12]], ['Lower right side', 31, 74, [-0.13, 1.1, 0.08]], ['Lower left side', 69, 74, [0.13, 1.1, 0.08]],
+  ['Right chest, lower down', 27, 50, [-0.1, 1.18, 0.12]], ['Lower right side', 31, 74, [-0.13, 1.1, 0.08]], ['Lower left side', 69, 74, [0.13, 1.1, 0.08]], ['Middle of the back', 50, 95, [0, 1.24, -0.12]],
 ];
 export const PATCH = [-0.1, 1.3, 0.09], DEVICE = { L: [0.1, 1.31, 0.085], R: [-0.1, 1.31, 0.085] }, HAIR = [0, 1.235, 0.14];
 const HEART = /^(mi|angina|arrest)$/, REACH = 0.075; // half a pad, and 2.5 cm
@@ -23,5 +24,5 @@ export const loosePads = (c, done, pads) => inTheWay(c, done).filter((k) => k !=
 /** Is one of these pads on top of the implanted device? */
 export const onDevice = (c, pads) => !!c?.device && pads.some((n) => { const p = PAD_SPOTS.find(([x]) => x === n)?.[3], d = DEVICE[c.device]; return p && Math.hypot(p[0] - d[0], p[1] - d[1]) < REACH; });
 /** The usual two places, or beside a device that's in the way of one. */
-export const padPlan = (c) => [c?.device === 'R' ? 'Right chest, lower down' : 'Upper right chest', 'Lower left side'];
+export const padPlan = (c, { age, child } = {}) => smallChest(age) && !child ? [FRONT, BACK] : [c?.device === 'R' ? 'Right chest, lower down' : 'Upper right chest', 'Lower left side'];
 export const PREP = { dry: ['Dry the skin', 'Dried the chest'], shave: ['Shave the hair off', 'Shaved the chest where the pads go'], peel: ['Peel off anything stuck to the skin', 'Took a patch off the chest and wiped the skin'], aside: ['Move jewellery out of the way', 'Moved a necklace out of the way'] };

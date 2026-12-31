@@ -10,7 +10,8 @@ import { EYES } from './eyes.js';
 import { MEDICAL } from './medical.js';
 import { OUTDOORS } from './outdoors.js';
 import { POISON } from './poison.js';
-export const MORE = { ...TRAUMA, ...EYES, ...MEDICAL, ...OUTDOORS, ...POISON };
+import { KIDS } from './kids.js';
+export const MORE = { ...TRAUMA, ...EYES, ...MEDICAL, ...OUTDOORS, ...POISON, ...KIDS };
 /** Points on the body chart, on the patient's left. */
 export const POINTS = {
   elbow: [0.322, 1.15, 0.0], wrist: [0.418, 1.066, 0.168], knuckles: [0.468, 1.0, 0.262], fingertip: [0.489, 0.955, 0.306], ankle: [0.2, 0.09, 0.02], midfoot: [0.2, 0.055, 0.11], toes: [0.19, 0.035, 0.18],
