@@ -34,14 +34,13 @@ import * as museum from './museum.js';
 import * as nuitblanche from './nuitblanche.js';
 import * as orchard from './orchard.js';
 import * as ruralroad from './ruralroad.js';
-import * as zoo from './zoo.js';
-import * as cottage from './cottage.js';
 import * as skatepark from './skatepark.js';
 import * as stadium from './stadium.js';
 import * as streetcar from './streetcar.js';
 import * as trainhall from './trainhall.js';
 import * as village from './village.js';
 import * as winterwoods from './winterwoods.js';
+import * as zoo from './zoo.js';
 
 const ALL = {
   nathan,
@@ -79,14 +78,13 @@ const ALL = {
   nuitblanche,
   orchard,
   ruralroad,
-  zoo,
-  cottage,
   skatepark,
   stadium,
   streetcar,
   trainhall,
   village,
   winterwoods,
+  zoo,
 };
 export const TORONTO_BUILD = Object.fromEntries(Object.entries(ALL).map(([k, m]) => [k, m.build]));
 export const TORONTO_NEEDS = Object.fromEntries(Object.entries(ALL).map(([k, m]) => [k, m.needs]));
