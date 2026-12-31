@@ -328,7 +328,7 @@ ${PALLOR}${SWEAT}
     if (uSoiled > 0.0 && p.y < 0.96 && p.y > 0.5) { float w = length(vec2(abs(p.x) * 0.95, p.y > 0.84 ? (p.y - 0.84) * 2.3 : (0.84 - p.y) * 0.62)) + 0.045 * (n3(p * 24.0) - 0.5) + 0.012 * (n3(p * 90.0) - 0.5), m = uSoiled * (1.0 - smoothstep(0.105, 0.122, w)); c = mix(c, c * vec3(0.46, 0.45, 0.42), m); gWet = 0.8 * m; }
     diffuseColor.rgb = c;
   }`,
-  hair: `{ float k = luma(diffuseColor.rgb) / max(0.004, luma(uMeanA)); diffuseColor.rgb = mix(uHair, vec3(luma(uHair)) * 0.8 + vec3(0.27, 0.265, 0.255), uGrey * (0.55 + 0.45 * n3(vRest * vec3(500.0, 60.0, 400.0)))) * clamp(k, 0.15, 2.6); }`,
+  hair: `{ float k = luma(diffuseColor.rgb) / max(0.004, luma(uMeanA)); diffuseColor.rgb = mix(uHair, vec3(luma(uHair)) * 0.8 + vec3(0.27, 0.265, 0.255), clamp(uGrey * (0.6 + 0.9 * vPart), 0.0, 1.0) * (0.55 + 0.45 * n3(vRest * vec3(500.0, 60.0, 400.0)))) * clamp(k, 0.15, 2.6); }`,
   eye: `diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.98, 0.95, 0.92), 0.35); { vec2 e = vec2((abs(vRest.x) - 0.031) / 0.0165, (vRest.y - 1.5455) / 0.0075); diffuseColor.rgb *= mix(0.42, 1.0, smoothstep(1.25, 0.35, length(e * vec2(1.0, 0.8)))) * mix(1.0, 0.6, smoothstep(0.25, 1.0, e.y)); }${EYE_LOOK}`, // the lids shade the white of the eye
   teeth: `{ vec3 c = diffuseColor.rgb; float white = smoothstep(0.62, 0.8, min(c.g, c.b) / max(0.01, c.r)), f = n3(vRest * 420.0);
     if (uMouthK.x > 0.5 && white > 0.5 && vRest.x > -0.003 && vRest.x < 0.0125 && vRest.z > 0.1 && fract(vRest.x * 110.0) + 0.5 * f > 0.42) discard;
