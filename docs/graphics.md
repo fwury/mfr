@@ -19,6 +19,16 @@ The rules every graphics change has to keep, and what the user has asked for. Th
 - There is no music and no steady background noise.
 - Outside art must be CC0 or CC BY, recorded with its source.
 
+## Children
+Anyone under 18, and anyone whose age isn't known, stays fully clothed. The rule is in `src/minors.js`, applied in `src/body.js`, and tested in `test/minors.test.js`.
+
+- **Parts that may be shown:** forearm, hand, lower leg and foot, on either side, always with the rest of the clothes on. A sleeve is rolled to the elbow, a trouser leg to the knee, and a glove or shoe comes off. The face, neck and head are never covered.
+- **Everything else stays covered.** `setExposed` answers `false` and does nothing. `cut` never cuts anything on a child and returns `{ what, regions: [], refused: true }`. `garment` lists no regions for the shirt or trousers. The game has to read these answers, not assume that it worked.
+- **There is nothing underneath.** A child's body is built without any skin on the trunk, shoulders or thighs, so hiding the clothes by mistake can't show it.
+- **Clothes come from a short list** that is checked against the meshes: tops with sleeves, long trousers, and no skirts, shorts or tank tops. Building a child in anything else stops with an error. Add a garment to the list in `src/minors.js` only when the coverage test passes.
+- **Findings on the trunk** have to be shown over the clothes: chest rise, a hand on the belly, blood soaking through. Dressings, bands and AED pads go on top of the clothes.
+- Never build, show or photograph a child without clothes, including in tests.
+
 ## What the simulation provides
 | Value | Meaning |
 |---|---|
