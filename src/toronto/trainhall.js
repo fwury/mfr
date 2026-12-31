@@ -1,4 +1,5 @@
 // The old station: four bays of white tiled cross-vaults on stone columns, tall arched windows, ticket counters along the north side (z-), benches and a café along the south, and a ramp down through a great arch at the east end (x+) to a platform with a train standing at it.
+import { sitters } from '../kit.js';
 import * as THREE from 'three';
 import { canvasTex } from '../park.js';
 import { F, line, words, choose, quads, sheet, moulding } from './parts-halls.js';
@@ -87,7 +88,7 @@ export function build(b, v, scene, o) {
   return {
     spots: { clock: [3.4, -0.9, 0.7], bench: [BX, BZ, 0], tickets: [-4.6, -4.2, PI / 2 + 0.1], cafe: [...SEAT, 0], ramp: [33.6, 0.9, 1.3, -DOWN], platform: [38.6, 3.0, 0.15, -DOWN] },
     post: v.event ? [-13.4, 4.8] : [-12.6, -2.6], entry: [-14.6, 0], aed: [-15, -4.6], bounds: [-X + 0.4, PX - 0.2, -PZ + 0.4, PZ - 0.4], ground, indoor: { key: night ? 0.9 : 1.1, env: night ? 0.74 : 0.92, warm: 1 }, sound: {}, hazards: [],
-    crowd: [{ x: 9.5, z: -1.5, w: 6, d: 5, n: Math.round(2 + v.crowd * 6) }, { x: -4, z: -4.6, w: 11, d: 0.7, n: Math.round(1 + v.crowd * 7), face: 'z-' }, { x: 4, z: 5.2, w: 5, d: 0.4, n: Math.round(1 + v.crowd * 3), face: 'z+' }, { x: 36, z: -5, w: 5, d: 5, n: Math.round((v.event ? 3 : 1) + v.crowd * 5) }, { x: 36, z: 9, w: 4, d: 3, n: Math.round((v.event ? 2 : 0) + v.crowd * 4) }],
+    crowd: [...sitters([[BX, BZ, 1], [-11.4, BZ, 1], [-11.4, BZ - 0.64, -1], [-11.4, 0.42, 1], [-11.4, -0.22, -1]].flatMap(([x, z, f]) => [-1.2, -0.6, 0, 0.6, 1.2].map((u) => [x + u, z, f])), Math.round(3 + v.crowd * 9), b.rnd), { x: 9.5, z: -1.5, w: 6, d: 5, n: Math.round(2 + v.crowd * 6) }, { x: -4, z: -4.6, w: 11, d: 0.7, n: Math.round(1 + v.crowd * 7), face: 'z-' }, { x: 4, z: 5.2, w: 5, d: 0.4, n: Math.round(1 + v.crowd * 3), face: 'z+' }, { x: 36, z: -5, w: 5, d: 5, n: Math.round((v.event ? 3 : 1) + v.crowd * 5) }, { x: 36, z: 9, w: 4, d: 3, n: Math.round((v.event ? 2 : 0) + v.crowd * 4) }],
     walkers: [{ path: [[-14.4, 0.2], [-8, -1.8], [-1, -1.8], [6, -0.2], [13, 0], [31, -0.8], [35.4, -4], [31, 0.8], [13, 1], [6, 0.6], [-1, -0.8], [-8, -0.8], [-14.4, 0.2]], n: v.event ? 6 : 4, speed: 1.2 }],
   };
 }

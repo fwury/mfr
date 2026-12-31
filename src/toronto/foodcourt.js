@@ -1,6 +1,6 @@
 // A food court under the office towers: counters round three sides, tables in the middle, a planter under a lightwell, escalators at the west end and a shopping walkway along the south.
 import * as THREE from 'three';
-import { parts as P, choose } from '../kit.js';
+import { parts as P, choose, sitters } from '../kit.js';
 import { Shell, words, line } from './parts-halls.js';
 
 const PI = Math.PI, W = 34, D = 22, H = 3.9; export const needs = ['../toronto/terrazzo', 'boards', 'concrete'];
@@ -37,5 +37,5 @@ export function build(b, v, scene, o) {
   for (const x of [-12.5, -7.5, 7.5, 12.5]) for (const z of [-2.6, 2.4, 8]) { s.cyl('glow', 0.24, 0.03, '#fff5e4', x, H - 0.03, z, { lit: 1.6, n: 20 }); s.lamp([x, H - 0.3, z], null, '#fff2de', 5.5, { reach: 8 }); } for (const x of [-3.5, 3.5]) { s.cyl('glow', 0.24, 0.03, '#fff5e4', x, H - 0.03, 8, { lit: 1.6, n: 20 }); s.lamp([x, H - 0.3, 8], null, '#fff2de', 5.5, { reach: 8 }); }
   if (v.event) { for (let i = 0; i < 26; i++) { const x = -8 + (i % 13) * 1.33, z = i < 13 ? -4.2 : 4.4; b.bar([x, H, z], [x, H - 0.5, z], 0.006, '#7a1f1a', { n: 3 }); b.ball(0.17, '#d42a1e', x, H - 0.66, z, { n: 12, sy: 0.8, mat: 'gloss' }); b.cyl(0.07, 0.03, '#e8b83a', x, H - 0.54, z, { mat: 'metal' }); b.cyl(0.012, 0.16, '#e8b83a', x, H - 0.96, z, { n: 5 }); } b.at(12.6, 7.4, PI, () => { P.table(b, 1.8); b.text('FIRST AID', 1.2, 0.25, 0, 0.42, 0.39, { bg: '#1f7a45' }); }); }
   s.finish({ calm: 0.5, max: 1.6, mirror: { on: s.g.fine, floor: 'polished', opacity: 0.9 }, ambient: (x, y) => (y < 0.4 ? 0.42 : 0.5) });
-  return { spots: { table: [-6.4, -0.12, 0], queue: [2.2, -6.2, 1.5], escalator: [-9.3, -7, 1.5], walkway: [1.4, 7.7, 1.55], planter: [0.4, 1.5, 0], trays: [-10.8, -1.2, 0.1] }, post: v.event ? [11.4, 7] : [-14, 8], entry: [-15.6, 8], aed: [-9.5, -3.4], bounds: [X0 + 0.3, W / 2 - 0.4, Z0 + 0.4, D / 2 - 0.3], indoor: { key: 1.0, env: 0.9, warm: 0 }, sound: {}, hazards: [], crowd: [{ x: 1, z: -6.9, w: 18, d: 1.6, n: Math.round(5 + v.crowd * 14), face: 'z-' }, { x: -4, z: 7, w: 16, d: 1.4, n: 3 }], walkers: [{ path: [[-16, 7.2], [16, 7.2]], n: 4, speed: 1.35 }, { path: [[16, 9.6], [-16, 9.6]], n: 4, speed: 1.3 }] };
+  return { spots: { table: [-6.4, -0.12, 0], queue: [2.2, -6.2, 1.5], escalator: [-9.3, -7, 1.5], walkway: [1.4, 7.7, 1.55], planter: [0.4, 1.5, 0], trays: [-10.8, -1.2, 0.1] }, post: v.event ? [11.4, 7] : [-14, 8], entry: [-15.6, 8], aed: [-9.5, -3.4], bounds: [X0 + 0.3, W / 2 - 0.4, Z0 + 0.4, D / 2 - 0.3], indoor: { key: 1.0, env: 0.9, warm: 0 }, sound: {}, hazards: [], crowd: [...sitters(T.flatMap(([x, z], i) => [...(i ? [[x, z - 0.72, 1]] : []), [x + 0.04, z + 0.74, -1]]), Math.round(5 + v.crowd * 12), b.rnd), { x: 1, z: -6.9, w: 18, d: 1.6, n: Math.round(5 + v.crowd * 14), face: 'z-' }, { x: -4, z: 7, w: 16, d: 1.4, n: 3 }], walkers: [{ path: [[-16, 7.2], [16, 7.2]], n: 4, speed: 1.35 }, { path: [[16, 9.6], [-16, 9.6]], n: 4, speed: 1.3 }] };
 }
