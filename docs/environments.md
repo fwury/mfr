@@ -156,7 +156,7 @@ Letters are the places above. **Bold** is the most natural home.
 | Evisceration | **C**, A |
 | Thermal burn | **G**, H, F, J |
 | Chemical, electrical, inhalation burns | **C**, I, J |
-| Nosebleed, tooth, ear bleeding | **E**, H |
+| Nosebleed, tooth, ear bleeding | **E**, H, A (fall on the face), D (assault) |
 | Amputation, crush injury | **C** |
 | Head and spinal injury, concussion | **E**, B, K, F |
 | KED, cutting a seatbelt, breaking a window | **C** (car show), A |
@@ -165,7 +165,7 @@ Letters are the places above. **Bold** is the most natural home.
 | Ribs, flail chest | **C**, K, A |
 | Pelvic fracture, binder | **C**, K, A, J |
 | Collarbone, shoulder, upper arm, elbow | **E**, B |
-| Forearm, wrist, hand, finger | **F**, E |
+| Forearm, wrist, hand, finger | **F**, E, A |
 | Thigh bone, traction splint | **K**, C, A |
 | Knee, lower leg, ankle | **A**, E, K |
 | Open fracture | **K**, A |
@@ -177,7 +177,7 @@ Letters are the places above. **Bold** is the most natural home.
 | Seizure | **D**, B, I |
 | Hypothermia, frostbite | **F**, B (hypothermia), K (hypothermia) |
 | Heat illness | **A**, D, G |
-| Poisoning: swallowed / inhaled / absorbed / injected | **J** / **E** and I / **C** / **D** and stings |
+| Poisoning: swallowed / inhaled / absorbed / injected | **J**, D / **E**, I, C (generator exhaust) / **C** / **D** and stings |
 | Bites and stings | **K**, C, G |
 | Fainting | **G**, A, D |
 | Panic attack | **D**, H |
@@ -246,7 +246,7 @@ Proposed limits, to be tested on a laptop:
 2. **Waterfront.** The best home for drownings, for both levels, and a confirmed kind of St. John event.
 3. **Fairground, with the concert at night.** The home for the MFR trauma calls that fit nowhere else. Reuses the park's grass, trees and light.
 
-With the existing park dressed as a Canada Day festival using the same event kit, that gives **four grounds and seven settings**. By the table above they give every adult condition in scope at least a plausible home, except choking alone, frostbite, and suspected abuse.
+With the existing park dressed as a Canada Day festival using the same event kit, that gives **four grounds and seven settings**. By the table above they give every adult condition in scope at least a plausible home, except choking alone, frostbite, suspected abuse and the stair chair.
 
 **Next:** arena, then winter festival (small job, adds frostbite), community hall, apartment, trail, pool.
 
