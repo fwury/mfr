@@ -5,6 +5,7 @@
    spot: d = how Claude sees it, tags = what can happen there, seat = something to sit on, do = what a person was doing there. */
 import { painStory } from './pain.js';
 import { plan } from './course.js';
+import { refusal } from './refuse.js';
 import { belongings } from './treat.js';
 import { TORONTO } from './toronto/data.js';
 const s = (d, tags, act, seat) => ({ d, tags: tags.split(' '), act, seat });
@@ -220,10 +221,11 @@ export function roll({ seed = Math.floor(Math.random() * 2 ** 31), level = 'sfa'
   const q = maker(seed ^ 0x5bd1e995), low = pose === 'supine' && (/[PU]/.test(loc) || k.arrest), fluid = low && q() < ({ opioid: 0.5, seizure: 0.5, arrest: 0.2, height: 0.4, struck: 0.4 }[id] ?? 0) ? (/height|struck/.test(id) ? 'blood' : 'vomit') : null;
   const noAspirin = id === 'mi' && q() < 0.2, internal = /height|struck/.test(id) && injury?.region === 'pelvis' ? 45 : 0, opioid = id === 'opioid' ? (q() < 0.35 ? 2 : 1) : 0;
   const own = ['epi', 'inhaler', 'nitro'].some((m) => CASED[id] === m), meds = belongings(id, maker(seed ^ 0x51ab)), edDrug = sex === 'male' && age > 30 && r() < (/^(mi|angina)$/.test(id) ? 0.14 : 0.04), course = plan(id, maker(seed ^ 0x2c9f));
+  const no = maker(seed ^ 0x3d1f7), refuses = (soft) => (want.refuses !== undefined ? want.refuses : loc === 'A' && !k.mute ? refusal(id, soft, no, at.place !== 'home') : null), quits = 40 + maker(seed ^ 0x77ab1)() * 170;
   return {
     seed, level, condition: id, place: at.place, spot: at.spot, event, occasion: title, time, weather, crowd: event ? 0.45 + r() * 0.55 : r() * 0.4, hazards, others: !!c.others,
     pose, sex, age, base: { loc, hr: num(k.hr, want.pulse), rr: num(k.rr, want.breathing), ...(k.o2 && { o2: Math.round(span(r, k.o2)) }), bp: Math.round(span(r, k.bp)), temp: Math.round(span(r, k.temp) * 10) / 10 }, arrest: !!k.arrest, volume: k.volume ? num(k.volume) : 5000, look: k.look ?? {}, mute: !!k.mute, pin: !!k.pin, fluid, internal, opioid,
-    wound: wound || null, injury: injury || null, mark: burnt || null, part: k.part ?? null, refuses: loc === 'A' && !k.mute && r() < 0.12, meds, edDrug, course, block: c.blocked || (k.arrest && r() < (tag === 'food' ? 0.5 : 0.1)) ? { need: 8 + Math.floor(r() * 18), mild: !!k.mild } : null, dispatch: said('dispatch', pick(r, calls)),
+    wound: wound || null, injury: injury || null, mark: burnt || null, part: k.part ?? null, quits, refuses: refuses(loc === 'A' && !k.mute && r() < 0.12), meds, edDrug, course, block: c.blocked || (k.arrest && r() < (tag === 'food' ? 0.5 : 0.1)) ? { need: 8 + Math.floor(r() * 18), mild: !!k.mild } : null, dispatch: said('dispatch', pick(r, calls)),
     facts: { ...painStory(id, burnt && /burn|scald|chem/i.test(burnt.kind) || /urn/.test(id) ? 'burn' : injury?.kind ?? (wound ? 'cut' : 'other'), c.score), place: `${cap(title)}. We’re ${P.where}.`, story: said('story', c.story ?? 'I don’t really know.'), symptom: said('symptom', c.symptom ?? 'Not great.'), pain: said('pain', c.pain ?? 'Nowhere, really.'), score: said('score', c.score ?? 'Three.'), when: said('when', pick(r, ['About five minutes ago.', 'Ten minutes, maybe.', 'Just now.'])), allergies: said('allergies', noAspirin ? 'Aspirin. My face swells up.' : c.allergy ?? pick(r, ['Penicillin. It gives me a rash.', 'None that I know of.', 'None.'])), medications: (own ? (_, b) => word(b) : said)('medications', c.meds ?? pick(r, ['Nothing.', 'Just vitamin D.', 'The odd Advil.'])), history: said('history', c.hx ?? pick(r, ['No. I’m usually healthy.', 'Nothing much.'])), lastMeal: said('lastMeal', c.meal ?? pick(r, ['A sandwich, about two hours ago.', 'Breakfast, around eight.', 'Some water just now, and toast this morning.'])), doing: said('doing', sp.act), hit: word(c.hit) ?? 'No.', out: word(c.out) ?? 'No, I don’t think so.', breath: word(c.breath) ?? 'No, my breathing’s fine.', chest: word(c.chest) ?? 'No.', fast: c.fast ?? null, ed: edDrug ? 'Uh… yes. Last night.' : sex === 'male' ? 'No.' : 'No, nothing like that.' },
     saw: said('saw', c.saw ?? 'I didn’t see it. They were like this when I got here.'), name: P.name, where: P.where, aed: P.aed, aedSay: P.aedSay, far: !!P.far,
   };

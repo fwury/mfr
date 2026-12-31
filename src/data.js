@@ -51,6 +51,7 @@ export const TALK = [
     { id: 'voice', t: 'Can you hear me? Open your eyes.', a: 'Yes, I can hear you.', v: 'Mmh… what?' },
     { id: 'consent', t: 'Can I help you?', a: 'Yes, please.' },
     { id: 'risks', t: 'Here’s what could happen if you refuse help. Can you repeat that back?', a: 'I understand. But I do want your help.' },
+    { id: 'sign', t: 'Please sign here to say you’re refusing care.', a: 'Sign what? I haven’t refused anything.' },
     { id: 'explain', t: 'I’m going to check you over now. Tell me if anything hurts.', a: 'Okay, go ahead.' },
   ] },
   { topic: 'Alertness', lines: [

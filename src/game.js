@@ -23,6 +23,7 @@ import { scenePrompt, callPrompt, COVERS, noteCall, wrapUp, asksBack } from './t
 import { createWorld, shootCrowd, HURT } from './world.js';
 import { begin as startCourse, advance } from './course.js';
 import { hit, sweep, airflow, isLarge, giveMed, puffGrade, relieve, cool, warmUp, MEDS } from './treat.js';
+import { refusalReply, stance, isHands, QUIT } from './refuse.js';
 import { stuck, splinter, finger, tooth, backpack, crumb } from './objects.js';
 import { KIT, TASKS, kitName, obstacle, oxygenOrder, pushing, pace } from './partner.js';
 import { OXYGEN, bloodPressure } from './sim.js';
@@ -53,7 +54,9 @@ const keys = new Set(), mouse = { x: innerWidth / 2, y: innerHeight / 2, in: tru
 let focus = null, walk = null, hover = null, fov = 62, zoom = null, yawSeen = new Set();
 
 /** Every entry keeps the truth about the patient at that moment, for the debrief. The player never sees it during a call. */
-const log = (id, text, extra = {}) => S.events.push({ id, t: S.t, text, ...(S.sit && { s: snapshot(P, { head: !!getHold('head') || npcs.some((n) => n.job?.type === 'head' && n.at) }) }), ...extra }) && S.sit && affect(id, extra);
+const log = (id, text, extra = {}) => S.events.push({ id, t: S.t, text, ...(S.sit && { s: snapshot(P, { head: !!getHold('head') || npcs.some((n) => n.job?.type === 'head' && n.at), ...(refusing() && { no: true }) }) }), ...extra }) && S.sit && affect(id, extra);
+/** They've said no, and they're still able to decide. */
+const refusing = () => !!S.sit?.refuses && S.saidNo && !S.agreed && P.loc === 'A' && !P.arrest;
 /** The airway is completely blocked, so not a sound comes out. */
 const mute = () => !!P.block && !P.block.mild && !P.arrest;
 const flat = () => S.pose === 'supine' || S.pose === 'on their back';
@@ -129,6 +132,7 @@ function order(id, { quiet, device, flow, region } = {}) {
   const down = id === 'cpr' && n.job?.type === 'roll'; if (down) give(n, null); // they lay the patient flat and start
   const stop = obstacle(id, { kit: S.kit, flat: flat(), job: n.job?.keep ? n.job.task : null }); if (stop) return npcSay(n, stop);
   if (n.job && n.job.type !== 'do') return npcSay(n, n.job.type === 'traffic' ? 'I’m keeping this clear. Do you want me to stop?' : 'Let me finish this first.');
+  if (refusing() && id !== 'radio') return npcSay(n, 'They said no. I can’t touch them.');
   if (id === 'roll') return logRoll(n, quiet); if (id === 'head') { headJob(n, true, quiet); return; }
   if (id === 'press') { const h = getHold('pressure'); if (!h) return npcSay(n, 'Where? Show me.'); if (!quiet) npcSay(n, 'I’ve got it. You can let go.'); return give(n, { type: 'press', region: h.region, take: 'pressure', keep: true, task: 'press' }); }
   let back = t.back; const job = { type: 'do', task: id, region: t.region, keep: t.keep }; if (id === 'oxygen') { const o = oxygenOrder(device, flow); if (o.ask) return quiet || npcSay(n, o.ask); back = o.back; job.o = o; }
@@ -823,7 +827,21 @@ function drop(pose, hard = true) {
 }
 const bystander = (lines) => { const n = npcs.find((x) => !x.partner && (!x.job || x.at)); if (n && S.t - (S.gasped ?? -99) > 25) { S.gasped = S.t; setTimeout(() => !S.ended && npcSay(n, rand(lines)), 900); } };
 /** Nobody stays upright once they stop responding. */
+/** They let you start, and then change their mind. Whatever anyone is doing to them stops there. */
+function withdraw() {
+  const q = S.sit; if (q?.refuses !== 'later' || S.saidNo || S.agreed || !S.began || S.t - S.began < q.quits || !alert() || P.arrest || P.fit > 0 || P.block || S.ems || S.ended || S.over) return;
+  [...S.holds].filter((h) => h.hands).forEach(endHold); if (S.task) { S.task = null; ui.task(null); } if (S.panel === 'PICK') hidePanels();
+  for (const n of npcs) if (n.partner ? n.job?.type === 'do' || n.job?.keep : /head|press/.test(n.job?.type)) { n.queue &&= []; give(n, null); }
+  S.saidNo = true; S.told = S.t; log('refused', 'They withdrew their consent', { later: true }); patientSays(QUIT[q.seed % QUIT.length]);
+}
+/** Someone puts their name under a signed refusal. */
+function witness(n, quiet) {
+  if (!S.signed) return quiet || npcSay(n, 'Witness what? Nobody’s signed anything.'); if (S.signed.by.includes(n.id)) return quiet || npcSay(n, 'I already did.');
+  S.signed.by.push(n.id); n.known = true; log('witness', `${n.real} signed as a witness`, { who: n.id }); sfx.write(); if (!quiet) npcSay(n, 'Sure. There you go.');
+}
 function giveWay() {
+  withdraw();
+  if (S.sit?.refuses && !S.agreed && S.walked && (S.sit.refuses !== 'later' || S.saidNo) && (P.loc !== 'A' || P.arrest)) S.agreed = true; // no longer able to decide, so consent is implied
   if (S.ended || !S.walked || P.fit > 0) return; const l = P.arrest ? 'U' : P.loc, up = lying().up; if (!up || S.pose === 'slump') return;
   if (l === 'P' || l === 'U') drop(P.arrest ? 'supine' : 'curled'); else if (l === 'V' && UP.includes(S.pose)) drop('floorSit', false);
 }
@@ -859,12 +877,17 @@ function affect(id, x) {
   if (id === 'coach') { if (c === 'panic') relieve(P, 'coach' + (P.coached = (P.coached ?? 0) + 1), 0.45, 100); if (/^(asthma|copd|ribs)$/.test(c)) relieve(P, 'coach', 0.08, 120); } if (id === 'reassure' && /^(panic|mi|angina|faint)$/.test(c)) relieve(P, 'calm', c === 'panic' ? 0.25 : 0.1, 90);
   if (id === 'move') { P.did.delete('upright'); if (lying().up) P.did.add('upright'); if (/back/.test(x.text ?? S.events.at(-1).text) && /^(faint|exhaustion)$/.test(c)) relieve(P, 'flat', 0.4, 150); } if (id === 'arrived' && lying().up) P.did.add('upright');
   if (id === 'cough' && P.block?.mild) sfx.cough();
-  if (S.sit.refuses && !S.agreed && alert() && /^(feel|pressure|pulse|cspine|dressing|under|expose|tap)$/.test(id) && S.t - (S.told ?? -99) > 6) { S.told = S.t; setTimeout(() => patientSays('Hey. I said I’m fine. Don’t touch me.'), 300); }
+  if (!S.sit.refuses || S.agreed || !alert()) return; const no = () => { if (!S.saidNo) { S.saidNo = true; log('refused', 'They refused help'); } };
+  if (id === 'risks' && S.sit.refuses === 'soft') { S.agreed = true; return log('agreed', 'They agreed to be helped'); }
+  if (id === 'sign') { if (refusing() && !S.signed) { S.signed = { at: S.t, by: [] }; log('signed', 'They signed a refusal of care'); setTimeout(sfx.write, 1800); } return; }
+  if (S.sit.refuses === 'later' && !S.saidNo) { if (isHands({ id, ...x, text: x.text ?? S.events.at(-1).text })) S.began ??= S.t; return; }
+  if (id === 'consent') no();
+  if (isHands({ id, ...x, text: x.text ?? S.events.at(-1).text })) { const again = S.saidNo; no(); if (S.t - (S.told ?? -99) > 4) { S.told = S.t; setTimeout(() => { patientSays(again ? rand(['I said no. Take your hands off me.', 'No. Don’t touch me.']) : 'Hey. I’m fine. Don’t touch me.'); if (/firm|later/.test(S.sit?.refuses)) [...S.holds].filter((h) => h.hands && refusing()).forEach(endHold); }, 300); } }
 }
 /** Answers that depend on how they are at this moment. */
 function now(l) {
   if (!S.sit) return; const e = P.eased ?? 0;
-  if (S.sit.refuses) { if (l.id === 'risks') { S.agreed = true; return 'Okay… okay, I get it. You can take a look.'; } if (l.id === 'consent' && !S.agreed) return 'No, I’m fine. Just leave me alone.'; }
+  { const no = refusalReply(S.sit.refuses, S.sit.condition, l.id, { agreed: S.agreed, quit: S.saidNo }); if (no) return no; }
   if (S.sit.condition === 'choking' && P.cleared && l.t === 'What are you feeling right now?') return 'My throat’s sore, but I can breathe.';
   if (l.t === 'What are you feeling right now?' || l.t === 'Is it hard to breathe?' && answer(S.sit, l) !== 'No, my breathing’s fine.') { if (P.shockLevel > 0.35) return 'I’m so cold. I feel like I’m going to pass out.'; if (P.o2 < 86) return 'Can’t… get… any air.'; if (e > 0.55) return 'Better. A lot better than before.'; if (e > 0.3) return 'It’s easing off a bit, I think.'; }
   if (l.t === 'How bad is it, from zero to ten?' && e > 0.3) return e > 0.55 ? 'Maybe a two now.' : 'It’s coming down. Four or so.';
@@ -977,7 +1000,7 @@ function openTalk() {
 }
 function speakLine(l) {
   if (l.which || l.move) return askCSM(l);
-  say(l.t, 'You'); log(l.id, `Said: “${l.t}”`);
+  say(l.t, 'You'); log(l.id, `Said: “${l.t}”`); if (l.id === 'risks') log('repeatBack', ''); // the listed line asks for both
   setTimeout(() => {
     if (mute()) return; if (P.loc === 'A') return patientSays(reply(l));
     if (P.loc === 'V') { patient.lidHold = S.t + 2.4; return say(l.key === 'name' ? `${firstName().slice(0, 2)}… ${firstName()}.` : l.v ?? 'Mmh…', 'Patient'); }
@@ -1035,7 +1058,7 @@ async function send(m, said) {
   const prompt = call ? callPrompt({ ...c, chat, said })
     : scenePrompt({ said, chat, hands, enough: turns >= 2, lookingAt: m.look, aed: S.aed ? 'already here, beside the patient' : npcs.some((n) => n.job?.type === 'aed') ? 'someone is fetching it' : `${S.sit?.aed ?? 'there is one on the wall in the community hall'}, and the bystanders know that`,
       ...(S.sit && { place: `${S.sit.occasion}, ${S.sit.where}. ${S.sit.weather === 'indoor' ? 'Indoors' : `${S.sit.time}, ${S.sit.weather}`}` }),
-      patient: { name: p.name, age: p.age, sex: p.sex, loc: P.arrest ? 'U' : P.loc === 'A' && P.block ? (P.block.mild ? 'coughing' : 'mute') : P.loc, facts: patientFacts(), pose: POSE[S.pose] ?? S.pose }, partner: partner && { id: partner.id, name: partner.real, doing: partner.job ? TASKS[partner.job.task]?.did ?? partner.job.type : S.walked ? 'kneeling nearby, ready' : 'walking with the trainee', bags: [...S.kit].map(kitName).join(', ') || 'none' }, people: npcs.filter((n) => !n.partner).map((n) => ({ id: n.id, look: n.short, name: n.real, doing: JOB[n.job?.type] ?? 'standing nearby, watching', saw: sawWhat() })), touch: m.touch });
+      patient: { name: p.name, age: p.age, sex: p.sex, loc: P.arrest ? 'U' : P.loc === 'A' && P.block ? (P.block.mild ? 'coughing' : 'mute') : P.loc, facts: patientFacts(), stance: P.loc === 'A' ? stance(S.sit?.refuses, S.sit?.condition, S.agreed, S.saidNo) : '', pose: POSE[S.pose] ?? S.pose }, partner: partner && { id: partner.id, name: partner.real, doing: partner.job ? TASKS[partner.job.task]?.did ?? partner.job.type : S.walked ? 'kneeling nearby, ready' : 'walking with the trainee', bags: [...S.kit].map(kitName).join(', ') || 'none' }, people: npcs.filter((n) => !n.partner).map((n) => ({ id: n.id, look: n.short, name: n.real, doing: JOB[n.job?.type] ?? 'standing nearby, watching', saw: sawWhat() })), touch: m.touch });
   let who = null, heard = null;
   const hear = (r) => {
     if (P !== now || (call && S.call !== c)) return; who = r.who; if (!r.say || !who) return;
@@ -1067,6 +1090,7 @@ function carryOut(r, m, quote) {
   if (r.say && r.say.includes(n.real.split(' ')[0])) n.known = true;
   if (has('crowd')) log('crowd', 'Asked someone to keep people back', { t });
   if (!n.partner && has('call911') && !S.call?.sent && n.job?.type !== 'call') give(n, { type: 'call', until: S.t + 40 });
+  else if (has('witness')) witness(n, true);
   else if (n.partner && partnerDoes(r)) return;
   else if (has('getAED') && !S.aed && !npcs.some((x) => x.job?.type === 'aed')) { log('aedSent', 'Sent someone for an AED', { t }); give(n, { type: 'aed', phase: 'go' }); }
   else if (has('holdHead')) headJob(n, has('shown') || !!getHold('head'), true);
@@ -1110,13 +1134,14 @@ function npcRows(n) {
   add('Press here firmly and don’t let go.', () => { const h = getHold('pressure'); if (!h) return npcSay(n, 'Press where? Show me first.'); npcSay(n, 'Okay. I’ve got it.'); give(n, { type: 'press', region: h.region, take: 'pressure' }); });
   add('Keep everyone back, please.', () => { npcSay(n, 'Sure.'); log('crowd', 'Asked someone to keep people back'); });
   add('Stop anyone or anything from coming through here.', () => guard(n));
+  add('Please sign here as a witness.', () => witness(n));
   add('Thanks, you can stop now.', () => { npcSay(n, 'Okay.'); give(n, null); });
   return r;
 }
 function partnerRows(n) {
   const r = []; let sec; const tell = (label, run) => ({ label, run: () => { say(label, 'You'); hidePanels(); setTimeout(run, 1100); } });
   for (const [id, t] of Object.entries(TASKS)) { if (t.group !== sec) r.push({ sec: (sec = t.group) }); r.push(id === 'oxygen' ? { label: t.label, run: () => orderOxygen() } : tell(t.label, () => order(id))); }
-  for (const k of KIT) r.push(tell(`Go back for the ${kitName(k.id)}.`, () => sendBack(k.id))); r.push(tell('Stop anyone or anything from coming through here.', () => guard(n)), tell('Stop what you’re doing.', () => { npcSay(n, 'Okay, letting go.'); n.queue = []; give(n, null); })); return r;
+  for (const k of KIT) r.push(tell(`Go back for the ${kitName(k.id)}.`, () => sendBack(k.id))); r.push(tell('Stop anyone or anything from coming through here.', () => guard(n)), tell('Please sign here as a witness.', () => witness(n)), tell('Stop what you’re doing.', () => { npcSay(n, 'Okay, letting go.'); n.queue = []; give(n, null); })); return r;
 }
 function headJob(n, shown, quiet) { if (!quiet) npcSay(n, shown ? 'Got it. I’ve got the head.' : 'Like this? I think I’ve got it.'); log('handHead', `Handed over the head${shown ? ' after showing how' : ''}`); give(n, { type: 'head', shown, take: getHold('head') && shown ? 'head' : null, ...(n.partner && { keep: true, task: 'head' }) }); }
 function guard(n, quiet) { log('guard', 'Sent someone to stop what’s coming'); if (!world.stopAt) return quiet || npcSay(n, 'Okay. I’ll watch out.'); if (!quiet) npcSay(n, 'On it.'); give(n, { type: 'traffic' }); }
@@ -1226,7 +1251,7 @@ function openMove() {
 function openNotes() {
   dropHands();
   S.lent = false; hidePanels(); S.panel = 'N'; const el = $('paper'), did = [...new Set(S.events.filter((e) => e.text && e.id !== 'answered').map((e) => e.text))].slice(-9).reverse();
-  el.innerHTML = `<header><h2>Notebook</h2><button class="x" id="nc"><kbd>Esc</kbd></button></header>${S.notes.length ? `<ol>${S.notes.map((n) => `<li><b>${ui.esc(n.time)}</b><span>${ui.esc(n.text)}</span></li>`).join('')}</ol>` : '<p>Nothing written yet. Read the time off your watch.</p>'}<form id="nf"><input id="nt" placeholder="Time" aria-label="Time" autocomplete="off" value="${ui.esc(S.draft?.t ?? '')}"><input id="nx" placeholder="What you found or did" aria-label="Note" autocomplete="off" value="${ui.esc(S.draft?.x ?? '')}"><button class="add">Write</button></form>${did.length ? `<p>Fill in from what you’ve done:</p><div class="fill">${did.map((t) => `<button type="button">${ui.esc(t)}</button>`).join('')}</div>` : ''}`;
+  el.innerHTML = `<header><h2>Notebook</h2><button class="x" id="nc"><kbd>Esc</kbd></button></header>${S.notes.length ? `<ol>${S.notes.map((n) => `<li><b>${ui.esc(n.time)}</b><span>${ui.esc(n.text)}</span></li>`).join('')}</ol>` : '<p>Nothing written yet. Read the time off your watch.</p>'}${S.signed ? `<p>Refusal of care, signed ${ui.time(S.signed.at)}: ${ui.esc([patient.person.name, ...S.signed.by.map((id) => npcs.find((n) => n.id === id)?.real)].join(', '))}</p>` : ''}<form id="nf"><input id="nt" placeholder="Time" aria-label="Time" autocomplete="off" value="${ui.esc(S.draft?.t ?? '')}"><input id="nx" placeholder="What you found or did" aria-label="Note" autocomplete="off" value="${ui.esc(S.draft?.x ?? '')}"><button class="add">Write</button></form>${did.length ? `<p>Fill in from what you’ve done:</p><div class="fill">${did.map((t) => `<button type="button">${ui.esc(t)}</button>`).join('')}</div>` : ''}`;
   el.hidden = false; drawKit(); ui.active = { el, close: () => hidePanels(), keyed: [], sel: -1 }; freeCursor();
   const keep = () => (S.draft = { t: $('nt').value, x: $('nx').value }); $('nf').oninput = keep; $('nc').onclick = () => hidePanels();
   el.querySelectorAll('.fill button').forEach((b) => (b.onclick = () => { $('nx').value = b.textContent; keep(); $('nt').focus(); }));
@@ -1313,7 +1338,7 @@ if (o.arrest) { P.arrest = true; P.loc = 'U'; P.o2 = 90; }
   P.seen = o.seen ? structuredClone(o.seen) : o.condition ? seenFor(o, { injury: P.injury, wound: P.wound, volume: P.volume }) : { marks: [] }; if (o.open) P.seen.marks.push({ kind: 'bone', at: P.injury.pt.rest, r: 0.026, k: 1 });
   P.seen.flail = P.tissue.ribsL?.flail ? 'L' : P.tissue.ribsR?.flail ? 'R' : null; if (P.seen.eyes?.slight) P.seen.eyes = { [P.seen.eyes.slight]: 0.47 }; if (/long|bob|braid|bangs/.test(patient.look_.hair ?? '')) for (const m of P.seen.marks) if (m.to && Math.abs(m.at[0]) > 0.06) Object.assign(m, noseRun(m)); // under long hair, nobody could see it
   P.lungs = lungsFor(o, { seen: P.seen, tissue: P.tissue }); patient.setSeen(P.seen, MARKS); S.fluidKind = o.fluid;
-  if (S.sit && o.condition) fitOut(o); puddle && (puddle.visible = false); S.mouthUntil = 0; S.agreed = false;
+  if (S.sit && o.condition) fitOut(o); puddle && (puddle.visible = false); S.mouthUntil = 0; S.agreed = S.saidNo = false; S.told = -99; S.began = S.signed = null;
   S.pose = o.pose ?? 'supine'; S.bag = supply(S.level); gear.reset(o);
   for (const p of props) if (['jacket', 'boards', 'bottle'].includes(p.id)) { p.group.visible = true; }
   if (S.aed) { S.aed.state = 'idle'; } drawHolds();
@@ -1322,7 +1347,7 @@ if (o.arrest) { P.arrest = true; P.loc = 'U'; P.o2 = 90; }
 /* ================= paramedics ================= */
 function tickEMS() {
   if (S.ems || S.ended || S.over) return;
-  const go = S.set.ems === 'timed' ? S.call?.sent && S.t - S.call.sent > S.set.eta * 60 : readyForEMS(S.events, { alert: P.loc === 'A', arrest: P.arrest || P.shocks > 0, trauma: isTrauma(S.sit) });
+  const go = S.set.ems === 'timed' ? S.call?.sent && S.t - S.call.sent > S.set.eta * 60 : (refusing() && S.events.some((e) => e.id === '911') && S.events.some((e) => e.id === 'risks')) || readyForEMS(S.events, { alert: P.loc === 'A', arrest: P.arrest || P.shocks > 0, trauma: isTrauma(S.sit) });
   if (!go) return;
   S.ems = { at: S.t }; S.fast = false;
   const e = world.entryAt(), far = Math.max(1, e.length() / 17), from = (i) => { const p = world.near(e.x / far + i * 0.8, e.z / far, 0.3); return [p.x, world.height(p.x, p.z), p.z]; };

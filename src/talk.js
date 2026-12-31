@@ -3,7 +3,7 @@
 /** What the player might cover in one sentence. The game logs these; it never says whether they were right. */
 export const COVERS = {
   identify: 'says who they are, or that they are a first aider', dontmove: 'tells the patient not to move', voice: 'calls out or asks for a response to see if the patient is responsive',
-  consent: 'asks permission to help', risks: 'explains what could happen if help is refused', explain: 'explains what they are about to do',
+  consent: 'asks permission to help', risks: 'explains what could happen if help is refused', repeatBack: 'asks the patient to say back what could happen, to check they understood', sign: 'asks the patient to sign that they refuse care', explain: 'explains what they are about to do',
   orient: 'asks the patient’s name, the place, the day, or what they remember, to test alertness', moi: 'asks what happened', lossC: 'asks whether they passed out', when: 'asks when it started',
   sampleS: 'asks about symptoms or how they feel', sampleA: 'asks about allergies', sampleM: 'asks about medications', sampleP: 'asks about medical history or conditions', sampleL: 'asks about the last food or drink', sampleE: 'asks what they were doing beforehand',
   pain: 'asks where it hurts', painO: 'asks how the pain started, or whether it came on suddenly', painP: 'asks what makes the pain better or worse', painQ: 'asks what the pain feels like', painR: 'asks whether the pain spreads or moves', painS: 'asks how bad the pain is, or for a number out of ten', painT: 'asks how long it has hurt or whether the pain has changed', breathQ: 'asks about breathing or chest pain', fast: 'asks for a smile, raised arms or a repeated phrase, to check for stroke',
@@ -13,6 +13,7 @@ export const COVERS = {
 };
 const DOES = {
   call911: 'agrees to call 911 now', getAED: 'agrees to go and get an AED now', holdHead: 'agrees to hold the patient’s head still now', shown: 'was shown or told how to hold the head, as well as being asked', pressHere: 'agrees to take over pressing on the wound now', stopTraffic: 'agrees to go and stop the traffic, sleds or other people coming through', stop: 'was told to stop what they are doing',
+  witness: 'agrees to sign as a witness to a refusal of care',
   squeeze: 'the patient squeezes the trainee’s hands', pushFeet: 'the patient pushes with their feet', wiggleFingers: 'the patient wiggles their fingers', wiggleToes: 'the patient wiggles their toes', openMouth: 'the patient opens their mouth', openEyes: 'the patient opens their eyes',
 };
 /** What a partner can be told to do. Each label is a task in partner.js. */
@@ -61,7 +62,7 @@ PLACE: ${c.place ?? 'a paved plaza in a park, beside the community hall. Saturda
 PATIENT (id: patient), ${c.patient.pose ?? 'lying on the ground'}: ${p.name}, ${p.age}, ${p.sex}. ${STATE[p.loc]}
 What the patient would say if asked, in their own words. Never volunteer it:
 ${p.facts.map(([q, a]) => `- ${q} → ${a}`).join('\n') || '- (nothing)'}
-The trainee is touching: ${c.touch ? `${c.touch}. The patient can feel exactly that, and says so only if asked.` : 'nothing the patient could name. If asked which finger or toe, they say they aren’t being touched there.'}
+${p.stance ? `${p.stance}\n` : ''}The trainee is touching: ${c.touch ? `${c.touch}. The patient can feel exactly that, and says so only if asked.` : 'nothing the patient could name. If asked which finger or toe, they say they aren’t being touched there.'}
 
 ${c.partner ? `PARTNER (id: ${c.partner.id}): ${c.partner.name}, a trained St. John Ambulance medical first responder working with the trainee, who is in charge. Right now: ${c.partner.doing}. Bags here: ${c.partner.bags}.
 The partner does what they're told, literally, and first repeats the order back in a few words. They never suggest, question or correct a step, and never say what a finding means. They only refuse something dangerous or outside a first responder's scope, briefly. If an oxygen order leaves out the mask or the litres, they ask. They don't report a measurement in this reply: they'll do that when they've taken it.
