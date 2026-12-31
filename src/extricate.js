@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 
 /** Places with something that could really catch fire, and what it is. */
-export const BLAZE = { fair: 'a food stall’s fryer', concert: 'a generator', park: 'a barbecue', street: 'a garbage bin', home: 'the stove', hall: 'a chafing dish', trail: 'dry brush', waterfront: 'a barbecue' };
+export const BLAZE = { fair: 'a food stall’s fryer', concert: 'a generator', park: 'a barbecue', street: 'a garbage bin', home: 'the stove', hall: 'a chafing dish', trail: 'dry brush', waterfront: 'a barbecue', queenwest: 'a garbage bin', kensington: 'a garbage bin', carnival: 'a food stall’s fryer', exhibition: 'a food stall’s fryer', foodcourt: 'a fryer', condo: 'the stove', gurdwara: 'the kitchen stove', greathall: 'a chafing dish', highpark: 'a barbecue', rouge: 'dry brush' };
 /** A fire starts small and spreads until about 3 minutes. at: seconds since you reached them. */
 export const START = 0.45, MOST = 2.5, SPREAD = 0.017, SAFE = MOST + 1.9;
 export const reach = (at) => Math.min(MOST, START + Math.max(0, at) * SPREAD);

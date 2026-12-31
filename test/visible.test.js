@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { MORE as SKIN } from '../src/marks.js';
 import { seenFor, veins, breathNoise, MARKS, MAX_MARKS, SIGHTS, AT } from '../src/visible.js';
 import { roll, CONDITIONS } from '../src/situations.js';
 
@@ -7,7 +8,7 @@ const pt = (region) => ({ region, kind: 'fracture', pt: { rest: [0.18, 0.3, 0.05
 const covered = ([x, y]) => { const a = Math.abs(x); return a < 0.23 && ((y > 0.7 && y < 0.955) || (a < 0.17 && y > 1.105 && y < 1.262) || (a > 0.064 && a < 0.082 && y >= 1.262 && y < 1.4)); };
 test('the same call always shows the same signs', () => { for (let s = 1; s < 40; s++) { const c = call('struck', s); assert.deepEqual(seenFor(c), seenFor(c)); } });
 test('every condition gives marks the skin can draw, and never too many', () => {
-  for (const id of Object.keys(CONDITIONS)) for (let s = 1; s < 60; s++) { const c = call(id, s), v = seenFor(c, { injury: c.injury && pt(c.injury.region) }); assert.ok(v.marks.length <= MAX_MARKS); for (const m of v.marks) { assert.ok(MARKS.includes(m.kind), m.kind); assert.equal(m.at.length, 3); } }
+  for (const id of Object.keys(CONDITIONS)) for (let s = 1; s < 60; s++) { const c = call(id, s), v = seenFor(c, { injury: c.injury && pt(c.injury.region) }); assert.ok(v.marks.length <= MAX_MARKS); for (const m of v.marks) { assert.ok(MARKS.includes(m.kind) || SKIN.includes(m.kind), m.kind); assert.equal(m.at.length, 3); } }
 });
 test('nothing is hidden under underwear', () => { for (const [k, p] of Object.entries(AT)) assert.ok(!covered(p), k); });
 test('signs fit the story', () => {

@@ -81,8 +81,8 @@ export function advance(p, dt, where = {}) {
 }
 function happen(p, e, where) {
   switch (e.kind) {
-    case 'vomit': { const helpless = p.arrest || p.loc === 'P' || p.loc === 'U' || (p.loc === 'V' && !where.up); if (helpless && !where.side) p.fluid = 1; p.vomited = p.time; return { kind: 'vomit', helpless, choking: helpless && !where.side }; }
-    case 'seize': if (p.arrest) return null; p.fit = 55 + ((p.time * 7) % 45); p.fits = (p.fits ?? 0) + 1; p.loc = 'U'; return { kind: 'seize' };
+    case 'vomit': { const helpless = p.arrest || p.loc === 'P' || p.loc === 'U' || (p.loc === 'V' && !where.up); if (helpless && !where.side) p.fluid = 1; p.vomited = p.time; return { kind: 'vomit', blood: !!e.blood, helpless, choking: helpless && !where.side }; }
+    case 'seize': if (p.arrest) return null; p.fit = e.long ?? 55 + ((p.time * 7) % 45); p.fits = (p.fits ?? 0) + 1; p.loc = 'U'; return { kind: 'seize' };
     case 'arrest': if (p.arrest) return null; p.arrest = true; p.loc = 'U'; p.shocks = 0; p.lung = !e.shockable; return { kind: 'arrest' };
     case 'worse': if (p.arrest || p.base.loc === 'U') return null; p.base.loc = DOWN[p.base.loc]; if (e.hot) Object.assign(p.look, { hot: true, flush: 0.9, wet: 0.2, pale: 0 }); return { kind: 'worse' };
     case 'better': if (p.arrest || p.base.loc === 'A') return null; p.base.loc = UP[p.base.loc]; return { kind: 'better' };

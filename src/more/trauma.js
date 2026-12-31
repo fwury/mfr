@@ -15,12 +15,14 @@ export const TRAUMA = {
     c: ['Collapsed lung', 'sport quiet walk boards height', [[1, 'A', 'floorHold sit floorSit']], { w: 3, age: [18, 58], hr: [96, 116], rr: [22, 28], o2: [90, 94], injury: [['chest'], 'bruise'], site: 'ribs', signs: { sore: 1 }, squeeze: 'air', symptom: 'I’m short of breath. It came on all at once.', pain: 'My chest, just on this side.', score: 'Six.', story: { sport: 'I got an elbow in the ribs, and now I can’t catch my breath.', boards: 'I got hit into the boards.', height: 'I landed on my side.', '': 'I coughed, felt a sort of pop, and then it hurt to breathe.' }, chest: 'Yes. One side.', breath: 'Yes. More than it should be.', saw: 'They grabbed their side and couldn’t catch their breath.' }],
     d: ['A collapsed lung: air had leaked into the chest, so one side was quiet. It wasn’t under pressure yet, but it can become so.', 'sport', true, 'sitUp breathCheck oxygenLow'], serious: true,
     plan: (r, h) => [h.drift('o2', -h.between(r, 0.4, 1.4), 78, 'oxygen', 60), h.drift('rr', 0.6, 34), ...h.maybe(r, 0.4, h.ev('say', h.between(r, 120, 260), { say: ['It’s harder to breathe than before.'] }))],
+    see: (v, h) => { v.still = side(h.injury.pt.rest[0]); },
     pain: ['Yes, all of a sudden.', 'It’s worse when I breathe in.', 'Sharp.', 'A bit, up to my shoulder.', 'Since it started. It’s a little worse.'],
   },
   hemo: {
     c: ['Bleeding into the chest', 'machine crush height road', [[3, 'A', 'floorHold floorSit'], [1, 'V', 'curled supine']], { w: 2, hr: [112, 130], rr: [24, 32], o2: [89, 93], volume: [3800, 4200], look: { pale: 0.6, wet: 0.4 }, internal: 70, injury: [['chest'], 'fracture'], site: 'ribs', signs: { sore: 1, swell: 0.5, step: 0.5, rough: 0.6 }, squeeze: 'quiet', symptom: 'I feel faint, and I can’t get my breath.', pain: 'My ribs, and it’s deep.', score: 'Eight.', story: 'It hit me in the side. Hard.', chest: 'Yes.', breath: 'Yes.', saw: 'They took it in the side, and they’ve gone really pale.' }],
     d: ['Bleeding inside the chest from broken ribs. It takes up the room the lung needs, so there were signs of both shock and trouble breathing.', 'machine', true, 'sitUp breathCheck oxygenLow warm'], serious: true,
     plan: (r, h) => [h.drift('o2', -h.between(r, 0.6, 1.6), 76), h.ev('say', h.between(r, 90, 200), { say: ['I’m so cold.'] }), ...h.maybe(r, 0.4, h.ev('worse', h.between(r, 240, 420)))],
+    see: (v, h) => { v.still = side(h.injury.pt.rest[0]); },
   },
   sternum: {
     c: ['Broken breastbone', 'machine crush road boards', [[1, 'A', 'floorHold floorSit']], { w: 1, hr: [92, 110], rr: [20, 26], injury: [['chest'], 'fracture'], site: 'sternum', signs: BROKEN, symptom: 'It hurts right in the middle of my chest.', pain: 'Right here, on the bone.', score: 'Seven.', story: 'I got slammed right in the middle of the chest.', chest: 'Yes, right on the bone.', breath: 'It hurts if I breathe deep.', saw: 'They took it straight in the chest.' }],
@@ -35,13 +37,13 @@ export const TRAUMA = {
     c: ['Blast injury', 'fire kitchen electric', [[3, 'A', 'floorSit floorHold supine'], [2, 'V', 'supine curled']], { w: 2, age: [18, 70], hr: [104, 126], rr: [24, 32], o2: [89, 94], look: { pale: 0.3 }, wound: [LR('forearm', 'upperArm'), 60, 130], symptom: 'What? I can’t hear you! My ears are ringing!', pain: 'My chest, and my arm.', score: 'Seven.', story: 'What? It blew up! It just blew up!', chest: 'What? Yes. It’s tight.', breath: 'It’s hard to breathe.', hit: 'I got thrown back. I don’t know.', saw: { fire: 'Somebody threw a spray can on the fire, and it blew up.', kitchen: 'The gas went off with a bang and threw them back.', electric: 'The box exploded right beside them.' } }],
     d: ['A blast. The flying pieces are easy to see, but the pressure wave also injures ears and lungs, and that can show up later.', 'blast', true, 'bleed dressing sitUp breathCheck oxygenLow'], serious: true,
     plan: (r, h) => [h.drift('o2', -h.between(r, 0.5, 1.8), 78, 'oxygen', 60), ...h.maybe(r, 0.35, h.ev('worse', h.between(r, 220, 440)))],
-    see: (v, h) => { v.marks.push(h.mark('puncture', 'cheek', h.L, 0.009), h.mark('puncture', 'arm', h.L, 0.01), h.mark('puncture', 'upperChest', h.L, 0.011), h.mark('graze', 'forearm', h.other(h.L), 0.03), h.mark('soot', 'forehead', h.L, 0.03, 0.5), h.mark('blood', 'ear', h.L, 0.007)); },
+    see: (v, h) => { v.marks.push(h.mark('puncture', 'cheek', h.L, 0.009), h.mark('puncture', 'arm', h.L, 0.01), h.mark('blast', 'upperChest', h.L, 0.06), h.mark('blast', 'forearm', h.other(h.L), 0.05), h.mark('soot', 'forehead', h.L, 0.03, 0.5), h.mark('blood', 'ear', h.L, 0.007)); },
   },
   /* cuts, scrapes and bruises */
   gash: {
     c: ['Deep cut', 'glass machine kitchen skate nature', [[1, 'A', 'floorHold sit floorSit']], { w: 2, hr: [84, 102], wound: [LR('forearm', 'shin', 'hand'), 45, 85], symptom: 'It’s deep. I can see right into it.', pain: '$part.', score: 'Five.', story: { glass: 'The glass broke in my hand.', machine: 'A sharp edge caught me.', kitchen: 'The lid of the can got me.', skate: 'I fell on a blade.', nature: 'I slipped on a sharp rock.' }, saw: 'It’s a pretty deep cut. It won’t stop bleeding.' }],
     d: ['A deep cut that needs stitches. It bled steadily, not fast enough to be dangerous if it’s pressed.', 'cut', 'maybe', 'bleed dressing csm'],
-    see: (v, h) => v.marks.unshift({ kind: 'cut', at: h.wound.pt.rest, r: 0.024, k: 1 }),
+    see: (v, h) => v.marks.unshift({ kind: 'laceration', at: h.wound.pt.rest, r: 0.026, k: 1 }),
   },
   scrape: {
     c: ['Scrapes', 'walk sport fall road nature', [[1, 'A', 'floorSit sit stand']], { w: 1, wound: [LR('knee', 'forearm', 'hand'), 8, 16], symptom: 'It stings. I think it’s only a scrape.', pain: '$part.', score: 'Three.', story: 'I tripped and skidded along the ground.', saw: 'They tripped and slid. They got right back up.' }],
@@ -56,7 +58,7 @@ export const TRAUMA = {
   bruising: {
     c: ['Deep bruise', 'sport boards sled sleds machine', [[1, 'A', 'floorHold floorSit sit']], { w: 1, injury: [LR('thigh', 'upperArm'), 'bruise'], signs: { sore: 1, swell: 0.8, firm: 0.6 }, symptom: 'It’s gone hard and tight.', pain: '$part.', score: 'Five.', story: 'I took a knee right in the muscle.', saw: 'They got kneed. They tried to walk it off.' }],
     d: ['Deep bruising in a muscle, with swelling and a dark mark but no sign of a break.', 'sport', false, 'coldPack csm', { local: true }], minor: true,
-    see: (v, h) => v.marks.unshift({ kind: 'fresh', at: h.injury.pt.rest, r: 0.05, k: 1 }),
+    see: (v, h) => v.marks.unshift({ kind: 'deep', at: h.injury.pt.rest, r: 0.055, k: 1 }),
   },
   /* the head and face */
   jaw: {
@@ -138,22 +140,61 @@ export const TRAUMA = {
   dislocShoulder: {
     c: ['Dislocated shoulder', 'sport boards ice skate nature', [[1, 'A', 'floorHold sit']], { w: 2, age: [18, 50], hr: [92, 110], injury: [LR('shoulder'), 'dislocation'], signs: OUT, symptom: 'It’s out. My shoulder’s out!', pain: 'My shoulder.', score: 'Nine.', story: 'My arm got yanked back, and it popped out.', hx: 'It’s happened once before.', saw: 'Their arm got pulled back. The shoulder looks square.' }],
     d: ['A dislocated shoulder. It’s supported as found, never put back in by a first aider.', 'sport', 'maybe', 'sling csm coldPack'],
+    see: (v, h) => { v.joints = ['shoulder' + side(h.injury.pt.rest[0])]; },
   },
   dislocElbow: {
     c: ['Dislocated elbow', 'sport fall skate ice', [[1, 'A', 'floorHold sit']], { w: 1, age: [18, 60], hr: [94, 112], injury: [LR('forearm'), 'dislocation'], site: 'elbow', signs: OUT, symptom: 'My elbow’s bent wrong. My fingers are tingling.', pain: 'My elbow.', score: 'Nine.', story: 'I fell back onto my hand, and it bent the wrong way.', saw: 'Their elbow went the wrong way.' }],
     d: ['A dislocated elbow, pressing on the nerves to the hand.', 'sport', true, 'splint csm coldPack'],
-    see: (v, h) => { v.limbs = { ...v.limbs, ['hand' + side(h.injury.pt.rest[0])]: { weak: 0.3, numb: 0.6 } }; },
+    see: (v, h) => { v.joints = ['elbow' + side(h.injury.pt.rest[0])]; v.limbs = { ...v.limbs, ['hand' + side(h.injury.pt.rest[0])]: { weak: 0.3, numb: 0.6 } }; },
   },
   dislocFinger: {
     c: ['Dislocated finger', 'sport boards', [[1, 'A', 'sit floorSit stand']], { w: 1, age: [18, 60], injury: [LR('hand'), 'dislocation'], site: 'fingertip', signs: OUT, symptom: 'My finger’s pointing the wrong way.', pain: 'My finger.', score: 'Six.', story: 'The ball hit the end of it.', saw: 'Their finger’s sticking out sideways.' }],
     d: ['A dislocated finger. Pulling it straight can trap a nerve or chip the bone.', 'sport', 'maybe', 'jewel splintHand csm', { local: true }], minor: true,
+    see: (v, h) => { v.joints = ['finger' + side(h.injury.pt.rest[0])]; },
   },
   dislocKneecap: {
     c: ['Dislocated kneecap', 'sport skate crowd', [[1, 'A', 'floorHold floorSit']], { w: 1, age: [18, 40], hr: [92, 110], injury: [LR('knee'), 'dislocation'], site: 'kneecap', signs: OUT, symptom: 'My kneecap’s on the side of my leg!', pain: 'My knee.', score: 'Nine.', story: 'I twisted, and it slid right off to the side.', saw: 'They were turning, and their kneecap went sideways.' }],
     d: ['A dislocated kneecap, splinted bent, as it was found.', 'sport', 'maybe', 'splint csm coldPack'],
+    see: (v, h) => { v.joints = ['kneecap' + side(h.injury.pt.rest[0])]; },
   },
   sprain: {
     c: ['Sprained wrist or knee', 'sport walk fall ice', [[1, 'A', 'floorSit sit floorHold']], { w: 2, age: [18, 66], injury: [LR('knee', 'hand'), 'sprain'], signs: SPRAIN, symptom: 'I think I’ve sprained it.', pain: '$part.', score: 'Four.', story: 'I twisted it. I didn’t really fall.', hit: 'No.', saw: 'They twisted it, but they didn’t go down hard.' }],
     d: ['A sprain. Without an X-ray it can’t be told from a small break, so it’s treated as one.', 'sport', false, 'coldPack splint csm', { local: true }], minor: true,
+  },
+  /* parts torn or cut off */
+  limbLost: {
+    c: ['Hand or lower leg cut off', 'machine road crush', [[3, 'A', 'supine floorHold'], [2, 'V', 'supine']], { w: 2, age: [18, 68], hr: [116, 134], rr: [22, 30], volume: [4000, 4500], look: { pale: 0.6, wet: 0.5 }, wound: [LR('forearm', 'shin'), 260, 340], woundSite: { forearm: 'wrist', shin: 'aboveAnkle' }, part: 'limb', symptom: 'It’s gone. It’s gone!', pain: '$part.', score: 'Ten.', story: { machine: 'It pulled me in. I couldn’t stop it.', road: 'I was under the wheel.', crush: 'It came down on me.' }, saw: 'It took it clean off. I wrapped it in that towel. I didn’t know what else to do.' }],
+    d: ['A hand or foot cut off. The artery can empty someone in minutes, so stopping the blood comes before the missing part.', 'machine', true, 'bleed dressing warm part nilByMouth', { avoid: ['drink'] }], serious: true,
+    plan: (r, h) => [h.ev('say', h.between(r, 40, 90), { say: ['I’m so cold. Am I going to die?'] }), ...h.maybe(r, 0.5, h.ev('worse', h.between(r, 240, 400)))],
+    see: (v, h) => { const s = side(h.wound.pt.rest[0]); v.lost = [(h.wound.pt.rest[1] > 0.8 ? 'hand' : 'foot') + s]; },
+  },
+  limbPartly: {
+    c: ['Partly severed hand or foot', 'machine crush', [[1, 'A', 'supine floorHold']], { w: 1, age: [18, 68], hr: [110, 128], rr: [20, 28], look: { pale: 0.5, wet: 0.4 }, wound: [LR('forearm', 'shin'), 190, 270], woundSite: { forearm: 'wrist', shin: 'aboveAnkle' }, symptom: 'It’s hanging off. I can’t feel it.', pain: '$part.', score: 'Ten.', story: 'It got caught, and it nearly came right off.', saw: 'It’s only just hanging on.' }],
+    d: ['A hand or foot almost cut off. It stays attached: even a strip of skin can carry blood.', 'machine', true, 'bleed dressing warm nilByMouth', { avoid: ['drink'] }], serious: true,
+    see: (v, h) => { const s = side(h.wound.pt.rest[0]), k = (h.wound.pt.rest[1] > 0.8 ? 'hand' : 'foot') + s; v.partly = [k]; v.limbs = { ...v.limbs, [k]: { weak: 1, numb: 0.9 } }; },
+  },
+  scalp: {
+    c: ['Scalp torn loose', 'machine alley fall road boards', [[3, 'A', 'floorHold sit floorSit'], [1, 'V', 'curled supine']], { w: 2, hr: [94, 112], wound: [['head'], 105, 165], symptom: 'There’s blood in my eyes. I can’t see.', pain: 'The top of my head.', score: 'Seven.', story: { machine: 'My hair got caught in it.', '': 'My head scraped right along the edge.' }, hit: 'Yes. It caught my head.', saw: 'Their scalp’s hanging loose. There’s so much blood.' }],
+    d: ['A flap of scalp torn loose. Scalps bleed a lot. The flap is laid back in place and pressed gently.', 'machine', true, 'cspine bleed dressing', { spine: true }],
+    see: (v, h) => v.marks.unshift({ kind: 'flap', at: h.wound.pt.rest, r: h.size('flap'), k: 1 }),
+  },
+  skinFlap: {
+    c: ['Skin torn back', 'machine home nature walk', [[1, 'A', 'sit floorSit floorHold']], { w: 1, age: [58, 88], hr: [78, 96], wound: [LR('forearm', 'shin'), 35, 65], symptom: 'My skin’s just… peeled back.', pain: '$part.', score: 'Five.', story: 'I only bumped it. My skin’s like paper these days.', meds: 'A blood thinner.', hx: 'An irregular heartbeat.', saw: 'They bumped it, and the skin folded right back.' }],
+    d: ['A flap of skin torn back. It’s rinsed, laid back in place and covered. Older skin tears easily, and a blood thinner keeps it bleeding.', 'cut', 'maybe', 'bleed dressing csm', { local: true }],
+    see: (v, h) => v.marks.unshift({ kind: 'flap', at: h.wound.pt.rest, r: h.size('flap'), k: 1 }),
+  },
+  splinter: {
+    c: ['Splinter', 'nature boards home machine farm', [[1, 'A', 'sit floorSit stand']], { w: 1, skin: [LR('hand'), 'splinter'], symptom: 'There’s a sliver in my hand.', pain: 'My hand, right here.', score: 'Two.', story: 'I ran my hand along some rough wood.', saw: 'They got a sliver off that board.' }],
+    d: ['A splinter. It’s cleaned and covered, and taken out only if it’s small, near the surface and easy to grip.', 'cut', false, 'cleanDress', { local: true }], minor: true,
+  },
+  fishHook: {
+    c: ['Fish hook in the hand', 'water nature', [[1, 'A', 'sit floorSit stand']], { w: 2, wound: [['handL'], 4, 8], object: { '': 'hook' }, symptom: 'It’s in past the barb. Can you just pull it out?', pain: 'My left hand.', score: 'Four.', story: 'I was casting, and the line whipped back.', saw: 'They hooked themselves. They wanted to yank it out.' }],
+    d: ['A fish hook in past the barb. Pulling it back tears the flesh, so it’s padded and left for a doctor.', 'cut', 'maybe', 'leaveIn around advise', { avoid: ['pulled'], local: true }], minor: true,
+    see: (v, h) => { v.stuck = [{ kind: 'hook', at: h.wound.pt.rest }]; },
+  },
+  nailPinch: {
+    c: ['Pinched fingernail', 'home kitchen machine', [[1, 'A', 'sit floorSit stand']], { w: 1, injury: [LR('hand'), 'bruise'], site: 'nail', signs: SMALL, symptom: 'It’s throbbing like mad. The nail’s gone black.', pain: 'The end of my finger.', score: 'Six.', story: 'I shut it in the door.', saw: 'The door closed on their finger.' }],
+    d: ['A crushed fingertip with blood trapped under the nail.', 'machine', false, 'jewel coldPack splintHand', { local: true }], minor: true,
+    see: (v, h) => v.marks.unshift({ kind: 'nail', at: h.injury.pt.rest, r: h.size('nail'), k: 1 }),
   },
 };

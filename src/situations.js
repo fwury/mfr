@@ -180,10 +180,11 @@ const CASED = { anaphylaxis: 'epi', asthma: 'inhaler', copd: 'inhaler', angina: 
 for (const [id, x] of Object.entries(MORE)) CONDITIONS[id] = C(...x.c);
 const fits = (c, sp) => c.at.some((t) => sp.tags.includes(t));
 /** Every spot where a condition could happen. */
+const HOMES = new Map(); // worked out once: neither the places nor the conditions change while playing
 export function homes(id, { event } = {}) {
-  const c = CONDITIONS[id], out = [];
-  for (const [p, P] of Object.entries(PLACES)) if (event === undefined || (event ? P.event : P.daily)) for (const [k, sp] of Object.entries(P.spots)) if (fits(c, sp) && !(P.far && id === 'arrest')) out.push({ place: p, spot: k, n: c.at.filter((t) => sp.tags.includes(t)).length });
-  return out;
+  const key = `${id} ${event}`; if (HOMES.has(key)) return HOMES.get(key); const c = CONDITIONS[id], out = [];
+  for (const [p, P] of Object.entries(PLACES)) if (event === undefined || (event ? P.event : P.daily)) for (const [k, sp] of Object.entries(P.spots)) if (fits(c, sp) && !(P.far && id === 'arrest') && !(c.weather && !P.weathers.includes(c.weather))) out.push({ place: p, spot: k, n: c.at.filter((t) => sp.tags.includes(t)).length });
+  HOMES.set(key, out); return out;
 }
 /** A pose that suits both the state and the spot: seats need something to sit on, and nobody unresponsive is upright. */
 export function fitPose(pose, spot, loc) {
@@ -217,20 +218,20 @@ export function roll({ seed = Math.floor(Math.random() * 2 ** 31), level = 'sfa'
   const num = (x, w) => { const v = span(r, x); return Number.isFinite(w) && w >= x[0] && w <= x[1] ? w : Math.round(v); };
   const region = (a, w) => { const l = [a].flat(); return l.includes(w) ? w : pick(r, l); };
   const wound = k.wound && { region: region(k.wound[0], want.wound), rate: num(k.wound.slice(1)) }, injury = k.injury && { region: region(k.injury[0], want.injury), kind: k.injury[1] };
-  if (wound && k.woundAt) wound.at = k.woundAt; if (wound && k.object) wound.object = k.object[tag] ?? Object.values(k.object)[0]; if (wound && k.open) wound.open = true;
+  if (wound && k.woundAt) wound.at = k.woundAt; if (wound && k.woundSite) wound.spot = pointAt(k.woundSite[wound.region.replace(/[LR]$/, '')], wound.region); if (wound && k.object) wound.object = k.object[tag] ?? Object.values(k.object)[0]; if (wound && k.open) wound.open = true;
   if (injury && (k.site || k.signs)) { const s = /[LR]$/.test(injury.region) ? injury.region : maker(seed ^ 0x99)() < 0.5 ? 'L' : 'R'; Object.assign(injury, k.site && { at: pointAt(k.site, s) }, k.signs && { signs: k.signs }, k.bone && { bone: true }); }
   if (wound && injury && k.together) wound.region = injury.region; else if (wound && injury && wound.region === injury.region) injury.region = [k.injury[0]].flat().find((x) => x !== wound.region) ?? injury.region;
-  const byTag = (o) => o && (typeof o === 'object' && !Array.isArray(o) ? o[tag] ?? Object.values(o)[0] : o), burnt = k.mark && { region: region(k.mark[0], want.injury), kind: k.mark[1] };
+  const byTag = (o) => o && (typeof o === 'object' && !Array.isArray(o) ? o[tag] ?? Object.values(o)[0] : o), burnt = k.mark ? { region: region(k.mark[0], want.injury), kind: k.mark[1] } : k.skin ? { region: region(k.skin[0], want.injury), kind: k.skin[1], skin: true } : null; if (burnt?.skin && k.skinSite) burnt.at = pointAt(k.skinSite, burnt.region);
   const part = partOf((injury ?? wound ?? burnt)?.region ?? 'head'), word = (t) => t && (typeof t === 'object' ? t[tag] ?? t[''] ?? Object.values(t)[0] : t).replaceAll('$part', part).replaceAll('$Part', cap(part)).replace(/^my /, 'My ');
   const said = (key, base) => (typeof want[key] === 'string' && want[key].trim() ? want[key].trim().slice(0, 160) : word(base));
   const version = event ? P.event : P.daily, title = version.find((v) => v === want.occasion) ?? pick(r, version), sex = /^(female|male)$/.test(want.sex) ? want.sex : r() < 0.5 ? 'female' : 'male', age = num(c.age, want.age);
-  const time = P.times.includes(want.time) ? want.time : pick(r, P.times); let weather = P.weathers.includes(want.weather) ? want.weather : pick(r, P.weathers); if (c.at.includes('heat') && tag === 'heat' && weather !== 'indoor' && P.weathers.includes('clear') && time !== 'night') weather = 'clear';
+  const time = P.times.includes(want.time) ? want.time : pick(r, P.times); let weather = P.weathers.includes(want.weather) ? want.weather : pick(r, P.weathers); if (c.weather) weather = c.weather; if (c.at.includes('heat') && tag === 'heat' && weather !== 'indoor' && P.weathers.includes('clear') && time !== 'night') weather = 'clear';
   const hazards = P.hazards.filter((h) => (h === 'traffic' ? !event : h === 'fumes' ? id === 'fumes' : h === 'chlorine' ? id === 'chlorine' : h === 'electric' ? sp.tags.includes('electric') : h === 'machine' ? sp.tags.includes('machine') && id !== 'fumes' : h === 'stove' ? at.spot === 'kitchen' && (r() < 0.6 || /^(burn|smoke)$/.test(id)) : h === 'sleds' ? at.spot === 'hill' : h === 'fire' ? at.spot === 'firepit' : true));
   const them = sex === 'female' ? 'woman' : 'man', here = near(sp.d), calls = level === 'mfr' ? [`Someone’s down ${here}. No other details.`, `Person unwell, ${here}. Can you take a look?`, `We’ve got a ${them} ${here}. The caller sounded worried.`] : [`Help! There’s someone ${here}!`, `Is anybody here a first aider? There’s a ${them} ${here}.`, `Excuse me, can you help? There’s someone ${here}, and they don’t look right.`];
   // Details added later have their own random numbers, so older seeds still give the same call.
   const also = refusing => (refusing ? [] : moreInjuries(id, difficulty, maker(seed ^ 0x1e35a7), { used: [wound?.region, injury?.region, burnt?.region].filter(Boolean), ground: !SEATED.includes(pose) && !UP.includes(pose) }));
   const caved = k.squeeze && { ['ribs' + (injury.at[0] < 0 ? 'R' : 'L')]: { ...k.signs, [k.squeeze]: k.squeeze === 'air' ? 0.7 : 1 } };
-  const squash = caved || k.squash && ((s) => ({ trachea: { dev: s === 'L' ? -1 : 1 }, ['ribs' + s]: { air: 0.7, sore: 1, swell: 0.4 }, ['collarbones' + s]: { air: 0.4 } }))(maker(seed ^ 0x99)() < 0.5 ? 'L' : 'R');
+  const squash = caved || MORE[id]?.tissue || k.squash && ((s) => ({ trachea: { dev: s === 'L' ? -1 : 1 }, ['ribs' + s]: { air: 0.7, sore: 1, swell: 0.4 }, ['collarbones' + s]: { air: 0.4 } }))(maker(seed ^ 0x99)() < 0.5 ? 'L' : 'R');
   const q = maker(seed ^ 0x5bd1e995), low = pose === 'supine' && (/[PU]/.test(loc) || k.arrest), fluid = low && q() < ({ opioid: 0.5, seizure: 0.5, arrest: 0.2, height: 0.4, struck: 0.4 }[id] ?? 0) ? (/height|struck/.test(id) ? 'blood' : 'vomit') : null;
   const noAspirin = id === 'mi' && q() < 0.2, internal = /height|struck/.test(id) && injury?.region === 'pelvis' ? 45 : k.internal ?? 0, opioid = id === 'opioid' ? (q() < 0.35 ? 2 : 1) : 0;
   const own = ['epi', 'inhaler', 'nitro'].some((m) => CASED[id] === m), meds = belongings(id, maker(seed ^ 0x51ab)), edDrug = sex === 'male' && age > 30 && r() < (/^(mi|angina)$/.test(id) ? 0.14 : 0.04), course = pace(plan(id, maker(seed ^ 0x2c9f)), difficulty, maker(seed ^ 0x7e1d));
@@ -238,12 +239,12 @@ export function roll({ seed = Math.floor(Math.random() * 2 ** 31), level = 'sfa'
   const won = refuses(loc === 'A' && !k.mute && r() < 0.12), rest = want.also ?? also(/firm|later/.test(won)), vague = maker(seed ^ 0x6b3)() < levelOf(difficulty).vague, limbs = rest.map((x) => partOf((x.wound ?? x.injury).region)), told = rest.length && difficulty !== 'hard' && loc === 'A' ? ` And ${limbs.join(', and ')}.` : '', fell = rest.length && !k.injury && !k.wound;
   const out = {
     seed, level, difficulty, also: rest, ...(squash && { tissue: squash }), condition: id, place: at.place, spot: at.spot, event, occasion: title, time, weather, crowd: event ? 0.45 + r() * 0.55 : r() * 0.4, hazards, others: !!c.others,
-    pose, sex, age, base: { loc, hr: num(k.hr, want.pulse), rr: num(k.rr, want.breathing), ...(k.o2 && { o2: Math.round(span(r, k.o2)) }), bp: Math.round(span(r, k.bp)), temp: Math.round(span(r, k.temp) * 10) / 10 }, arrest: !!k.arrest, volume: k.volume ? num(k.volume) : 5000, look: k.look ?? {}, mute: !!k.mute, pin: !!k.pin, fluid, internal, opioid,
+    pose, sex, age, base: { loc, hr: num(k.hr, want.pulse), rr: num(k.rr, want.breathing), ...(k.o2 && { o2: Math.round(span(r, k.o2)) }), bp: Math.round(span(r, k.bp)), temp: Math.round(span(r, k.temp) * 10) / 10 }, arrest: !!k.arrest, volume: k.volume ? num(k.volume) : 5000, look: k.look ?? {}, mute: !!k.mute, ...(k.auto && { auto: true }), pin: !!k.pin, fluid, internal, opioid,
     wound: wound || null, injury: injury || null, mark: burnt || null, part: k.part ?? null, quits, refuses: won, meds, edDrug, course, block: c.blocked || (k.arrest && r() < (tag === 'food' ? 0.5 : 0.1)) ? { need: 8 + Math.floor(r() * 18), mild: !!k.mild } : null, dispatch: said('dispatch', pick(r, calls)),
     facts: { ...painStory(id, burnt && /burn|scald|chem/i.test(burnt.kind) || /urn/.test(id) ? 'burn' : injury?.kind ?? (wound ? 'cut' : 'other'), c.score), place: `${cap(title)}. We’re ${P.where}.`, story: said('story', c.story ?? 'I don’t really know.'), symptom: said('symptom', c.symptom ?? 'Not great.'), pain: said('pain', c.pain ?? 'Nowhere, really.') + told, score: said('score', c.score ?? 'Three.'), when: said('when', pick(r, ['About five minutes ago.', 'Ten minutes, maybe.', 'Just now.'])), allergies: said('allergies', noAspirin ? 'Aspirin. My face swells up.' : c.allergy ?? pick(r, ['Penicillin. It gives me a rash.', 'None that I know of.', 'None.'])), medications: (own ? (_, b) => word(b) : said)('medications', c.meds ?? pick(r, ['Nothing.', 'Just vitamin D.', 'The odd Advil.'])), history: said('history', c.hx ?? pick(r, ['No. I’m usually healthy.', 'Nothing much.'])), lastMeal: said('lastMeal', c.meal ?? pick(r, ['A sandwich, about two hours ago.', 'Breakfast, around eight.', 'Some water just now, and toast this morning.'])), doing: said('doing', sp.act), hit: fell ? 'Yes. I hit the ground pretty hard when I went down.' : word(c.hit) ?? 'No.', out: word(c.out) ?? 'No, I don’t think so.', breath: word(c.breath) ?? 'No, my breathing’s fine.', chest: word(c.chest) ?? 'No.', fast: c.fast ?? null, ed: edDrug ? 'Uh… yes. Last night.' : sex === 'male' ? 'No.' : 'No, nothing like that.' },
     saw: vague ? 'I didn’t see it. They were already like this.' : said('saw', c.saw ?? 'I didn’t see it. They were like this when I got here.'), name: P.name, where: P.where, aed: P.aed, aedSay: P.aedSay, far: !!P.far,
   };
-  Object.assign(out, safety(id, meds, maker(seed ^ 0x5a1f3)), want.safety); if (k.arrest) { const g = maker(seed ^ 0x90a7)(); out.gasps = want.gasps ?? (g < 0.4 ? 60 + Math.round(g * 200) : 0); }
+  Object.assign(out, safety(id, meds, maker(seed ^ 0x5a1f3), MORE[id]?.d.at(-1)?.unsafe), want.safety); if (k.arrest) { const g = maker(seed ^ 0x90a7)(); out.gasps = want.gasps ?? (g < 0.4 ? 60 + Math.round(g * 200) : 0); }
   out.trap = want.trap !== undefined ? want.trap : trapFor({ ...out, loc }, maker(seed ^ 0x77e13));
   out.trouble = trouble(out, maker(seed ^ 0x4c1d), { ...(/firm|later/.test(won) && { lash: false }), ...(out.trap && { angry: false, late: false }), ...want.trouble }); return out;
 }
@@ -254,7 +255,9 @@ const near = (d) => d.replace(/^lying or sitting /, '').split(',')[0];
 export function askPrompt({ level = 'sfa', recent = [], seed = 1, place, difficulty } = {}) {
   const r = maker(seed), event = level === 'mfr' ? true : r() < 0.5, seen = recent.slice(-6);
   const able = Object.keys(CONDITIONS).filter((c) => homes(c, { event }).some((h) => !place || h.place === place) && !seen.slice(-4).some((x) => x.condition === c)), short = []; while (short.length < Math.min(7, able.length)) { const c = weigh(r, able.filter((x) => !short.includes(x)), (x) => weightAt(x, CONDITIONS[x].w, difficulty)); short.push(c); }
-  const maps = Object.entries(PLACES).filter(([p, P]) => (event ? P.event : P.daily) && (!place || p === place));
+  // Only spots where one of these could happen, and no more than a dozen maps, so the prompt stays short however many places there are.
+  const suits = (sp) => short.some((c) => fits(CONDITIONS[c], sp)), maps = Object.entries(PLACES).filter(([p, P]) => (event ? P.event : P.daily) && (!place || p === place) && Object.values(P.spots).some(suits)); while (maps.length > 12) maps.splice(Math.floor(r() * maps.length), 1);
+  for (const c of short) if (!maps.some(([, P]) => Object.values(P.spots).some((sp) => fits(CONDITIONS[c], sp)))) { const h = weigh(r, homes(c, { event }).filter((q) => !place || q.place === place), (q) => q.n); maps.push([h.place, PLACES[h.place]]); }
   return `Write one realistic call for a first aid training simulator, for a St. John Ambulance volunteer in Ontario, Canada. First decide what happened to whom. Then choose the map and spot where that would most naturally happen, and the position the patient would really be found in.
 
 The setting is ${event ? 'an event with first aid cover' : 'everyday life, not an event'}. Patients are adults. Nothing gory, sexual or self-inflicted.
@@ -263,7 +266,7 @@ CONDITIONS (choose one id):
 ${short.map((c) => { const x = CONDITIONS[c]; return `${c}: ${x.name}. Age ${x.age.join('-')}. Response and position: ${x.st.map((q) => `${q[1]} (${q[2].split(' ').join(', ')})`).join('; ')}. Spots tagged: ${x.at.join(', ')}`; }).join('\n')}
 
 MAPS AND SPOTS (place/spot: where the patient is [tags]):
-${maps.map(([p, P]) => `${p} = ${P.name}. Occasion: ${(event ? P.event : P.daily).join(' or ')}. Times: ${P.times.join(', ')}. Weather: ${P.weathers.join(', ')}.\n${Object.entries(P.spots).map(([k, x]) => `  ${p}/${k}: ${x.d} [${x.tags.join(' ')}]${x.seat ? ' has a seat' : ''}`).join('\n')}`).join('\n')}
+${maps.map(([p, P]) => `${p} = ${P.name}. Occasion: ${(event ? P.event : P.daily).join(' or ')}. Times: ${P.times.join(', ')}. Weather: ${P.weathers.join(', ')}.\n${Object.entries(P.spots).filter(([, x]) => suits(x)).map(([k, x]) => `  ${p}/${k}: ${x.d} [${x.tags.join(' ')}]${x.seat ? ' has a seat' : ''}`).join('\n')}`).join('\n')}
 
 POSITIONS:
 ${Object.entries(POSE).map(([k, v]) => `${k}: ${v}`).join('\n')}

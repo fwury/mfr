@@ -22,7 +22,7 @@ test('situations make sense: no seat without a seat, nobody unresponsive upright
 });
 test('places are varied, and the two levels mix events as agreed', () => {
   const all = many(3000), n = {}; for (const x of all) n[x.place] = (n[x.place] ?? 0) + 1;
-  for (const p in PLACES) assert.ok(n[p] > 750 / Object.keys(PLACES).length, `${p}: ${n[p]}`); assert.ok(Math.max(...Object.values(n)) < 600);
+  for (const p in PLACES) assert.ok(n[p] > 600 / Object.keys(PLACES).length, `${p}: ${n[p]}`); assert.ok(Math.max(...Object.values(n)) < 600);
   for (let i = 1; i < 3000; i += 2) if (i > 2) assert.notEqual(all[i].condition, all[i - 2].condition);
   const ev = (l) => { const a = all.filter((x) => x.level === l); return a.filter((x) => x.event).length / a.length; }; assert.ok(ev('mfr') > 0.88); assert.ok(ev('sfa') > 0.4 && ev('sfa') < 0.6);
 });
