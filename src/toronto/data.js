@@ -17,6 +17,7 @@ import { place as curling } from './curling.data.js';
 import { place as backyard } from './backyard.data.js';
 import { place as carnival } from './carnival.data.js';
 import { place as cathedral } from './cathedral.data.js';
+import { place as airport } from './airport.data.js';
 import { place as chinatown } from './chinatown.data.js';
 import { place as concerthall } from './concerthall.data.js';
 import { place as distillery } from './distillery.data.js';
@@ -54,6 +55,7 @@ export const TORONTO = {
   backyard,
   carnival,
   cathedral,
+  airport,
   chinatown,
   concerthall,
   distillery,
