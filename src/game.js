@@ -84,7 +84,9 @@ async function load() {
   await stage(null);
 }
 const PRACTICE = { ...roll({ seed: 1, want: { place: 'park', spot: 'plaza', event: false } }), hazards: [], crowd: 0 };
-const poseOf = (p, age = S.sit?.age) => (p === 'curled' ? sidePose(1) : p === 'supine' && isBaby(age) ? POSES.infant : POSES[p]);
+const poseOf = (p, age = S.sit?.age) => (p === 'curled' ? sidePose(1) : p === 'supine' && isBaby(age) ? POSES.infant : p === 'sit' && S.sit?.chair && S.sit.condition === 'choking' && !P.cleared ? THROAT : POSES[p]);
+/** Seated, with both hands at the throat. */
+const THROAT = { ...POSES.sit, b: { ...POSES.sit.b, ...Object.fromEntries(['upperArmL', 'upperArmR', 'forearmL', 'forearmR'].map((k) => [k, POSES.choke.b[k]])) } };
 /** Set up a place with its patient, two bystanders and loose things. sit: a call, or null for the practice ground. */
 async function stage(sit) {
   const at = sit ?? PRACTICE; await setScene({ place: at.place, cold: !!PLACES[at.place].cold, weather: at.weather, season: seasonOf(at), swim: /drowning|dive/.test(at.condition ?? '') }); // what everyone wears
@@ -218,16 +220,18 @@ function dragThem() {
       place: () => [{ p: regionPos('shoulderL') }, { p: regionPos('shoulderR') }],
       go(f, s, dt) {
         const help = npcs.some((n) => (n.partner || S.level === 'sfa') && !n.job && Math.hypot(n.h.pos.x, n.h.pos.z) < 2.6), v = f < 0 ? pullSpeed(help, isLarge(patient.person.look)) * (0.75 + 0.45 * Math.sin(S.t * 4.2)) * dt : 0; if (!v) return;
-        const way = [[-s * 0.45 * v, -v], [0, -v], [0.4 * v, -v], [-0.4 * v, -v]].find(([x, z]) => world.bed(x, z * 4) && world.free(player.x + x, player.z + z * 4, 0.22)); if (!way) { if (!this.blocked) no('Something’s in the way behind you.'); this.blocked = true; return; }
+        const way = [[-s * 0.45 * v, -v], [0, -v], [0.4 * v, -v], [-0.4 * v, -v], ...(s <= 0 ? [[0.7 * v, 0]] : []), ...(s >= 0 ? [[-0.7 * v, 0]] : [])].find(([x, z]) => world.bed(x * (z ? 1 : 4), z * 4) && world.free(player.x + x * (z ? 1 : 4), player.z + z * 4, 0.22)); // blocked behind: work your way sideways until it's clear if (!way) { if (!this.blocked) no('Something’s in the way behind you.'); this.blocked = true; return; }
         this.blocked = false; slideAll(...way, true); this.dist += v; player.bob += dt * 3; if ((this.step += v) > 0.45) { this.step = 0; sfx.cloth(); sfx.step(); }
       },
       end() { player.kneel = true; if (this.dist > 0.3) log('drag', `Dragged them about ${Math.max(1, Math.round(this.dist))} metre${this.dist >= 1.5 ? 's' : ''}`, { dist: this.dist, danger: !!world.blaze, clear: world.blaze ? world.blaze.clear : null }); bringKit(); } });
   };
   near('chest', () => { if (flat()) return begin(); task('Getting them flat on their back', 1.8, 5, 2, () => { S.rolled = null; reposition('on their back', POSES.supine, 'Laid them down, to drag them', { drag: true }); begin(); }); });
 }
+/** Whether someone lying there could be dragged clear, head first. */
+const wayOut = (x, z) => [0.6, 1.2, 1.8, 2.4].every((k) => world.bed(x, z - k));
 /** Getting someone off a seat, or down from standing: they end up on clear ground nearby, and the place slides so they are still at its centre. */
 function lower() {
-  const up = SEATED.includes(S.pose) || UP.includes(S.pose); if (!up || !S.sit) return; const [dx, dz] = [...(S.car ? [[1.75, -0.9], [1.9, -1.2], [2.1, -0.7], [2.3, -1.4], [2.5, 0]] : []), ...(UP.includes(S.pose) ? [[0, 0]] : []), [0, 1.3], [0.95, 0.7], [-0.95, 0.7], [1.3, 0], [-1.3, 0], [1.3, 1.2], [-1.3, 1.2], [0, 1.9], [1.9, 0.5], [-1.9, 0.5], [0, -1.7], [1.9, -0.8], [-1.9, -0.8], [0, 2.5]].find((q) => world.bed(...q)) ?? [0, 1.3];
+  const up = SEATED.includes(S.pose) || UP.includes(S.pose); if (!up || !S.sit) return; const [dx, dz] = [...(S.car ? [[1.75, -0.9], [1.9, -1.2], [2.1, -0.7], [2.3, -1.4], [2.5, 0]] : []), ...(UP.includes(S.pose) ? [[0, 0]] : []), [0, 1.3], [0.95, 0.7], [-0.95, 0.7], [1.3, 0], [-1.3, 0], [1.3, 1.2], [-1.3, 1.2], [0, 1.9], [1.9, 0.5], [-1.9, 0.5], [0, -1.7], [1.9, -0.8], [-1.9, -0.8], [0, 2.5]].filter((q) => world.bed(...q)).sort((a, b) => (world.blaze ? +wayOut(...b) - +wayOut(...a) : 0))[0] ?? [0, 1.3];
   slideAll(dx, dz); patient.pos.x = -dx; patient.pos.z = -dz; walk = null;
 }
 /* ---------- someone in a car ---------- */
@@ -656,7 +660,7 @@ function setExposed(r, how) { if (patient.setExposed(r, how) === false && how) r
 
 const ARTERIES = ['carotidL', 'carotidR', 'radialL', 'radialR'], BRACHIAL = ['brachialL', 'brachialR']; // in an infant, the one to use is inside the upper arm
 /** Rest your fingers on a spot. You feel a beat only if there's an artery under them, and nothing tells you if there isn't. */
-function pulse(r, p, at = p ? /upperArm/.test(r) && baby() ? 'brachial' + r.at(-1) : nearest((baby() ? BRACHIAL.concat(ARTERIES) : ARTERIES).map((a) => [a, patient.mark(a).distanceTo(p) * (a.startsWith('radial') ? 0.64 : 1)]), 0.05) /* fingers wrap around a wrist */ : sideNear('carotid')) {
+function pulse(r, p, at = p ? /upperArm/.test(r) && baby() ? 'brachial' + r.at(-1) : nearest((baby() ? BRACHIAL.concat(ARTERIES) : ARTERIES).map((a) => [a, patient.mark(a).distanceTo(p) * (a.startsWith('radial') ? 0.48 : 1)]), 0.05) /* fingers wrap around a wrist */ : sideNear('carotid')) {
   const radial = !!at?.startsWith('radial'), neck = !!at?.startsWith('carotid'), where = REGION_NAME[r].toLowerCase(), on = !neck ? null : getHold('head') ? 'head' : getHold('airway')?.how === 'jaw' ? 'airway' : null; endHold(getHold('pulse')); endHold(getHold('cap'));
   p ??= patient.mark(at); digit(r, p);
   startHold({ id: 'pulse', on, neck, p, hands: on ? 0 : 1, short: `resting on the ${where}`, label: `Fingers resting on the ${where}`, region: r, phase: 0.6, secs: 0, html: '<div class="beat" id="beat"></div>',
@@ -1016,7 +1020,7 @@ function happened(e) {
 /** Whatever was blocking the airway has come out. */
 function freed() {
   sfx.pop(); S.mouthUntil = S.t + 1.4; turned('cleared', ''); const m = patient.mark('mouth'), c = prop('crumb', 'Piece of food', crumb(), m.x + 0.15, m.z + (lying().up ? 0.5 : 0.05), 1, world.height(m.x, m.z)); c.use = () => {}; endHold(getHold('blow'));
-  if (P.loc === 'A' && /^(choke|sit)$/.test(S.pose)) { if (S.pose === 'choke') { S.pose = 'stand'; patient.setPose(POSES.stand); } setTimeout(() => { sfx.cough(); patientSays('Hah… hah… oh my God. Thank you.'); }, 1700); } else if (!P.arrest) setTimeout(() => sfx.cough(), 900);
+  if (P.loc === 'A' && /^(choke|sit)$/.test(S.pose)) { if (S.pose === 'choke') { S.pose = 'stand'; patient.setPose(POSES.stand); } else patient.setPose(POSES.sit); setTimeout(() => { sfx.cough(); patientSays('Hah… hah… oh my God. Thank you.'); }, 1700); } else if (!P.arrest) setTimeout(() => sfx.cough(), 900);
 }
 /** What anyone kneeling there would hear and see, whether or not they're paying attention. */
 function noises(dt) {

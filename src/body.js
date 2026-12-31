@@ -461,7 +461,7 @@ export const POSES = {
   slump: { q: E(-0.06, 0, 0.06), b: { ...pair('thigh', -1.42, 0, 0.16), ...pair('shin', 1.3, 0, 0), spine: [0.25, 0, 0.12], chest: [0.25, 0, 0.08], neck: [0.45, 0, 0.15], head: [0.4, 0, 0.1], ...pair('upperArm', -0.1, 0, -0.14), ...pair('forearm', -0.25, 0, 0) } },
   floorSit: { q: E(-0.3, 0, 0), side: true, b: { ...pair('thigh', -1.3, 0, 0.12), thighL: [-1.85, 0, 0.12], shinL: [1.25, 0, 0], shinR: [0.02, 0, 0], footR: [0.3, 0, 0], spine: [0.15, 0, 0], neck: [0.15, 0, 0], ...pair('upperArm', 0.85, 0, -0.3), ...pair('forearm', -0.35, 0, 0) } },
   floorHold: { q: E(0, 0, 0), side: true, b: { thighL: [-2.42, 0, 0.12], shinL: [1.62, 0, 0], thighR: [-1.62, 0, -0.18], shinR: [0.02, 0, 0], footR: [0.35, 0, 0], spine: [0.42, 0, 0], chest: [0.3, 0, 0], neck: [-0.18, 0, 0], head: [-0.24, 0, 0], upperArmR: [-0.75, 0, 0.1], forearmR: [-1.35, 0, 0.7], upperArmL: [-0.6, 0, 0.05], forearmL: [-1.45, 0, -0.55] } },
-  choke: { q: E(0.12, 0, 0), b: { ...pair('upperArm', -0.8, 0, -0.08), ...pair('forearm', -2.05, 0, -0.85), spine: [0.15, 0, 0], ...pair('thigh', -0.15, 0, 0.1), ...pair('shin', 0.12, 0, 0) } },
+  choke: { q: E(0.12, 0, 0), b: { ...pair('upperArm', -0.3, 0, 0.1), ...pair('forearm', -2.5, 0.45, -0.9), spine: [0.15, 0, 0], ...pair('thigh', -0.15, 0, 0.1), ...pair('shin', 0.12, 0, 0) } },
   kneel: { q: E(0.08, 0, 0), b: { ...pair('thigh', -0.1, 0, 0.1), ...pair('shin', 1.52, 0, 0), ...pair('foot', 0.9, 0, 0), spine: [0.32, 0, 0], chest: [0.3, 0, 0], neck: [0.2, 0, 0], ...pair('upperArm', -1.05, 0, -0.28), ...pair('forearm', -0.35, 0, -0.1) } },
 };
 /** Seats are made for grown-ups. A child sits on the same bench with their feet off the ground. */
