@@ -34,3 +34,9 @@ test('it never asks to touch someone who has said no', () => {
   const sit = { ...roll({ seed: 3, level: 'mfr', want: { condition: 'mi' } }), refuses: 'firm' }, ev = [{ id: 'arrived', t: 10, text: '', s: { loc: 'A' } }, { id: 'refused', t: 20, text: '', s: { loc: 'A', no: true } }], c = context(sit, { events: ev, saidNo: true, refusedAt: 20, quit: false, loc: 'A', lay: false });
   const ids = all(c).map((s) => s.id); assert.ok(ids.includes('risks') && ids.includes('911') && ids.at(-1) === 'stay', ids.join()); for (const id of ids) assert.ok(!/^(pulse|skin|spo2|bp|rapid|toe|cspine|bleed)/.test(id), id);
 });
+test('trouble comes first: step back and get the police, settle someone upset, give a confused patient room', () => {
+  const sit = roll({ seed: 3, level: 'mfr', want: { condition: 'cut' } }), ids = (x) => all(context(sit, x)).map((s) => s.id), angry = (o) => ({ temper: 'hostile', id: 'n2', name: 'Blue coat', close: true, ...o });
+  assert.deepEqual(ids({ angry: angry() }).filter((i) => /^(backOff|police|stayBack|gloves)$/.test(i)), ['backOff', 'police', 'stayBack', 'gloves']); assert.ok(!ids({ angry: angry({ close: false }) }).includes('backOff'));
+  const worried = all(context(sit, { angry: angry({ temper: 'worried' }) })); assert.ok(worried.some((s) => s.id === 'settle') && !worried.some((s) => s.id === 'police')); worried.forEach((s) => sound(s, 'worried'));
+  const room = all(context(sit, { lashing: true, holding: ['pressure'] })).find((s) => s.id === 'room'); assert.equal(room.how[0][0], 'Esc');
+});

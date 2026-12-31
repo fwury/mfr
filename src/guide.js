@@ -28,7 +28,7 @@ export function createGuide(G) {
       duty: S.duty, left: S.left, walked: S.walked, flat: G.flat(), onSide: /side|curled|recovery|prone|crumpled/.test(S.pose), hazards: G.world.hazards.filter((h) => h.on && (h.kind !== 'fire' || h.control)), lanes: G.world.lanes.length > 0,
       call: S.call, calling: G.npcs.some((n) => n.job?.type === 'call' || n.job?.task === 'radio' || n.queue?.some((j) => j.task === 'radio')), aed: a && { on: a.on, state: a.state, pads: S.pads.length },
       head: !!hold('head'), looking: /head|face/.test(hold('look')?.region ?? '') || hold('look')?.what === 'mouth', mask: !!hold('mask'), cpr: hold('cpr') && { n: hold('cpr').total }, blow: hold('blow') && { how: hold('blow').tech === 'blows' ? 'back' : hold('blow').tech, n: hold('blow').n }, bagging: !!(hold('mask') || hold('bvm')),
-      saidNo: G.refusing(), quit: S.events.some((e) => e.id === 'refused' && e.later), refusedAt: S.events.find((e) => e.id === 'refused')?.t, soft: S.sit.refuses === 'soft', witness: (() => { const n = others.find((x) => !x.job && !S.signed?.by.includes(x.id)) ?? (partner && !S.signed?.by.includes(partner.id) ? partner : null); return n && { id: n.id, name: G.nName(n) }; })(), blaze: G.world.blaze && { clear: G.world.blaze.clear }, holding: S.holds.map((h) => h.id), bareFoot: { L: G.bare('footL'), R: G.bare('footR') }, tying: !!hold('tie'), pressing: !!hold('pressure'), feeling: hold('skin')?.secs ?? 0, tank: S.tank,
+      saidNo: G.refusing(), capped: !!hold('cap')?.pressed && !hold('cap').down, lashing: !!S.lash && !S.lash.done, angry: S.angry && !S.angry.over ? { temper: S.angry.temper, id: S.angry.n.id, name: G.nName(S.angry.n), close: Math.hypot(S.angry.n.h.pos.x - G.player.x, S.angry.n.h.pos.z - G.player.z) < 3.1 || Math.hypot(G.player.x, G.player.z) < 2.7 } : null, quit: S.events.some((e) => e.id === 'refused' && e.later), refusedAt: S.events.find((e) => e.id === 'refused')?.t, soft: S.sit.refuses === 'soft', witness: (() => { const n = others.find((x) => !x.job && !S.signed?.by.includes(x.id)) ?? (partner && !S.signed?.by.includes(partner.id) ? partner : null); return n && { id: n.id, name: G.nName(n) }; })(), blaze: G.world.blaze && { clear: G.world.blaze.clear }, holding: S.holds.map((h) => h.id), bareFoot: { L: G.bare('footL'), R: G.bare('footR') }, tying: !!hold('tie'), pressing: !!hold('pressure'), feeling: hold('skin')?.secs ?? 0, tank: S.tank,
       nameOf: (r) => REGION_NAME[r] ?? r, unstable: S.events.some((e) => e.s && (e.s.loc !== 'A' || e.s.shock > 0.3 || e.s.o2 < 90)),
     };
   }
@@ -43,6 +43,7 @@ export function createGuide(G) {
       return SPOTS[k] ? G.regionPos(LIMBS[k] + s) : null;
     }
     if (what === 'who') return head(G.npcs.find((n) => n.id === id)); if (what === 'mark') return G.patient.mark(id).clone();
+    { const w = [G.P.wound, ...(G.P.cuts ?? [])].find((q) => q?.region === what && q.pt); if (w && /^(bleed|pad|wrap)$/.test(step?.id)) return G.patient.surfaceWorld(w.pt); } // the wound itself, not the middle of the arm
     if (what === 'eyes') return G.patient.mark('eyes'); return G.regionPos(REGION_NAME[what] ? what : what + (G.player.x >= 0 ? 'L' : 'R'));
   }
   /** The keys, as they are at this moment: an option on screen shows its own key. */
@@ -62,7 +63,7 @@ export function createGuide(G) {
   function highlight() {
     const scope = ui.active?.el; document.querySelectorAll('.guided').forEach((b) => b.classList.remove('guided')); if (!step || !scope) return;
     const all = [...scope.querySelectorAll('button[data-i]')], text = (b) => (b.querySelector('span')?.textContent || b.textContent).trim().replace(/^“/, '');
-    for (const re of [step.find ?? []].flat()) { const b = all.find((x) => re.test(text(x)) && !x.classList.contains('on')); if (b) return b.classList.add('guided'); }
+    for (const re of [step.find ?? []].flat()) { const b = all.find((x) => re.test(text(x)) && !/\b(on|off)\b/.test(x.className)); if (b) return b.classList.add('guided'); }
   }
   const p2 = new V3();
   function ring() {

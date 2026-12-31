@@ -324,9 +324,15 @@ function bodyRows(r) {
   const names = { expose: worn && (k === 'foot' ? (S.exposed[r] ? 'Put the shoe back on' : 'Take off the shoe') : S.exposed[r] ? 'Cover it again' : EASY.includes(k) && (torso(r) ? 'Lift the shirt' : k === 'shin' ? 'Roll up the pant leg' : 'Roll up the sleeve')), cut: worn && `Cut the ${what} off`, item: S.item && `Use the ${ITEM_NAME[S.item].toLowerCase()}` };
   return [...techniquesFor(k).map(([id, label, key]) => { const on = techOn(id); return [label, on ? () => endHold(on) : () => technique(id), !!on, id, key]; }), ...ACTIONS.map(([id, label, key]) => [id in names ? names[id] : label, () => act(id), false, id, key]).filter((x) => x[0]), ...gear.rows(r).map((x, i) => [...x, '89V'[i]]), ...(mci.on() ? [['Triage tag', openTags, false, 'flag', '0']] : [])];
 }
+/** A hand's width from a wound is on the wound, even where the edge of an arm becomes the shoulder. */
+function onWound(t, id) {
+  if (!t?.p || !(/^(press|look)$/.test(id) || (id === 'item' && /^(gauze|dressing|abdominal|bandaid|pressure|roller|wipe)/.test(S.item)))) return t; let best = null, d = 0.085;
+  for (const w of wounds()) if (w.pt && w.region !== t.region) { const q = patient.surfaceWorld(w.pt), l = q.distanceTo(t.p); if (l < d) { d = l; best = { ...t, region: w.region, p: q }; } }
+  return best ?? t;
+}
 function act(id) {
   if (id === 'item' && !S.item) return openBag();
-  const t = target(); if (!t) return no('Look at the part you mean first.');
+  const t = onWound(target(), id); if (!t) return no('Look at the part you mean first.');
   near(t.region, () => { S.sel = t.region; DO[id](t.region, t.p); }, t.p);
 }
 const TECH = { skin: ['head', foreheadSkin], hold: ['head', holdHead], tilt: ['face', () => airway('tilt')], jaw: ['face', () => airway('jaw')], tap: ['shoulder', () => stim('tap')], pinch: ['shoulder', () => stim('pinch')], watch: ['chest', watchBreath], cpr: ['chest', compressions], blows: ['back', () => blow('back')], belly: ['abdomen', () => blow('belly')], thrust: ['chest', () => blow('chest')], rings: ['hand', offRings], nose: ['face', pinchNose], sweep: ['face', sweepOut] };
@@ -1487,7 +1493,7 @@ let calling = 0, staging = null; // one place is set up at a time, however quick
 async function newCall({ place, again, like } = {}) {
   const n = ++calling, level = S.set.diff === 'mci' || again?.casualties ? 'mfr' : S.set.level, w = $('wait'), done = () => n !== calling; S.running = false; keys.clear(); freeCursor(); S.lent = false; hidePanels(); audio.start(); audio.setVolume(S.set.vol); V.quiet();
   $('start').hidden = true; $('hud').hidden = true; w.hidden = false; $('ready').disabled = true; $('wtitle').textContent = level === 'mfr' ? 'On duty' : 'Out and about'; $('wtext').textContent = ''; $('wbg').classList.remove('on'); const status = (t) => ($('wstat').textContent = t); let sit = again;
-  if (!sit && S.set.diff === 'mci') sit = incident({ want: { place } });
+  if (!sit && S.set.diff === 'mci') sit = incident({ want: { place }, size: view.name === 'low' ? 5 : undefined });
   if (!sit && !like && voice.ai && S.set.calls === 'claude') { status('Claude is thinking of a call…'); const seed = Math.floor(Math.random() * 2 ** 31); try { sit = readAnswer(await V.compose(askPrompt({ level, recent: S.recent, seed, place, difficulty: S.set.diff }), 25000), { level, seed, recent: S.recent, difficulty: S.set.diff }); } catch {} if (done()) return; }
   sit ??= roll({ level, difficulty: S.set.diff, recent: S.recent, want: like ? { condition: like } : place ? { place, fixed: true } : {} }); if (!again) { S.recent.push({ condition: sit.condition, place: sit.place, spot: sit.spot }); S.recent = S.recent.slice(-12); try { localStorage.setItem('onscene.recent', JSON.stringify(S.recent)); } catch {} }
   S.whole = sit.casualties ? sit : null; status('Getting there…'); await new Promise((r) => setTimeout(r, 40));

@@ -1,13 +1,13 @@
 // Plays a call by doing only what the tutorial card says: its keys, its marked choices and its place. Returns the marking, and any step it got stuck on.
-window.playGuide = async ({ cond, level, seed, firm, sit: given }) => {
+window.playGuide = async ({ cond, level, seed, firm, diff, sit: given }) => {
   const O = window.__on, S = O.S, G = O.guide, sleep = (ms) => new Promise((r) => window.__st(r, ms)), notes = [], trail = [];
   Object.assign(S.set, { level, talk: 'list', ems: 'timed', eta: 99, guide: true });
-  const sit = given ?? O.roll({ seed, level, want: { condition: cond, ...(firm === 'fire' ? { trap: { kind: 'blaze', what: 'a grill', side: 1 } } : firm && { refuses: firm === 'later' ? 'later' : 'firm', response: 'A' }) } }); await O.stage(sit); S.running = true; O.draw();
+  const sit = given ?? O.roll({ seed, level, difficulty: diff ?? 'standard', want: { condition: cond, ...(firm === 'fire' ? { trap: { kind: 'blaze', what: 'a grill', side: 1 } } : firm && { refuses: firm === 'later' ? 'later' : 'firm', response: 'A' }) } }); await O.stage(sit); S.running = true; O.draw();
   const R = (s) => O.run(s), F = (s) => { const t = S.t; S.fast = true; let n = 0; while (S.t - t < s && n++ < 300) O.run(0.2); S.fast = false; }, free = () => { let n = 0; while ((S.task || O.walking) && n++ < 90) O.run(0.2); };
   const esc = () => O.escape('key'), rowsAt = (r) => O.ui.keyed(O.bodyRows(r)), find = (l, re) => l.find((x) => re.test(x[0])), T = O.player;
   const aim = (p) => { O.unfocus(); dispatchEvent(new PointerEvent('pointermove', { clientX: 683, clientY: 384 })); const e = O.camera.position, dx = p.x - e.x, dy = p.y - e.y, dz = p.z - e.z; T.yaw = Math.atan2(-dx, -dz); T.pitch = Math.atan2(dy, Math.hypot(dx, dz)); };
   /** Look at a part, moving the dot around until it's really on it, as anyone would. */
-  const sight = (r, p) => { for (const [x, y, z] of [[0, 0, 0], ...[0.03, 0.06, 0.1].flatMap((d) => [[0, d, 0], [0, -d, 0], [d, 0, 0], [-d, 0, 0], [0, 0, d], [0, 0, -d]])]) { aim({ x: p.x + x, y: p.y + y, z: p.z + z }); R(0.05); if (O.pick()?.region === r) return true; } return false; };
+  const sight = (r, p) => { for (const [x, y, z] of [[0, 0, 0], ...[0.03, 0.06, 0.1].flatMap((d) => [[0, d, 0], [0, -d, 0], [d, 0, 0], [-d, 0, 0], [0, 0, d], [0, 0, -d]])]) { aim({ x: p.x + x, y: p.y + y, z: p.z + z }); R(0.05); if (O.pick()?.region === r) return true; } aim(p); R(0.05); return false; };
   const at = async (r, fn, secs = 1.6) => { O.near(r, fn); let n = 0; do O.run(0.2); while ((n += 0.2) < secs || ((S.task || O.walking) && n < 16)); await sleep(2); };
   const press = (k, d) => { const h = S.holds.findLast((h) => h.key && h.keys?.some((x) => x[0] === k)); if (!h) return false; h.key(d, k); return true; };
   const LIMB = { upperArm: 'upperArm', lowerArm: 'forearm', hand: 'hand', upperLeg: 'thigh', lowerLeg: 'shin', foot: 'foot' };
@@ -33,6 +33,7 @@ window.playGuide = async ({ cond, level, seed, firm, sit: given }) => {
     const pull = O.hold('drag'); if (pull && s.id === 'drag') { for (let i = 0; i < 20; i++) { pull.go(-1, 0, 0.1); O.run(0.1); } return 'pull'; }
     for (const [k, t, re] of s.how) {
       if (k === 'Mouse') { for (let i = 0; i < 24; i++) { T.yaw += 0.3; R(0.04); } return 'look'; }
+      if (s.id === 'backOff') { const n = S.angry.n.h.pos, d = Math.hypot(n.x, n.z) || 1, q = O.world.near((-n.x / d) * 3.4, (-n.z / d) * 3.4, 0.25, 2.8); T.kneel = false; T.x = q.x; T.z = q.z; R(0.5); return 'back off'; }
       if (k === 'W A S D') { T.x = T.x < 0 ? -0.95 : 0.95; T.z = 0.3; R(1.5); if (!S.walked) { T.x *= -1; R(1.5); } T.kneel = true; R(0.3); return 'walk'; }
       if (k === 'R' && s.id === 'cuffOn') { F(15); return 'fall'; } if (k === 'F') { await sleep(30); F(12); return 'wait'; } if (k === 'Esc') { esc(); R(0.4); return 'esc'; } if (k === 'Tab') { O.command('Tab'); return 'tab'; }
       if (/^[TBMPN]$/.test(k)) {
@@ -54,13 +55,13 @@ window.playGuide = async ({ cond, level, seed, firm, sit: given }) => {
   let same = 0, was = '', n = 0; act.tries = 0; const start = performance.now(), arrived = () => S.events.find((e) => e.id === 'arrived')?.t ?? S.t;
   while (n++ < 420 && !S.over && !S.ended && S.t - arrived() < 45 * 60) {
     R(0.35); let s = G.step; if (!s) { R(0.4); s = G.step; if (!s) { if (S.panel) { O.ui.active?.close?.(); esc(); } continue; } }
-    if (/^(wait|done)$/.test(s.id)) break; if (s.id === 'skin' && O.hold('skin')) { R(2.5); esc(); R(0.3); trail.push('skin→felt'); continue; } const sig = s.id + '|' + (s.n ?? '') + '|' + (s.spot ?? '') + '|' + s.do; if (sig === was) { same++; act.tries++; } else { same = 0; act.tries = 0; was = sig; }
+    if (/^(wait|done)$/.test(s.id) || (s.id === 'keep' && same > 5)) break; if (s.id === 'skin' && O.hold('skin')) { R(2.5); esc(); R(0.3); trail.push('skin→felt'); continue; } const sig = s.id + '|' + (s.n ?? '') + '|' + (s.spot ?? '') + '|' + s.do; if (sig === was) { same++; act.tries++; } else { same = 0; act.tries = 0; was = sig; }
     let did; try { did = await act(s); } catch (e) { did = 'ERR ' + e.message; notes.push(`${s.id}: ${e.message}`); }
-    trail.push(`${s.id}→${did}`); R(0.2);
-    if (same > (s.timer ? 14 : 9)) { notes.push(`STUCK on “${s.do}” (${s.id}) after ${trail.slice(-5).join(', ')}`); if (!G.skip()) break; same = 0; }
+    trail.push(`${s.id}→${did}${same ? ` {${S.holds.map((h) => h.id)}${' ' + ([...document.querySelectorAll('.no')].at(-1)?.textContent ?? '')}}` : ''}`); R(0.2);
+    if (same > (s.timer ? 14 : /^oxygen/.test(s.id) ? 18 : 9)) { notes.push(`STUCK on “${s.do}” (${s.id}) after ${trail.slice(-5).join(', ')}`); if (!G.skip()) break; same = 0; }
   }
   const last = G.step?.id, end = S.t; if (S.ended) return { cond, level, seed, dead: 'ended early', notes }; O.ui.active?.close?.();
-  const now = window.__snap(O.P); O.openHandover(); await sleep(20); Object.assign(S.handing.f, window.__truth(sit).form(now, S.events)); O.finish(); await sleep(20);
+  const now = window.__snap(O.P); if (S.over) return { cond, level, seed, dead: 'got hurt: ' + JSON.stringify(S.over).slice(0, 200), notes }; O.openHandover(); await sleep(20); Object.assign(S.handing.f, window.__truth(sit).form(now, S.events)); O.finish(); await sleep(20);
   const m = S.debrief?.m; S.set.guide = false; if (!m) return { cond, level, seed, dead: 'no debrief', notes };
-  return { cond, level, seed, last, place: sit.place + '/' + sit.spot, pose: sit.pose, loc: sit.base.loc, total: m.total, pass: m.pass && !notes.some((x) => /STUCK/.test(x)), crit: m.crit.map((c) => c.label), left: m.items.filter((i) => i.state !== 'done').map((i) => `${i.label}${i.state === 'late' ? ` (late ${Math.round(i.secs)}s)` : ''}`), notes, end: `${now.loc}`, mins: Math.round((end - arrived()) / 6) / 10, log: trail.join('; ') };
+  return { cond, level, seed, last, place: sit.place + '/' + sit.spot, pose: sit.pose, loc: sit.base.loc, total: m.total, pass: m.pass && !notes.some((x) => /STUCK/.test(x)), crit: m.crit.map((c) => c.label), left: m.items.filter((i) => i.state !== 'done').map((i) => `${i.label}${i.state === 'late' ? ` (late ${Math.round(i.secs)}s)` : ''}`), notes, end: `${now.loc}`, mins: Math.round((end - arrived()) / 6) / 10, log: trail.join('; '), chat: S.chat.slice(-12), happened: S.events.filter((e) => e.text).map((e) => `${Math.round(e.t - arrived())} ${e.text}`) };
 };

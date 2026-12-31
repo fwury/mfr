@@ -16,7 +16,7 @@ const CRIES = ['Help! Somebody help me!', 'Over here! Please!', 'It hurts! Oh Go
 const cries = (c) => c.P.loc === 'A' && !c.P.arrest && c.P.o2 > 80 && c.sit.cat !== 'red';
 
 export function createMCI(G) {
-  const S = G.S; let list = [], at = 0, calls = 0, spoke = 0, cried = 0, mine = null;
+  const S = G.S; let list = [], at = 0, calls = 0, spoke = 0, cried = 0, turn_ = 0, mine = null;
   const on = () => list.length > 0, cur = () => list[at], who = (c) => `the person in the ${c.h.person.short.toLowerCase()}`;
   const save = (c) => { for (const k of KEEP) c.keep[k] = S[k]; c.blanket = G.blanket; };
   const unlit = (c) => { c.h.setSpotGlow(null); c.h.setRegionGlow(null, null); };
@@ -85,7 +85,7 @@ export function createMCI(G) {
   /** What you'd say to 911 from the tags so far. */
   const sayNumbers = () => { const n = numbers(); return n.all ? `We have ${n.all} hurt so far: ${ORDER.filter((k) => n[k]).map((k) => `${n[k]} ${k}`).join(', ')}.` : 'There are several people hurt. We’re still counting.'; };
   function tick(gdt, dt) {
-    if (!on()) return; tongue(cur(), at, gdt); list.forEach((c, i) => i !== at && idle(c, i, gdt, dt)); const c = cur(), w = c.P.wound; if (w && c.sit.mci === 'bleed' && w.held > 0.5) c.bled ??= S.t; for (const o of list) if (o !== c && o.P.wound?.held > 0.5) o.bled ??= S.t;
+    if (!on()) return; tongue(cur(), at, gdt); turn_ = (turn_ + 1) % 3; list.forEach((c, i) => { if (i === at) return; const w = (c.wait ??= [0, 0]); w[0] += gdt; w[1] += dt; if (!c.goal && i % 3 !== turn_) return; c.wait = null; idle(c, i, ...w); }); // people you're not with are worked out a third as often, unless they're walking const c = cur(), w = c.P.wound; if (w && c.sit.mci === 'bleed' && w.held > 0.5) c.bled ??= S.t; for (const o of list) if (o !== c && o.P.wound?.held > 0.5) o.bled ??= S.t;
     if (!S.walked || S.ended || S.task || S.over) return; if (Math.hypot(G.player.x, G.player.z) < 2) c.reached ??= S.t;
     const p = G.player, d = list.map((o) => Math.hypot(o.h.pos.x - p.x, o.h.pos.z - p.z)), best = d.indexOf(Math.min(...d)); if (best !== at && !list[best].goal && d[best] < 2.3 && d[best] + 0.45 < d[at] && !G.busy()) go(best);
     calls += gdt; if (calls > 13 && gdt) { calls = 0; const o = list.filter((o, i) => i !== at && !o.gathered && cries(o)); if (o.length && S.t - spoke > 9) { spoke = S.t; const x = o[Math.floor(Math.random() * o.length)]; x.h.talk = 1.4; G.shout(CRIES[(cried = (cried + 1 + Math.floor(Math.random() * (CRIES.length - 1))) % CRIES.length)], x); } }
