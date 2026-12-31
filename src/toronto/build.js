@@ -20,7 +20,6 @@ import * as distillery from './distillery.js';
 import * as gurdwara from './gurdwara.js';
 import * as concerthall from './concerthall.js';
 
-const ALL = { nathan, nathanrink, harbour, site, subway, queenwest, greathall, kensington, bluffs, condo, rouge, library, cathedral, gurdwara, concerthall };
 import * as highpark from './highpark.js';
 import * as library from './library.js';
 import * as ruralroad from './ruralroad.js';
@@ -47,6 +46,7 @@ const ALL = {
   cathedral,
   distillery,
   gurdwara,
+  concerthall,
   highpark,
   library,
   ruralroad,
