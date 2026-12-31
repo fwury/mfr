@@ -7,6 +7,6 @@ export const place = {
     crossing: s('on the big diagonal crosswalk at Yonge and Dundas', 'walk fall crowd dog', 'I was crossing the street.'),
     steps: s('at the foot of the granite steps, on the Yonge Street side', 'stairs fall walk', 'I was coming down the steps.'),
     subway: s('on the sidewalk beside the subway entrance', 'walk quiet drugs alley', 'I’d just come up from the subway.'),
-    stage: s('on the ground at the side of the stage, near a power box and its cables', 'electric height crowd', 'I was working on the stage.'),
+    stage: s('on the ground at the side of the stage, near a power box and its cables', 'electric height crowd food', 'I was working on the stage.'),
     table: s('at a small metal table in the square', 'food quiet heat', 'I was having lunch.', 'chair'),
   } };

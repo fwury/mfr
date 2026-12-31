@@ -7,6 +7,6 @@ export const place = {
     goal: s('on the grass beside a goalpost', 'sport fall heat', 'I went up for a header.'),
     dugout: s('on the bench in a team dugout', 'quiet sport heat', 'I’d just been taken off.', 'bench'),
     stairs: s('at the foot of the stairs up into the stand', 'stairs fall height', 'I was coming down to the front.'),
-    platform: s('on the walkway halfway up the stand, behind the rows of seats', 'crowd heat quiet drugs', 'I was watching the match.'),
+    platform: s('on the walkway halfway up the stand, behind the rows of seats', 'crowd heat quiet drugs food', 'I was watching the match.'),
     concourse: s('on the concourse floor, by the snack counter', 'food crowd walk drugs', 'I was getting something to eat.'),
   } };

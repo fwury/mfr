@@ -6,7 +6,7 @@ export const place = {
     checkin: s('on the floor in front of the check-in desks, beside a heavy suitcase', 'crush crowd walk', 'I was lifting my suitcase onto the scale.'),
     security: s('on the floor just past the security lanes', 'quiet crowd walk', 'I was putting my shoes back on after security.'),
     gate: s('in a row of seats at the gate', 'quiet food crowd', 'I was waiting to board.', 'chair'),
-    window: s('on the carpet by the big windows, looking out at the plane', 'walk quiet fall', 'I was watching the planes.'),
+    window: s('on the carpet by the big windows, looking out at the plane', 'walk quiet fall food', 'I was watching the planes.'),
     walkway: s('on the floor at the end of a moving walkway that is closed for repairs', 'fall walk', 'I was hurrying to my gate.'),
     cafe: s('at a small table by the coffee bar', 'food quiet', 'I was having something to eat.', 'chair'),
   } };

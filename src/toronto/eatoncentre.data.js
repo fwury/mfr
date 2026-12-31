@@ -5,7 +5,7 @@ export const place = {
   times: ['morning', 'day', 'evening', 'night'], weathers: ['indoor'], hazards: [], spots: {
     fountain: s('on the bench round the fountain', 'quiet food crowd', 'I was having a rest from shopping.', 'bench'),
     escalator: s('at the foot of the escalator', 'stairs fall crowd', 'I was coming down the escalator.'),
-    geese: s('on the floor in the middle of the galleria, under the hanging geese', 'walk crowd quiet fall', 'I was looking up at the geese.'),
+    geese: s('on the floor in the middle of the galleria, under the hanging geese', 'walk crowd quiet fall food', 'I was looking up at the geese.'),
     shop: s('on the floor outside a clothes shop, among dropped shopping bags', 'walk crowd fall', 'I was coming out of the shop.'),
     cafe: s('at a small table by the coffee kiosk', 'food quiet', 'I was having a coffee and a muffin.', 'chair'),
     elevator: s('on the floor in front of the glass elevator', 'quiet walk fall', 'I was waiting for the elevator.'),

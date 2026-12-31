@@ -5,7 +5,7 @@ export const place = {
   times: ['day', 'evening', 'morning'], weathers: ['clear', 'cloudy', 'rain'], hazards: ['traffic'], spots: {
     mural: s('on the road, in the middle of the street', 'road crowd heat walk sport', 'I was crossing the street.'),
     ladder: s('at the foot of a ladder, below the mural of the heron', 'height fall', 'I was up the ladder, painting.'),
-    bikes: s('on the sidewalk beside the bike racks', 'fall sport walk heat', 'My wheel slipped and I came off my bike.'),
+    bikes: s('on the sidewalk beside the bike racks', 'fall sport walk heat food', 'My wheel slipped and I came off my bike.'),
     cafe: s('at a small table outside a café', 'food quiet heat sting', 'I was having a coffee.', 'chair'),
     bench: s('on a bench outside the community space', 'quiet walk heat dog', 'I had sat down for a rest.', 'bench'),
     truck: s('on the curb lane beside a delivery truck', 'crush walk quiet', 'I was unloading the truck.'),
