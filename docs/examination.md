@@ -16,6 +16,7 @@ Only what is listed under "Agreed" is settled; the rest of the proposal is still
 >
 > Also consider all the possible findings (DCAP-BTLS and other signs) and how they will show up in the game.
 
+   - *Changed since (practice-ground branch, commit d6594b8):* the cursor is hidden and a dot in the centre of the screen marks the target, so a click palpates whatever the dot is on. Right-click now closes a list or lets go, so it can't open the action list. That list needs a key instead, still to be chosen.
 2. **Regions:** 36 clicks for a full head-to-toe.
 
    | Area | Regions | Clicks |
