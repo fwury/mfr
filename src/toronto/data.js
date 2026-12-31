@@ -10,7 +10,6 @@ import { place as kensington } from './kensington.data.js';
 import { place as bluffs } from './bluffs.data.js';
 import { place as condo } from './condo.data.js';
 import { place as rouge } from './rouge.data.js';
-import { place as royalalex } from './royalalex.data.js';
 import { place as gym } from './gym.data.js';
 import { place as climbing } from './climbing.data.js';
 import { place as foodcourt } from './foodcourt.data.js';
@@ -44,6 +43,7 @@ import { place as mosque } from './mosque.data.js';
 import { place as museum } from './museum.data.js';
 import { place as nuitblanche } from './nuitblanche.data.js';
 import { place as orchard } from './orchard.data.js';
+import { place as royalalex } from './royalalex.data.js';
 import { place as ruralroad } from './ruralroad.data.js';
 import { place as sankofa } from './sankofa.data.js';
 import { place as skatepark } from './skatepark.data.js';
@@ -66,7 +66,6 @@ export const TORONTO = {
   bluffs,
   condo,
   rouge,
-  royalalex,
   gym,
   climbing,
   foodcourt,
@@ -100,6 +99,7 @@ export const TORONTO = {
   museum,
   nuitblanche,
   orchard,
+  royalalex,
   ruralroad,
   sankofa,
   skatepark,

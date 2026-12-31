@@ -11,7 +11,6 @@ import * as kensington from './kensington.js';
 import * as bluffs from './bluffs.js';
 import * as condo from './condo.js';
 import * as rouge from './rouge.js';
-import * as royalalex from './royalalex.js';
 import * as gym from './gym.js';
 import * as climbing from './climbing.js';
 import * as foodcourt from './foodcourt.js';
@@ -45,6 +44,7 @@ import * as mosque from './mosque.js';
 import * as museum from './museum.js';
 import * as nuitblanche from './nuitblanche.js';
 import * as orchard from './orchard.js';
+import * as royalalex from './royalalex.js';
 import * as ruralroad from './ruralroad.js';
 import * as sankofa from './sankofa.js';
 import * as skatepark from './skatepark.js';
@@ -67,7 +67,6 @@ const ALL = {
   bluffs,
   condo,
   rouge,
-  royalalex,
   gym,
   climbing,
   foodcourt,
@@ -101,6 +100,7 @@ const ALL = {
   museum,
   nuitblanche,
   orchard,
+  royalalex,
   ruralroad,
   sankofa,
   skatepark,
