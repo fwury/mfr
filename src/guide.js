@@ -21,7 +21,7 @@ export function createGuide(G) {
     const splint = Object.entries(S.splints).at(-1), job = partner?.job, a = S.aed;
     return {
       m, t: S.t, events: S.events, turns: S.turns, notes: S.notes, skipped: S.skipped, mfr: S.level === 'mfr', list: G.talkMode() === 'list', touch: S.touch, did, care: K.care, spine: !!K.spine,
-      names: { partner: partner && G.nName(partner), bystander: free && G.nName(free) }, helper: !!free && !free.job, partner: partner?.at ? job?.task : null, partnerBusy: !partner || !!job,
+      names: { partner: partner && G.nName(partner), bystander: free && G.nName(free) }, helper: !!free && !free.job, coming: G.npcs.some((n) => /^(head|press)$/.test(n.job?.type) && !n.at), cuff: hold('cuff') && { mm: hold('cuff').mm, up: (hold('cuff').top = Math.max(hold('cuff').top ?? 0, hold('cuff').mm)) }, partner: partner?.at ? job?.task : null, partnerBusy: !partner || !!job,
       loc: P.arrest ? 'U' : P.loc, lay: P.arrest || /[PU]/.test(P.loc), arrest: P.arrest, arrestAt: S.events.find((e) => e.s?.arrest)?.t, fit: P.fit > 0, block: P.block, large: isLarge(G.patient.person.look), rr: P.arrest ? 0 : P.rr, fluid: P.fluid ?? 0,
       wound: w && { rate: w.rate, region: w.region, object: w.object, at: w.at, pad: !!d?.pad, wrap: !!d?.wrap, found: G.bare(w.region) || felt(w.region) }, site, injury: sit.injury?.region ?? site, bareSite: !!site && G.bare(site), bareChest: G.bare('chest'),
       splint: splint && { region: splint[0], ties: splint[1].ties }, splinted: !!splint, bag: S.bag, item: S.item, panel: S.panel, maskOn: !!S.maskOn,

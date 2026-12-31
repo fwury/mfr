@@ -2,7 +2,7 @@
 window.playCall = async ({ cond, level, seed, firm }) => {
   const O = window.__on, S = O.S; window.__esc = () => { const a = performance.now(); O.escape('key'); }; const stop = () => S.saidNo && !S.agreed && O.P.loc === 'A' && !O.P.arrest; const notes = [], bad = (t) => stop() || notes.push(t + ' [' + [...document.querySelectorAll('#caps p')].slice(-1).map((x) => x.textContent).join('') + ']'), sleep = (ms) => new Promise((r) => window.__st(r, ms));
   S.set.level = level; S.set.talk = 'list'; S.set.ems = 'timed'; S.set.eta = 99;
-  const sit = O.roll({ seed, level, want: { condition: cond, ...(firm === 'fire' ? { trap: { kind: 'blaze', what: 'a grill', side: 1 }, place: 'park' } : firm && { refuses: firm === 'later' ? 'later' : 'firm', response: 'A' }) } }); const truth = window.__truth(sit), rapid = window.__rapid, snap = window.__snap; await O.stage(sit); S.running = true; O.draw();
+  const sit = O.roll({ seed, level, want: { condition: cond, ...(firm === 'fire' ? { trap: { kind: 'blaze', what: 'a grill', side: 1 } } : firm && { refuses: firm === 'later' ? 'later' : 'firm', response: 'A' }) } }); const truth = window.__truth(sit), rapid = window.__rapid, snap = window.__snap; await O.stage(sit); S.running = true; O.draw();
   const R = (s) => O.run(s), F = (s) => { const t = S.t; S.fast = true; let n = 0; while (S.t - t < s && n++ < 400) O.run(0.2); S.fast = false; };
   const P = () => O.P, keyed = () => O.ui.active?.keyed ?? [], lab = (k) => k.label ?? (k.html ?? '').replace(/<[^>]*>/g, '');
   const pick = (t, quiet) => { const k = keyed().find((k) => lab(k).includes(t)); if (!k) { if (!quiet) bad(`no choice “${t}” in ${S.panel}: ${keyed().map(lab).slice(0, 14).join('|')}`); return false; } k.run(); return true; };
