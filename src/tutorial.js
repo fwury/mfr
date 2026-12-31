@@ -123,6 +123,40 @@ function* midwife(c, step, care) {
   if (care('birthTime') && !c.events.some((e) => e.do === 'time')) return yield act('birthTime', 'Write down the time of birth', 'The hospital needs it.', /^Write down the time/, '', 'Write down the time of birth');
   if (!n.chest) return yield c.birth.pulsing ? (b.cordAt ? wait('Keep the baby low until the cord stops pulsing', 'Hold them level with their parent’s hips for now.') : act('birthCord', 'Feel the cord', 'While it’s pulsing, keep the baby level with their parent’s hips.', /^Feel the cord/, '', 'Feel the cord')) : act('birthChest', 'Lay the baby on their parent’s chest', 'It keeps them warm, and nursing helps slow the bleeding.', /^Lay them on/, 'V', 'Lay them on their parent’s chest');
 }
+/** Bringing someone out to paramedics who can't get in. c.evac is what's there and what's been done, from evacplay.js. */
+const HAUL = {
+  ked: ['Send your partner for the KED', 'They’re sitting, and the spine may be injured. A KED holds the head, neck and back in line while they come out of the seat.', 'Go and get the KED.'],
+  board: ['Send your partner for the long board', 'With a possible spinal injury they have to stay flat and in line.', 'Go and get the long board and straps.'],
+  chair: ['Send your partner for the stair chair', 'They can sit up, but they shouldn’t walk.', 'Go and get the stair chair.'],
+};
+function* wayOut(c, step) {
+  const E = c.evac, spine = E.way !== 'chair', need = E.way === 'ked' ? ['ked', 'board'] : [E.way], get = need.find((k) => !E.got[k]), did = (id, f = () => true) => c.events.some((e) => e.id === id && f(e)), on = E.on, wait = (what, why) => step('evacWait', 3, what, { why, how: [['F', 'Hold to speed up time']] });
+  const csm = (id, what, why) => step(id, 3, what, { why, ...TREAT.csm(c)[1] }), box = (id, what, why, k, label, find) => step(id, 3, what, { why, how: [['Click', `On the ${label}`]], find, at: 'prop:haul-' + k });
+  if (spine && !E.held && !E.heading && !on && !E.ked) yield step('evacHead', 3, 'Have a bystander hold the head', { why: 'You need your partner free, and the head can’t be let go until it’s strapped.', ...ask(c, 'Hold their head still, just like this.', 'bystander') });
+  if (get && E.tied && !E.coming) yield step('evacFree', 3, 'Free up your partner', { why: 'You need them to fetch something.', ...tell(c, 'Stop what you’re doing.') });
+  if (get && !E.coming && !c.partnerBusy) { const [what, why, words] = HAUL[get]; yield step('evacGet-' + get, 3, what, { why: get === 'board' && E.way === 'ked' ? 'The KED isn’t for carrying them. Once they’re out of the seat, they’re carried on the board.' : why, ...tell(c, words) }); }
+  if (spine && E.heading && !E.held) yield wait('Let them get to the head first', 'Nothing moves until someone is holding it.');
+  if (spine && !E.collar && !on && !E.ked) yield step('evacCollar', 3, 'Put the collar on', { why: 'Before they’re moved, with the hands staying on the head.', ...use(c, 'collar', 'neck', 'the neck') });
+  if (spine && !did('csm') && !on) yield csm('evacCsm', 'Check they can feel and move everything first', 'Then you’ll know if moving them changed anything.');
+  if (get && !(E.way === 'ked' && E.got.ked && c.car)) return yield wait('Wait for your partner to come back', 'Keep talking to them while you wait.');
+  if (E.way === 'ked' && c.car) {
+    if (!E.ked) return yield box('evacKed', 'Slide the KED in behind them', 'Up under the armpits, with the head held the whole time.', 'ked', 'KED', [/^Slide it down/]);
+    const next = [['middle', /^Middle strap/], ['bottom', /^Bottom strap/], ['legs', /^Leg straps/], ['head', /^Head flaps/], ['top', /^Top strap/]].find(([k]) => !E.kedStraps.includes(k)); if (next) return yield box('evacStrap-' + next[0], 'Do up the KED: middle, bottom, legs, head, top', 'The trunk before the head. The top strap waits until last, so they can breathe easily.', 'ked', 'KED', [next[1]]);
+    if (c.car.belt) return yield step('belt', 3, 'Free them from the seat belt', { why: 'The KED is holding them now.', how: [['Click', 'On the buckle, by the hip'], ...(c.panel === 'BELT' ? [['', c.car.stuck ? 'Cut the belt' : 'Press the button']] : [])], find: [c.car.stuck ? /^Cut the belt/ : /^Press the button/], at: 'prop:carbelt' });
+    if (get) return yield wait('Wait for the board before you move them', 'They go straight onto it.');
+    return yield box('evacOut', 'Turn them, and lift them out', 'As one unit, straight onto the board.', 'ked', 'KED', [/^Turn them/]);
+  }
+  const it = E.way === 'chair' ? 'chair' : 'board', name = it === 'chair' ? 'stair chair' : 'long board';
+  if (!on && it === 'chair') return yield box('evacOn', 'Help them into the stair chair', 'You on one side and your partner on the other, so they don’t put weight on it.', 'chair', 'stair chair', [/^Help them up/]);
+  if (!on && !c.flat && !E.rolled) return yield step('evacFlat', 3, 'Lay them flat on their back', { why: 'They have to be rolled as one unit.', ...pose('Lay flat on their back') });
+  if (!on && !E.rolled) return yield step('evacRoll', 3, 'Log roll them, with someone on the head', { why: 'Whoever has the head gives the count, and everyone rolls together.', ...(c.partnerBusy ? wait('', '') : tell(c, 'Help me log roll them')) });
+  if (!on) return yield box('evacOn', 'Slide the board in, and roll them back', 'Quickly look at the back while they’re on their side.', 'board', 'long board', [/^Slide it under/]);
+  const next = (it === 'chair' ? [['chest', /^Chest strap/], ['lap', /^Lap strap/], ['legs', /^Leg strap/]] : [['chest', /^Strap across the chest/], ['hips', /^Strap across the hips/], ['legs', /^Strap across the legs/], ['head', /^Head blocks/]]).find(([k]) => !E.straps.includes(k));
+  if (next) return yield box('evacStrap-' + next[0], it === 'chair' ? 'Strap them in: chest, lap, legs' : 'Strap them down: the body first, then the head', it === 'chair' ? 'They’ll grab for something if they feel themselves tip.' : 'If the body slides while the head is fixed, it pulls on the neck.', it, name, [next[1]]);
+  if (spine && c.events.findLast((e) => e.id === 'csm')?.t <= (c.events.findLast((e) => e.id === 'strap')?.t ?? 0)) yield csm('evacCsm2', 'Check they can still feel and move everything', 'A strap can be too tight, and the hospital needs to know about any change.');
+  if (E.free < (it === 'chair' ? 1 : 3)) yield wait('Wait until everyone’s hands are free', it === 'chair' ? 'It takes two.' : 'It takes four of you to carry a board safely.');
+  yield box('evacLift', 'Lift together, and carry them out', it === 'chair' ? 'Two people. Tell them what you’re doing, and to keep their hands in.' : 'Four people, one at each end and one on each side.', it, name, [/^Lift the/]);
+}
 /** Everything still to do, most important first. */
 function* steps(c) {
   const live = c.m.items.filter((i) => i.state === 'missed' && !i.harm), missed = (re) => live.some((i) => re.test(i.label)), care = (k) => live.some((i) => i.key === k), did = (...ids) => c.events.some((e) => ids.includes(e.id));
@@ -138,6 +172,8 @@ function* steps(c) {
   { const moving = !c.hazards.some((h) => /traffic|sleds/.test(h.kind)) && !did('guard') && (missed(/^Had the traffic/) ? 'traffic' : missed(/^Had the sleds/) ? 'sleds' : null); if (moving) yield step('guard', 0, HAZARD[moving], { why: 'You can’t help if you get hurt too.', ...(c.mfr ? tell(c, 'Stop anyone or anything from coming through here.') : ask(c, 'Stop anyone or anything from coming through here.', 'bystander')) }); }
   for (const h of c.hazards) yield step('hazard-' + h.kind, 0, HAZARD[h.kind] ?? 'Make it safe', { why: 'You can’t help if you get hurt too.', ...(h.control ? { how: [['Click', `Go to the ${h.control.toLowerCase()} and use it`]], at: 'control:' + h.control } : c.mfr ? tell(c, 'Stop anyone or anything from coming through here.') : ask(c, 'Stop anyone or anything from coming through here.', 'bystander')) });
   if (c.mci) { yield* triage(c, { step, call, watch, helped }); return; }
+  if (c.evac?.carrying && (c.arrest || (c.loc === 'U' && c.rr < 8))) { yield step('setDown', 1, 'Set them down', { why: 'Something has changed, and you can’t help them while you’re carrying.', how: [['Esc', 'Set it down']] }); return; }
+  if (c.evac?.carrying) { yield step('carry', 3, 'Carry them to the stretcher', { why: 'The way you came in. Keep watching their face as you go.', how: [['W A S D', 'Walk together']], at: 'prop:cot' }); return; }
   if (c.spine && !did('dontmove', 'voice', 'tap')) yield step('still', 0, 'Tell them not to move', { why: 'The way they were hurt could have injured the spine. Come from their feet, so they don’t turn to look.', ...ask(c, 'Don’t move!') });
   if (!c.walked) yield step('reach', 0, 'Go to the patient', { how: [['W A S D', 'Walk'], ['Click', 'Kneel beside them']], at: 'patient' });
   /* still in a car */
@@ -233,7 +269,7 @@ function* steps(c) {
   /* something changed: start the primary survey again */
   { const w = Math.max(turn('worse'), turn('fitEnd'), turn('back')); if (w > 0 && w > last(/^(breathing|partnerReport)$/)) yield step('again', 1, 'Something has changed. Check their breathing again', { why: 'When a patient changes, go back to the primary survey.', ...watch, timer: ['watch', 10] }); }
   if (c.fluid > 0.2 && c.loc !== 'A' && (did('mouth', 'airway') || turn('vomit') > 0)) yield step('clear', 1, 'Clear their airway', { why: 'Anything in the mouth can be breathed into the lungs.', ...(c.mfr ? use(c, 'suction', 'face', 'the mouth', [['Space', 'Squeeze the handle']]) : pose('Roll onto their side')) });
-  if (missed(/after the seizure/) || (turn('fitEnd') > 0 && !c.events.some((e) => e.id === 'move' && e.t > turn('fitEnd') && /side|recovery/.test(e.text)) && c.loc !== 'A')) yield step('recovery', 1, 'Turn them onto their side', { why: 'It keeps the airway clear while they come round.', ...pose('Turn into the recovery position') });
+  if (missed(/after the seizure/) || (turn('fitEnd') > 0 && !c.events.some((e) => e.id === 'move' && e.t > turn('fitEnd') && /side|recovery/.test(e.text)) && c.loc !== 'A')) yield c.evac?.on ? step('unstrap', 1, 'Take them off the board first', { why: 'After a seizure they need to be on their side, and the airway comes before the carry.', how: [['M', 'Take them off it']], find: [/^Take them off/], at: 'patient' }) : step('recovery', 1, 'Turn them onto their side', { why: 'It keeps the airway clear while they come round.', ...pose('Turn into the recovery position') });
 
   /* what can't wait: life threats are treated as they're found */
   const w = c.wound, severe = w && !w.object && w.rate >= 100;
@@ -328,8 +364,10 @@ function* steps(c) {
   if (missed(/^Six rights.*documentation/)) yield step('medNote', 2, 'Write down the medicine', { why: 'The sixth right is documentation: what you gave, how much, and when.', careful, how: [['N', 'The time, the medicine and the amount']] });
   { const w = Math.max(turn('worse'), turn('vomit'), turn('fitEnd')), sent = c.call?.sent || Infinity; if (w > sent && last(/^report$/) < w) yield step('update', 2, c.call?.live ? 'Tell 911 what’s changed' : 'Call 911 back with an update', { why: 'Paramedics plan around what you tell them.', how: [['P', 'How they’re responding now, and what you found']], find: [RESPONDS[c.loc], /Call/] }); }
 
-  /* ongoing */
   if (missed(/^Explained what you were doing/)) yield step('calm', 3, 'Reassure them', { why: 'It keeps people calm and still.', ...ask(c, 'Help is on the way.') });
+  if (c.evac?.told && !c.evac.done && !c.arrest) yield* wayOut(c, step);
+
+  /* ongoing */
   if (care('advise')) yield treat('advise', 3);
   { const v = c.events.filter((e) => (/^(pulse|breathing)$/.test(e.id) && e.secs >= 8) || (e.id === 'partnerReport' && /pulse|breathing/.test(e.task))), at = v.at(-1)?.t, gap = (c.unstable ? 5 : 15) * 60; if (at !== undefined && c.t - at > gap - 30) yield step('repeat', 3, 'Take their vitals again', { why: c.unstable ? 'Every 5 minutes, because they’re unstable.' : 'Every 15 minutes, because they’re stable.', ...partner('Count their breathing.', watch), timer: ['watch', 10] }); }
   if (/^(breathing|pulse|bp|pupils|spo2)$/.test(c.partnerJob ?? '')) yield step('partnerWait', 3, `Let ${c.names?.partner ?? 'your partner'} finish`, { why: 'They’ll tell you what they find.', careful, how: [['F', 'Hold to speed up time']] });

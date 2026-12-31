@@ -118,9 +118,9 @@ Built: the driver still in a crashed car (alert, drowsy or in cardiac arrest), a
 - Car crash, alert patient: leave them in position and hold the head
 - Car crash, blocked airway or arrest: cut the belt and get them out fast
 - ~~Breaking a window to reach someone~~ in the game for responders, when the driver can’t unlock the car. The window farthest from them is the right one
-- KED; collar and long board or scoop with enough hands
+- ~~KED; collar and long board with enough hands~~ in the game (`src/evac.js`), for responders. A scoop works the same way as the board here, so there's only the board
 - ~~Trapped under something heavy~~ in the game: a beam across the chest comes off fast, with help. A beam on a leg stays until paramedics come. This follows the Canadian Red Cross first aid guide, by your ruling
-- Carrying someone out: down stairs, over rough ground, from a crowd
+- ~~Carrying someone out~~ in the game: by board or stair chair, to where the paramedics can bring the stretcher
 - ~~Self-extricated and walking around~~ in the game: hold the head where they stand, and don’t lay them down
 - An SFA player at the same crash: make it safe, hold the head, rapid drag only for danger or CPR
 
