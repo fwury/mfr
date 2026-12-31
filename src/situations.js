@@ -240,7 +240,8 @@ export function roll({ seed = Math.floor(Math.random() * 2 ** 31), level = 'sfa'
     saw: vague ? 'I didn’t see it. They were already like this.' : said('saw', c.saw ?? 'I didn’t see it. They were like this when I got here.'), name: P.name, where: P.where, aed: P.aed, aedSay: P.aedSay, far: !!P.far,
   };
   Object.assign(out, safety(id, meds, maker(seed ^ 0x5a1f3)), want.safety); if (k.arrest) { const g = maker(seed ^ 0x90a7)(); out.gasps = want.gasps ?? (g < 0.4 ? 60 + Math.round(g * 200) : 0); }
-  out.trap = want.trap ?? trapFor({ ...out, loc }, maker(seed ^ 0x77e13)); out.trouble = trouble(out, maker(seed ^ 0x4c1d), { ...(/firm|later/.test(won) && { lash: false }), ...want.trouble }); return out;
+  out.trap = want.trap !== undefined ? want.trap : trapFor({ ...out, loc }, maker(seed ^ 0x77e13));
+  out.trouble = trouble(out, maker(seed ^ 0x4c1d), { ...(/firm|later/.test(won) && { lash: false }), ...(out.trap && { angry: false, late: false }), ...want.trouble }); return out;
 }
 const near = (d) => d.replace(/^lying or sitting /, '').split(',')[0];
 
