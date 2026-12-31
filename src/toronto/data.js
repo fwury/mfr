@@ -35,6 +35,7 @@ import { place as mosque } from './mosque.data.js';
 import { place as museum } from './museum.data.js';
 import { place as nuitblanche } from './nuitblanche.data.js';
 import { place as orchard } from './orchard.data.js';
+import { place as cabbagetown } from './cabbagetown.data.js';
 import { place as ruralroad } from './ruralroad.data.js';
 import { place as skatepark } from './skatepark.data.js';
 import { place as stadium } from './stadium.data.js';
@@ -81,6 +82,7 @@ export const TORONTO = {
   museum,
   nuitblanche,
   orchard,
+  cabbagetown,
   ruralroad,
   skatepark,
   stadium,
