@@ -57,6 +57,8 @@ export const COVERAGE = {
   'Flail chest': 'flail', 'Collapsed lung and blood in the chest': 'pneumo hemo', 'Breastbone and shoulder blade': 'sternum scapula', 'Blast': 'blast', 'Cuts, scrapes and punctures': 'gash scrape nailFoot', 'Deep bruising': 'bruising', 'Face': 'jaw cheek noseBreak', 'Pressure inside the skull': 'icp', 'Lost feeling or movement': 'cordNeck cordBack', 'Broken pelvis': 'pelvis',
   'Open fractures': 'openBreak', 'Elbow, wrist, hand, foot, toe and kneecap': 'elbow colles handBreak footBreak toe kneecap', 'Dislocations': 'dislocShoulder dislocElbow dislocFinger dislocKneecap', 'Sprains and strains': 'sprain backStrain', 'Parts cut off or torn back': 'limbLost limbPartly scalp skinFlap', 'Hand, up close': 'splinter fishHook nailPinch',
   'Helmets': 'helmetCrack helmetAirway',
+  // optional pack
+  'Pregnancy and childbirth': 'miscarriage lateBleed eclampsia labour birth', 'Mental health': 'distress overwork darkThoughts confused',
   // batch 2
   'Eyes': 'grit eyeCut eyelid eyeBlow eyeOut flashEyes', 'Sunburn': 'sunburn sunBlister', 'Critical burns': 'airwayBurn ringBurn bigBurn', 'Ear': 'earBleed stuckIn',
   // batch 3
@@ -64,10 +66,10 @@ export const COVERAGE = {
   // batch 4
   'Heat cramps': 'cramps', 'Hypothermia in stages': 'coldMild coldSevere', 'Cold skin': 'frostnip deepFrost trenchFoot', 'Lightning': 'lightning lightningHurt', 'Stings, ticks and leeches': 'beeSting wasps tick leech', 'Snakebite': 'snake', 'Human bite': 'humanBite',
   // batch 5
-  'Children': 'febrile croup kidFever absence battery', 'Swallowed by accident': 'corrosive wrongPills berries detergent', 'Injected by accident': 'injected', 'Alcohol and drugs': 'alcohol stimulants edible', 'Poison ivy': 'ivy',
+  'Children': 'febrile croup kidFever absence battery infantArrest infantChoke infantFever', 'Swallowed by accident': 'corrosive wrongPills berries detergent', 'Injected by accident': 'injected', 'Alcohol and drugs': 'alcohol stimulants edible', 'Poison ivy': 'ivy',
 };
 test('every condition in the scope can come up, at both levels, and has something to do for it', () => {
-  const seen = { sfa: new Set(), mfr: new Set() }, recent = { sfa: [], mfr: [] }; for (let i = 0; i < 24000; i++) { const level = i % 2 ? 'sfa' : 'mfr', x = roll({ seed: i * 6151, level, recent: recent[level] }); recent[level].push(x); seen[level].add(x.condition); }
+  const seen = { sfa: new Set(), mfr: new Set() }, recent = { sfa: [], mfr: [] }; for (let i = 0; i < 24000; i++) { const level = i % 2 ? 'sfa' : 'mfr', x = roll({ seed: i * 6151, level, recent: recent[level], packs: i % 4 < 2 ? ['birth', 'mind'] : [] }); recent[level].push(x); seen[level].add(x.condition); }
   for (const [name, ids] of Object.entries(COVERAGE)) for (const id of ids.split(' ')) { assert.ok(CONDITIONS[id], `${name}: ${id}`); assert.ok(homes(id).length); assert.ok(CASES[id].care.length, id); assert.ok((seen.sfa.has(id) || CONDITIONS[id].mfr) && seen.mfr.has(id), `${id} never came up`); assert.ok(!CASES[id].later?.some((x) => !/ASA|Naloxone/.test(x)), id); }
   const used = new Set(Object.values(COVERAGE).flatMap((x) => x.split(' '))); for (const id in CONDITIONS) assert.ok(used.has(id) || ['stairs', 'sled'].includes(id), `${id} isn’t on the list`); assert.ok(Object.keys(LEFT_OUT).length);
 });

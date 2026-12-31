@@ -13,7 +13,7 @@ export const SAID = { clear: 'Clear on both sides', wheeze: 'Wheezes', crackles:
  */
 export function lungsFor(s, { seen = {}, tissue = {} } = {}) {
   const v = { kind: 'normal', air: 1 }, r = maker(((s?.seed ?? 1) ^ 0x51f15e) >>> 0), roll = r(), id = s?.condition;
-  if (seen.noise) v.kind = seen.noise; // what you hear without a stethoscope can't disagree with what you hear with one
+  if (seen.noise && seen.noise !== 'wail') v.kind = seen.noise; // what you hear without a stethoscope can't disagree with what you hear with one
   if (id === 'asthma' && s.base?.loc !== 'A') v.air = 0.3; // too tired to move enough air to wheeze properly
   if (id === 'copd') { v.air = 0.7; if (!seen.noise) v.kind = roll < 0.5 ? 'wheeze' : 'rhonchi'; }
   if (id === 'mi' && (seen.jvd ?? 0) > 0.5) Object.assign(v, { kind: 'crackles', low: true });

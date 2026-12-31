@@ -26,6 +26,9 @@ Then open http://localhost:5173. `npm test` runs the tests for the patient model
 - `src/ui.js`, `src/panels.js`, `src/icons.js`: prompts and popups on the screen, what each popup looks like, and the icons
 - `src/viewer-items.js`, `tools/pictures.mjs`: make the item pictures in `assets/ui/items` (`VIEW=items OUT=/tmp/items node build.js`, then `node tools/pictures.mjs /tmp/items`)
 - `src/exam.js`: the actions and techniques offered on each body part
+- `src/kids.js`: what is different about children and infants: vital signs, consent, pads and CPR
+- `src/birth.js`, `src/mind.js`: the two optional packs, childbirth and mental health
+- `src/tutorial.js`, `src/guide.js`: tutorial mode: the next step in the right order, and the card that shows it
 - `src/treat.js`: blocked airways, the patient’s own medicines, sugar and cooling
 - `src/course.js`: how patients change during a call
 - `src/objects.js`: things that belong to a call, such as a medicine or a stuck object

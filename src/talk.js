@@ -8,6 +8,8 @@ export const COVERS = {
   sampleS: 'asks about symptoms or how they feel', sampleA: 'asks about allergies', sampleM: 'asks about medications', sampleP: 'asks about medical history or conditions', sampleL: 'asks about the last food or drink', sampleE: 'asks what they were doing beforehand',
   pain: 'asks where it hurts', painO: 'asks how the pain started, or whether it came on suddenly', painP: 'asks what makes the pain better or worse', painQ: 'asks what the pain feels like', painR: 'asks whether the pain spreads or moves', painS: 'asks how bad the pain is, or for a number out of ten', painT: 'asks how long it has hurt or whether the pain has changed', breathQ: 'asks about breathing or chest pain', fast: 'asks for a smile, raised arms or a repeated phrase, to check for stroke',
   csmFeel: 'asks which finger or toe is being touched, or whether the patient can feel a touch', csmMove: 'asks the patient to wiggle, squeeze or push with their hands or feet',
+  pregWeeks: 'asks whether the patient is pregnant or how far along', pregFirst: 'asks whether this is the first baby', pregProb: 'asks about problems in the pregnancy', pregApart: 'asks about contractions', pregPush: 'asks whether the patient feels like pushing', privacy: 'promises to keep the patient covered or to give them privacy', push: 'tells the patient to push now', pant: 'tells the patient not to push, or to pant',
+  mindNotice: 'says what they noticed about how the patient seems, or that they are worried about them', mindOpen: 'invites the patient to talk about what is going on', mindListen: 'gives the patient time, or says they are listening', mindValidate: 'says the patient’s feelings make sense or sound hard', mindAsk: 'asks directly about thoughts of suicide', mindSafe: 'asks whether the patient feels safe', mindWho: 'asks about someone the patient trusts', mindHelp: 'offers 9-8-8, a crisis line, a doctor or a counsellor', mindStay: 'says they will stay with the patient', mindReal: 'says they don’t see or hear what the patient does, without arguing', mindQuiet: 'offers a quieter place', mindBad: 'minimizes, argues with or blames the patient, or promises to keep a secret',
   coach: 'coaches slow, deep breathing', cough: 'tells the patient to cough or keep coughing', edQ: 'asks about erectile dysfunction or pulmonary hypertension drugs', asaQ: 'asks about an allergy to aspirin or pain relievers', bleedQ: 'asks about bleeding problems, black stools or vomiting blood', injuryQ: 'asks about a recent injury or surgery', doseQ: 'asks whether they have already taken any of the medicine today, how much, or when',
   walkers: 'calls out for everyone who can walk to come over', calm: 'speaks calmly to a bystander who is upset or angry, or asks them to stand back', reassure: 'reassures the patient', advise: 'advises seeing a doctor or calling back if it gets worse', clear: 'tells everyone to stand clear', crowd: 'asks for people to be kept back',
 };
@@ -46,12 +48,14 @@ const list = (o) => Object.entries(o).map(([k, v]) => `${k}: ${v}`).join('\n');
 const past = (chat) => (chat.length ? chat.map(([w, t]) => `${w}: ${t}`).join('\n') : '(nothing yet)');
 
 const STATE = {
+  tiny: 'Awake, but too young or too upset to use words. They only cry or whimper. If the words are for them, write their id and “(crying)”.',
   A: 'Awake, alert and able to talk normally.',
   V: 'Drowsy. Reacts only when spoken to: eyes open briefly, then one or two slurred, confused words. Can’t give a history.',
   mute: 'Awake and frightened, but cannot speak, cough or make any sound. Never replies in words.',
   coughing: 'Awake and frightened, coughing hard with something stuck in the throat. Can force out one or two hoarse words between coughs.',
   P: 'Does not react to voice at all. Never replies.', U: 'Unresponsive. Never replies.',
 };
+const KNOWS = { lastMeal: 'last food or drink', history: 'medical history' };
 /** c: { patient: {name, age, sex, loc, facts, does}, people: [{id, look, name, doing, facts}], lookingAt, touch, hands, aed, chat, said } */
 export function scenePrompt(c) {
   const p = c.patient;
@@ -68,7 +72,7 @@ ${c.partner ? `PARTNER (id: ${c.partner.id}): ${c.partner.name}, a trained St. J
 The partner does what they're told, literally, and first repeats the order back in a few words. They never suggest, question or correct a step, and never say what a finding means. They only refuse something dangerous or outside a first responder's scope, briefly. If an oxygen order leaves out the mask or the litres, they ask. They don't report a measurement in this reply: they'll do that when they've taken it.
 
 ` : ''}BYSTANDERS, ordinary people with no first aid training who are willing to help:
-${c.people.map((n) => `- id: ${n.id}. ${n.look}. Name if asked: ${n.name}. Right now: ${n.doing}. If asked what happened: ${n.saw}`).join('\n')}
+${c.people.map((n) => `- id: ${n.id}. ${n.look}. Name if asked: ${n.name}. Right now: ${n.doing}. If asked what happened: ${n.saw}${n.knows ? ` This is the patient’s parent: worried, but listening. If asked whether the trainee may help their child, they say yes. Only if asked: ${Object.entries(n.knows).map(([k, v]) => `${KNOWS[k] ?? k}: ${v}`).join(' ')}` : ''}`).join('\n')}
 AED: ${c.aed}
 
 THE TRAINEE is looking at: ${c.lookingAt}. Their hands: ${c.hands}.

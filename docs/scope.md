@@ -213,7 +213,7 @@ General: support, check CSM, immobilize in the position found, recheck CSM. Rest
 - Abdominal pain **(MFR)**
 - Pediatric illness, including febrile seizure and croup **(MFR)**
 - Panic attack, after considering a cardiac cause **(MFR)**
-- Emergency childbirth and miscarriage **(none)**
+- Emergency childbirth and miscarriage **(none)**, unless that optional pack is switched on in Settings. Steps then follow chapter 15 of the SJA guide
 
 ## 13. Medications
 

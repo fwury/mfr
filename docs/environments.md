@@ -319,9 +319,9 @@ Letters are the places above. **Bold** is the most natural home.
 | Refusal and consent withdrawn | all, especially D |
 
 ### Without a good home
-- **Everything involving children.** Infant and child choking and CPR, pediatric pads, croup, febrile seizure, JumpSTART and consent by minors or guardians cannot appear while the game is adults only.
+- **Children** are in the game now: see `scenarios.md`, batch 7.
 - **Scuba emergencies** (listed under high-flow oxygen). Only a dive club demonstration at the waterfront would fit. I suggest leaving them out for now.
-- **Childbirth and miscarriage** are off by default; the hall or apartment would suit them later.
+- **Childbirth, miscarriage and mental health crises** are optional packs, off by default. Mental health calls only happen in ordinary, quiet places (`calmPlace` in `src/mind.js`).
 
 ### Where places press on the rulebook
 Nothing below changes a ruling.

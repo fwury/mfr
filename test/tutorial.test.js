@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { nextStep, COVERED, PHASES } from '../src/tutorial.js';
 import { mark, CASES, snapshot, isTrauma, lookAt } from '../src/debrief.js';
 import { CONDITIONS, roll } from '../src/situations.js';
+import { createBirth, tick, act } from '../src/birth.js';
 import { createPatient } from '../src/sim.js';
 
 const LEVELS = ['sfa', 'mfr'];
@@ -12,6 +13,7 @@ function context(sit, x = {}) {
   const p = createPatient({ base: sit.base, volume: sit.volume, internal: sit.internal, opioid: sit.opioid, fluid: sit.fluid ? 1 : 0, look: sit.look }); if (sit.arrest) { p.arrest = true; p.loc = 'U'; }
   const events = x.events ?? [{ id: 'arrived', t: 10, text: '', s: snapshot(p) }], K = CASES[sit.condition], m = mark({ sit, events, notes: [], end: 700, hazards: [], kit: ['bag', 'oxygen', 'aed'] }), w = sit.wound;
   return { m, t: 700, events, turns: [], notes: [], skipped: new Set(), mfr: sit.level === 'mfr', list: true, touch: 'quick', did: (...ids) => events.some((e) => ids.includes(e.id)), care: K.care, spine: !!K.spine, names: { partner: 'Sam', bystander: 'Blue coat' }, helper: true, partner: null, partnerBusy: sit.level !== 'mfr',
+    birth: sit.birth ? { b: createBirth(sit.birth), here: false, cpr: false, n: 0, puffs: 0, pulsing: false, bleeds: false } : null,
     loc: p.loc, lay: p.arrest || /[PU]/.test(p.loc), arrest: p.arrest, fit: false, block: sit.block, large: false, rr: p.arrest ? 0 : p.rr, fluid: p.fluid ?? 0, wound: w && { rate: w.rate, region: w.region, object: w.object, at: w.at, pad: false, wrap: false, found: false },
     site: sit.mark?.region ?? w?.region ?? sit.injury?.region, injury: sit.injury?.region ?? w?.region, bareSite: false, bareChest: false, splinted: false, bag: {}, item: null, panel: null, duty: true, left: true, walked: true, flat: false, hazards: [], lanes: false, call: null, holding: [], bareFoot: {}, trauma: isTrauma(sit), look: lookAt(sit), wrist: 'L', nameOf: (r) => r, unstable: false, feeling: 0, ...x };
 }
@@ -63,4 +65,13 @@ test('a responder stays on the chest until their partner can take over', () => {
 test('what’s in the mouth is swept out only once it can be seen', () => {
   const sit = { ...roll({ seed: 3, level: 'mfr', want: { condition: 'arrest' } }), block: { need: 9, loose: true } }, how = (x) => all(context(sit, { arrestAt: 0, flat: true, call: { sent: 1 }, partner: 'cpr', holding: [], ...x })).find((s) => s.id === 'sweep').how[0][0];
   assert.match(how({}), /^[ER]$/); assert.equal(how({ holding: ['airway'] }), '1'); assert.equal(how({ holding: ['airway', 'look'], mouthView: true }), 'V');
+});
+
+test('a birth is coached one moment at a time, for every way it can go', () => {
+  for (const kind of ['normal', 'cord', 'breech', 'prolapse', 'limb', 'flat', 'bleed']) {
+    const sit = roll({ seed: 5, level: 'sfa', want: { condition: 'birth', birth: kind } }), b = createBirth(sit.birth), seen = new Set();
+    for (let t = 0; t < 300; t += 1) { tick(b, 1); if (t % 2) continue; const c = context(sit, { call: { sent: 1 }, birth: { b, here: true, cpr: false, n: 0, puffs: 0, pulsing: b.baby && b.baby.age < 45, bleeds: false } }); let s; for (let i = 0; i < 25 && (s = nextStep(c)); i++) { if (/^birth/.test(s.id)) break; c.skipped.add(s.id); } if (!s || !/^birth/.test(s.id)) continue; seen.add(s.id); sound(s, kind);
+      const id = { birthPush: 'push', birthLook: 'look', birthNoPush: 'pant', birthHand: 'hand', birthNeck: 'neck', birthSlip: 'slip', birthDry: 'dry', birthWrap: 'wrap', birthChest: 'chest', birthCord: 'cord', birthBag: 'bag', birthRub: 'rub', birthTime: 'time' }[s.id]; if (id) assert.ok(!act(b, id).harm, `${kind} ${id}`); if (s.id === 'birthCPR') b.baby.cries = true; }
+    assert.ok(seen.has('birthLook'), `${kind}: ${[...seen]}`); if (/prolapse|limb/.test(kind)) assert.ok(seen.has('birthNoPush') && !b.baby); else assert.ok(b.baby?.cries && seen.has('birthHand') && seen.has('birthDry'), `${kind}: ${[...seen]}`); if (kind === 'cord') assert.ok(seen.has('birthSlip')); if (kind === 'flat') assert.ok(seen.has('birthCPR'));
+  }
 });
