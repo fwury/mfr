@@ -254,7 +254,7 @@ if (aRest.y < 1.06 && abs(aRest.x) < 0.24) { vec4 near = projectionMatrix * vec4
 `;
 const FRAG_HEAD = `
 varying vec3 vRest, vCover; varying float vPart;
-uniform vec4 uSpot; uniform float uSpotSide; uniform float uHover, uSel, uPale, uCyan, uFlush, uWet, uWoundR, uSoak, uBra, uScalp, uExposed[23], uGrey, uAnkle;
+uniform vec4 uSpot; uniform float uSpotSide; uniform float uHover, uSel, uPale, uCyan, uFlush, uWet, uWoundR, uSoak, uBra, uScalp, uExposed[23], uGrey, uAnkle, uFrost;
 uniform vec3 uWound, uHair, uMeanA, uMeanB, uTintA, uTintB, uLip;
 uniform vec4 uMk[12], uMt[12]; uniform vec3 uMe[12]; uniform float uVein, uTime, uFoam, uSoiled; uniform vec3 uMouthK, uInjAx; float gH = 0.0, gWet = 0.0, gScalp = 0.0; // height of the skin's surface, and how wet it is
 uniform vec4 uBand, uPad, uBruise, uMark; uniform float uMarkK; uniform vec3 uBO, uBD, uBN; uniform vec2 uPupil, uGaze;
@@ -347,6 +347,9 @@ ${PALLOR}${SWEAT}
       vec3 q = p - uWound; float e = length(vec3(q.x * 0.55 + q.y * 0.25, q.y * 0.55, q.z * 2.0)) + 0.002 * (n3(p * 300.0) - 0.5);
       c = mix(c, vec3(0.30, 0.03, 0.022), 1.0 - smoothstep(0.009, 0.011, e)); c = mix(c, vec3(0.07, 0.0, 0.0), 1.0 - smoothstep(0.004, 0.0075, e));
     }
+    if (uFrost > 0.0) { // rime where breath froze, round the nose and mouth, and thinly on the brow and cheeks. Sparse, so the skin's own colour still shows
+      float breath = exp(-(pow(p.x / 0.034, 2.0) + pow((p.y - 1.492) / 0.022, 2.0))) * face, g = 0.5 * n3(p * 260.0) + 0.5 * n3(p * 900.0);
+      c = mix(c, vec3(0.74, 0.80, 0.86), uFrost * 0.85 * smoothstep(0.66 - 0.14 * breath, 0.80 - 0.12 * breath, g) * clamp(0.35 * face + breath + 0.25 * smoothstep(0.44, 0.5, ax), 0.0, 1.0)); }
     diffuseColor.rgb = c;
   }`,
   cloth: `
@@ -361,9 +364,11 @@ ${PALLOR}${SWEAT}
       c = mix(c, c * 0.25 + vec3(0.055, 0.003, 0.004), 0.94 * (1.0 - smoothstep(uWoundR * 0.95, uWoundR * 1.5, w)));
     }
     if (uSoiled > 0.0 && p.y < 0.96 && p.y > 0.5) { float w = length(vec2(abs(p.x) * 0.95, p.y > 0.84 ? (p.y - 0.84) * 2.3 : (0.84 - p.y) * 0.62)) + 0.045 * (n3(p * 24.0) - 0.5) + 0.012 * (n3(p * 90.0) - 0.5), m = uSoiled * (1.0 - smoothstep(0.105, 0.122, w)); c = mix(c, c * vec3(0.46, 0.45, 0.42), m); gWet = 0.8 * m; }
+    if (uFrost > 0.0) { float up = inverseTransformDirection(normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0), viewMatrix).y, fine = smoothstep(0.30, 0.72, 0.6 * n3(p * 640.0) + 0.4 * n3(p * 1500.0)), drift = 0.62 + 0.38 * smoothstep(0.3, 0.7, n3(p * 16.0)); c = mix(c, vec3(0.72, 0.78, 0.84), uFrost * smoothstep(-0.35, 1.0, up) * drift * (0.26 + 0.46 * fine)); } // rime, thickest on whatever faces the sky
     diffuseColor.rgb = c;
   }`,
-  hair: `{ float k = luma(diffuseColor.rgb) / max(0.004, luma(uMeanA)); diffuseColor.rgb = mix(uHair, vec3(luma(uHair)) * 0.8 + vec3(0.27, 0.265, 0.255), clamp(uGrey * (0.6 + 0.9 * vPart), 0.0, 1.0) * (0.55 + 0.45 * n3(vRest * vec3(500.0, 60.0, 400.0)))) * clamp(k, 0.15, 2.6); } ${MATTED}`,
+  hair: `{ float k = luma(diffuseColor.rgb) / max(0.004, luma(uMeanA)); diffuseColor.rgb = mix(uHair, vec3(luma(uHair)) * 0.8 + vec3(0.27, 0.265, 0.255), clamp(uGrey * (0.6 + 0.9 * vPart), 0.0, 1.0) * (0.55 + 0.45 * n3(vRest * vec3(500.0, 60.0, 400.0)))) * clamp(k, 0.15, 2.6);
+    if (uFrost > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.70, 0.76, 0.82), uFrost * (0.34 + 0.44 * smoothstep(0.30, 0.70, 0.7 * n3(vRest * vec3(900.0, 260.0, 900.0)) + 0.3 * n3(vRest * 70.0)))); } ${MATTED}`,
   eye: `diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.98, 0.95, 0.92), 0.35); { vec3 c = diffuseColor.rgb; float warm = smoothstep(0.22, 0.50, (c.r - c.g) / max(0.01, c.r)) * smoothstep(0.62, 0.40, c.r); diffuseColor.rgb = mix(c, vec3(0.86, 0.52, 0.30) * c.r, 0.85 * warm); /* brown, not red */ }; { vec2 e = vec2((abs(vRest.x) - 0.031) / 0.0165, (vRest.y - 1.5455) / 0.0075); diffuseColor.rgb *= mix(0.42, 1.0, smoothstep(1.25, 0.35, length(e * vec2(1.0, 0.8)))) * mix(1.0, 0.6, smoothstep(0.25, 1.0, e.y)); }${EYE_LOOK}`, // the lids shade the white of the eye
   teeth: `{ vec3 c = diffuseColor.rgb; float white = smoothstep(0.62, 0.8, min(c.g, c.b) / max(0.01, c.r)), f = n3(vRest * 420.0);
     if (uMouthK.x > 0.5 && white > 0.5 && vRest.x > -0.003 && vRest.x < 0.0125 && vRest.z > 0.1 && fract(vRest.x * 110.0) + 0.5 * f > 0.42) discard;
@@ -520,7 +525,7 @@ export class Human {
       uCutTop: minor ? NEVER : { value: 0 }, uCutBottom: minor ? NEVER : { value: 0 }, uBra: { value: !minor && this.person.sex === 'female' ? 1 : 0 }, uWound: { value: V3(0, 9, 0) }, uWoundR: { value: 0 }, uSoak: { value: 0 }, uBand: { value: new THREE.Vector4(0, 0, 0, 0) }, uPad: { value: new THREE.Vector4(0, 0, 0, 0) }, uBO: { value: V3(0, 0, 0) }, uBD: { value: V3(0, 1, 0) }, uBN: { value: V3(0, 0, 1) },
       uExposed: { value: new Array(23).fill(0) }, uMouth: { value: 0 }, uShut: { value: 0 }, uWince: { value: 0 }, uBruise: { value: new THREE.Vector4(0, 0, 0, 0) }, uMark: { value: new THREE.Vector4(0, 0, 0, 0) }, uMarkK: { value: 0 }, uInj: { value: new THREE.Vector4(0, 0, 0, 0) }, uInjDir: { value: V3(0, 0, 0) }, uInjAx: { value: V3(0, 1, 0) }, uFlail: { value: new THREE.Vector4(0, 0, 0, 0) }, uBelly: { value: 0 }, uVein: { value: 0 }, uTime: { value: 0 }, uFoam: { value: 0 }, uSoiled: { value: 0 }, uMouthK: { value: V3(0, 0, 0) }, uEyeA: { value: new THREE.Vector4(0, 0, 0, 0) }, uEyeB: { value: new THREE.Vector4(0, 0, 0, 0) }, uEyeC: { value: V3(0, 0, 0) }, uKnee: { value: new THREE.Vector2() }, uStill: { value: new THREE.Vector2() }, uLost: { value: new THREE.Vector4(0, 0, 0, 0) }, uShin: { value: new THREE.Vector2() },
       uMk: { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }, uMt: { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }, uMe: { value: Array.from({ length: 12 }, () => V3(0, 0, 0)) },
-      uHair: { value: col(l.hairColor) }, uScalp: { value: l.bald ? 0 : /short04|cornrows/.test(l.hair ?? '') ? 2 : 1 }, uGrey: { value: l.grey ?? 0 }, uPupil: { value: new THREE.Vector2(0.036, 0.036) }, uAnkle: { value: 0 }, uGaze: { value: new THREE.Vector2() }, uLip: { value: V3(0, 0, 0) },
+      uHair: { value: col(l.hairColor) }, uScalp: { value: l.bald ? 0 : /short04|cornrows/.test(l.hair ?? '') ? 2 : 1 }, uGrey: { value: l.grey ?? 0 }, uPupil: { value: new THREE.Vector2(0.036, 0.036) }, uAnkle: { value: 0 }, uFrost: { value: 0 }, uGaze: { value: new THREE.Vector2() }, uLip: { value: V3(0, 0, 0) },
       uMeanA: { value: V3(0.2, 0.2, 0.2) }, uMeanB: { value: V3(0.2, 0.2, 0.2) }, uTintA: { value: V3(-1, 0, 0) }, uTintB: { value: V3(-1, 0, 0) },
     };
     const lite = (this.lite = opt.lite ?? /bystander|medic/.test(opt.person.role ?? '')); this.tiers = []; this.near_ = [];
@@ -815,7 +820,7 @@ export class Human {
     u.uBelly.value = v.distend ?? 0; u.uSoiled.value = v.wet ?? 0; u.uMouthK.value.set(v.mouth?.broken ?? 0, v.mouth?.bitten ?? 0, v.mouth?.soot ?? 0); if (v.flail) u.uFlail.value.set(v.flail === 'L' ? 0.095 : -0.095, 1.225, 0.115, 1); else u.uFlail.value.w = 0;
     for (const k of Object.keys(this.vis)) if (k.startsWith('stuck')) this.remove(k); for (const [S, f] of this.swollen ?? []) swell(this, S, f, 0); this.swollen = [];
     (v.stuck ?? []).forEach((x, i) => { if (x.kind === 'hook') this.attach('stuck' + i, x.at, hook(x.line ?? true), { tilt: 0 }); else if (x.kind === 'ring') { const S = x.side ?? 'L', f = x.finger ?? 'ring'; this.put('stuck' + i, ring(this, S, f).mesh); swell(this, S, f, x.swollen ?? 0); this.swollen.push([S, f]); } });
-    u.uStill.value.set(+(v.still === 'L'), +(v.still === 'R')); u.uAnkle.value = v.ankles ?? 0; reshape(this, v); this.remove('tag'); this.plate = null; if (v.tag) this.addTag(v.tag);
+    u.uStill.value.set(+(v.still === 'L'), +(v.still === 'R')); u.uAnkle.value = v.ankles ?? 0; u.uFrost.value = v.frost ?? 0; reshape(this, v); this.remove('tag'); this.plate = null; if (v.tag) this.addTag(v.tag);
   }
   /** A steel bracelet on the left wrist, with an engraved plate. */
   addTag(text) {
