@@ -3,10 +3,12 @@ import { place as nathan } from './nathan.data.js';
 import { place as nathanrink } from './nathanrink.data.js';
 import { place as harbour } from './harbour.data.js';
 import { place as site } from './site.data.js';
+import { place as subway } from './subway.data.js';
 
 export const TORONTO = {
   nathan,
   nathanrink,
   harbour,
   site,
+  subway,
 };

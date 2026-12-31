@@ -13,7 +13,8 @@ The queue from the long unattended session, in the order it's being worked. Rule
 | 5 | Difficulty: Easy, Standard, Hard. Hard means several injuries, hidden ones, faster changes, higher-acuity calls | Built, on `claude/scenario-environments` |
 | 6 | Things that change during a call: new dangers, a patient or bystander who turns aggressive, sudden deterioration | Built, on `claude/scenario-environments` |
 | 7 | New high-acuity conditions: gunshot, stabbing, amputation, crush, tension pneumothorax and others | Built, on `claude/scenario-environments` |
-| 8 | Extrication: getting someone out of a car, a tight space or danger | Queued |
+| 8 | Extrication: dragging someone away from a spreading fire | Built, being tested |
+| 8a | Extrication: someone trapped in a car | Waiting for the car from the Graphics chat |
 | 9 | Mass-casualty mode with START and JumpSTART triage | Built, on `claude/scenario-environments`. START is played; JumpSTART is written and tested but unused, because everyone in the game is an adult |
 | 10 | Better graphics: lighting, skin, people, places, and a graphics setting | Graphics chat |
 | 11 | More places, starting with real Toronto ones | Graphics chat |

@@ -4,6 +4,7 @@ import { Build, loadGround, setBase, skyline, parts, CARS, CANVAS } from './kit.
 import * as OWN from './places.js';
 import { TORONTO_BUILD, TORONTO_NEEDS } from './toronto/build.js';
 import { Human, POSES } from './body.js';
+import { REACH } from './render.js';
 import { maker, PLACES } from './situations.js';
 import { blazeLook, reach, START, SAFE } from './extricate.js';
 
@@ -11,16 +12,18 @@ const V3 = THREE.Vector3, PI = Math.PI, BUILD = { ...OWN.BUILD, ...TORONTO_BUILD
 export const setPlaces = setBase;
 
 /* ---------- sky, light and weather ---------- */
-// top, horizon, ground bounce, light colour and strength, height of the sun, cloud cover, fog
+// top, horizon, ground bounce, sun colour and strength, height of the sun, cloud cover, fog, light from the sky, exposure
 const SKY = {
-  morning: ['#4f8fcf', '#dfe6e2', '#8d8a78', '#ffe2bd', 3.0, 0.5, 0.35, 0.0035], day: ['#3f82cc', '#cfdfe8', '#8d8a78', '#fff6ea', 3.4, 0.95, 0.35, 0.003],
-  evening: ['#4a6fa8', '#f3c08c', '#857463', '#ffc081', 2.6, 0.24, 0.4, 0.004], night: ['#0a1020', '#1c2536', '#14161a', '#ffe9cc', 2.3, 1.05, 0.2, 0.01],
+  morning: ['#3f7fc4', '#dfe4e2', '#8f8b7c', '#ffd9ab', 4.4, 0.52, 0.35, 0.0045, 0.95, 1.02], day: ['#2f74c4', '#c9dbe8', '#8f8b7c', '#fff1de', 4.7, 0.92, 0.35, 0.0032, 0.95, 0.92],
+  evening: ['#3f62a0', '#f0b67c', '#7d6656', '#ffa964', 4.2, 0.27, 0.42, 0.005, 1.0, 1.1], night: ['#070d1c', '#18233a', '#15181f', '#e9ecf6', 1.9, 1.0, 0.2, 0.008, 3.6, 1.25],
 };
-const COVER = { clear: null, cloudy: ['#8f9aa3', '#ccd2d4', 0.95, 1.1, 0.006], rain: ['#6d777f', '#a7b0b4', 1, 0.75, 0.016], snow: ['#a9b2ba', '#dfe4e8', 1, 0.9, 0.017] };
+const COVER = { clear: null, cloudy: ['#8f9aa3', '#ccd2d4', 0.95, 1.1, 0.006], rain: ['#6d777f', '#a7b0b4', 1, 0.75, 0.014], snow: ['#a9b2ba', '#dfe4e8', 1, 0.9, 0.017] };
+/** Colour grading by time and weather: tint of the shadows, tint of the lights, colour strength. Small, so skin can still be read. */
+const MOOD = { morning: { shade: [0.97, 1, 1.05], light: [1.02, 1, 0.97], sat: 1 }, day: { shade: [0.97, 1, 1.04], light: [1.01, 1, 0.985], sat: 1 }, evening: { shade: [0.98, 0.98, 1.06], light: [1.03, 1, 0.95], sat: 0.97 }, night: { shade: [0.94, 0.99, 1.1], light: [1.01, 1, 0.98], sat: 0.92, bloom: 0.85, vig: 0.3 } };
 function sky(time, weather, az) {
   const s = SKY[time] ?? SKY.day, c = COVER[weather], dim = time === 'night' ? 0.16 : time === 'evening' ? 0.62 : 1, col = (x) => new THREE.Color(x), m = (a, k) => col(a).multiplyScalar(k);
   const top = c ? m(c[0], dim) : col(s[0]), hor = c ? m(c[1], dim) : col(s[1]), h = s[5], dir = new V3(Math.cos(h) * Math.sin(az), Math.sin(h), Math.cos(h) * Math.cos(az));
-  return { top, hor, gnd: m(s[2], c ? dim : 1), key: col(s[3]).lerp(col('#ffffff'), c && time !== 'night' ? 0.7 : 0), power: s[4] * (c && time !== 'night' ? 0.32 * c[3] : 1), dir, cover: c ? c[2] : s[6], fog: Math.max(s[7], c ? c[4] : 0), sun: c ? 0 : time === 'night' ? 0 : 1, night: time === 'night' };
+  return { top, hor, gnd: m(s[2], c ? dim : 1), key: col(s[3]).lerp(col('#ffffff'), c && time !== 'night' ? 0.7 : 0), power: s[4] * (c && time !== 'night' ? 0.2 * c[3] : 1), fill: s[8] * (c && time !== 'night' ? 1.3 * c[3] : 1), exposure: s[9] * (c && time !== 'night' ? 1.08 : 1), dir, cover: c ? c[2] : s[6], fog: Math.max(s[7], c ? c[4] : 0), sun: c ? 0 : time === 'night' ? 0 : 1, night: time === 'night' };
 }
 const SKY_V = 'varying vec3 vD; void main() { vD = position; vec4 p = projectionMatrix * mat4(mat3(modelViewMatrix)) * vec4(position, 1.0); gl_Position = p.xyww; }';
 const SKY_F = `varying vec3 vD; uniform vec3 uTop, uHor, uGnd, uDir, uSunC; uniform float uCover, uSun, uNight, uGrey, uT;
@@ -38,8 +41,8 @@ const SKY_F = `varying vec3 vD; uniform vec3 uTop, uHor, uGnd, uDir, uSunC; unif
   }`;
 function dome(s, grey) { const u = { uTop: { value: s.top }, uHor: { value: s.hor }, uGnd: { value: s.gnd }, uDir: { value: s.dir }, uSunC: { value: s.key }, uCover: { value: s.cover }, uSun: { value: s.sun }, uNight: { value: s.night ? 1 : 0 }, uGrey: { value: grey }, uT: { value: 0 } }; const m = new THREE.Mesh(new THREE.SphereGeometry(100, 40, 24), new THREE.ShaderMaterial({ uniforms: u, vertexShader: SKY_V, fragmentShader: SKY_F, side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false })); m.frustumCulled = false; m.renderOrder = -10; return m; }
 /** Light from all around. Most of the blue is taken out, so shade on skin is never mistaken for cyanosis. */
-function surround(renderer, s, warm) {
-  const sc = new THREE.Scene(); if (s) sc.add(dome(s, 0.6)); else { const m = (c, k) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.BackSide }); sc.add(new THREE.Mesh(new THREE.BoxGeometry(30, 12, 30), [m('#dedbd4', 0.9), m('#dedbd4', 0.9), m(warm ? '#fff0dc' : '#f4f7f8', 1.7), m('#cfc6b8', 1.05), m('#dedbd4', 0.9), m('#dedbd4', 0.9)])); }
+export function surround(renderer, s, warm) {
+  const sc = new THREE.Scene(); if (s) sc.add(dome(s, 0.8)); else { const m = (c, k) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.BackSide }); sc.add(new THREE.Mesh(new THREE.BoxGeometry(30, 12, 30), [m('#dedbd4', 0.72), m('#dedbd4', 0.5), m(warm ? '#fff0dc' : '#f4f7f8', 2.3), m('#cfc6b8', 0.42), m('#dedbd4', 0.62), m('#dedbd4', 0.5)])); }
   const p = new THREE.PMREMGenerator(renderer), rt = p.fromScene(sc, 0.03, 0.1, 200); p.dispose(); sc.traverse((o) => { o.geometry?.dispose(); [o.material].flat().forEach((x) => x?.dispose()); }); return rt;
 }
 function falling(kind) {
@@ -121,13 +124,17 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
     const sk = g.children.find((o) => o.renderOrder === -10); sk.removeFromParent(); sk.rotation.y = -yaw; scene.environmentRotation.y = -yaw; own.push(sk); W.native = w;
   } else if (d.indoor) {
     env = surround(renderer, null, d.indoor.warm); scene.environment = env.texture; scene.environmentIntensity = d.indoor.env; scene.background = new THREE.Color('#15181a');
-    W.sun = new THREE.DirectionalLight(d.indoor.warm ? '#ffeacb' : '#f7fbff', d.indoor.key); W.sun.position.set(2.5, 12, 3); own.push(W.sun);
+    W.sun = new THREE.DirectionalLight(d.indoor.warm ? '#ffeacb' : '#f7fbff', d.indoor.key); W.sun.position.set(2.5, 12, 3); own.push(W.sun); W.grade = { exposure: 1.1, shade: [0.99, 1, 1.02], light: d.indoor.warm ? [1.01, 1, 0.98] : [1, 1, 1] };
   } else {
-    const k = sky(sit.time, sit.weather, rnd() * PI * 2); env = surround(renderer, k); scene.environment = env.texture; scene.environmentIntensity = k.night ? 2.2 : sit.time === 'evening' ? 1.25 : 1.1; const m = dome(k, 0); own.push(m); W.sky = m; scene.fog = new THREE.FogExp2(k.hor.clone().multiplyScalar(k.night ? 0.7 : 0.95), k.fog);
+    const k = sky(sit.time, sit.weather, rnd() * PI * 2); env = surround(renderer, k); scene.environment = env.texture; scene.environmentIntensity = k.fill; W.grade = { ...MOOD[sit.time] ?? MOOD.day, exposure: k.exposure }; const m = dome(k, 0); own.push(m); W.sky = m; scene.fog = new THREE.FogExp2(k.hor.clone().multiplyScalar(k.night ? 0.7 : 0.95), k.fog);
     W.sun = new THREE.DirectionalLight(k.key, k.power); W.sun.position.copy(k.dir).multiplyScalar(16); own.push(W.sun); const far = skyline(d.skyline ?? 'trees', new THREE.Color(PLACES[sit.place].cold ? '#8d99a0' : d.skyline ? '#7d8890' : '#55694a').multiplyScalar(k.night ? 0.35 : 1)); far.position.x = -group.position.x * 0; group.add(far);
     if (sit.weather === 'rain' || sit.weather === 'snow') { const f = falling(sit.weather); own.push(f); W.falling = f; }
   }
-  W.sun.castShadow = !low; Object.assign(W.sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: 0.5, far: 34 }); W.sun.shadow.mapSize.setScalar(low ? 1024 : 2048); W.sun.shadow.bias = -0.0004; W.sun.shadow.normalBias = 0.03; W.sun.shadow.radius = 3;
+  { // Two shadow maps for the one sun: people and cars, and everything that stands still, which is drawn only once (see render.js).
+    const dir = W.sun.position.clone().normalize(), wide = d.indoor ? 15 : REACH.still, fit = (l, r, back) => { l.position.copy(dir).multiplyScalar(back); Object.assign(l.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 1, far: back * 2 + 10 }); l.shadow.camera.updateProjectionMatrix(); l.shadow.bias = -0.0004; l.shadow.normalBias = 0.025; };
+    W.still = new THREE.DirectionalLight('#000000', 1); fit(W.sun, REACH.live, 26); fit(W.still, wide, 64); W.still.shadow.camera.layers.set(1); W.sun.castShadow = W.still.castShadow = !low; own.push(W.still);
+    const fixed = []; group.traverse((o) => { if (o.castShadow) { fixed.push(o); o.castShadow = false; o.layers.enable(1); } }); W.fixed = () => fixed; W.bake = true;
+  }
   if (dim) for (const [x, y, z, col, k = 22] of (d.lights ?? []).slice(0, 3)) { const l = new THREE.PointLight(col, k, 26, 1.7); l.position.set(x, y, z); group.add(l); }
   own.forEach((o) => scene.add(o));
 
@@ -144,7 +151,7 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
     near(x, z, r = 0.35, away = 0) { for (let R = 0; R < 6; R += 0.3) for (let i = 0; i < (R ? 14 : 1); i++) { const a = i * 0.449 + R, X = x + Math.cos(a) * R, Z = z + Math.sin(a) * R; if (Math.hypot(X, Z) >= away && W.free(X, Z, r) && W.sees(X, Z)) return new V3(X, 0, Z); } return new V3(x, 0, z); },
     sees(x, z) { const l = Math.hypot(x, z); for (let q = 1.1; q < l; q += 0.35) if (!W.free((x / l) * q, (z / l) * q, 0.16)) return false; return true; },
     /** Moving the patient off a seat: the whole place slides, so that they stay at the centre. */
-    slide(dx, dz) { W.shift.x += dx; W.shift.z += dz; group.position.x -= dx; group.position.z -= dz; for (const o of own) if (o === W.sun) { /* light keeps its direction */ } },
+    slide(dx, dz) { W.shift.x += dx; W.shift.z += dz; group.position.x -= dx; group.position.z -= dz; W.bake = true; },
   });
   const far = (p) => { const q = out(...p); return new V3(q.x, 0, q.z); }; W.post = far(d.post); W.entryAt = () => far(d.entry).sub(W.shift); W.aedAt = () => { const p = far(d.aed).sub(W.shift); return p; };
   { // where the player walks in from: a clear line, as far off as the place allows, preferably from the first aid post
@@ -212,7 +219,7 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
     for (const h of W.hazards) { h.look.userData.tick?.(t); if (!me) continue; h.in = h.on && Math.hypot(p.x - h.x, p.z - h.z) < h.r ? h.in + dt : Math.max(0, h.in - dt); if (h.in > h.slow) { h.in = 0; W.hit?.(h.kind); } }
     if (!crowd && atlas && gang.length) crowd = new Crowd(group, gang, tint); if (crowd && cam) crowd.tick(t, dt, into(cam.x + W.shift.x, cam.z + W.shift.z));
   };
-  W.dispose = () => { scene.remove(group); own.forEach((o) => scene.remove(o)); for (const r of [group, ...own]) r.traverse((o) => { if (o.isSprite) return o.material.dispose(); o.geometry?.dispose(); [o.material].flat().forEach((m) => m?.dispose()); o.isInstancedMesh && o.dispose(); }); W.sun.shadow.map?.dispose(); env?.dispose(); scene.background = null; scene.fog = null; };
+  W.dispose = () => { scene.remove(group); own.forEach((o) => scene.remove(o)); for (const r of [group, ...own]) r.traverse((o) => { if (o.isSprite) return o.material.dispose(); o.geometry?.dispose(); [o.material].flat().forEach((m) => m?.dispose()); o.isInstancedMesh && o.dispose(); }); for (const l of [W.sun, W.still]) { l.shadow.map?.depthTexture?.dispose(); l.dispose(); } env?.dispose(); scene.background = null; scene.fog = null; };
   return W;
 }
 function segDist(x, z, a, b) { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); }

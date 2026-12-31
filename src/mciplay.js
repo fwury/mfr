@@ -27,7 +27,7 @@ export function createMCI(G) {
     end(); const all = sit.casualties; list = [{ sit: { ...all[0], casualties: undefined }, h: G.patient, P: G.P, keep: {} }]; list[0].blood = mine = G.blood; firstTouches(list[0]); save(list[0]);
     const spots = places(all.length - 1);
     for (let i = 1; i < all.length; i++) { const s = all[i], person = await G.dressed(s); S.sit = s; G.build({ ...s, person }); const c = { sit: s, h: G.patient, P: G.P, keep: {} }; c.blood = s.wound ? G.newBlood() : null; if (c.blood) G.blood = c.blood; firstTouches(c); save(c); const p = spots[i - 1]; c.h.pos.set(p.x, G.world.height(p.x, p.z), p.z); c.h.yaw = ((i * 2.4) % 1.3) - 0.65; c.h.update(0.01); list.push(c); }
-    at = 0; G.blood = mine; G.use(list[0].h, list[0].P); S.sit = list[0].sit; load(list[0]); list.forEach(unlit); G.redraw();
+    at = 0; G.blood = mine; G.use(list[0].h, list[0].P); S.sit = list[0].sit; load(list[0]); list.forEach(unlit); clearOf(); G.redraw();
   }
   function firstTouches(c) { if (c.sit.tongue) c.P.tongue = true; c.P.plan = []; c.beat = Math.random() * 3; c.h.setSigns(signs(c.P)); }
   /** Clear ground around the first casualty, close enough to see and far enough to have to walk to. */
@@ -40,7 +40,11 @@ export function createMCI(G) {
   function go(i) {
     if (i === at || !list[i]) return; const c = list[at], d = list[i]; G.letGo(); save(c); unlit(c); G.pool2.visible = false; c.h.over ??= {};
     const { x, z } = d.h.pos; at = i; G.slide(x, z);
-    d.h.pos.set(0, 0, 0); G.use(d.h, d.P); if (d.blood) G.blood = d.blood; S.sit = d.sit; load(d); S.pool2For = null; d.reached ??= S.t; G.bagsHere();
+    d.h.pos.set(0, 0, 0); G.use(d.h, d.P); if (d.blood) G.blood = d.blood; S.sit = d.sit; load(d); S.pool2For = null; d.reached ??= S.t; G.bagsHere(); clearOf();
+  }
+  /** Nobody waits standing on someone who's hurt. */
+  function clearOf() {
+    for (const n of G.npcs) if (!n.partner) for (const o of list) { const p = o.h.pos, dx = n.home.x - p.x, dz = n.home.z - p.z, l = Math.hypot(dx, dz); if (l < 1.3 && !o.gathered) { const q = G.world.near(p.x + (dx / (l || 1)) * 1.6, p.z + (dz / (l || 1)) * 0.6, 0.3, 0.1); n.home.x = q.x; n.home.z = q.z; } }
   }
   /** The place has moved under the person you're with, so everyone else goes along with it. */
   function slid(x, z) {
