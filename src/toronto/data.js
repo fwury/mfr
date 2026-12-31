@@ -14,6 +14,7 @@ import { place as gym } from './gym.data.js';
 import { place as climbing } from './climbing.data.js';
 import { place as foodcourt } from './foodcourt.data.js';
 import { place as curling } from './curling.data.js';
+import { place as ballpark } from './ballpark.data.js';
 import { place as carnival } from './carnival.data.js';
 import { place as cathedral } from './cathedral.data.js';
 import { place as chinatown } from './chinatown.data.js';
@@ -49,6 +50,7 @@ export const TORONTO = {
   climbing,
   foodcourt,
   curling,
+  ballpark,
   carnival,
   cathedral,
   chinatown,

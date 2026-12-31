@@ -14,6 +14,7 @@ import * as gym from './gym.js';
 import * as climbing from './climbing.js';
 import * as foodcourt from './foodcourt.js';
 import * as curling from './curling.js';
+import * as ballpark from './ballpark.js';
 import * as carnival from './carnival.js';
 import * as cathedral from './cathedral.js';
 import * as chinatown from './chinatown.js';
@@ -49,6 +50,7 @@ const ALL = {
   climbing,
   foodcourt,
   curling,
+  ballpark,
   carnival,
   cathedral,
   chinatown,
