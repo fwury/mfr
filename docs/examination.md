@@ -1,4 +1,4 @@
-# Hands-on examination: open design discussion
+# Hands-on examination: agreed design
 
 Only what is listed under "Agreed" is settled. Only the H "hands-on" sweep is built. `docs/mechanics.md` describes what exists today.
 
@@ -43,7 +43,7 @@ Only what is listed under "Agreed" is settled. Only the H "hands-on" sweep is bu
    | Neck | C-spine, trachea | 2 |
    | Upper torso | Collarbones, shoulders, scapulas, breastbone, ribs | 5 |
    | Abdomen | Four quadrants, one click each | 4 |
-   | Pelvis | Down from the front, then in from the sides (whether to press it is still open) | 2 |
+   | Pelvis | Down from the front, then in from the sides | 2 |
    | Back | Rest of the spine | 1 |
    | Arms, each side | Upper arm, lower arm, wrist and hand | 6 |
    | Legs, each side | Upper leg, lower leg, ankle and foot | 6 |
@@ -135,10 +135,19 @@ Only what is listed under "Agreed" is settled. Only the H "hands-on" sweep is bu
     - Alternatives: jaw thrust with C-spine held, an OPA if there's no gag reflex, suction in the mouth only, and BVM ventilation if breathing is ineffective.
     - Inserting one anyway: exam mode allows it without warning and it loses marks as harmful treatment, but it isn't an automatic fail. Teaching mode flags it at once with the reason.
 
+11. **Pelvis:** pressed gently, once.
+    - Look and ask first. Press down from the front, then inward from the sides only if the first press was stable and painless.
+    - Stop at any instability or pain, and don't press again. Pressing on causes more pain and internal bleeding, and loses marks.
+    - Skipping the press costs nothing if a fracture is already suspected, reported and treated as one.
+    - Likely fracture: SFA reports it and keeps the patient still; MFR also uses padding or a pelvic binder.
+    - Exam mode gives no warning. Teaching mode flags pressing again after instability or pain.
+
 **To confirm:** `docs/scope.md` allows a log roll into the recovery position at both levels. The assumption is that this stays, and only log rolling to examine the back is MFR only.
 
 ## Still open
 
-- **Pelvis:** some protocols advise against pressing it, or against repeating it once it's unstable. Please check what your St. John manual says.
+- **Glove check key:** G is suggested.
+- **Check against the St. John manuals:** the NPA rule and pressing the pelvis. If the manual says never to press the pelvis, that wins, and it becomes look-and-ask only.
+- **Real lung sound recordings** with a suitable licence, when that extra is built.
 
-**Waiting on the player:** whether and how to press the pelvis. Nothing gets built until the player says so.
+Every topic has been discussed. Nothing gets built until the player says so.

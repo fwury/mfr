@@ -100,6 +100,7 @@ Based on the manual's sample vehicle checklist, plus your rulings.
 - Blood pressure by auscultation and palpation **(MFR)**
 - SpO2 **(MFR)**
 - Temperature with a thermometer **(MFR)**
+- Pelvis: press gently, once, down and then inward; stop at any instability or pain and don't repeat
 - Lung sounds with a stethoscope **(none)**: optional extra for MFR, added later
 - Head-to-toe exam (DCAP-BTLS), in your order:
   head, orbits, eyes, nose, face, mouth, ears, neck, C-spine, clavicles and shoulders, chest, four abdominal quadrants, pelvis, legs, CSM of feet, arms, CSM of hands, back only if safe
