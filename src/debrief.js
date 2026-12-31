@@ -234,7 +234,7 @@ const MISUSE = [
   ['Used an NPA with a head or face injury', 'With a fracture at the base of the skull, it could go where it shouldn’t.', 7, (l) => noNose(l.sit) && l.first('npa', (e) => /in|bleed/.test(e.result)), 4],
   ['Put the NPA in without jelly', 'It tears the lining of the nose.', 7, (l) => l.first('npa', (e) => e.result === 'bleed'), 1],
   ['Gave oxygen they didn’t need', 'At 94% or higher, it isn’t routine.', 7, (l) => !/fumes|chlorine|copd|smoke/.test(l.sit.condition) && l.arrestAt === null && l.first('oxygen', (e) => e.device && e.flow > 0 && e.s && e.s.o2 >= 95 && e.s.shock < 0.28), 1],
-  ['Used a tourniquet where there was no severe bleeding', 'It cuts off all blood to the limb.', 8, (l) => l.first('tourniquetOn', (e) => !((l.sit.wound?.rate ?? 0) >= 120 && e.region.at(-1) === l.sit.wound.region.at(-1))), 4],
+  ['Used a tourniquet where there was no severe bleeding', 'It cuts off all blood to the limb.', 8, (l) => l.first('tourniquetOn', (e) => ![l.sit.wound, ...(l.sit.also ?? []).map((x) => x.wound)].some((w) => w?.rate >= 120 && e.region.at(-1) === w.region.at(-1))), 4],
   ['The tourniquet didn’t stop the artery', 'A loose one, or one over a joint, can make bleeding worse.', 8, (l) => { const a = l.first('tourniquetOn'); return a && !l.first('tourniquet', (e) => e.stops) && a; }, 3],
   ['Took a tourniquet off', 'Once it’s on, only a hospital should release it.', 8, (l) => l.first('tourniquetOff'), 3],
   ['Put the pelvic binder on too high', 'It has to sit over the hips, level with the top of the thigh bones.', 10, (l) => l.first('binder', (e) => !e.right), 2],
