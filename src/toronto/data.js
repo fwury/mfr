@@ -18,12 +18,14 @@ import { place as airport } from './airport.data.js';
 import { place as aquarium } from './aquarium.data.js';
 import { place as backyard } from './backyard.data.js';
 import { place as ballpark } from './ballpark.data.js';
+import { place as bigonbloor } from './bigonbloor.data.js';
 import { place as carnival } from './carnival.data.js';
 import { place as cathedral } from './cathedral.data.js';
 import { place as chinatown } from './chinatown.data.js';
 import { place as concerthall } from './concerthall.data.js';
 import { place as cottage } from './cottage.data.js';
 import { place as distillery } from './distillery.data.js';
+import { place as dowest } from './dowest.data.js';
 import { place as exhibition } from './exhibition.data.js';
 import { place as ferry } from './ferry.data.js';
 import { place as gurdwara } from './gurdwara.data.js';
@@ -65,12 +67,14 @@ export const TORONTO = {
   aquarium,
   backyard,
   ballpark,
+  bigonbloor,
   carnival,
   cathedral,
   chinatown,
   concerthall,
   cottage,
   distillery,
+  dowest,
   exhibition,
   ferry,
   gurdwara,
