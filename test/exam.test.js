@@ -10,8 +10,8 @@ test('the list on the body never offers a circulation, movement or feeling check
   assert.equal(new Set(ACTIONS.map((a) => a[2])).size, ACTIONS.length); // each keeps its own number
 });
 test('techniques sit only on their own part, each on a different letter that isn’t used for walking', () => {
-  for (const part of ['head', 'shoulder', 'chest']) { const k = techniquesFor(part).map((t) => t[2]); assert.ok(k.length); assert.equal(new Set(k).size, k.length); assert.ok(k.every((x) => /^[QER]$/.test(x))); }
-  assert.deepEqual(techniquesFor('head'), techniquesFor('face')); for (const part of ['hand', 'thigh', 'abdomen', 'foot']) assert.deepEqual(techniquesFor(part), []);
+  for (const part of ['head', 'shoulder', 'chest']) { const k = techniquesFor(part).map((t) => t[2]); assert.ok(k.length); assert.equal(new Set(k).size, k.length); assert.ok(k.every((x) => /^[QERV]$/.test(x))); }
+  assert.deepEqual(techniquesFor('head'), techniquesFor('face')); for (const part of ['thigh', 'forearm', 'knee', 'foot']) assert.deepEqual(techniquesFor(part), []);
 });
 test('CSM lines are in the Talk list, in a topic that doesn’t name them', () => {
   const t = TALK.find((x) => x.lines.some((l) => l.which)); assert.equal(t.topic, 'Instructions');

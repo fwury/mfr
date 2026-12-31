@@ -8,6 +8,7 @@ export const COVERS = {
   sampleS: 'asks about symptoms or how they feel', sampleA: 'asks about allergies', sampleM: 'asks about medications', sampleP: 'asks about medical history or conditions', sampleL: 'asks about the last food or drink', sampleE: 'asks what they were doing beforehand',
   pain: 'asks about pain, where or how bad', breathQ: 'asks about breathing or chest pain', fast: 'asks for a smile, raised arms or a repeated phrase, to check for stroke',
   csmFeel: 'asks which finger or toe is being touched, or whether the patient can feel a touch', csmMove: 'asks the patient to wiggle, squeeze or push with their hands or feet',
+  coach: 'coaches slow, deep breathing', cough: 'tells the patient to cough or keep coughing', edQ: 'asks about erectile dysfunction drugs',
   reassure: 'reassures the patient', advise: 'advises seeing a doctor or calling back if it gets worse', clear: 'tells everyone to stand clear', crowd: 'asks for people to be kept back',
 };
 const DOES = {
@@ -47,6 +48,7 @@ const STATE = {
   A: 'Awake, alert and able to talk normally.',
   V: 'Drowsy. Reacts only when spoken to: eyes open briefly, then one or two slurred, confused words. Can’t give a history.',
   mute: 'Awake and frightened, but cannot speak, cough or make any sound. Never replies in words.',
+  coughing: 'Awake and frightened, coughing hard with something stuck in the throat. Can force out one or two hoarse words between coughs.',
   P: 'Does not react to voice at all. Never replies.', U: 'Unresponsive. Never replies.',
 };
 /** c: { patient: {name, age, sex, loc, facts, does}, people: [{id, look, name, doing, facts}], lookingAt, touch, hands, aed, chat, said } */

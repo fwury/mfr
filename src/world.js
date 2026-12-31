@@ -129,7 +129,7 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
   const [x0, x1, z0, z1] = d.bounds, keep = (x, z) => { const p = into(x, z), X = Math.min(x1, Math.max(x0, p.x)), Z = Math.min(z1, Math.max(z0, p.z)); return X === p.x && Z === p.z ? { x, z } : out(X, Z); };
   const free = (x, z, r = 0.3) => { const p = push(x, z, r), k = keep(x, z); return Math.hypot(p.x - x, p.z - z) < 0.02 && Math.hypot(k.x - x, k.z - z) < 0.02; };
   Object.assign(W, {
-    height: (x, z) => level(x + W.shift.x, z + W.shift.z), free: (x, z, r) => free(x + W.shift.x, z + W.shift.z, r),
+    height: (x, z) => level(x + W.shift.x, z + W.shift.z), free: (x, z, r) => free(x + W.shift.x, z + W.shift.z, r), /* room to lie down with the hips here */ bed: (x, z) => [-0.85, -0.4, 0, 0.4, 0.85].every((k) => W.free(x, z + k, 0.24) && !(b.softs ?? []).some((s) => { const p = out(s[0], s[1]); return Math.hypot(p.x - W.shift.x - x, p.z - W.shift.z - z - k) < s[2] + 0.22; })),
     resolve: (x, z, r = 0.28) => { const p = push(x + W.shift.x, z + W.shift.z, r), k = keep(p.x, p.z); return { x: k.x - W.shift.x, z: k.z - W.shift.z }; },
     /** The closest clear place to stand, with a clear line to the patient if possible. */
     near(x, z, r = 0.35, away = 0) { for (let R = 0; R < 6; R += 0.3) for (let i = 0; i < (R ? 14 : 1); i++) { const a = i * 0.449 + R, X = x + Math.cos(a) * R, Z = z + Math.sin(a) * R; if (Math.hypot(X, Z) >= away && W.free(X, Z, r) && W.sees(X, Z)) return new V3(X, 0, Z); } return new V3(x, 0, z); },

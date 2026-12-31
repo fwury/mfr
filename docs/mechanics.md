@@ -207,6 +207,7 @@ Each condition acts on these variables, and everything you observe is calculated
 - Blood sugar exists internally but is never shown, because neither level measures it.
 - Treatment changes the variables, not a hidden "correct" flag. Nitroglycerin lowers blood pressure, and is dangerous with an erectile dysfunction drug.
 - Children compensate for longer, then deteriorate faster. Older patients and some medications hide signs, such as a beta blocker masking a fast pulse.
+- A patient can change during the call (`src/course.js`), and what you do shapes how. See `environments.md`, section 0.
 - Treatments have delays: naloxone takes 2–3 minutes and may wear off in 20–30.
 - Some patients deteriorate despite perfect care, and some recover despite poor care. **Outcome and score are separate.**
 - Cardiac arrest is possible. Death is never declared; you continue until EMS takes over.
