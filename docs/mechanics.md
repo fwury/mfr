@@ -67,7 +67,12 @@ There is no button that does a survey. You run your hands over each part yoursel
 **Rapid body survey:** done only when you have felt the head, neck, chest, abdomen, pelvis, both arms and both legs. **Head-to-toe:** a separate second pass, by looking or feeling, that adds the face and shoulders.
 
 ### Talking
-Select a person, then a topic, then a line. The same full set of lines appears in every call, in the same order, including poor choices such as "You'll be fine". Its presence is therefore never a clue.
+**T** opens the microphone and you say it out loud. Press T again when you're done, or just pause. Claude answers as whoever you were speaking to: the person you addressed, or the one you're looking at. It also notes what your words covered (consent, allergies, "call 911" and so on), so the surveys still count and bystanders do what they agree to.
+- Claude is given only what that person would know. It never confirms a finding or hints at a step. A patient who can't answer stays silent.
+- **P** dials 911 on speaker. After that, P talks to the dispatcher and **X** hangs up. The call counts as made once you've said that you need an ambulance and where you are. What you report is noted in your own words, without comment.
+- Without a microphone you type instead. Without Claude, or if you prefer it (Settings), you pick from the lists below.
+
+**Lists.** Select a person, then a topic, then a line. The same full set of lines appears in every call, in the same order, including poor choices such as "You'll be fine". Its presence is therefore never a clue.
 - Patients answer according to their consciousness, pain, language, honesty and mood.
 - Leading questions can get misleading answers.
 
@@ -202,7 +207,7 @@ A **seed code** recreates a call exactly, given the same actions.
 
 ## 9. 911, notes and handover
 
-- **911:** you choose who calls. You build each report yourself: response, breathing, pulse, skin, or an injury and where it is. Every option is always listed, right or wrong. The dispatcher takes it down without saying whether it's correct, and the debrief compares it with the truth. Update them if things change.
+- **911:** you choose who calls. Out loud, you decide what to report. From the lists, you build each report yourself: response, breathing, pulse, skin, or an injury and where it is. Every option is always listed, right or wrong. The dispatcher takes it down without saying whether it's correct, and the debrief compares it with the truth. Update them if things change.
 - **Notebook:** you decide what to record. Choose from your own actions and findings, or type freely, then enter the time from your watch. Nothing is logged for you.
 - **Handover:** build ATMIST from your notes and memory. The paramedic may ask a follow-up question. Wrong statements count more heavily than an honest "I didn't check".
 
@@ -273,7 +278,7 @@ Teaching mode flags only real errors, not a different but valid order.
 
 ### Technical shape
 - 3D in a laptop browser. Phones and tablets aren't supported.
-- Recorded voices, free conversation with AI, and fuller sound may come later. The first version uses written lines and simple sound effects.
+- Talking uses Claude through the published page, on the player's own Claude usage. Run locally, the game uses the lists. Fuller sound may come later.
 - Runs entirely in the browser, with no account; progress is stored on the device.
 - Clinical rules live in data files, separate from the code, so corrections don't need programming.
 - The simulation runs without graphics, so automated tests can play thousands of generated calls and check that signs and scoring make sense.

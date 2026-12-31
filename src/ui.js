@@ -58,8 +58,19 @@ export const ui = {
   /** What you can do with the thing under the dot. */
   options(x, y, o) {
     const t = $('tip'); if (!o) { t.className = ''; t.dataset.k = ''; return; }
-    if (t.dataset.k !== o.key) { t.dataset.k = o.key; t.innerHTML = `<b>${esc(o.title)}</b>${o.rows.map(([l], i) => `<p>${kbd(i + 1)}${esc(l)}</p>`).join('')}<p class="${o.rows.length ? 'more' : ''}">${kbd('Click')}${esc(o.click)}</p>`; t.className = 'on'; }
+    if (t.dataset.k !== o.key) { t.dataset.k = o.key; t.innerHTML = `<b>${esc(o.title)}</b>${o.rows.map(([l], i) => `<p>${kbd(i + 1)}${esc(l)}</p>`).join('')}${(o.extra ?? []).map(([k, l]) => `<p>${kbd(k)}${esc(l)}</p>`).join('')}${o.click ? `<p class="${o.rows.length || o.extra ? 'more' : ''}">${kbd('Click')}${esc(o.click)}</p>` : ''}`; t.className = 'on'; }
     t.style.left = Math.min(x + 44, innerWidth - t.offsetWidth - 16) + 'px'; t.style.top = Math.max(16, Math.min(y - 20, innerHeight - t.offsetHeight - 92)) + 'px';
+  },
+  /** What you're saying, as it's heard, or a box to type it in. */
+  mic(m, busy, typed) {
+    const el = $('mic'), key = m?.kind === '911' ? 'P' : 'T'; el.hidden = !m && !busy; el.className = 'glass' + (m ? (m.ready ? ' live' : '') : ' busy');
+    if (!m) { el.innerHTML = busy ? '<i></i><i></i><i></i>' : ''; return; }
+    if (typed) {
+      if (el.querySelector('input')) return;
+      el.innerHTML = `<form><b>To ${esc(m.to)}</b><input id="saybox" placeholder="Type what you say" aria-label="What you say" autocomplete="off" maxlength="400"><span>${kbd('Enter')} Say it</span><span>${kbd('Esc')} Cancel</span></form>`;
+      el.querySelector('form').onsubmit = (e) => { e.preventDefault(); typed($('saybox').value.trim()); }; $('saybox').focus(); return;
+    }
+    el.innerHTML = `<b><u></u>${m.ready ? `To ${esc(m.to)}` : 'Opening the microphone…'}</b><p>${esc(m.text) || (m.ready ? 'Speak now' : '')}</p><span>${kbd(key)} Done</span><span>${kbd('Esc')} Cancel</span>`;
   },
   hands(L, Rt, item) {
     const h = (n, v) => `<div class="${v ? 'busy' : ''}"><i></i>${n}: ${esc(v || 'free')}</div>`;

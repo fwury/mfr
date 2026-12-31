@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>On Scene sandbox</title>
-<meta name="claude:search" content="A first-person 3D first aid simulator sandbox set in a sunny park. Realistic patients with varied looks, clothes and names lie on a park path. You walk up, examine them with your own hands, spot what is wrong yourself, count a pulse against a watch, open a first aid bag, bandage, do CPR, use an AED, call 911 and direct bystanders. Keyboard shortcuts with mouse alternatives. Also known as a first responder training game or medical simulation.">
+<meta name="claude:search" content="A first-person 3D first aid simulator sandbox set in a sunny park. Realistic patients with varied looks, clothes and names lie on a park path. You walk up, examine them with your own hands, spot what is wrong yourself, count a pulse against a watch, open a first aid bag, bandage, do CPR, use an AED, call 911 and direct bystanders by speaking out loud, with Claude answering in character. Keyboard shortcuts with mouse alternatives. Also known as a first responder training game or medical simulation.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap">
 <style>/*CSS*/</style>
@@ -18,7 +18,7 @@
   <aside id="side" class="glass" hidden></aside>
   <section id="paper" hidden></section>
   <div id="inset" hidden><svg viewBox="0 0 120 150" aria-hidden="true"><path d="M18 150V62a42 44 0 0 1 84 0v88z" id="fing"/><path d="M32 92V62a28 30 0 0 1 56 0v30q-28 12-56 0z" id="nail"/></svg></div>
-  <div id="caps" aria-live="polite"></div>
+  <div id="top"><div id="caps" aria-live="polite"></div><div id="mic" hidden></div></div>
   <div id="task" class="glass" hidden><b></b><i><s></s></i><span></span></div>
   <div id="holds"></div>
   <div id="hands" class="glass"></div>
@@ -31,6 +31,8 @@
     <h1>On Scene</h1>
     <p>This is the practice ground. There’s no emergency here, only a patient, two bystanders and your first aid bag, so you can try how everything works.</p>
     <ul id="keys"></ul>
+    <p class="small" id="vtext" hidden>You can talk out loud to the patient, the bystanders and 911. Claude answers for them, using your own Claude usage.</p>
+    <button id="von" hidden><span>Turn on the microphone</span></button>
     <button id="go"><kbd>Enter</kbd> Step in</button>
     <p class="small" id="load">Building the park…</p>
   </div>

@@ -7,6 +7,9 @@ import { createPatient, step, signs, shock, chokeAt, sequence, readyForEMS } fro
 import { ITEMS, ITEM_NAME, REGION_NAME, TALK } from './data.js';
 import { ui } from './ui.js';
 import * as audio from './audio.js';
+import * as V from './voice.js';
+import { scenePrompt, callPrompt, COVERS } from './talk.js';
+const { voice } = V;
 const { sfx } = audio, $ = ui.$, V3 = THREE.Vector3;
 
 /* ================= scene ================= */
@@ -19,9 +22,9 @@ camera.rotation.order = 'YXZ'; scene.add(camera);
 const START = 14 * 3600 + 12 * 60;
 const S = {
   t: START, running: false, events: [], notes: [], bag: Object.fromEntries(ITEMS.map((i) => [i.id, i.qty])), item: null,
-  gloves: false, maskOn: false, exposed: {}, splints: {}, slings: {}, pads: [], aed: null, call: null, ems: null, holds: [], task: null, fast: false,
+  gloves: false, maskOn: false, exposed: {}, splints: {}, slings: {}, pads: [], aed: null, call: null, ems: null, holds: [], chat: [], task: null, fast: false,
   blood: [0, 0], report: null, sel: null, panel: null, talkTo: 'patient', topic: null, headHeld: 0, pose: 'supine', ended: false,
-  set: { look: 'free', ems: 'timed', eta: 8, sens: 1, vol: 0.7, voice: false, quality: 'high' }, truth: false,
+  set: { look: 'free', ems: 'timed', eta: 8, sens: 1, vol: 0.7, talk: 'voice', speakers: true, quality: 'high' }, truth: false,
 };
 let P = createPatient(), world, patient, npcs = [], medics = [], props = [], bagProp, handMesh = [], blanket = null;
 
@@ -32,7 +35,7 @@ let focus = null, walk = null, hover = null, fov = 62, zoom = null, yawSeen = ne
 const log = (id, text, extra = {}) => S.events.push({ id, t: S.t, text, ...extra });
 const flat = () => S.pose === 'supine' || S.pose === 'on their back';
 const alert = () => P.loc === 'A';
-const say = (t, who, cls, ms) => ui.say(t, who, cls, ms);
+const say = (t, who, cls, ms) => { if (who) { S.chat.push([who, t]); if (S.chat.length > 16) S.chat.shift(); } ui.say(t, who, cls, ms); };
 const no = (t) => say(t, null, 'no');
 
 async function load() {
@@ -181,7 +184,7 @@ function cutOff(r) {
 /** Someone free to take over what your hands are doing. */
 function takeOver(type) {
   const n = npcs.find((x) => !x.job); if (!n) return no('Nobody is free to help.');
-  const t = type === 'head' ? 'Come and hold the head for me. Watch my hands.' : 'Come and press here for me, firmly. Don’t let go.'; say(t, 'You'); audio.speak(t);
+  const t = type === 'head' ? 'Come and hold the head for me. Watch my hands.' : 'Come and press here for me, firmly. Don’t let go.'; say(t, 'You');
   const at = getHold('pressure')?.region; setTimeout(() => (type === 'head' ? headJob(n, true) : (npcSay(n, 'Okay, I’ve got it.'), give(n, { type: 'press', region: at, take: 'pressure' }))), 1500);
 }
 /** What you can do from what you're already doing. Everything possible is listed; nothing says what's right. */
@@ -211,18 +214,19 @@ function mine(r) {
 }
 /** What's offered for the thing under the dot. */
 function optionsAt(t) {
-  if (t.type === 'npc') { const pick = ['Call 911', 'Find an AED', 'Did you see', 'What’s your name'], all = npcRows(t.npc); return { title: t.name, rows: pick.map((p) => all.find((x) => x.label.startsWith(p))).map((x) => [x.label, x.run]), click: 'More to say' }; }
+  const aloud = talkMode() !== 'list' && [['T', 'Talk to them']];
+  if (t.type === 'npc') { if (aloud) return { title: t.name, rows: [], extra: aloud }; const pick = ['Call 911', 'Find an AED', 'Did you see', 'What’s your name'], all = npcRows(t.npc); return { title: t.name, rows: pick.map((p) => all.find((x) => x.label.startsWith(p))).map((x) => [x.label, x.run]), click: 'More to say' }; }
   if (t.type === 'prop') return { title: t.name, rows: [], click: /bag|aed/.test(t.prop.id) ? 'Open it' : 'Pick it up' };
   if (S.item) return { title: t.name, rows: [], click: `Use the ${ITEM_NAME[S.item].toLowerCase()} here` };
   if (mine(t.region)) return { title: t.name, rows: [], click: 'See options' };
-  if (!player.kneel) { const say_ = (id) => { const l = TALK[0].lines.find((x) => x.id === id); return [`“${l.t}”`, () => speakLine(l)]; }; return { title: 'Patient', rows: ['dontmove', 'identify', 'voice'].map(say_), click: 'Kneel beside them' }; }
+  if (!player.kneel) { const say_ = (id) => { const l = TALK[0].lines.find((x) => x.id === id); return [`“${l.t}”`, () => speakLine(l)]; }; if (aloud) return { title: 'Patient', rows: [], extra: aloud, click: 'Kneel beside them' }; return { title: 'Patient', rows: ['dontmove', 'identify', 'voice'].map(say_), click: 'Kneel beside them' }; }
   const a = actionsFor(t.region); return { title: t.name, rows: a.slice(0, 5).map(([l, run]) => [l, () => near(t.region, () => { S.sel = t.region; run(); })]), click: a.length > 5 ? 'More options' : 'Open the list' };
 }
 let opt = null, optWait = 0;
 function tickOptions(t, dt) {
   if (S.task || ui.active || walk || drag?.moved || getHold('hands') || (S.holds.some((h) => h.keys?.[0][0] === 'Space' || h.id === 'look' || h.id === 'watch') && t?.type !== 'npc')) t = null;
   const id = t && (t.npc?.id ?? t.prop?.id ?? t.region), key = t && [id, S.item, player.kneel, S.exposed[t.region], S.holds.map((h) => h.id), t.npc?.job?.type, t.npc?.known].join();
-  if (key !== (opt?.key ?? null)) { optWait += dt; if (optWait > (t ? (opt?.id === id ? 0 : 0.09) : ui.active || S.task ? 0 : 0.3)) { opt = t ? { ...optionsAt(t), key, id, npc: t.type === 'npc' } : null; optWait = 0; } } else optWait = 0;
+  if (key !== (opt?.key ?? null)) { optWait += dt; if (optWait > (t ? (opt?.id === id ? 0 : 0.09) : ui.active || S.task ? 0 : 0.3)) { opt = t ? { ...optionsAt(t), key, id, npc: t.type === 'npc' && talkMode() === 'list' } : null; optWait = 0; } } else optWait = 0;
   ui.options(mouse.x, mouse.y, opt); $('holds').classList.toggle('dim', !!opt?.rows.length && S.holds.length > 0);
 }
 function pickOption(i) {
@@ -365,7 +369,7 @@ function airway(how) {
 function stim(how) {
   if (!claim(1)) return;
   flash(sideNear('shoulder')); log(how, how === 'tap' ? 'Tapped the shoulder and called out' : 'Pinched the shoulder muscle');
-  if (how === 'tap') { say('Hello? Can you hear me?', 'You'); audio.speak('Hello? Can you hear me?'); }
+  if (how === 'tap') { say('Hello? Can you hear me?', 'You'); }
   const l = P.loc;
   if (l === 'A') return patientSays(how === 'tap' ? 'Yes! I’m awake.' : 'Ouch! What was that for?');
   if (l === 'V' || (l === 'P' && how === 'pinch')) { patient.lidHold = S.t + 2.5; if (how === 'pinch') patient.flinch(sideNear('shoulder')); setTimeout(() => say(l === 'V' ? 'Mmh…' : 'Unhh…', 'Patient'), 500); }
@@ -548,25 +552,25 @@ function drape() {
 function placeAED(x, z) { S.aed = { on: false, state: 'closed' }; const p = prop('aed', 'AED', aedUnit(), x, z, -0.6); S.aed.prop = p; }
 function openAED() {
   const a = S.aed, rows = [];
-  if (!a.on) rows.push({ label: 'Turn it on', run: () => { a.on = true; sfx.beep(); a.prop.group.userData.screen.material.emissiveIntensity = 0.9; log('aedOn', 'Turned on the AED'); voice('Apply pads to patient’s bare chest.'); openAED(); } });
+  if (!a.on) rows.push({ label: 'Turn it on', run: () => { a.on = true; sfx.beep(); a.prop.group.userData.screen.material.emissiveIntensity = 0.9; log('aedOn', 'Turned on the AED'); aedSays('Apply pads to patient’s bare chest.'); openAED(); } });
   if (S.pads.length < 2) rows.push({ label: 'Take out the pads', run: () => { S.item = 'pads'; drawHolds(); hidePanels(); } });
   if (a.on && S.pads.length >= 2) rows.push({ label: 'Analyse again', run: () => { hidePanels(); analyse(); } });
-  rows.push({ label: 'Call out: “Everyone clear!”', run: () => { a.clear = S.t; say('Everyone clear!', 'You'); audio.speak('Everyone clear!'); log('clear', 'Called everyone clear'); } });
+  rows.push({ label: 'Call out: “Everyone clear!”', run: () => { a.clear = S.t; say('Everyone clear!', 'You'); log('clear', 'Called everyone clear'); } });
   rows.push({ label: 'Press the shock button', off: a.state !== 'armed', run: deliver });
   show('AED', { title: 'AED', rows });
 }
-const voice = (t) => { say(t, 'AED'); audio.speak(t, 0.7); };
+const aedSays = (t) => { say(t, 'AED'); audio.speak(t, 0.7, 'aed'); };
 const touching = () => S.holds.some((h) => h.hands > 0);
 function aedReady() { if (S.aed?.on) analyse(); }
 function analyse() {
-  const a = S.aed; a.state = 'analysing'; a.at = S.t; a.moved = false; voice('Analysing heart rhythm. Do not touch the patient.'); log('aedAnalyse', 'AED analysed the rhythm');
+  const a = S.aed; a.state = 'analysing'; a.at = S.t; a.moved = false; aedSays('Analysing heart rhythm. Do not touch the patient.'); log('aedAnalyse', 'AED analysed the rhythm');
 }
 function tickAED() {
   const a = S.aed; if (!a) return;
   if (a.state === 'analysing') {
-    if (touching() && !a.moved) { a.moved = true; voice('Motion detected. Stop motion.'); a.at = S.t; } if (!touching()) a.moved = false;
+    if (touching() && !a.moved) { a.moved = true; aedSays('Motion detected. Stop motion.'); a.at = S.t; } if (!touching()) a.moved = false;
     if (S.t - a.at > 5 && !touching()) {
-      if (P.arrest && P.shocks < 4) { a.state = 'armed'; sfx.charge(); a.prop.group.userData.btn.material.emissiveIntensity = 1.4; voice('Shock advised. Stand clear. Press the flashing button now.'); openAED(); } else { a.state = 'idle'; voice(P.arrest ? 'No shock advised. Begin CPR.' : 'No shock advised.'); }
+      if (P.arrest && P.shocks < 4) { a.state = 'armed'; sfx.charge(); a.prop.group.userData.btn.material.emissiveIntensity = 1.4; aedSays('Shock advised. Stand clear. Press the flashing button now.'); openAED(); } else { a.state = 'idle'; aedSays(P.arrest ? 'No shock advised. Begin CPR.' : 'No shock advised.'); }
     }
   }
 }
@@ -574,12 +578,12 @@ function deliver() {
   const a = S.aed; if (a.state !== 'armed') return no('The button isn’t lit.');
   if (touching()) return no('You’re still touching the patient.');
   a.state = 'idle'; a.prop.group.userData.btn.material.emissiveIntensity = 0; sfx.shock(); jolt = 1; log('shock', 'Delivered a shock' + (a.clear > S.t - 12 ? '' : ' without calling clear')); hidePanels();
-  shock(P); setTimeout(() => voice('Shock delivered. Begin CPR.'), 900);
+  shock(P); setTimeout(() => aedSays('Shock delivered. Begin CPR.'), 900);
 }
 let jolt = 0;
 
 /* ================= talking ================= */
-function patientSays(t) { say(t, 'Patient'); audio.speak(t, 1.0); log('answered', 'The patient answered'); patient.talk = 0.5 + t.length * 0.05; }
+function patientSays(t) { say(t, 'Patient'); audio.speak(t, 1.0, 'patient'); log('answered', 'The patient answered'); patient.talk = 0.5 + t.length * 0.05; }
 const firstName = () => patient.person.name.split(' ')[0], partName = (x) => REGION_NAME[x.region].toLowerCase();
 const STORY = {
   story: () => (P.wound ? 'I fell on some broken glass.' : P.injury ? 'I tripped and came down hard.' : 'Nothing, really. I’m here so you can practise.'),
@@ -597,21 +601,94 @@ function openTalk() {
   p.onTab = (i) => { S.talkTo = who[i][0]; S.topic = null; openTalk(); };
 }
 function speakLine(l) {
-  say(l.t, 'You'); audio.speak(l.t); log(l.id, `Said: “${l.t}”`);
+  say(l.t, 'You'); log(l.id, `Said: “${l.t}”`);
   setTimeout(() => {
     if (P.loc === 'A') return patientSays(l.key ? STORY[l.key]() : l.a);
     if (P.loc === 'V') { patient.lidHold = S.t + 2.4; return say(l.key === 'name' ? `${firstName().slice(0, 2)}… ${firstName()}.` : l.v ?? 'Mmh…', 'Patient'); }
   }, 900 + l.t.length * 22);
 }
 
+/* ================= speaking out loud ================= */
+/** voice, type or list: what the player chose, as far as this page allows it. */
+const talkMode = () => (!voice.ai || S.set.talk === 'list' ? 'list' : S.set.talk === 'voice' && voice.mic ? 'voice' : 'type');
+const mic = { on: null, busy: 0 };
+function talk(kind) {
+  if (mic.on) { const same = mic.on.kind === kind; if (mic.on.typed) return; if (same) return V.finish(); V.cancel(); }
+  const n = kind === 'people' && hover?.type === 'npc' ? hover.npc : null, m = (mic.on = { kind, at: S.t, down: performance.now(), text: '', to: kind === '911' ? '911' : n ? nName(n) : 'the patient', look: n ? n.id : 'patient', typed: talkMode() === 'type' });
+  if (S.intro) { S.intro = 0; drawHolds(); }
+  if (m.typed) return drawMic();
+  if (!voice.allowed) freeCursor(); // the browser is about to ask
+  V.listen({ ready() { m.ready = true; drawMic(); if (S.lent) lookFreely(); }, update(t) { m.text = t; drawMic(); },
+    done(t) { mic.on = null; drawMic(); t ? send(m, t) : no('Nothing was heard. Try again.'); },
+    fail(why) { mic.on = null; drawMic(); if (S.lent) lookFreely(); if (why === 'hidden' || why === 'stopped') return; if (!voice.mic) { no('The microphone isn’t available here, so type instead.'); return talk(kind); } no(why === 'dismissed' ? 'The microphone wasn’t allowed yet. Try again to be asked.' : 'The microphone didn’t work just now. Try again.'); } });
+  drawMic();
+}
+function hush() { if (!mic.on) return false; if (!mic.on.typed) V.cancel(); mic.on = null; drawMic(); canvas.focus({ preventScroll: true }); return true; }
+function drawMic() { ui.mic(mic.on, mic.busy, mic.on?.typed && ((t) => { const m = mic.on; mic.on = null; drawMic(); canvas.focus({ preventScroll: true }); if (t) send(m, t); })); }
+const JOB = { call: 'on the phone with 911', aed: 'away, fetching the AED', head: 'kneeling and holding the patient’s head', press: 'kneeling and pressing on the wound' };
+function patientFacts() {
+  if (P.loc !== 'A' || P.arrest) return [];
+  return TALK.flatMap((t) => t.lines).filter((l) => l.key || /^(sample|orient|moi|lossC|when|breathQ|consent|fast)/.test(l.id)).map((l) => [l.t, l.key ? STORY[l.key]() : l.a]);
+}
+const sawWhat = () => (P.wound ? 'I heard glass break, then they were on the ground.' : P.injury ? 'They tripped on the edge and went down hard.' : 'No, they were just lying there when I got here.');
+/** Your words go to Claude, which answers as the person you meant and notes what you covered. */
+async function send(m, said) {
+  const now = P, c = S.call, chat = S.chat.slice(-14), quote = `Said: “${said}”`, call = m.kind === '911';
+  say(said, call ? 'You, to 911' : 'You'); mic.busy++; drawMic();
+  const hands = S.holds.filter((h) => h.hands).map((h) => h.label.toLowerCase()).join(', ') || 'free', p = patient.person;
+  const prompt = call ? callPrompt({ known: { ambulance: c?.told?.svc, location: c?.told?.loc, sent: c?.sent }, reports: c?.reports ?? [], chat, said })
+    : scenePrompt({ said, chat, hands, lookingAt: m.look, aed: S.aed ? 'already here, beside the patient' : npcs.some((n) => n.job?.type === 'aed') ? 'someone is fetching it' : 'there is one on the wall in the community hall, and the bystanders know that',
+      patient: { name: p.name, age: p.age, sex: p.sex, loc: P.arrest ? 'U' : P.loc, facts: patientFacts() }, people: npcs.map((n) => ({ id: n.id, look: n.short, name: n.real, doing: JOB[n.job?.type] ?? 'standing nearby, watching', saw: sawWhat() })) });
+  let who = null;
+  const reply = (r) => {
+    if (P !== now || (call && S.call !== c)) return; who = r.who; if (!r.say || !who) return;
+    if (call) return disp(r.say);
+    if (who === 'patient') { if (P.arrest || !/[AV]/.test(P.loc)) return; if (P.loc === 'A') return patientSays(r.say); patient.lidHold = S.t + 2.6; audio.speak(r.say, 1, 'patient'); return say(r.say, 'Patient'); }
+    const n = npcs.find((x) => x.id === who); if (n) npcSay(n, r.say);
+  };
+  try {
+    if (!call && P.loc === 'V' && !P.arrest) patient.lidHold = S.t + 2.4;
+    const r = await V.ask(prompt, reply); if (P === now && (!call || S.call === c)) (call ? heardBy911 : carryOut)(r, m, quote);
+  } catch (e) {
+    if (!voice.ai) { no('Claude isn’t available, so pick from a list instead.'); (call ? openPhone : openTalk)(); } else no(e?.code === 'rate_limited' ? (e.reason === 'usage_limit' ? 'You’ve reached your Claude usage limit for now. Choose “Pick from a list” in Settings to keep going.' : 'That was a lot of talking at once. Wait a moment, then try again.') : 'They didn’t catch that. Say it again.');
+  } finally { mic.busy--; drawMic(); if (S.lent && !ui.active) lookFreely(); }
+}
+function carryOut(r, m, quote) {
+  const has = (t) => r.tags.includes(t), n = npcs.find((x) => x.id === r.who), t = m.at;
+  for (const id of r.tags) if (id in COVERS && !/^(clear|crowd)$/.test(id)) log(id, quote, { t });
+  if (has('clear')) { if (S.aed) S.aed.clear = S.t; log('clear', 'Called everyone clear', { t }); }
+  if (r.who === 'patient' && alert()) {
+    if (has('squeeze')) patient.gesture('squeeze', 1, 1.8); if (has('pushFeet')) patient.gesture('pushFeet', 1, 1.8); if (has('openMouth')) S.mouthUntil = S.t + 5;
+  }
+  if (!n) return;
+  if (r.say && r.say.includes(n.real.split(' ')[0])) n.known = true;
+  if (has('crowd')) log('crowd', 'Asked someone to keep people back', { t });
+  if (has('call911') && !S.call?.sent && n.job?.type !== 'call') give(n, { type: 'call', until: S.t + 40 });
+  else if (has('getAED') && !S.aed && !npcs.some((x) => x.job?.type === 'aed')) { log('aedSent', 'Sent someone for an AED', { t }); give(n, { type: 'aed', phase: 'go' }); }
+  else if (has('holdHead')) headJob(n, has('shown') || !!getHold('head'), true);
+  else if (has('pressHere') && getHold('pressure')) give(n, { type: 'press', region: getHold('pressure').region, take: 'pressure' });
+  else if (has('stop')) give(n, null);
+}
+function heardBy911(r, m, quote) {
+  const c = S.call; if (r.tags.includes('ambulance')) c.told.svc = true; if (r.tags.includes('location')) c.told.loc = true;
+  for (const f of r.reports) { c.reports.push(f); log('report', `Told 911: ${f}`, { claim: f, t: m.at }); }
+  if (c.told.svc && c.told.loc && !c.sent) { c.sent = S.t; log('911', 'Called 911', { t: m.at }); }
+  if (r.tags.includes('hangup')) hangUp();
+}
+function dial() {
+  const c = S.call ?? {}; sfx.dial(); const call = (S.call = { ...c, live: true, told: c.told ?? {}, reports: c.reports ?? [] }); log('dial', 'Dialled 911'); dock(S.panel);
+  setTimeout(() => S.call === call && call.live && disp(c.sent ? '911. Do you have an update?' : '911. Do you need police, fire or ambulance?'), 1100);
+}
+function hangUp() { if (!S.call?.live) return; S.call.live = false; log('hangup', 'Hung up'); say('Call ended.', null, '', 1800); dock(S.panel); }
+
 /* ================= bystanders ================= */
 const nName = (n) => (n.known ? n.real : n.short);
-function npcSay(n, t) { say(t, nName(n)); audio.speak(t, n.pitch); n.h.talk = 1.2; }
+function npcSay(n, t) { say(t, nName(n)); audio.speak(t, n.pitch, n.id); n.h.talk = 1.2; }
 function npcRows(n) {
-  const you = (t) => { say(t, 'You'); audio.speak(t); }, r = [];
+  const you = (t) => { say(t, 'You'); }, r = [];
   const add = (label, run) => r.push({ label, run: () => { you(label.replace(/^Show them first, then: /, '')); hidePanels(); setTimeout(run, 1300); } });
   add('What’s your name?', () => { n.known = true; npcSay(n, `I’m ${n.real}.`); });
-  add('Did you see what happened?', () => { log('moi', 'Asked a bystander what happened'); npcSay(n, P.wound ? 'I heard glass break, then they were on the ground.' : P.injury ? 'They tripped on the edge and went down hard.' : 'No, they were just lying there when I got here.'); });
+  add('Did you see what happened?', () => { log('moi', 'Asked a bystander what happened'); npcSay(n, sawWhat()); });
   add('Call 911, then come back and tell me what they said.', () => { npcSay(n, 'Okay, calling now.'); give(n, { type: 'call', until: S.t + 40 }); });
   add('Find an AED and bring it back here.', () => { if (S.aed || npcs.some((x) => x.job?.type === 'aed')) return npcSay(n, 'I think there’s already one coming.'); npcSay(n, 'There’s one at the hall. I’ll run.'); log('aedSent', 'Sent someone for an AED'); give(n, { type: 'aed', phase: 'go' }); });
   add('Hold their head still, just like this.', () => headJob(n, false));
@@ -621,7 +698,7 @@ function npcRows(n) {
   add('Thanks, you can stop now.', () => { npcSay(n, 'Okay.'); give(n, null); });
   return r;
 }
-function headJob(n, shown) { npcSay(n, shown ? 'Got it. I’ve got the head.' : 'Like this? I think I’ve got it.'); log('handHead', `Handed over the head${shown ? ' after showing how' : ''}`); give(n, { type: 'head', shown, take: shown ? 'head' : null }); }
+function headJob(n, shown, quiet) { if (!quiet) npcSay(n, shown ? 'Got it. I’ve got the head.' : 'Like this? I think I’ve got it.'); log('handHead', `Handed over the head${shown ? ' after showing how' : ''}`); give(n, { type: 'head', shown, take: shown ? 'head' : null }); }
 function give(n, job) { n.job = job; n.h.over = {}; if (!job) n.h.setPose(POSES.stand); }
 const AED_AT = new V3(0.6, 0, -27);
 function npcTarget(n) {
@@ -645,7 +722,7 @@ function tickNPC(n, dt) {
   const j = n.job; if (!j) return;
   if (j.type === 'call') {
     h.over = { upperArmR: [-0.75, 0, 0.35], forearmR: [-1.9, 0, 0.35] };
-    if (S.t > j.until) { if (!S.call?.sent) { S.call = { ...(S.call ?? {}), sent: S.t, by: n.id }; } log('911', '911 called by a bystander'); npcSay(n, 'They’re sending an ambulance. They said to call back if anything changes.'); give(n, null); }
+    if (S.t > j.until) { if (!S.call?.sent) S.call = Object.assign(S.call ?? { told: {}, reports: [] }, { sent: S.t, by: n.id }); log('911', '911 called by a bystander'); npcSay(n, 'They’re sending an ambulance. They said to call back if anything changes.'); give(n, null); }
   }
   if (j.type === 'aed') { if (j.phase === 'go') { j.phase = 'wait'; j.until = S.t + 6; } else if (j.phase === 'wait' && S.t > j.until) j.phase = 'back'; else if (j.phase === 'back') { placeAED(-0.72, -0.55); npcSay(n, 'I’ve got the AED! It’s right beside you.'); give(n, null); } }
 }
@@ -656,14 +733,14 @@ const helperHas = (type) => npcs.find((n) => n.job?.type === type && n.at);
 /* ================= phone, moving, notebook, settings ================= */
 function openPhone() {
   const c = S.call ?? {}; const rows = [];
-  if (!c.live) rows.push({ label: 'Dial 911 on speaker', run: () => { sfx.dial(); S.call = { ...c, live: true, told: c.told ?? {} }; log('dial', 'Dialled 911'); setTimeout(() => disp(c.sent ? '911. Do you have an update?' : '911. Do you need police, fire or ambulance?'), 1100); openPhone(); } });
+  if (!c.live) rows.push({ label: 'Dial 911 on speaker', run: () => { dial(); openPhone(); } });
   else {
-    const tell = (k, t, reply) => rows.push({ label: t, on: c.told[k], run: () => { say(t, 'You'); audio.speak(t); c.told[k] = true; setTimeout(() => { disp(reply); if (c.told.svc && c.told.loc && !c.sent) { c.sent = S.t; log('911', 'Called 911'); setTimeout(() => disp('Paramedics are on their way.'), 1800); } }, 1100); openPhone(); } });
+    const tell = (k, t, reply) => rows.push({ label: t, on: c.told[k], run: () => { say(t, 'You'); c.told[k] = true; setTimeout(() => { disp(reply); if (c.told.svc && c.told.loc && !c.sent) { c.sent = S.t; log('911', 'Called 911'); setTimeout(() => disp('Paramedics are on their way.'), 1800); } }, 1100); openPhone(); } });
     tell('svc', 'Ambulance, please.', c.told.loc ? 'Okay.' : 'What’s the address?');
     tell('loc', 'We’re in the park, on the plaza by the community hall.', 'Got it.');
     tell('who', 'One adult. I’m a first aider and I’m with them.', 'Okay. How are they doing?');
     rows.push({ label: 'Report what you’ve found…', run: () => { S.report = {}; openReport(); } });
-    rows.push({ label: 'Leave the line open', run: () => hidePanels() }, { label: 'Hang up', run: () => { c.live = false; log('hangup', 'Hung up'); hidePanels(); } });
+    rows.push({ label: 'Leave the line open', run: () => hidePanels() }, { label: 'Hang up', run: () => { hidePanels(); hangUp(); } });
   }
   show('P', { title: 'Phone', sub: c.live ? '911 on speaker' : '', rows });
 }
@@ -678,7 +755,7 @@ const REPORT = {
 const INJURY_LINE = { Bleeding: 'There’s bleeding from', 'Heavy bleeding': 'There’s heavy bleeding from', 'Possible broken bone': 'There may be a broken bone in', 'Swelling or bruising': 'There’s swelling or bruising on', Burn: 'There’s a burn on', Pain: 'They have pain in' };
 const PARTS = ['head', 'face', 'neck', 'chest', 'abdomen', 'pelvis', 'back', 'left arm', 'right arm', 'left leg', 'right leg'];
 function openReport() {
-  const q = S.report, tell = (claim, line) => () => { say(line, 'You'); audio.speak(line); log('report', `Told 911: ${claim}`, { claim }); S.report = {}; setTimeout(() => disp(rand(['Okay, noted. Anything else?', 'Got it. What else can you tell me?', 'Thanks, I’ve added that.'])), 1300); openReport(); };
+  const q = S.report, tell = (claim, line) => () => { say(line, 'You'); log('report', `Told 911: ${claim}`, { claim }); S.report = {}; setTimeout(() => disp(rand(['Okay, noted. Anything else?', 'Got it. What else can you tell me?', 'Thanks, I’ve added that.'])), 1300); openReport(); };
   const back = () => { S.report = q.kind ? { topic: 'Injury' } : q.topic ? {} : null; S.report ? openReport() : openPhone(); };
   const o = (title, rows) => show('P', { title, sub: '911 on speaker', back, rows });
   if (!q.topic) return o('Report', Object.keys(REPORT).map((k) => ({ label: k, run: () => { S.report = { topic: k }; openReport(); } })));
@@ -686,7 +763,7 @@ function openReport() {
   if (!q.kind) return o('Injury', REPORT.Injury.map((k) => ({ label: k, run: () => { S.report = { topic: 'Injury', kind: k }; openReport(); } })));
   o(`${q.kind}: where?`, PARTS.map((w) => ({ label: w[0].toUpperCase() + w.slice(1), run: tell(`${q.kind.toLowerCase()}, ${w}`, `${INJURY_LINE[q.kind]} the ${w}.`) })));
 }
-const disp = (t) => { say(t, '911'); audio.speak(t, 0.9); };
+const disp = (t) => { say(t, 'Dispatcher'); audio.speak(t, 0.9, '911'); };
 function openMove() {
   const m = (label, play, game, fn) => ({ label, run: () => { hidePanels(); near('chest', () => task(label, play, game, 2, fn)); } });
   const pose = (name, p) => { S.pose = name; patient.over = {}; patient.setPose(p); if (S.covered) { S.covered = false; drape(); } log('move', `Moved the patient: ${name}`); };
@@ -727,25 +804,27 @@ function openSettings() {
   show('O', { title: 'Settings', rows: [
     { sec: 'When paramedics arrive' }, rad('ems', 'timed', `${S.set.eta} minutes after 911 is called`), rad('ems', 'sequence', 'Only after the full sequence'),
     { text: 'Full sequence means scene, primary and secondary surveys, then ongoing care started. In cardiac arrest, it means CPR and the AED.' },
+    { sec: 'Talking' }, rad('talk', 'voice', 'Speak out loud'), rad('talk', 'type', 'Type what you say'), rad('talk', 'list', 'Pick from a list'),
+    ...(voice.ai ? [] : [{ text: 'Speaking and typing need Claude, which isn’t available on this page right now. You’ll get the lists.' }]),
     { sec: 'Mouse' }, rad('look', 'free', 'Move the mouse to look around'), rad('look', 'drag', 'Keep the cursor, drag to look around'),
     { sec: 'Graphics' }, rad('quality', 'high', 'High'), rad('quality', 'low', 'Faster, for older laptops'),
-    { sec: 'Sound' }, { label: 'Spoken lines (basic browser voice)', note: S.set.voice ? 'on' : 'off', on: S.set.voice, run: () => { S.set.voice = !S.set.voice; apply(); openSettings(); } },
+    { sec: 'Sound' }, { label: 'People’s voices', note: S.set.speakers ? 'on' : 'off', on: S.set.speakers, run: () => { S.set.speakers = !S.set.speakers; apply(); openSettings(); } },
     { html: `<label class="set"><span>Volume</span><input type="range" id="sv" min="0" max="1" step=".05" value="${S.set.vol}"></label><label class="set"><span>Turning speed</span><input type="range" id="ss" min=".4" max="2" step=".1" value="${S.set.sens}"></label>` },
   ] });
   freeCursor(); $('sv').oninput = (e) => { S.set.vol = +e.target.value; apply(); }; $('ss').oninput = (e) => { S.set.sens = +e.target.value; apply(); };
 }
 function apply() {
-  audio.setVolume(S.set.vol); audio.setVoice(S.set.voice); const hi = S.set.quality === 'high';
+  audio.setVolume(S.set.vol); audio.setVoice(S.set.speakers); const hi = S.set.quality === 'high';
   renderer.setPixelRatio(hi ? Math.min(devicePixelRatio, 2) : 0.8); if (world) world.sun.castShadow = hi; resize(true);
   try { localStorage.setItem('onscene.settings', JSON.stringify(S.set)); } catch {}
 }
-const HELP = [['W A S D', 'Walk'], ['Mouse', 'Look around (or arrow keys)'], ['1–9', 'Do what’s listed on screen'], ['Click', 'Go there, or see every option'], ['H', 'Run your hands over the body'], ['C', 'Kneel or stand'], ['F', 'Hold to speed up time'], ['Esc', 'Back, close, let go or put away']];
+const HELP = [['W A S D', 'Walk'], ['Mouse', 'Look around (or arrow keys)'], ['1–9', 'Do what’s listed on screen'], ['Click', 'Go there, or see every option'], ['T', 'Talk. Press again when you’re done, or just pause'], ['P', 'Call 911, then press again to talk to them'], ['H', 'Run your hands over the body'], ['C', 'Kneel or stand'], ['F', 'Hold to speed up time'], ['Esc', 'Back, close, let go or put away']];
 const helpHTML = () => HELP.map(([k, t]) => `<li><span>${/^W A/.test(k) ? k.split(' ').map((x) => `<kbd>${x}</kbd>`).join('') : `<kbd>${k}</kbd>`}</span><span>${t}</span></li>`).join('');
-const DOCK = [['H', 'Hands'], ['B', 'Bag'], ['T', 'Talk'], ['P', 'Phone'], ['N', 'Notebook'], ['M', 'Move them'], ['Esc', 'Menu']];
+const DOCK = [['H', 'Hands'], ['B', 'Bag'], ['T', 'Talk'], ['P', 'Call 911'], ['X', 'Hang up'], ['N', 'Notebook'], ['M', 'Move them'], ['Esc', 'Menu']];
 /** The bottom bar shows only what you can do right now. */
 function dock(on) {
-  const open = on || !$('menu').hidden, keep = S.holds.length ? (free() ? 'BTPN' : 'TPN') : 'HBTPNM' + (open ? '' : 'Esc');
-  ui.dock(DOCK.filter(([k]) => keep.includes(k)), on);
+  const open = on || !$('menu').hidden, keep = S.holds.length ? (free() ? 'BTPN' : 'TPN') : 'HBTPNM' + (open ? '' : 'Esc'), live = S.call?.live && talkMode() !== 'list';
+  ui.dock(DOCK.filter(([k]) => keep.includes(k) || (k === 'X' && live)).map(([k, t]) => [k, k === 'P' && S.call?.live ? 'Talk to 911' : t]), on);
 }
 const OPEN = { B: openBag, T: openTalk, P: openPhone, N: openNotes, M: openMove, K: openPractice, O: openSettings };
 function show(id, o) {
@@ -761,7 +840,7 @@ function hidden() {
   return { ...o, kind: k, injury: rand(k === 'fracture' ? SITES : [...SITES, 'chest', 'abdomen', 'back']) };
 }
 function resetPatient(o) {
-  [...S.holds].forEach(endHold); S.task = null; hover = null; S.blood = [0, 0];
+  hush(); S.chat = []; [...S.holds].forEach(endHold); S.task = null; hover = null; S.blood = [0, 0];
   P = createPatient({ base: o.base }); if (o.o2) P.o2 = o.o2;
 if (o.arrest) { P.arrest = true; P.loc = 'U'; P.o2 = 90; }
   S.covered = false; drape(); S.pads = []; S.splints = {}; S.slings = {}; S.maskOn = false; S.item = null; S.exposed = {}; S.events = S.events.filter((e) => ['scan', 'gloves', '911'].includes(e.id));
@@ -786,7 +865,7 @@ function tickMedics(dt) {
   medics.forEach((m, i) => {
     const d = m.to.clone().sub(m.h.pos), l = d.length();
     if (l > 0.06) { d.normalize(); m.h.pos.addScaledVector(d, Math.min(l, dt * 1.7)); turn(m.h, Math.atan2(d.x, d.z), dt); m.walkT += dt * 7; gait(m.h, m.walkT, 0.45); } else {
-      if (!m.at) { m.at = true; m.h.over = {}; if (i === 0) { say('Hi, we’re with paramedic services. What have you got?', 'Paramedic'); audio.speak('Hi, we’re with paramedic services. What have you got?', 0.9); setTimeout(openEnd, 1800); } }
+      if (!m.at) { m.at = true; m.h.over = {}; if (i === 0) { say('Hi, we’re with paramedic services. What have you got?', 'Paramedic'); audio.speak('Hi, we’re with paramedic services. What have you got?', 0.9, 'medic'); setTimeout(openEnd, 1800); } }
       turn(m.h, Math.atan2(-m.h.pos.x, -m.h.pos.z), dt);
     } m.h.update(dt);
   });
@@ -801,7 +880,7 @@ function openEnd() {
   freeCursor(); ui.active.close = away; $('side').querySelector('[data-a=close]').onclick = (e) => { e.stopPropagation(); away(); };
 }
 function away() {
-  medics.forEach((m) => m.h.dispose()); medics = []; S.ems = null; S.ended = false; S.call = null; S.events = []; hidePanels();
+  medics.forEach((m) => m.h.dispose()); medics = []; S.ems = null; S.ended = false; S.call = null; S.chat = []; S.events = []; hidePanels();
 }
 
 /* ================= input ================= */
@@ -828,7 +907,7 @@ function interact(h) {
     if (looking()) return; const g = new V3(); if (ray.ray.intersectPlane(new THREE.Plane(new V3(0, 1, 0), 0), g) && g.length() < 9 && !busyHolds().length) { walk = { x: g.x, z: g.z }; focus = null; player.kneel = false; } return;
   }
   if (h.type === 'region') return S.item && !S.holds.some((x) => x.id === 'tie') ? near(h.region, () => { S.sel = h.region; useItem(S.item, h.region); }) : player.kneel ? selectRegion(h.region) : near(h.region, () => {});
-  if (h.type === 'npc') { S.talkTo = h.npc.id; return openTalk(); }
+  if (h.type === 'npc') { S.talkTo = h.npc.id; return talkMode() === 'list' ? openTalk() : talk('people'); }
   if (h.prop.id === 'bag') return openBag();
   if (h.prop.id === 'aed') return reachable(h.prop.group.position, 2.2) ? openAED() : approach(h.prop.group.position, () => { player.kneel = true; openAED(); }, 0.7);
   const get = () => { S.item = h.prop.id; h.prop.group.visible = false; drawHolds(); };
@@ -839,12 +918,13 @@ function putAway() { if (!S.item) return; const p = props.find((x) => x.id === S
 let escAt = 0, escBy = '';
 function escape(by = 'key') {
   const now = performance.now(), twice = by !== escBy && now - escAt < 300; escAt = now; escBy = by; if (twice) return; // one press can arrive both as a key and as the cursor coming back
-  const p = ui.active; if (p) return (p.back ?? p.close)();
+  if (hush()) return; const p = ui.active; if (p) return (p.back ?? p.close)();
   if (S.task) { S.task = null; ui.task(null); return say('You stop.'); }
   const h = S.holds.at(-1); if (h && !h.locked && !(S.item && S.itemSeq > h.seq)) return endHold(h);
   if (S.item) return putAway(); openPause();
 }
 function openPause() {
+  V.quiet();
   show('Esc', { title: 'Paused', rows: [
     { label: 'Keep going', run: () => hidePanels() },
     { label: 'Practice patient', note: 'K', run: openPractice }, { label: 'Settings', note: 'O', run: openSettings },
@@ -860,6 +940,8 @@ function command(k) {
   if (k === 'H') return getHold('hands') ? dropHands() : S.task ? null : startHands();
   if (k === 'C') { player.kneel = !player.kneel; walk = null; return; }
   if (k === 'Esc') return openPause(); if (k === 'E') return interact(hover);
+  if (k === 'X' && S.call?.live) return hangUp();
+  if (talkMode() !== 'list' && !S.panel && !S.task) { if (k === 'T') return talk('people'); if (k === 'P') return S.call?.live ? talk('911') : dial(); }
   if (OPEN[k]) return S.panel === k ? hidePanels() : S.task ? null : OPEN[k]();
 }
 addEventListener('keydown', (e) => {
@@ -877,9 +959,10 @@ addEventListener('keydown', (e) => {
   if (ui.key(k)) return e.preventDefault();
   if (/^[1-9]$/.test(k) && !ui.active) return pickOption(+k - 1);
   if ('WASD'.includes(k) || k.startsWith('Arrow')) { keys.add(k); if (k !== 'ArrowLeft' || k !== 'ArrowRight') walk = null; return; }
+  if (k === 'T' || k === 'P') e.preventDefault(); // don't type the letter into the box it opens
   command(k);
 });
-addEventListener('keyup', (e) => { const k = e.key === ' ' ? 'Space' : e.key.length === 1 ? e.key.toUpperCase() : e.key; keys.delete(k); if (k === 'F') S.fast = false; if (k === 'Space' && S.running) holdKey(k, false); });
+addEventListener('keyup', (e) => { const k = e.key === ' ' ? 'Space' : e.key.length === 1 ? e.key.toUpperCase() : e.key; keys.delete(k); if (mic.on?.ready && !mic.on.typed && k === (mic.on.kind === '911' ? 'P' : 'T') && performance.now() - mic.on.down > 700) V.finish(); if (k === 'F') S.fast = false; if (k === 'Space' && S.running) holdKey(k, false); });
 addEventListener('blur', () => { keys.clear(); S.fast = false; holdKey('Space', false); });
 /* Mouse look: the cursor is hidden and the mouse turns your head. If the browser refuses, dragging still works. */
 const locked = () => document.pointerLockElement === canvas;
@@ -1044,6 +1127,17 @@ function resize(force) { const w = innerWidth, h = innerHeight; renderer.setSize
 addEventListener('resize', resize);
 
 function begin() { S.running = true; S.intro = 1; $('start').hidden = true; $('hud').hidden = false; audio.start(); audio.setVolume(S.set.vol); drawHolds(); canvas.focus(); lookFreely(); }
+/** The start screen offers voice as soon as the page is known to have it. */
+function offerVoice() {
+  const el = $('von'); dock(S.panel); $('vtext').hidden = !voice.ai; el.hidden = !voice.ai || (voice.allowed && !!voice.mic) || S.running; if (el.hidden) return;
+  el.querySelector('span').textContent = voice.mic ? 'Turn on the microphone' : 'Turn on spoken replies';
+}
+$('von').onclick = async () => {
+  const el = $('von'); el.disabled = true; $('vtext').textContent = 'Answer the questions your browser asks…';
+  try { await V.permit(); $('vtext').textContent = !voice.ai ? 'Claude wasn’t allowed, so you’ll pick what to say from lists.' : voice.mic ? 'Ready. In the scene, press T and speak.' : 'No microphone here, so you’ll type what you say. Press T in the scene.'; el.hidden = true; } catch { $('vtext').textContent = 'That didn’t work just now. Try again, or carry on without it.'; }
+  el.disabled = false;
+};
+V.init(offerVoice);
 $('go').onclick = begin; $('go').disabled = true; $('keys').innerHTML = helpHTML(); ui.init();
 try { Object.assign(S.set, JSON.parse(localStorage.getItem('onscene.settings') ?? '{}')); } catch {}
 setTimeout(async () => {
@@ -1051,4 +1145,4 @@ setTimeout(async () => {
   try { build(); apply(); $('go').disabled = false; $('load').textContent = 'Best on a laptop with a mouse or trackpad. Nothing here replaces real training.'; requestAnimationFrame(frame); }
   catch (e) { $('load').textContent = 'This browser couldn’t start 3D graphics. Try turning on hardware acceleration, or use Chrome or Edge.'; console.error(e); }
 }, 60);
-if (location.hash === '#test') window.__on = { camera, loadLook,  S, player, get P() { return P; }, get patient() { return patient; }, get npcs() { return npcs; }, info: () => ({ ...renderer.info.memory, ...renderer.info.render }), selectRegion, near, useItem, command, resetPatient, step: (s) => (S.t += s), set zoom(z) { zoom = z; }, manual(v) { manual = v; }, run(secs) { for (let t = 0; t < secs; t += 0.04) tick(0.04, (last += 40)); }, draw() { renderer.render(scene, camera); }, hold: (id) => getHold(id), get medics() { return medics; } };
+if (location.hash === '#test') window.__on = { camera, loadLook, voice, mic,  S, player, get P() { return P; }, get patient() { return patient; }, get npcs() { return npcs; }, info: () => ({ ...renderer.info.memory, ...renderer.info.render }), selectRegion, near, useItem, command, resetPatient, step: (s) => (S.t += s), set zoom(z) { zoom = z; }, manual(v) { manual = v; }, run(secs) { for (let t = 0; t < secs; t += 0.04) tick(0.04, (last += 40)); }, draw() { renderer.render(scene, camera); }, hold: (id) => getHold(id), get medics() { return medics; } };
