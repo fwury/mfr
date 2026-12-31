@@ -18,7 +18,7 @@ export const setPlaces = setBase;
 // top, horizon, ground bounce, sun colour and strength, height of the sun, cloud cover, fog, light from the sky, exposure
 const SKY = {
   morning: ['#3f7fc4', '#dfe4e2', '#8f8b7c', '#ffd9ab', 4.4, 0.52, 0.35, 0.0045, 0.95, 1.02], day: ['#2f74c4', '#c9dbe8', '#8f8b7c', '#fff1de', 4.7, 0.92, 0.35, 0.0032, 0.95, 0.92],
-  evening: ['#3f62a0', '#f0b67c', '#7d6656', '#ffa964', 4.2, 0.27, 0.42, 0.005, 1.0, 1.1], night: ['#070d1c', '#18233a', '#15181f', '#e9ecf6', 1.6, 1.0, 0.2, 0.008, 7.5, 1.4],
+  evening: ['#3f62a0', '#f0b67c', '#7d6656', '#ffcb9e', 4.0, 0.27, 0.42, 0.005, 1.0, 1.1], night: ['#070d1c', '#18233a', '#15181f', '#e9ecf6', 1.6, 1.0, 0.2, 0.008, 7.5, 1.4],
 };
 const COVER = { clear: null, cloudy: ['#8f9aa3', '#ccd2d4', 0.95, 1.1, 0.006, 1.28], rain: ['#6d777f', '#a7b0b4', 1, 0.75, 0.014, 1.5], snow: ['#a9b2ba', '#dfe4e8', 1, 0.9, 0.017, 1] };
 /** Colour grading by time and weather: tint of the shadows, tint of the lights, colour strength. Small, so skin can still be read. */
@@ -94,7 +94,7 @@ function hazardLook(kind, h, group) {
   const o = new THREE.Group(); o.position.set(h.x, 0, h.z); group.add(o);
   if (kind === 'fire' && h.flame) { const f = flame(); f.position.set(h.flame[0] - h.x, h.flame[1], h.flame[2] - h.z); o.add(f); o.userData.tick = f.userData.tick; }
   if (kind === 'electric') { const w = new THREE.Mesh(new THREE.CircleGeometry(0.75, 26).rotateX(-PI / 2).scale(1.2, 1, 0.8), new THREE.MeshStandardMaterial({ color: '#20262a', roughness: 0.04, metalness: 0.5, transparent: true, opacity: 0.75 })); w.position.y = 0.008; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot(), color: '#bfe3ff', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })), c = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.022, 6, 20, 4).rotateX(PI / 2), new THREE.MeshStandardMaterial({ color: '#1b1d1e' })); c.position.y = 0.03; s.position.set(0.28, 0.08, 0); o.add(w, s, c); o.userData.tick = (t) => { const on = Math.sin(t * 2.1) + Math.sin(t * 5.3) > 1.1 && Math.sin(t * 60) > -0.2; s.scale.setScalar(on ? 0.5 + 0.3 * Math.sin(t * 91) : 0.001); }; }
-  if (kind === 'machine' && h.look !== false) { /* look: false when the place shows its own machine */ const m = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.3, 6).rotateZ(PI / 2), new THREE.MeshStandardMaterial({ color: '#d9b63a', roughness: 0.5 })), k = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.24, 0.05), new THREE.MeshStandardMaterial({ color: '#c4362b' })); m.add(k); m.position.set(-0.9, 0.62, 0.7); m.rotation.y = 0.9; o.add(m); o.userData.tick = (t) => { m.rotation.x = t * 14; }; }
+  if (kind === 'machine' && h.look !== false) { /* look: false when the place shows its own machine */ const m = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.3, 6).rotateZ(PI / 2), new THREE.MeshStandardMaterial({ color: '#d9b63a', roughness: 0.5 })), k = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.24, 0.05), new THREE.MeshStandardMaterial({ color: '#c4362b' })); m.add(k); m.position.set(-0.9, 0.62, 0.7); m.rotation.order = 'YXZ'; m.rotation.y = 0.9; o.add(m); o.userData.tick = (t) => { m.rotation.x = t * 14; }; }
   if (kind === 'gas' && h.cloud) { for (let i = 0; i < 12; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot(), color: '#d3dc8e', transparent: true, opacity: 0.2, depthWrite: false })); s.position.set((Math.random() - 0.3) * 2.6, 0.2 + Math.random() * 1, (Math.random() - 0.5) * 2.6); s.scale.setScalar(1.6 + Math.random()); s.userData.y = s.position.y; o.add(s); } o.userData.tick = (t) => o.children.forEach((s, i) => { s.position.y = s.userData.y + 0.12 * Math.sin(t * 0.5 + i); }); }
   return o;
 }
@@ -139,6 +139,7 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
     W.still = new THREE.DirectionalLight('#000000', 1); fit(W.sun, REACH.live, 26); W.sun.shadow.camera.layers.enable(SHADE); fit(W.still, wide, 64); W.still.shadow.camera.layers.set(1); W.sun.castShadow = W.still.castShadow = !low; own.push(W.still);
     const fixed = []; group.traverse((o) => { if (o.castShadow) { fixed.push(o); o.castShadow = false; o.layers.enable(1); } }); W.fixed = () => fixed; W.bake = true;
   }
+  if (sit.time === 'night' && !d.indoor && !d.native) { W.torch = new THREE.PointLight('#fff5e8', 0.65, 3.4, 1.5); own.push(W.torch); } // the player's own small white light, so skin can be read up close in the dark
   if (dim) for (const [x, y, z, col, k = 22] of (d.lights ?? []).slice(0, 3)) { const l = new THREE.PointLight(col, k, 26, 1.7); l.position.set(x, y, z); group.add(l); }
   own.forEach((o) => scene.add(o));
 
@@ -229,7 +230,7 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
     W.hazards.push((W.blaze = { kind: 'blaze', x: q.x, z: q.z, r: START, pace: HOOD, slow: 1.2, on: true, in: 0, look, t: 0, away: () => Math.hypot(q.x - into(W.shift.x, W.shift.z).x, q.z - into(W.shift.x, W.shift.z).z), get clear() { return this.away() > SAFE; } })); W.sounds.fire = 1;
   }
   W.tick = (t, dt = 0, me = null, cam = null) => { // me: the player, once they are in the scene
-    car?.tick(t); if (cam) EYE.copy(cam);     W.loudest = 0; W.native?.tick(t); if (W.sky) W.sky.material.uniforms.uT.value = t; if (cam) { if (W.sky) W.sky.position.copy(cam); W.falling?.userData.tick(t, dt, cam, W.shift); }
+    car?.tick(t); if (cam) { EYE.copy(cam); W.torch?.position.set(cam.x, cam.y - 0.12, cam.z); } W.loudest = 0; W.native?.tick(t); if (W.sky) W.sky.material.uniforms.uT.value = t; if (cam) { if (W.sky) W.sky.position.copy(cam); W.falling?.userData.tick(t, dt, cam, W.shift); }
     d.tick?.(t); for (const m of d.moving ?? []) m.userData.tick?.(t); const p = me ? into(me.x + W.shift.x, me.z + W.shift.z) : { x: 999, z: 999 }; for (const L of lanes) drive(L, dt, p);
     if (W.blaze?.going && dt) { const h = W.blaze; h.t += dt * (h.pace ?? 1); h.r = reach(h.t); h.look.userData.size(h.r); if (h.away() < h.r + 0.55) { h.near = (h.near ?? 0) + dt; if (h.near > 3) { h.near = 0; W.hit?.('reached'); } } }
     for (const h of W.hazards) { h.look.userData.tick?.(t); if (!me) continue; h.in = h.on && Math.hypot(p.x - h.x, p.z - h.z) < h.r ? h.in + dt : Math.max(0, h.in - dt); if (h.in > h.slow) { h.in = 0; W.hit?.(h.kind); } }

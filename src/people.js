@@ -1,6 +1,6 @@
 // Makes up people: name, age, build, face, hair and clothes. No two should look alike.
 import { loadLibrary, loadLook } from './assets.js';
-import { isMinor, fullyDressed, allowed, childHeight } from './minors.js';
+import { isInfant, isMinor, fullyDressed, allowed, childHeight } from './minors.js';
 
 const rnd = Math.random, pick = (a) => a[Math.floor(rnd() * a.length)], between = (a, b) => a + rnd() * (b - a);
 const bell = (m, s) => m + s * (rnd() + rnd() + rnd() + rnd() - 2) * 1.75;
@@ -42,10 +42,11 @@ const OUTFIT = {
 const SKIRTS = [() => [c('blouse_skirt', null, null)], () => [c('sweater', pick(SHIRT)), c('long_skirt', null, pick(TROUSER))], () => [c('plain_tee', pick(SHIRT)), c('knee_skirt', null, pick(TROUSER))]]; // for people who stay on their feet
 // Under 18: only clothes that cover the trunk, shoulders and thighs (see minors.js), in brighter colours for the youngest.
 const BRIGHT = ['#c8372d', '#2f6fb7', '#e0a526', '#3f9a57', '#d9679a', '#7a55a8', '#e67b35', '#39a6a3', '#e6e2da', '#26345c'];
-const childClothes = (age, sex) => { const hue = () => pick(age < 12 ? BRIGHT : SHIRT), legs = () => pick(age < 12 && rnd() < 0.4 ? TROUSER : DENIM); return pick([
+const SLEEPER = ['#dfe7ee', '#f0dfae', '#cfe0cf', '#e9cdd3', '#c9cfe6', '#e6e2da', '#e8c9a8', '#bcd9d8'], sleeper = () => { const h = pick(SLEEPER); return [c('longsleeve_jeans', h, h)]; }; // one soft piece, bare feet
+const childClothes = (age, sex) => { if (isInfant(age)) return sleeper(); const hue = () => pick(age < 12 ? BRIGHT : SHIRT), legs = () => pick(age < 12 && rnd() < 0.4 ? TROUSER : DENIM); return pick([
   () => [c('tee_jeans', hue(), legs())], () => [c('longsleeve_jeans', hue(), legs())], () => [c('white_tee_jeans', hue(), legs())], () => [c('striped_shirt_jeans', null, legs())], () => [c('sweater', hue()), c('cargo_pants', null, pick(TROUSER))],
   ...(age < 7 ? [() => [c('overalls', null, pick(['#3c4a5c', '#8a4a3a', '#2f4a3a', '#6b5a8a']))]] : [() => [c('denim_shirt_jeans', hue(), legs())]]), ...(sex === 'female' ? [() => [c('w_tee_jeans', hue(), legs())], () => [c('w_tee_jeans', hue(), legs())], () => [c('sweater', hue()), c('loose_pants', null, pick(TROUSER))]] : []), ])(); };
-const childHair = (age, sex, curly) => curly ? (sex === 'female' ? weighted({ puffs: 40, afro01: 15, cornrows: 20, braid_bun: 15, ponytail01: 10 }) : weighted({ buzz: 45, afro01: 25, short04: 20, cornrows: 10 })) : sex === 'female' ? (age < 3 ? pick(['short02', 'short01', 'blunt_bob_with_bangs']) : pick(['long01', 'ponytail01', 'ponytail01', 'inverted_bob', 'blunt_bob_with_bangs', 'half_up_long', 'blunt_bob', 'puffs'])) : pick(['short01', 'short02', 'short02', 'short04', ...(age > 5 ? ['tousled', 'tousled', 'spiky'] : [])]);
+const childHair = (age, sex, curly) => isInfant(age) ? (rnd() < 0.7 ? 'buzz' : 'short04') : curly ? (sex === 'female' ? weighted({ puffs: 40, afro01: 15, cornrows: 20, braid_bun: 15, ponytail01: 10 }) : weighted({ buzz: 45, afro01: 25, short04: 20, cornrows: 10 })) : sex === 'female' ? (age < 3 ? pick(['short02', 'short01', 'blunt_bob_with_bangs']) : pick(['long01', 'ponytail01', 'ponytail01', 'inverted_bob', 'blunt_bob_with_bangs', 'half_up_long', 'blunt_bob', 'puffs'])) : pick(['short01', 'short02', 'short02', 'short04', ...(age > 5 ? ['tousled', 'tousled', 'spiky'] : [])]);
 // No style here covers an eye (tested): pupils always have to be in view.
 export const HAIR = {
   curlyWoman: { afro01: 30, braid_bun: 20, cornrows: 14, puffs: 8, short01: 8, ponytail01: 10, updo: 6, buzz: 6 }, curlyMan: { buzz: 45, afro01: 22, short04: 16, short01: 10, cornrows: 7 },
@@ -82,6 +83,7 @@ const SHOES = /shoes|boots|runners|trainers|loafers|flats/;
 /** Changes an outfit to suit the day. Children keep to what minors.js allows. */
 function dressFor(clothes, s, { role, kid, age, headed }) {
   const when = seasonOf(s), inside = s.weather === 'indoor', wet = s.weather === 'rain', seen = role === 'patient', hatless = seen && !s.headwear, shoes = (id, col = null) => [...clothes.filter((x) => !SHOES.test(x.id)), c(id, col)], add = (...a) => { clothes = [...clothes, ...a]; };
+  if (isInfant(age)) return !inside && (when === 'winter' || wet) ? [...clothes, c('puffer', pick(SLEEPER))] : clothes; // carried or lying down, so no shoes
   if (s.swim) return clothes;
   if (when !== 'summer' || wet) { if (/shorts|skirt|camisole|tee|polo|overalls/.test(clothes.map((x) => x.id).join()) && !(inside && rnd() < 0.4)) clothes = [...pick(WARM)(), ...clothes.filter((x) => SHOES.test(x.id))]; }
   if (kid && !(fullyDressed(clothes) && clothes.every((x) => allowed(x.id)))) clothes = childClothes(age, 'male').concat(clothes.filter((x) => /^(runners|trainers|worn_shoes)$/.test(x.id)));
@@ -128,7 +130,7 @@ export function makePerson(o = {}) {
   const hairColor = pick(kin === 'european' ? LIGHTHAIR : DARKHAIR), feet = pick(FEET[sex]);
   let clothes = role === 'medic' ? [c('polo', '#141d33'), c('cargo_pants', null, '#12161f'), c('black_shoes')] : pick(role === 'bystander' && sex === 'female' && rnd() < 0.4 ? SKIRTS : OUTFIT[sex])();
   if (kid) clothes = childClothes(age, sex);
-  if (kid) clothes.push(c(pick(['runners', 'trainers', 'worn_shoes']))); else if (role !== 'medic') clothes.push(clothes[0].id === 'business_suit' ? c('black_shoes') : c(feet, feet === 'flats' && rnd() < 0.5 ? pick(TROUSER) : null));
+  if (isInfant(age) && kid) void 0; else if (kid) clothes.push(c(pick(['runners', 'trainers', 'worn_shoes']))); else if (role !== 'medic') clothes.push(clothes[0].id === 'business_suit' ? c('black_shoes') : c(feet, feet === 'flats' && rnd() < 0.5 ? pick(TROUSER) : null));
   if (role === 'medic') { if (seasonOf(setting) === 'winter' && setting.weather !== 'indoor') clothes = [c('sweater', '#141d33'), ...clothes.slice(1, 2), c('work_boots'), c('hivis_jacket', '#1b2744', '#d3d6d8'), ...(rnd() < 0.6 ? [c('knit_hat', '#26282c')] : [])]; } else clothes = dressFor(clothes, setting, { role, kid, age, headed: head?.id });
   const J = role === 'patient' && setting.place !== 'site' ? null : jobs[setting.place], worker = J && role !== 'medic' && age >= 18 && age < 68 && rnd() < J[0] ? J : null;
   if (worker) { clothes = worker[2](); const cold = seasonOf(setting) === 'winter' && setting.weather !== 'indoor', on = (role !== 'patient' || setting.headwear) && !head && worker[3](); if (cold || (setting.weather === 'rain' && setting.place === 'site')) clothes = [c('sweater', pick(SHIRT)), ...clothes.slice(1, -1), c('hivis_jacket', pick(['#d9e021', '#e8641c']), '#d3d6d8')]; if (on) clothes.push(on); }
@@ -138,9 +140,9 @@ export function makePerson(o = {}) {
     tall: between(-0.55, 0.55), height: bell(sex === 'male' ? 1.76 : 1.625, 0.055) - Math.max(0, age - 60) * 0.0012,
     hair: !shown ? (role === 'patient' ? (head.id === 'turban' ? 'updo' : kin === 'african' ? pick(['braid_bun', 'cornrows']) : pick(['updo', 'ponytail01'])) : null) : hair === 'buzz' ? null : head && /afro|puffs|bun|updo|spiky|long|pony|layered|tousled/.test(hair ?? '') ? (o.helmet && sex === 'female' && /long|layered|pony/.test(hair) ? 'ponytail01' : 'short02') : hair, bald: head?.id === 'headscarf' && role !== 'patient' ? true : bald && shown, hairColor, grey: greying, beard, brow: pick(['eyebrow001', 'eyebrow003', 'eyebrow005', 'eyebrow008', 'eyebrow009', 'eyebrow012']), eyes, glasses: rnd() < (age > 45 ? 0.35 : 0.14) ? pick(['frame_glasses', 'slim_glasses', 'square_glasses', 'round_glasses']) : null, glassesColor: pick(['#161514', '#8d8f93', '#a08040', '#6d2f55', '#4b2f1e', '#5a5e63', '#5b1f24', '#1d2b45']), clothes,
   };
-  if (kid) { look.height = childHeight(age, sex) * between(0.955, 1.045); look.muscle = between(0.35, 0.5); look.brow = pick(['eyebrow001', 'eyebrow005', 'eyebrow008']); look.weight = Math.max(0.3, Math.min(0.75, bell(0.42, 0.12))); if (age < 4) look.glasses = null; else if (rnd() > 0.5) look.glasses = null; }
+  if (kid) { look.height = childHeight(age, sex) * between(0.955, 1.045); look.muscle = between(0.35, 0.5); look.brow = pick(['eyebrow001', 'eyebrow005', 'eyebrow008']); look.weight = Math.max(0.3, Math.min(0.75, bell(0.42, 0.12))); if (isInfant(age)) { look.weight = between(0.5, 0.75); look.brow = 'eyebrow005'; } if (age < 4) look.glasses = null; else if (rnd() > 0.5) look.glasses = null; }
   const out = { ...look, ...o.look }; if (kid && !(fullyDressed(out.clothes) && out.clothes.every((x) => allowed(x.id)))) out.clothes = clothes; // whatever was asked for
-  last = { kin }; return { name, sex, age, job: worker?.[1] ?? null, short: describe(outer(out.clothes)), ...o, look: out };
+  last = { kin }; return { name, sex, age, job: worker?.[1] ?? null, short: isInfant(age) ? 'Baby' : describe(outer(out.clothes)), ...o, look: out };
 }
 
 /* People are prepared ahead of time, so a new one can step in at once. */

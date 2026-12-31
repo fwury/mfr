@@ -85,8 +85,9 @@ export class Build {
   height(w, d, h, x = 0, z = 0, along = 'z') { const p = new V3(x, 0, z).applyMatrix4(this.m); this.heights.push({ x: p.x, z: p.z, hw: w / 2, hd: d / 2, yaw: this.yaw, h, along }); return this; }
   add(o, x = 0, y = 0, z = 0, ry = 0) { o.position.set(x, y, z); o.rotation.y += ry; o.updateMatrix(); o.applyMatrix4(this.m); this.extras.add(o); return o; }
   text(t, w, h, x, y, z, o = {}) {
-    const m = new THREE.MeshStandardMaterial({ map: sign(t, w / h, o), roughness: 0.6, side: o.both ? THREE.DoubleSide : THREE.FrontSide, ...(o.glow && { emissive: '#ffffff', emissiveMap: sign(t, w / h, o), emissiveIntensity: o.glow }) });
-    return this.add(new THREE.Mesh(new THREE.PlaneGeometry(w, h), m), x, y, z, o.ry ?? 0);
+    const m = new THREE.MeshStandardMaterial({ map: sign(t, w / h, o), roughness: 0.6, side: THREE.FrontSide, ...(o.glow && { emissive: '#ffffff', emissiveMap: sign(t, w / h, o), emissiveIntensity: o.glow }) });
+    const g = new THREE.PlaneGeometry(w, h); if (o.both) this.at(x, z, (o.ry ?? 0) + Math.PI, () => this.add(new THREE.Mesh(g, m), 0, y, 0.001)); // both: readable from behind as well
+    return this.add(new THREE.Mesh(g, m), x, y, z, o.ry ?? 0);
   }
   glow(w, h, d, color, x, y, z, k = 1.6) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k) })); return this.add(m, x, y, z); }
   /** Trees people walk round. */

@@ -9,7 +9,7 @@ import { REGIONS } from '../src/chart.js';
 globalThis.fetch = async (u) => new Response(await readFile(new URL(`../${u}`, import.meta.url)));
 THREE.TextureLoader.prototype.loadAsync = async () => new THREE.Texture();
 const { Human, loadLibrary, loadLook } = await import('../src/body.js'), { getBin } = await import('../src/assets.js'), { makePerson, HAIR, FACE, SHAPE, ENDS } = await import('../src/people.js');
-const INTIMATE = /^(chest|abdomen|pelvis|back|shoulder|thigh)/, AGES = [1, 2, 4, 7, 10, 13, 15, 17, 17.9];
+const INTIMATE = /^(chest|abdomen|pelvis|back|shoulder|thigh)/, AGES = [0.25, 0.7, 1, 2, 4, 7, 10, 13, 15, 17, 17.9];
 const build = async (o) => { const p = makePerson(o); await loadLook(p.look); return new Human({ person: p }); };
 /** Every part whose skin is drawn, leaving out what shows inside a collar. */
 const skinDrawn = (h) => { const A = h.skin.geometry.attributes.aRest, out = new Set(); for (const i of h.skin.geometry.index.array) { const p = [A.getX(i), A.getY(i), A.getZ(i)], r = REGIONS[region(p)]; if (INTIMATE.test(r) && !(p[1] > 1.3 && !/thigh|pelvis|abdomen/.test(r))) out.add(r); } return out; };
@@ -61,7 +61,7 @@ test('a child can’t be built or made up without proper clothes', async () => {
 });
 test('children always come dressed, with nothing grown-up about them', () => { for (let i = 0; i < 600; i++) { const p = makePerson({ age: 1 + (i % 17), sex: i % 2 ? 'female' : 'male' }), l = p.look; assert.ok(fullyDressed(l.clothes)); assert.ok(l.clothes.every((c) => [...WHOLE, ...TOPS, ...BOTTOMS, ...EXTRAS].includes(c.id))); assert.ok(!l.beard && !l.bald && !l.grey); assert.ok(l.hair !== undefined); } });
 test('children grow: height, and a smaller share of it is head', async () => {
-  let was = 0; for (const a of [1, 2, 4, 6, 8, 10, 12, 14, 17]) { const h = await build({ age: a, sex: 'male', look: { height: childHeight(a, 'male') } }); let lo = 9, hi = -9, chin = 0; const P = h.P; for (let i = 0; i < 13380; i++) { lo = Math.min(lo, P[i * 3 + 1]); hi = Math.max(hi, P[i * 3 + 1]); } assert.ok(Math.abs(hi - lo - childHeight(a, 'male')) < 0.03, `${a}: ${(hi - lo).toFixed(3)}`); assert.ok(hi - lo > was); was = hi - lo; h.dispose(); void chin; }
+  let was = 0; for (const a of [0.25, 0.5, 1, 2, 4, 6, 8, 10, 12, 14, 17]) { const h = await build({ age: a, sex: 'male', look: { height: childHeight(a, 'male') } }); let lo = 9, hi = -9, chin = 0; const P = h.P; for (let i = 0; i < 13380; i++) { lo = Math.min(lo, P[i * 3 + 1]); hi = Math.max(hi, P[i * 3 + 1]); } assert.ok(Math.abs(hi - lo - childHeight(a, 'male')) < 0.03, `${a}: ${(hi - lo).toFixed(3)}`); assert.ok(hi - lo > was); was = hi - lo; h.dispose(); void chin; }
   assert.ok(headShare(1) > 0.21 && headShare(17) < 0.14); for (const a of [1, 5, 10, 14, 18, 60]) { const g = growth(a); assert.ok(Math.abs(g.baby + g.child + g.grown - 1) < 1e-9); }
 });
 test('dressed for the day: coats in winter, and nothing on a patient that hides the head, neck or hands', () => {
@@ -97,4 +97,8 @@ test('people at work wear what the job needs, and no patient wears anything on t
     const child = makePerson({ role, age: 8, setting: { place: 'site' } }); assert.equal(child.job, null); assert.ok(fullyDressed(child.look.clothes) && child.look.clothes.every((c) => allowed(c.id)));
   }
   const heads = new Set(); for (let i = 0; i < 1500; i++) for (const c of makePerson({ role: 'bystander' }).look.clothes) if (/turban|headscarf|kippah/.test(c.id)) heads.add(c.id); assert.equal(heads.size, 3);
+});
+test('infants wear a one-piece sleeper, and have no shoes, glasses or teeth to show', async () => {
+  for (let i = 0; i < 200; i++) { const p = makePerson({ age: [0.25, 0.5, 0.9][i % 3], setting: [{}, { cold: true, weather: 'snow' }, { weather: 'indoor' }][i % 3] }), l = p.look; assert.ok(fullyDressed(l.clothes) && l.clothes.every((c) => allowed(c.id) && !EXTRAS.slice(0, 7).includes(c.id))); assert.ok(!l.glasses); assert.equal(p.short, 'Baby'); }
+  const h = await build({ age: 0.5 }); h.mouthOpen = 1; for (let i = 0; i < 20; i++) h.update(0.05); assert.equal(h.teeth.visible, false); h.dispose();
 });
