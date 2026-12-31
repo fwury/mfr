@@ -34,6 +34,12 @@ Only what is listed under "Agreed" is settled; the rest of the proposal is still
 3. **Access:** not every region can be reached in every position. If the patient is on their back with C-spine concerns, they must be log rolled before the scapulas and spine can be palpated, and that log roll is **MFR only**.
 4. **Helpers:** a partner (MFR) or bystander (SFA) can take over jobs such as pressure on a wound or holding C-spine, which frees your hands. A partner can do a jaw thrust; a bystander can't.
 
+5. **Close-up:** every click-palpation shows a small close-up of the tissue under your fingers, with sound, whether or not anything is wrong. It has no words or highlighting.
+   - Paired areas show left and right side by side.
+   - It shows only what fingers would feel. Bruises, wounds and bleeding have to be spotted on the body itself.
+   - Pain shows in the patient's face, movement and voice, not in the close-up.
+   - H sweeps don't show it, so they miss subtle findings.
+
 **To confirm:** `docs/scope.md` allows a log roll into the recovery position at both levels. The assumption is that this stays, and only log rolling to examine the back is MFR only.
 
 ## Proposal so far
@@ -94,4 +100,4 @@ I'd also add:
 - **NPA:** the scope only rules it out for facial trauma. I'd add suspected basilar skull fracture.
 - **Pelvis:** some protocols advise against pressing it, or against repeating it once it's unstable. Please check what your St. John manual says.
 
-**Waiting on the player:** how findings appear, starting with the close-up. Nothing gets built until the player says so.
+**Waiting on the player:** how each felt finding looks and sounds in the close-up, then the findings you see or hear. Nothing gets built until the player says so.
