@@ -35,7 +35,7 @@ export function createEvac(G) {
     if (!E.told && S.walked && !P.arrest && !S.ended) { const c = S.events.find((e) => e.id === '911'); if (c && S.t - c.t > (S.call?.live ? 40 : 7) && G.partner && !(P.fit > 0)) { E.told = S.t; G.turned('evac', 'Dispatch said the ambulance couldn’t get to you'); npcSay(G.partner, `Dispatch just called back. ${E.why}. The paramedics are bringing the stretcher as close as they can, back the way we came. We have to carry them out to it.${G.world.lanes?.length ? ' They’ve closed this off, so nothing else is coming through.' : ''}`); if (G.world.lanes?.length) { E.shut = true; for (const n of G.npcs) if (n.job?.type === 'traffic') G.give(n, null); } cot(); } }
   }
   /** How high they are: on the ground, on the board, or carried. */
-  function height(dt) { if (!E?.on) return E?.lifted ? ground() : 0; const want = E.done ? E.rest : getHold('carry') ? (E.on === 'chair' ? 0.22 : 0.66) : 0; E.up = (E.up ?? 0) + (want - (E.up ?? 0)) * Math.min(1, dt * 3.5); return ground() + E.up + (E.on === 'board' ? BOARD.thick : 0); }
+  function height(dt) { if (!E?.on) return E?.lifted ? ground() : 0; const want = E.done ? E.rest : getHold('carry') ? (E.on === 'chair' ? 0.37 : 0.75) : 0; E.up = (E.up ?? 0) + (want - (E.up ?? 0)) * Math.min(1, dt * 3.5); return ground() + E.up + (E.on === 'board' ? BOARD.thick : 0); }
   function follow() { if (onto && E?.on) { const p = G.patient.pos; onto.position.set(p.x, p.y - (E.on === 'board' ? BOARD.thick : 0), p.z); } }
   function cot() { const e = E.map.end, w = G.world, x = e.x - w.shift.x, z = e.z - w.shift.z; E.cot = prop('cot', 'Stretcher', stretcher(), x, z, 0, w.height(x, z)); E.cot.use = () => no(E.on ? 'Carry them over to it.' : 'It has to stay here.'); }
   /** Your partner goes back to the post for it. */
@@ -108,12 +108,19 @@ export function createEvac(G) {
     const id = E.on, e = E.cot; E.done = true; E.rest = id === 'board' ? COT : 0; const w = G.world; if (id === 'board') G.slideAll(E.map.end.x - w.shift.x, E.map.end.z - w.shift.z, true); if (e) { if (id === 'board') { e.group.position.set(0, w.height(0, 0), 0); } } endHold(getHold('carry')); sfx.thud(); log('evacDone', id === 'board' ? 'Set the board down on the paramedics’ stretcher' : 'Brought them to the paramedics’ stretcher', { way: id }); if (id === 'board') player.kneel = false;
   }
   /** Where each helper stands while they carry. */
-  const post = (n) => (E?.on === 'chair' ? { p: new V3(0, 0, 0.98), yaw: Math.PI } : [{ p: new V3(0, 0, 1.36), yaw: Math.PI }, { p: new V3(0.56, 0, 0.1), yaw: -Math.PI / 2 }, { p: new V3(-0.56, 0, 0.1), yaw: Math.PI / 2 }][n.job.at]);
+  const post = (n) => (E?.on === 'chair' ? { p: new V3(0, 0, 0.98), yaw: Math.PI } : [{ p: new V3(0, 0, 1.2), yaw: Math.PI }, { p: new V3(0.43, 0, 0.16), yaw: -Math.PI / 2 }, { p: new V3(-0.43, 0, 0.16), yaw: Math.PI / 2 }][n.job.at]);
+  /** Where their hands go, in the scene: the hand holes on the board's edge, or the handles at the foot of the chair. */
+  function grip(n) {
+    const o = G.patient.pos, y = o.y - (E?.on === 'board' ? BOARD.thick : 0), at = (x, h, z) => new V3(o.x + x, y + h, o.z + z); if (E?.on === 'chair') return { L: at(-0.235, 0.29, 0.6), R: at(0.235, 0.29, 0.6) };
+    if (!n.job.at) return { L: at(-0.13, 0.01, 0.90), R: at(0.13, 0.01, 0.90) }; const s = n.job.at === 1 ? 1 : -1; return { L: at(0.185 * s, 0.01, 0.16 + 0.26 * s), R: at(0.185 * s, 0.01, 0.16 - 0.26 * s) };
+  }
+  /** They stoop a little: more for the chair, which is held lower. */
+  const lean = () => (E?.on === 'chair' ? { spine: [0.72, 0, 0], chest: [0.16, 0, 0], neck: [-0.35, 0, 0], head: [-0.2, 0, 0] } : { spine: [0.14, 0, 0] });
   /** On something they'd have to come off first. */
   const fixed = () => !!E?.on && !E.done;
   /** Out of the seat with the KED on: straight onto the board, if it's there. */
   function outOfCar() { if (E?.flat) { E.p_ked.group.removeFromParent(); E.p_ked.group = E.flat; E.flat = null; } if (E?.told || E?.ked) G.world.openDoor(0); if (E?.got.board && !E.on) boardUnder(true); }
   /** For the tutorial and for tests. */
   const view = () => E && { way: E.way, told: !!E.told, on: E.on, ked: E.ked, straps: [...E.straps], kedStraps: [...(E.kedStraps ?? [])], got: { ...E.got }, coming: E.coming ?? null, done: E.done, carrying: !!getHold('carry'), free: free().length, held: held(), heading: G.npcs.some((n) => n.job?.type === 'head' && !n.at), tied: !!G.partner?.job && (!!G.partner.job.keep || /^(head|press|roll)$/.test(G.partner.job.type)), collar: !!S.collar, rolled: !!S.rolled, next: getHold('carry') ? E.map.at(0, 0) : null, left: left() };
-  return { reset, tick, height, follow, get on() { return E?.on ?? null; }, send, arrive, open, post, fixed, off, outOfCar, view, get waiting() { return !!E && !!S.sit?.evac && !E.done && !G.P.arrest && !(E.told && S.t - E.told > 1800); }, get shut() { return !!E?.shut; }, get there() { return !!E?.done; }, get ked() { return !!E?.ked; } };
+  return { reset, tick, height, follow, get on() { return E?.on ?? null; }, send, arrive, open, post, grip, lean, fixed, off, outOfCar, view, get waiting() { return !!E && !!S.sit?.evac && !E.done && !G.P.arrest && !(E.told && S.t - E.told > 1800); }, get shut() { return !!E?.shut; }, get there() { return !!E?.done; }, get ked() { return !!E?.ked; } };
 }

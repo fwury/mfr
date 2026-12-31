@@ -1464,9 +1464,9 @@ function stride(m, h, to, step_, dt) {
   m.gain = (m.gain ?? 0) + dt; if (m.gain > 1.2) { if (m.last && m.last.distanceTo(h.pos) < 0.45 && dist > 0.3) m.through = 1.8; m.last = h.pos.clone(); m.gain = 0; } // hardly moved in a second
   h.pos.y = world.height(h.pos.x, h.pos.z); return Math.hypot(h.pos.x - x0, h.pos.z - z0) > 0.001 ? new V3(h.pos.x - x0, 0, h.pos.z - z0).normalize() : v;
 }
-const CARRYING = { upperArmL: [-0.35, 0, -0.1], upperArmR: [-0.35, 0, 0.1], forearmL: [-0.35, 0, 0], forearmR: [-0.35, 0, 0] };
+const CARRYING = { upperArmL: [-0.35, 0, -0.1], upperArmR: [-0.35, 0, 0.1], forearmL: [-0.35, 0, 0], forearmR: [-0.35, 0, 0], fingersL: [0, 0, -1.25], fingersR: [0, 0, 1.25] };
 function tickNPC(n, dt) {
-  const h = n.h, tg = npcTarget(n), d = tg.p.clone().sub(h.pos); d.y = 0; const dist = d.length();
+  n.h.grip = null; const h = n.h, tg = npcTarget(n), d = tg.p.clone().sub(h.pos); d.y = 0; const dist = d.length();
   if (dist > 0.06) {
     if (!n.trip || n.trip.to.distanceTo(tg.p) > 1.5) n.trip = { to: tg.p.clone(), left: 9 + dist * (tg.run ? 0.75 : 1.8) }; n.trip.left -= dt; if (n.trip.left < 0 && !(n.partner && !S.walked)) { h.pos.x = tg.p.x; h.pos.z = tg.p.z; n.trip = null; return; } // never stuck for good
     const sp = (tg.run ? 4.4 : 1.35) * dt; if (h.poseTarget !== POSES.stand) h.setPose(POSES.stand);
@@ -1479,7 +1479,7 @@ function tickNPC(n, dt) {
   const j = n.job; if (!j) return;
   if (j.type === 'angry') { if (S.angry?.over === 'calm') { h.over = {}; return give(n, null); } const w = Math.sin(performance.now() / 140) * 0.3; h.over = { upperArmR: [-1.15 + w * 0.5, 0, 0.25], forearmR: [-0.5 - w, 0, 0.1], upperArmL: [-0.35, 0, -0.35 + w * 0.4], forearmL: [-0.7, 0, 0] }; return; }
   if (j.type === 'roll') { h.over = { upperArmL: [-1.0, 0, -0.42], upperArmR: [-1.0, 0, 0.42], forearmL: [-0.55, 0, 0.1], forearmR: [-0.55, 0, -0.1] }; if (!j.asked) { j.asked = true; rollNow(n, j); } return; }
-  if (j.type === 'carry') { h.over = { ...CARRYING }; return; }
+  if (j.type === 'carry') { h.over = { ...CARRYING, ...evac.lean() }; h.grip = evac.grip(n); return; }
   if (j.type === 'do') return work(n, j, dt);
   if (j.type === 'fetch') { if (j.phase === 'go') { j.phase = 'back'; const p = props.find((x) => x.post === j.item); if (p) p.group.visible = false; n.at = false; } else { if (j.evac) evac.arrive(n, j.item); else { unpack(j.item); sfx.drop(); npcSay(n, `Here’s the ${kitName(j.item)}.`); } give(n, n.queue.shift() ?? null); } return; }
   if (j.type === 'call') {

@@ -1,0 +1,8 @@
+import { test, before } from 'node:test'; import assert from 'node:assert/strict'; import { readFile } from 'node:fs/promises'; import * as THREE from 'three';
+globalThis.fetch = async (u) => new Response(await readFile(new URL(`../${u}`, import.meta.url))); THREE.TextureLoader.prototype.loadAsync = async () => new THREE.Texture();
+const { Human, loadLibrary, loadLook } = await import('../src/body.js'), { makePerson } = await import('../src/people.js'); before(() => loadLibrary('assets/people/'));
+test('helpers can hold on to something with both hands, turned any way, and let go again', async () => {
+  for (const yaw of [0, 2.1, Math.PI, -1.2]) { const person = makePerson({ role: 'bystander', age: 35 }); await loadLook(person.look); const h = new Human({ person, pose: 'stand', yaw, pos: [1, 0, -2] }); h.update(0.05); const f = [Math.sin(yaw), Math.cos(yaw)], at = (side, y, out) => new THREE.Vector3(1 + f[0] * out + f[1] * side, y, -2 + f[1] * out - f[0] * side), k = h.scale, v = new THREE.Vector3();
+    h.grip = { L: at(0.24, 0.95 * k, 0.3), R: at(-0.24, 0.95 * k, 0.3) }; for (let i = 0; i < 40; i++) h.update(0.05); for (const [S, s] of [['L', 'l'], ['R', 'r']]) { const d = h.bone('hand_' + s).getWorldPosition(v).distanceTo(h.grip[S]); assert.ok(d > 0.04 && d < 0.13, `${yaw} ${S}: the wrist is ${d} from it`); const p = h.bone('middle_01_' + s).getWorldPosition(v); assert.ok(p.distanceTo(h.grip[S]) < 0.07, `${yaw} ${S}: the palm is ${p.distanceTo(h.grip[S])} from it`); }
+    h.grip = null; for (let i = 0; i < 80; i++) h.update(0.05); assert.ok(h.bone('hand_l').getWorldPosition(v).distanceTo(at(0.24, 0.95 * k, 0.3)) > 0.15); assert.ok(h.bones.every((b) => Math.abs(b.quaternion.length() - 1) < 1e-3)); h.dispose(); }
+});
