@@ -22,7 +22,7 @@ await page.evaluate(() => { window.__on.manual(true); window.__on.S.set.look = '
 await page.click('#ground'); await page.addScriptTag({ content: facts }); for (const f of ['rescuer.js', 'follow.js']) await page.addScriptTag({ path: join(here, f) });
 let failed = 0;
 for (const j of jobs) {
-  const [cond, level, seed, firm] = j.split(':'); let r; try { r = await Promise.race([page.evaluate((o) => (o.guide ? window.playGuide(o) : window.playCall(o)), { cond, level, seed: +(seed ?? 5), firm, guide: !!process.env.GUIDE }), new Promise((_, no) => setTimeout(() => no(new Error('took over 2 minutes')), 120000))]); } catch (e) { r = { cond, level, seed, dead: e.message.slice(0, 500) }; }
+  const [cond, level, seed, firm] = j.split(':'); let r; try { r = await Promise.race([page.evaluate((o) => (o.guide ? window.playGuide(o) : window.playCall(o)), { cond, level, seed: +(seed ?? 5), firm, diff: process.env.DIFF, guide: !!process.env.GUIDE }), new Promise((_, no) => setTimeout(() => no(new Error('took too long')), +(process.env.LIMIT ?? 120) * 1000))]); } catch (e) { r = { cond, level, seed, dead: e.message.slice(0, 500) }; }
   if (!r.pass) failed++;
   console.log(`${r.pass ? 'PASS' : 'FAIL'} ${r.total ?? '-'} ${r.cond} ${r.level} seed ${r.seed}, ${r.place ?? ''} ${r.pose ?? ''}/${r.loc ?? ''}, ended ${r.end ?? r.dead} after ${r.mins ?? '?'} min`);
   for (const [k, v] of [['critical', r.crit], ['not credited', r.left], ['notes', r.notes]]) if (v?.length) console.log(`     ${k}: ${v.join('; ')}`); if (process.env.LOG) console.log('     ' + r.log);

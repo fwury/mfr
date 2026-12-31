@@ -1,0 +1,114 @@
+# Scenario queue
+
+Every emergency in the *SJA First Aid Reference Guide* (2025) and the Ontario MFR supplement, checked against what the game has. Requested by the user: everything except childbirth, miscarriage and mental health crises goes in the normal game; those three come as optional packs, off by default.
+
+**Rules for every new one**
+- It needs an entry in `situations.js` (who, where, vitals, words), a course, a `CASES` entry with its marking, tutorial cover (`COVERED`), and a finding you can actually see, hear or feel. No finding is ever told in text.
+- Right care comes from `scope.md`, then the guide. Where the two disagree, ask the user.
+- At SFA, a problem beyond the scope is still marked on recognition, 911 and basic care (`scope.md`, section 15).
+- Children are always fully clothed, and clothing can't be cut or removed.
+
+## Already in the game (64)
+Heart attack, angina, cardiac arrest, electrocution, stroke, TIA, asthma, COPD, anaphylaxis, mild allergy, low and high blood sugar, seizure (coming on, during, after), opioid emergency, intoxication, heat exhaustion, heat stroke, hypothermia, fainting, panic attack, choking, drowning, diving-board injury, falls (height, stairs), struck by a vehicle, sledding crash, forearm, ankle, lower leg, shoulder or collarbone, hip, knee, thigh, upper arm, finger, concussion, skull fracture, spine, severe bleeding, minor cut, assault, crush, broken ribs, internal bleeding, carbon monoxide, chlorine, smoke, swallowed poison, absorbed poison, thermal, chemical and electrical burns, frostbite, object in a wound, object in the eye, chemical in the eyes, evisceration, open chest wound, gunshot, stabbing, tension pneumothorax, finger amputation, nosebleed, knocked-out tooth, animal bite.
+
+## To add
+
+### Batch 1: trauma
+| Scenario | What shows it | Level |
+|---|---|---|
+| Flail chest | A section of ribs moving the wrong way | Both; named at MFR |
+| Collapsed lung, not under pressure; blood in the chest | One side barely rises | Both; named at MFR |
+| Blast injury | Many small wounds, frothy blood, can't hear well | Both |
+| Hand, foot or leg amputation; partial amputation | The limb, and an arterial spurt | Both; tourniquet at MFR |
+| Avulsion, including the scalp | A flap of skin | Both |
+| Laceration, incision, abrasion, puncture (nail in the foot) | The wound's edges and depth | Both |
+| Deep bruising | Swelling and colour | Both |
+| Splinter, embedded fish hook, pinched fingernail | The hand, up close | Both |
+| Broken jaw, cheekbone or nose | Uneven face, step under the fingers | Both |
+| Pressure building inside the skull | Slowly drowsier, unequal pupils | Both; pupils in mm at MFR |
+| Broken or cracked helmet; full-face helmet with a blocked airway | The helmet | Removal at MFR only |
+| Neck or back injury with lost feeling or movement | No movement or feeling below a level | Both |
+| Broken pelvis | Shifts under one gentle press | Both; binder at MFR |
+| Open fractures: lower leg, thigh, forearm | Bone or wound over the break | Both |
+| Elbow, wrist, hand, foot, toe, kneecap, shoulder blade, breastbone | Shape, swelling, step | Both |
+| Dislocations: shoulder, elbow, finger, kneecap | Shape and lost movement | Both |
+| Sprains and strains, including the back | Swelling, or nothing at all | Both |
+
+### Batch 2: eyes, burns, small emergencies
+| Scenario | What shows it | Level |
+|---|---|---|
+| Grit in the eye | Watering, a speck | Both |
+| Puncture or cut to the eyeball; cut eyelid | The eye, up close | Both |
+| Blow to the eye | Bruising, blood in the eye | Both |
+| Eyeball out of its socket | The eye | Both |
+| Welder's flash, snow blindness | Red, streaming eyes, hours later | Both |
+| Sunburn, mild and severe | Red or blistered skin | Both |
+| Critical burns: face and airway, all around a limb, large areas | Soot, hoarse voice, blisters | Both; oxygen at MFR |
+| Bleeding from the ear; something stuck in the ear or nose | The ear, up close | Both |
+
+### Batch 3: medical
+| Scenario | What shows it | Level |
+|---|---|---|
+| Heart attack without chest pain | Jaw or back ache, nausea, breathless | Both |
+| Heart failure | Can't lie flat, wet breathing, swollen ankles | Both |
+| Shock from other causes: allergy, infection, spine, heart | Skin differs by cause | Both |
+| Vomiting blood, black stool | What's on the ground, and what they say | Both; rules out aspirin |
+| Focal seizure; a seizure that doesn't stop | Lip smacking, wandering; past 5 minutes | Both |
+| Very high blood pressure | Headache, blurred vision, the reading | Both; reading at MFR |
+| Abdominal pain | Where it's tender, guarding | Both |
+| Hyperventilation | Tingling, cramped hands | Both |
+| Scuba-diving illness | Joint pain, numbness after a dive | Both; high-flow oxygen at MFR |
+
+### Batch 4: environment, bites and stings
+| Scenario | What shows it | Level |
+|---|---|---|
+| Heat cramps | Tight calf or belly | Both |
+| Hypothermia in three stages | Shivering that stops | Both |
+| Frostnip and deep frostbite | White, waxy or hard skin | Both |
+| Trench foot | Pale, swollen, wet foot | Both |
+| Lightning, one or several people | Fern-shaped marks, storm. Whoever isn't breathing goes first | Both |
+| Bee sting with the stinger in; wasp stings, many | The stinger, up close | Both |
+| Tick, leech | On the skin | Both |
+| Massasauga rattlesnake bite | Two punctures, spreading swelling | Both |
+| Jellyfish sting | Whip marks | Both; travel setting only |
+| Human bite | The wound | Both |
+
+### Batch 5: poisoning
+| Scenario | What shows it | Level |
+|---|---|---|
+| Swallowed corrosive, medicine, plant or berries, detergent pod | Containers, burns around the mouth | Both |
+| Injected poison | Needle mark, scene | Both |
+| Alcohol poisoning | Slow breathing, vomit, can't be woken | Both |
+| Stimulants, cannabis edibles | Fast pulse or anxious and drowsy | Both |
+| Poison ivy | A blistered streak | Both |
+
+### Batch 6: cardiac arrest and choking, all the variations
+- Agonal breathing at the start, in roughly 4 witnessed arrests in 10 (marking and tutorial in the current work)
+- AED problems: wet chest, medication patch, pacemaker, hairy chest, metal surface, jewellery, explosive gas nearby
+- Choking: large or pregnant person, in a wheelchair, found unresponsive, and the player choking alone
+- Pulse back, then lost again
+- Obvious death: frozen solid, or beyond any doubt. Neither level pronounces death
+
+### Batch 7: children and infants (needs the child bodies from the Graphics chat)
+- CPR and AED for a child and an infant, with the right ratio for one or two rescuers
+- Choking child; choking infant
+- Fever, febrile seizure, absence seizure, croup
+- Swallowed button battery or medicine
+- Broken bones and burns in a child; possible abuse, and the duty to report
+- Consent from a parent, from a child who understands, or implied
+
+### Batch 8: extrication, within MFR scope
+- Car crash, alert patient: leave them in position and hold the head
+- Car crash, blocked airway or arrest: cut the belt and get them out fast
+- Breaking a window to reach someone; KED; collar and long board or scoop with enough hands
+- Trapped by a machine or under something heavy
+- Carrying someone out: down stairs, over rough ground, from a crowd
+- Self-extricated and walking around: they can stay on their feet
+- An SFA player at the same crash: make it safe, hold the head, rapid drag only for danger or CPR
+
+## Optional packs, off by default
+**Pregnancy and childbirth**: labour and a normal birth, cord around the neck, cord coming first, feet first, shoulders stuck, newborn not breathing, heavy bleeding afterwards, bleeding in pregnancy, miscarriage, seizure late in pregnancy. Shown without nudity: draping always covers the patient, and birth is played through hands, sound and words.
+
+**Mental health**: distress and crisis conversations using the guide's TEMA steps (take action, engage in conversation, make meaningful connections, access help), occupational stress injury, acute confusion or paranoia, self-harm, and someone having thoughts of suicide. Calls are about listening, asking directly, safety, staying with them and connecting them to help, including 9-8-8. No method is ever shown or described, no one dies, and a short note with 9-8-8 is on the screen where the pack is switched on. Panic attacks stay in the normal game.
+
+These widen `scope.md` sections 12 and 16, only while the pack is on.
