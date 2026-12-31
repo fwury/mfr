@@ -81,3 +81,11 @@ test('no hairstyle covers an eye, on a child or a grown-up: pupils have to be se
   }
   assert.deepEqual(bad, []);
 });
+test('people at work wear what the job needs, and no patient wears anything on the head', () => {
+  for (let i = 0; i < 600; i++) {
+    const role = i % 2 ? 'patient' : 'bystander', p = makePerson({ role, setting: { place: 'site', weather: ['clear', 'rain'][i % 3 ? 0 : 1] } }), ids = p.look.clothes.map((c) => c.id).join(); assert.equal(p.job, 'construction worker'); assert.match(ids, /vest_|hivis_jacket/); assert.match(ids, /work_boots/); assert.ok(p.age <= 64);
+    if (role === 'patient') assert.ok(!/hat|cap|turban|headscarf|kippah/.test(ids)); else assert.match(ids, /hard_hat|turban|headscarf|kippah/);
+    const child = makePerson({ role, age: 8, setting: { place: 'site' } }); assert.equal(child.job, null); assert.ok(fullyDressed(child.look.clothes) && child.look.clothes.every((c) => allowed(c.id)));
+  }
+  const heads = new Set(); for (let i = 0; i < 1500; i++) for (const c of makePerson({ role: 'bystander' }).look.clothes) if (/turban|headscarf|kippah/.test(c.id)) heads.add(c.id); assert.equal(heads.size, 3);
+});

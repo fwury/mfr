@@ -68,6 +68,7 @@ MORE = {  # id: (path, kind, logos, options)   tris: simplify to about this many
     'cap': (f'{P_}/hats01_cc0/clothes/toigo_maga_hat', 'hat', [], {'tris': 2000, 'plain': 'weave'}),
 }
 ITEMS.update(MORE)
+LENS = {'slim_glasses': [112], 'square_glasses': [52], 'round_glasses': [205, 225]}  # which pieces are lenses, by their number of points
 DRESS = ('suit', 'top', 'bottom', 'shoes', 'coat', 'hat', 'gloves', 'scarf')
 HP = f'{SRC}/packs/hair01_cc0/hair'
 for h in ['afro01', 'braid01', 'long01', 'ponytail01', 'short01', 'short02', 'short04']: ITEMS[h] = (f'{SYS}/hair/{h}', 'hair', [])
@@ -80,7 +81,7 @@ for i in ['001', '003', '005', '008', '009', '012']: ITEMS['eyebrow' + i] = (f'{
 ITEMS['eyelashes'] = (f'{SYS}/eyelashes/eyelashes02', 'lash', [])
 ITEMS['eyes'] = (f'{SYS}/eyes/high-poly', 'eyes', [])
 ITEMS['teeth'] = (f'{SYS}/teeth/teeth_base', 'teeth', [])
-for g, n in [('spamrakuen_tbm_glasses_frames_01', 'frame_glasses'), ('spamrakuen_sagerfrogs_glasses_03', 'slim_glasses')]: ITEMS[n] = (f'{SRC}/packs/glasses01_cc0/clothes/{g}', 'glasses', [])
+for g, n in [('spamrakuen_tbm_glasses_frames_01', 'frame_glasses'), ('spamrakuen_sagerfrogs_glasses_03', 'slim_glasses'), ('spamrakuen_sagerfrogs_glasses_01', 'square_glasses'), ('toigo_round_glasses_leopard', 'round_glasses')]: ITEMS[n] = (f'{SRC}/packs/glasses01_cc0/clothes/{g}', 'glasses', [])
 
 # ---------------------------------------------------------------- readers
 def read_obj(path):
@@ -288,6 +289,7 @@ def item(args):
     if id == 'overalls': part[:] = (np.array([1 if n else 0 for n in part]))
     if opt.get('plain'):  # new texture places: cloth of one weave everywhere, or rows of quilting across the body and down the arms
         sc = [abs(BV[int(meta[k][0]), a] - BV[int(meta[k][1]), a]) / float(meta[k][2]) for a, k in enumerate(('x_scale', 'y_scale', 'z_scale'))]; r, t, tr, vt = remap((canon[idx] * bar[..., None]).sum(1) + off * sc * .1, r, tr)
+    if kind == 'glasses' and id in LENS: n_ = np.bincount(root, minlength=len(v)); tr = tr.reshape(-1, 3); tr = tr[~np.isin(n_[root[r[tr[:, 0]]]], LENS[id])].ravel()  # clear lenses, so the eyes behind them can be seen
     p = Pack(); p.add('rv', r, '<u2'); p.add('uv', vt[t], '<f4'); p.add('tri', tr, '<u2'); p.add('bi', idx, '<u2'); p.add('bb', bar, '<f4'); p.add('bo', off, '<f4'); p.add('part', part, '|u1'); 
     if kind in DRESS:
         sc = [abs(BV[int(meta[k][0]), a] - BV[int(meta[k][1]), a]) / float(meta[k][2]) for a, k in enumerate(('x_scale', 'y_scale', 'z_scale'))]
@@ -355,11 +357,12 @@ deg = np.pi / 180
 def kippah():
     P, U = dome(lambda a: 37 * deg, lambda a, k: .0135 - .004 * k ** 6, 9, 41, -24 * deg); return grid(smooth(P), U)
 ROUND = np.array([.086, .140, .108])  # half the size of a smooth head
-def oval(rim, off, n, m):
+def reach(d, r, p=2.5): return (np.abs(d / r) ** p).sum() ** (-1 / p)  # a rounded box: fuller than an egg, as cloth and helmets are
+def oval(rim, off, n, m, tall=1.):
     P, U = np.zeros((n, m, 3)), np.zeros((n, m, 2)); c = HC + [0, -.004, -.006]
     for j in range(m):
         a = 2 * np.pi * j / (m - 1)
-        for i in range(n): k = i / (n - 1); th = max(1e-3, k * rim(a)); d = np.array([np.sin(th) * np.sin(a), np.cos(th), np.sin(th) * np.cos(a)]); P[i, j] = c + d * (1 / np.linalg.norm(d / ROUND) + off(a, k)); U[i, j] = [j / (m - 1), 1 - k]
+        for i in range(n): k = i / (n - 1); th = max(1e-3, k * rim(a)); d = np.array([np.sin(th) * np.sin(a), np.cos(th), np.sin(th) * np.cos(a)]); P[i, j] = c + d * (reach(d, ROUND * [1, tall, 1]) + off(a, k)); U[i, j] = [j / (m - 1), 1 - k]
     P[:, -1] = P[:, 0]; return P, U
 def turban():
     """Long cloth wound in flat layers that cross above the forehead."""
@@ -368,7 +371,7 @@ def turban():
         w = (h * 6.5 - (1.9 * side if np.cos(a) > 0 else 1.9 - .5 * (1 - side))) % 1; return body + .0055 * (w ** .6) * min(1, h * 9) * min(1, k * 4)
     P, U = oval(lambda a: (80 + 20 * np.sin(a) ** 2 + 26 * max(0, -np.cos(a)) ** 1.5) * deg, off, 44, 73); return grid(P, U * [4, 1])
 def hard_hat():
-    P, U = oval(lambda a: (82 + 9 * (1 - np.cos(a)) / 2) * deg, lambda a, k: .024 + .010 * (1 - k ** 2) + .005 * (k < .8) * np.exp(-((np.sin(a) * np.sin(k * 1.45) * .11) / .012) ** 4), 24, 73); last = P[-1]; c = last.mean(0); rows = [P]
+    P, U = oval(lambda a: (82 + 9 * (1 - np.cos(a)) / 2) * deg, lambda a, k: .024 + .010 * (1 - k ** 2) + .005 * (k < .8) * np.exp(-((np.sin(a) * np.sin(k * 1.45) * .11) / .012) ** 4), 24, 73, .86); last = P[-1]; c = last.mean(0); rows = [P]
     for w, dy in ((.5, 0), (1, -.003), (1.03, -.007), (.4, -.006)):
         d = last - c; d[:, 1] = 0; d /= np.linalg.norm(d, axis=1, keepdims=True); f = np.clip(d[:, 2], 0, 1); rows.append((last + d * (.009 + .032 * f ** 3)[:, None] * w + [0, 1, 0] * (dy - .010 * f ** 2 * w)[:, None])[None])
     P = np.concatenate(rows); return grid(P, np.concatenate([U, np.repeat(U[-1:], 4, 0)]))
@@ -389,7 +392,7 @@ def headscarf():
         a = 2 * np.pi * j / (m - 1); up = np.cos(a); x, y = np.sin(a) * .069, (.074 if up > 0 else .112) * up  # the opening, seen from the front
         z = out(np.array([x * .97, c[1] + y * (.95 if up > 0 else .97), 0]), np.array([0, 0, 1.])); z = .05 if np.isnan(z) else z; e = np.array([x, c[1] + y, max(.045, z) + .004]) - c; t0 = np.arccos(e[2] / np.linalg.norm(e))
         for i in range(n):
-            k = i / (n - 1); t = t0 + (np.pi - t0) * k; d = np.array([np.sin(t) * np.sin(a), np.sin(t) * np.cos(a), np.cos(t)]); q = d.copy(); R = 1 / np.linalg.norm(q / [.090, .150 if up > 0 else .135, .118]) + .010 + .003 * np.sin(6 * a + 9 * k) * k; b = min(1, k * 4.5); P[i, j] = c + d * (np.linalg.norm(e) * (1 - b) + R * b); W[i, j] = [j / (m - 1) * 3, k * 1.5]
+            k = i / (n - 1); t = t0 + (np.pi - t0) * k; d = np.array([np.sin(t) * np.sin(a), np.sin(t) * np.cos(a), np.cos(t)]); q = d.copy(); R = reach(q, np.array([.086, .146 if up > 0 else .130, .110])) + .010 + .003 * np.sin(6 * a + 9 * k) * k; b = min(1, k * 4.5); P[i, j] = c + d * (np.linalg.norm(e) * (1 - b) + R * b); W[i, j] = [j / (m - 1) * 3, k * 1.5]
     P[:, -1] = P[:, 0]; A = grid(P, W); n = 17; Q, X = np.zeros((n, m, 3)), np.zeros((n, m, 2))
     for j in range(m):
         a = 2 * np.pi * j / (m - 1); s_, c_ = np.sin(a), np.cos(a)
@@ -400,7 +403,41 @@ def headscarf():
             if not np.isnan(zz) and abs(c_) > .35: z = np.sign(c_) * max(abs(z), zz + .016 + abs(fold))
             Q[i, j] = [x, y, z]; X[i, j] = [j / (m - 1) * 3, k]
     Q = smooth(Q, 3); Q[:, -1] = Q[:, 0]; B = grid(Q, X); return np.concatenate([A[0], B[0]]), np.concatenate([A[1], B[1]]), np.concatenate([A[2], B[2] + len(A[0])])
-MADE = {'headscarf': (headscarf, 'hat', 'weave'), 'kippah': (kippah, 'hat', 'weave'), 'turban': (turban, 'hat', 'weave'), 'hard_hat': (hard_hat, 'hat', 'smooth'), 'scarf': (scarf, 'scarf', 'knit')}
+def vest():
+    """A safety vest: the trunk's own surface, trimmed to a V neck and wide arm holes, standing off the shirt."""
+    P = canon[:NB]; keep = [t for t in BT if P[t, 1].min() > .88 and P[t, 1].max() < 1.46 and np.abs(P[t, 0]).max() < .24]; polys = [P[t] for t in keep]; nor = [BN[t] for t in keep]
+    cuts = [lambda p: .160 + .20 * max(0, 1.20 - p[1]) * .6 - abs(p[0]), lambda p: p[1] - .925, lambda p: (abs(p[0]) - .006 - .36 * max(0, p[1] - 1.17)) if p[2] > .02 else (1.385 - p[1] if abs(p[0]) < .085 else 1), lambda p: 1.41 - p[1]]
+    for f in cuts:
+        A, B = [], []
+        for q, n in zip(polys, nor):
+            h = [f(p) for p in q]; Q, M = [], []
+            for i in range(len(q)):
+                j = (i + 1) % len(q)
+                if h[i] >= 0: Q.append(q[i]); M.append(n[i])
+                if (h[i] >= 0) != (h[j] >= 0): k = h[i] / (h[i] - h[j]); Q.append(q[i] + (q[j] - q[i]) * k); M.append(n[i] + (n[j] - n[i]) * k)
+            if len(Q) > 2: A.append(Q); B.append(M)
+        polys, nor = A, B
+    at, V, N, T = {}, [], [], []
+    for q, n in zip(polys, nor):
+        ids = []
+        for p, m in zip(q, n):
+            key = tuple(np.round(p, 5))
+            if key not in at: at[key] = len(V); V.append(p); N.append(m)
+            ids.append(at[key])
+        for i in range(1, len(ids) - 1):
+            if len({ids[0], ids[i], ids[i + 1]}) == 3: T += [ids[0], ids[i], ids[i + 1]]
+    V, N, T = np.array(V), np.array(N), np.array(T); N = N / np.linalg.norm(N, axis=1, keepdims=True); O = V; V = V + N * .030; W = np.zeros((len(V), 1)); E = np.concatenate([T.reshape(-1, 3)[:, [0, 1]], T.reshape(-1, 3)[:, [1, 2]], T.reshape(-1, 3)[:, [2, 0]]]); E = np.concatenate([E, E[:, ::-1]]); np.add.at(W, E[:, 0], 1)
+    key = np.sort(E, 1); u, cnt = np.unique(key, axis=0, return_counts=True); rim = np.unique(u[cnt == 2])  # the free edges stay put
+    for _ in range(25):  # cloth hangs straight across hollows
+        S_ = np.zeros_like(V); np.add.at(S_, E[:, 0], V[E[:, 1]]); Q = V * .4 + S_ / W * .6; Q[rim] = V[rim]; V = Q + N * np.maximum(0, .023 - ((Q - O) * N).sum(1))[:, None]
+    a = np.arctan2(V[:, 0], V[:, 2] - .03) / (2 * np.pi) + .5
+    return V, np.column_stack([np.clip(V[:, 0] / .5 + .5, 0, 1) * .5 + np.where(N[:, 2] > 0, 0, .5), (V[:, 1] - .9) / .55]), T
+def vest_cloth(lime, size=512):
+    """Front on the left half, back on the right: silver bands around the body and over the shoulders."""
+    y, x = np.mgrid[0:size, 0:size] / size; h = .9 + (1 - y) * .55; ax = np.abs((x % .5) * 2 - .5) * .5; g = np.random.default_rng(4).normal(0, 3, (size, size, 1)); a = np.broadcast_to(np.array([206, 222, 44] if lime else [240, 98, 26]), (size, size, 3)) * (1 + .03 * np.sin(x * size * 1.6) * np.sin(y * size * 1.6))[..., None]
+    edge = np.array([240, 98, 26] if lime else [224, 226, 60]); near = lambda d, w: np.abs(d) < w; band = near(h - 1.005, .026) | near(h - 1.125, .026); up = near(ax - .098, .024) & (h > 1.12); wide = near(h - 1.005, .038) | near(h - 1.125, .038) | (near(ax - .098, .036) & (h > 1.12))
+    a = np.where(wide[..., None], edge * 1., a); a = np.where((band | up)[..., None], 205 + 12 * np.sin((x + y) * size * .8)[..., None], a); a = np.where((near(ax, .004) & (x < .5))[..., None], 60., a); return np.clip(a + g, 0, 255)
+MADE = {'vest_orange': (vest, 'coat', 'vest_orange'), 'vest_lime': (vest, 'coat', 'vest_lime'), 'headscarf': (headscarf, 'hat', 'weave'), 'kippah': (kippah, 'hat', 'weave'), 'turban': (turban, 'hat', 'weave'), 'hard_hat': (hard_hat, 'hat', 'smooth'), 'scarf': (scarf, 'scarf', 'knit')}
 
 def bind(V):
     """Tie each point to the three corners of the nearest bit of skin, as MakeHuman's own clothes are."""
@@ -417,7 +454,9 @@ def make(args):
     T = T.ravel(); idx, bar, off = bind(V); p = Pack(); refs = [(5399, 11998, 0), (791, 881, 1), (962, 5320, 2)]
     p.add('rv', np.arange(len(V)), '<u2'); p.add('uv', UV, '<f4'); p.add('tri', T, '<u2'); p.add('bi', idx, '<u2'); p.add('bb', bar, '<f4'); p.add('bo', off, '<f4'); p.add('part', np.zeros(len(V), int), '|u1'); p.add('cover', cover(V, T.reshape(-1, 3), [], .09), '|u1')
     e = {'kind': kind, 'dir': p.save(id), 'nv': len(V), 'tris': len(T) // 3, 'scale': [[a, b, round(float(abs(canon[a, k] - canon[b, k])), 5)] for a, b, k in refs], 'author': ['Made here'], 'mean': [[178, 178, 178], None]}
-    e['map'] = f'cloth_{how}.jpg'; return id, e
+    e['map'] = f'cloth_{how}.jpg'
+    if kind == 'coat': e['kind'] = 'vest'; e['mean'] = [[215, 150, 60], None]
+    return id, e
 
 # ---------------------------------------------------------------- skins, with underwear painted on
 def uv_canon(size=2048):
@@ -457,6 +496,7 @@ if __name__ == '__main__':
     with ProcessPoolExecutor(4) as ex:
         if not only or 'b' in only.split(':')[0]: man['base'] = base(); man['targets'] = targets()
         for k in ('nylon', 'smooth', 'quilt', 'knit', 'weave'): jpg(Image.fromarray(cloth(k).astype('uint8')), 'cloth_' + k, 512, 78)
+        for k in (0, 1): jpg(Image.fromarray(vest_cloth(k).astype('uint8')), 'cloth_vest_' + ('orange', 'lime')[k], 512, 82)
         some = only.split(':')[1] if ':' in only else ''  # 'i:coat|hat' builds only those items
         if not only or 'i' in only.split(':')[0]:
             new = dict(ex.map(item, [k for k in ITEMS.items() if re.search(some, k[0])])); new.update(ex.map(make, [k for k in MADE.items() if re.search(some, k[0])])); man['items'] = {k: v for k, v in {**(man['items'] if some else {}), **new}.items() if k in ITEMS or k in MADE}
