@@ -15,15 +15,15 @@ import * as climbing from './climbing.js';
 import * as foodcourt from './foodcourt.js';
 import * as curling from './curling.js';
 import * as carnival from './carnival.js';
-import * as exhibition from './exhibition.js';
-import * as stadium from './stadium.js';
 import * as cathedral from './cathedral.js';
 import * as distillery from './distillery.js';
+import * as exhibition from './exhibition.js';
 import * as gurdwara from './gurdwara.js';
 import * as highpark from './highpark.js';
 import * as library from './library.js';
 import * as ruralroad from './ruralroad.js';
 import * as skatepark from './skatepark.js';
+import * as stadium from './stadium.js';
 import * as village from './village.js';
 
 const ALL = {
@@ -43,15 +43,15 @@ const ALL = {
   foodcourt,
   curling,
   carnival,
-  exhibition,
-  stadium,
   cathedral,
   distillery,
+  exhibition,
   gurdwara,
   highpark,
   library,
   ruralroad,
   skatepark,
+  stadium,
   village,
 };
 export const TORONTO_BUILD = Object.fromEntries(Object.entries(ALL).map(([k, m]) => [k, m.build]));
