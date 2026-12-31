@@ -62,6 +62,12 @@ export const LOOK = `
         else if (${of('corrosive')}) { c = mix(c, c * vec3(1.08, 0.50, 0.46), 0.8 * k * (1.0 - smoothstep(0.9, 1.35, w))); vec3 dead = mix(vec3(0.47, 0.40, 0.31), vec3(0.24, 0.12, 0.07), smoothstep(0.45, 0.7, n3(p * 110.0 + s))); c = mix(c, dead, 0.80 * m); gWet = max(gWet, 0.45 * m); gH += 0.0008 * m * n3(p * 300.0); }
         else if (${of('nail')}) { float on = (1.0 - smoothstep(0.75, 1.0, d / r + 0.25 * (n3(p * 420.0) - 0.5))) * k; c = mix(c, c * vec3(1.05, 0.66, 0.64), 0.5 * k * (1.0 - smoothstep(1.0, 1.8, d / r))); c = mix(c, vec3(0.055, 0.012, 0.030), 0.88 * on); gWet = max(gWet, 0.5 * on); }`; // blood trapped under a fingernail
 
+/** Hair over a wound on the head is wet, dark and stuck together, so the wound isn't lost under it. */
+export const MATTED = `
+{ float wet = 0.0, rough_ = 0.35 * (n3(vRest * 70.0) - 0.5) + 0.25 * (n3(vRest * 210.0) - 0.5); for (int i = 0; i < 12; i++) { int t = int(uMt[i].x + 0.5); if (t == 0) break; if (t != 7 && ${['laceration', 'flap', 'blast'].map((k) => `t != ${FIRST + MORE.indexOf(k)}`).join(' && ')}) continue; float r = uMk[i].w * 1.25 + 0.008; vec3 q = vRest - uMk[i].xyz; q.y *= q.y < 0.0 ? 0.62 : 1.0; wet = max(wet, uMt[i].y * (1.0 - smoothstep(0.55, 1.0, length(q) / r + rough_))); }
+  if (uWoundR > 0.0) { float r = uWoundR * 1.4 + 0.008; vec3 q = vRest - uWound; q.y *= q.y < 0.0 ? 0.62 : 1.0; wet = max(wet, 1.0 - smoothstep(0.55, 1.0, length(q) / r + rough_)); }
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.080, 0.004, 0.005) * (0.4 + 1.0 * n3(vRest * vec3(420.0, 90.0, 420.0))), 0.92 * wet); gWet = max(gWet, 0.8 * wet); }`;
+
 /* ---------- eyes ---------- */
 /** What can be wrong with an eye, each 0 to 1. red: bloodshot. blood: blood in the white. pool: blood lying in the front of the eye. speck: something on it. cut: a cut across it. */
 export const EYE_SIGNS = ['red', 'blood', 'pool', 'speck', 'cut'];
