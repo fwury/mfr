@@ -1,5 +1,6 @@
 // Patients under 18: what's normal for their age, whose permission counts, and which calls can happen to a child. No graphics, so it can be tested on its own.
 // From the SJA First Aid Reference Guide: normal rates by age, consent from a parent or guardian (implied if none is there), 15 compressions to 2 breaths with two rescuers, and AED pads front and back.
+import { STORY } from './worry.js';
 const ADULT = { rr: [12, 20], hr: [60, 100], fast: 30, slow: 10 }, CHILD = { rr: [20, 30], hr: [80, 150], fast: 40, slow: 15 }, INFANT = { rr: [30, 50], hr: [120, 150], fast: 60, slow: 25 };
 /** Normal breaths and beats a minute. From about 12, a body works like an adult's. */
 export const normal = (age) => (!(age < 12) ? ADULT : age < 1 ? INFANT : CHILD);
@@ -38,6 +39,7 @@ export function asChild(out, { story, saw, r }) {
   Object.assign(f, { doing: 'Just playing.', lastMeal: 'A snack, a little while ago.', ...(isBaby(out.age) && { doing: 'Napping.', lastMeal: 'A bottle, about two hours ago.' }), ...(!k?.keep && k && { medications: 'No.', history: 'No.' }), ...(k?.keep && k.hx && { history: k.hx }), ...(k?.story && { story: first(k.story) }), ...(story && { story }) });
   out.saw = saw ?? k?.saw ?? out.saw; out.dispatch = out.level === 'mfr' ? `${isBaby(out.age) ? 'A baby' : 'A child'} needs help ${out.near}. ${young ? 'About' : 'A teenager, about'} ${ageText(out.age)}.` : r() < 0.5 ? `Help! There’s a ${isBaby(out.age) ? 'baby' : them} ${out.near}!` : `Excuse me, can you help? There’s a ${isBaby(out.age) ? 'baby' : 'child'} ${out.near}, and something’s wrong.`;
   out.says = { allergies: f.allergies === 'None that I know of.' || f.allergies === 'None.' ? 'No allergies.' : f.allergies.replace(/^My /, 'Their ').replace(/gives me/, 'gives them').replace(/\bMy\b/g, 'Their').replace(/\bmy\b/g, 'their').replace(/\bI’m\b/, 'They’re'), medications: f.medications.replace(/\bmy\b/g, 'their').replace(/^No\.$/, 'Nothing.'), history: f.history.replace(/\bI’m\b/, 'They’re').replace(/\bI\b/g, 'they').replace(/^No\.$/, 'No, they’re healthy.'), lastMeal: isBaby(out.age) ? 'A bottle, about two hours ago.' : 'A snack, about an hour ago.' };
+  if (out.worry) { out.parent = true; f.when = 'Before bed.'; out.saw = STORY.saw; Object.assign(out.says, STORY.says); }
   return out;
 }
 /** Where the two pads go. kind: 'child' or 'adult' pads. */

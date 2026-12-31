@@ -13,6 +13,7 @@ import * as BIRTH from './birth.js';
 import { createNewborn, drapeSheet } from './birthlook.js';
 import { createAlone, does, thrust, tick as tickAlone, marks as aloneMarks, fading, DOES } from './alone.js';
 import { mindSays, mindStance, NOTE as MIND_NOTE } from './mind.js';
+import { saw, STORY as STORY_, AFTER, hint as worryHint } from './worry.js';
 import { smallChest, isBaby, ageText, BACK as PAD_BACK } from './kids.js';
 import { PAD_SPOTS, PREP, inTheWay, loosePads, padPlan } from './chest.js';
 import { ACTIONS, TECHNIQUES, techniquesFor, nearest, whichDigit } from './exam.js';
@@ -708,12 +709,14 @@ function watchBreath() {
     end() { log('breathing', `Watched the breathing for ${Math.round(this.secs)} seconds`, { secs: this.secs }); } });
 }
 const FINGER = { thumb: 'thumb', index: 'index finger', middle: 'middle finger', ring: 'ring finger', pinky: 'little finger' };
+/** How far a point is from the line between your eyes and p. */
+const offLine = (m, p) => { const o = camera.position, d = p.clone().sub(o).normalize(), v = m.clone().sub(o); return v.addScaledVector(d, -v.dot(d)).length(); };
 /** The finger or toe you're pointing at on a hand or foot, by name, or null. tip: only the part near the nail. Remembered, because you may look away. */
 function digit(r, p, tip) {
   if (p.digit === undefined) { p.digit = null; p.nail = false;
     const s = sideOf(r), k = kind(r);
     if (k === 'foot') { const d = patient.mark('toe' + s).distanceTo(p); p.digit = d < 0.048 ? 'big toe' : d < 0.09 ? 'little toes, I think' : null; p.nail = !!p.digit; }
-    if (k === 'hand') { const [b, n] = patient.boneAt(camera.position, p)?.split('_') ?? []; p.digit = FINGER[b] ?? null; p.nail = !!p.digit && n !== '01'; }
+    if (k === 'hand') { const [b, n] = patient.boneAt(camera.position, p)?.split('_') ?? []; p.digit = FINGER[b] ?? null; p.nail = !!p.digit && n !== '01'; if (!p.nail && offLine(patient.mark('nail' + s), p) < 0.032) { p.digit = 'middle finger'; p.nail = true; } } // fingertips are small, so near enough counts
   }
   return tip && !p.nail ? null : p.digit;
 }
@@ -1303,7 +1306,7 @@ function patientFacts() {
   if (P.loc !== 'A' || P.arrest || P.block) return [];
   return TALK.filter((t) => shown(t)).flatMap((t) => t.lines).filter((l) => l.key in STORY || /^(sample|orient|pain|moi|lossC|when|breathQ|consent|preg|fast|asaQ|bleedQ|injuryQ|doseQ|edQ)/.test(l.id)).map((l) => [l.t, reply(l)]);
 }
-const sawWhat = () => (S.sit ? S.sit.saw : P.wound ? 'I heard glass break, then they were on the ground.' : P.injury ? 'They tripped on the edge and went down hard.' : 'No, they were just lying there when I got here.');
+const sawWhat = (n) => (S.sit ? saw(S.sit, n?.parent, S.events.filter((e) => e.id === 'moi' && e.by === 'parent').length) : P.wound ? 'I heard glass break, then they were on the ground.' : P.injury ? 'They tripped on the edge and went down hard.' : 'No, they were just lying there when I got here.');
 /** Your words go to Claude, which answers as the person you meant and notes what you covered. */
 async function send(m, said) {
   const now = P, c = S.call, chat = S.chat.slice(-14), quote = `Said: “${said}”`, call = m.kind === '911', turns = mic.turns, turn = (mic.turn = {}), closing = call && wrapUp(c);
@@ -1312,7 +1315,7 @@ async function send(m, said) {
   const prompt = call ? callPrompt({ ...c, chat, said })
     : scenePrompt({ said, chat, hands, enough: turns >= 2, lookingAt: m.look, aed: S.aed ? 'already here, beside the patient' : npcs.some((n) => n.job?.type === 'aed') ? 'someone is fetching it' : `${S.sit?.aed ?? 'there is one on the wall in the community hall'}, and the bystanders know that`,
       ...(S.sit && { place: `${S.sit.occasion}, ${S.sit.where}. ${S.sit.weather === 'indoor' ? 'Indoors' : `${S.sit.time}, ${S.sit.weather}`}` }),
-      patient: { name: p.name, age: p.age < 1 ? ageText(p.age) : p.age, sex: p.sex, loc: P.arrest ? 'U' : tiny() && P.loc === 'A' ? 'tiny' : P.loc === 'A' && P.block ? (P.block.mild ? 'coughing' : 'mute') : P.loc, facts: patientFacts(), stance: P.loc === 'A' ? mindStance(S.sit, S.events) || stance(S.sit?.refuses, S.sit?.condition, S.agreed, S.saidNo) : '', pose: POSE[S.pose] ?? S.pose }, partner: partner && { id: partner.id, name: partner.real, doing: partner.job ? TASKS[partner.job.task]?.did ?? partner.job.type : S.walked ? 'kneeling nearby, ready' : 'walking with the trainee', bags: [...S.kit].map(kitName).join(', ') || 'none' }, people: npcs.filter((n) => !n.partner).map((n) => ({ id: n.id, look: n.short, name: n.real, doing: (n.job?.type === 'angry' ? (S.angry.temper === 'hostile' ? 'aggressive and shouting at the trainee to get away from the patient. Won’t help or be reasoned with' : 'very upset and shouting that the patient isn’t being helped. Softens if spoken to kindly or given something to do') : null) ?? JOB[n.job?.type] ?? 'standing nearby, watching', saw: sawWhat(), ...(n.parent && { knows: S.sit.says }) })), touch: m.touch });
+      patient: { name: p.name, age: p.age < 1 ? ageText(p.age) : p.age, sex: p.sex, loc: P.arrest ? 'U' : tiny() && P.loc === 'A' ? 'tiny' : P.loc === 'A' && P.block ? (P.block.mild ? 'coughing' : 'mute') : P.loc, facts: patientFacts(), stance: P.loc === 'A' ? mindStance(S.sit, S.events) || stance(S.sit?.refuses, S.sit?.condition, S.agreed, S.saidNo) : '', pose: POSE[S.pose] ?? S.pose }, partner: partner && { id: partner.id, name: partner.real, doing: partner.job ? TASKS[partner.job.task]?.did ?? partner.job.type : S.walked ? 'kneeling nearby, ready' : 'walking with the trainee', bags: [...S.kit].map(kitName).join(', ') || 'none' }, people: npcs.filter((n) => !n.partner).map((n) => ({ id: n.id, look: n.short, name: n.real, doing: (n.job?.type === 'angry' ? (S.angry.temper === 'hostile' ? 'aggressive and shouting at the trainee to get away from the patient. Won’t help or be reasoned with' : 'very upset and shouting that the patient isn’t being helped. Softens if spoken to kindly or given something to do') : null) ?? JOB[n.job?.type] ?? 'standing nearby, watching', saw: sawWhat(n), ...(n.parent && { knows: S.sit.says, ...(S.sit.worry && { again: STORY_.again }) }) })), touch: m.touch });
   let who = null, heard = null;
   const hear = (r) => {
     if (P !== now || (call && S.call !== c)) return; who = r.who; if (!r.say || !who) return;
@@ -1389,7 +1392,8 @@ function npcRows(n) {
     add('Can I help your child?', () => { if (!n.parent) return npcSay(n, S.sit?.parent ? 'They’re not mine. That’s their parent, right there.' : 'They’re not mine. I haven’t seen their parents.'); log('consent', 'Asked the parent if you could help', { by: 'parent' }); npcSay(n, 'Yes. Yes, please, do something.'); });
     knows('Do they have any allergies?', 'sampleA', 'allergies'); knows('Do they take any medications?', 'sampleM', 'medications'); knows('Do they have any medical conditions?', 'sampleP', 'history'); knows('When did they last eat or drink?', 'sampleL', 'lastMeal');
   }
-  add('Did you see what happened?', () => { log('moi', 'Asked a bystander what happened'); npcSay(n, sawWhat()); });
+  if (child()) add('Did somebody do this to them?', () => { log('accuse', 'Asked if somebody had hurt the child'); npcSay(n, n.parent ? 'What? What are you saying?' : 'I… I wouldn’t know.'); });
+  add('Did you see what happened?', () => { const told = sawWhat(n); log('moi', 'Asked a bystander what happened', n.parent ? { by: 'parent' } : {}); npcSay(n, told); });
   add('Call 911, then come back and tell me what they said.', () => { npcSay(n, 'Okay, calling now.'); give(n, { type: 'call', until: S.t + 40 }); });
   add('Find an AED and bring it back here.', () => { if (S.aed || npcs.some((x) => x.job?.type === 'aed')) return npcSay(n, 'I think there’s already one coming.'); npcSay(n, S.sit?.aedSay ?? 'There’s one at the hall. I’ll run.'); log('aedSent', 'Sent someone for an AED'); give(n, { type: 'aed', phase: 'go' }); });
   add('Hold their head still, just like this.', () => headJob(n, false));
@@ -1670,7 +1674,7 @@ function drawHandover() {
   const h = S.handing, set = (k, v) => () => { keep(); h.f[k] = h.f[k] === v ? '' : v; drawHandover(); }, flip = (k, v) => () => { keep(); const a = h.f[k] ?? []; h.f[k] = a.includes(v) ? a.filter((x) => x !== v) : v === 'none' ? ['none'] : [...a.filter((x) => x !== 'none'), v]; drawHandover(); };
   const chips = (k, list) => list.map(([v, label]) => ({ label, on: h.f[k] === v, run: set(k, v) })), many = (k, list) => list.map(([v, label]) => ({ label, on: h.f[k]?.includes(v), run: flip(k, v) }));
   const keep = () => { for (const e of $('pop').querySelectorAll('[data-f]')) h.f[e.dataset.f] = e.value.trim(); const t = $('htext'); if (t) h.text = t.value; };
-  const make = (b) => (h.form ? PANEL.handoverForm(b, { f: h.f, mfr: S.sit.level === 'mfr', mech: chips('mech', Object.entries(MECHANISMS)), injuries: many('injuries', BODY.map((p) => [p, p])), response: chips('response', Object.entries(RESPONSE)), skin: chips('skin', Object.entries(SKIN)), lungs: lungsOn() && many('lungs', Object.entries(SAID)), given: many('given', [...GIVEN, ['none', 'Nothing']]), done: { label: 'Hand over', run: () => { keep(); tidy(h.f); finish(); } } })
+  const make = (b) => (h.form ? PANEL.handoverForm(b, { f: h.f, mfr: S.sit.level === 'mfr', mech: chips('mech', Object.entries(MECHANISMS)), injuries: many('injuries', BODY.map((p) => [p, p])), response: chips('response', Object.entries(RESPONSE)), skin: chips('skin', Object.entries(SKIN)), lungs: lungsOn() && many('lungs', Object.entries(SAID)), given: many('given', [...GIVEN, ['none', 'Nothing']]), done: { label: 'Hand over', run: () => { keep(); tidy(h.f); lastly(); } } })
     : PANEL.handoverTalk(b, { ask: h.ask, lines: h.lines, text: h.text, busy: h.busy, listening: h.listening, notes: S.notes, mic: voice.mic && { label: h.listening ? 'Stop listening' : 'Speak', run: () => { keep(); speakHandover(); } }, send: { label: h.lines.length ? 'Answer' : 'Hand over', off: h.busy, run: () => { keep(); sendHandover(); } }, form: { label: 'Fill in a form instead', run: () => { keep(); h.form = true; drawHandover(); } } }));
   const p = show('HAND', { title: 'Paramedics are here', cls: `full ${h.form ? 'hform' : 'hsay'}`, close: () => {}, make }); p.outside = () => {}; freeCursor(); $('pop').querySelector('.x')?.remove(); $('pop').querySelectorAll('[data-f]').forEach((e) => (e.oninput = keep)); if (!h.form && !h.listening) setTimeout(() => $('htext')?.focus(), 0);
 }
@@ -1684,13 +1688,20 @@ async function sendHandover() {
   const h = S.handing, said = h.text.trim(); if (!said || h.busy) return; if (h.listening) V.cancel(); h.listening = false; h.busy = true; drawHandover();
   try {
     const r = readHandover(await V.compose(handoverPrompt({ said, before: h.lines.map(([w, t]) => `${w}: ${t}`), asked: h.asked, mfr: S.sit.level === 'mfr', lungs: lungsOn() }), 30000)); if (S.handing !== h) return; if (!r) throw new Error('unreadable');
-    Object.assign(h.f, r.fields); h.lines.push(['You', said], ['Paramedic', r.say]); h.text = ''; h.busy = false; audio.speak(r.say, 0.9, 'medic'); if (r.done || h.asked) { h.ask = r.say; h.closing = true; drawHandover(); setTimeout(() => S.handing === h && finish(), 2600); } else { h.asked = true; h.ask = r.say; drawHandover(); }
+    Object.assign(h.f, r.fields); h.lines.push(['You', said], ['Paramedic', r.say]); h.text = ''; h.busy = false; audio.speak(r.say, 0.9, 'medic'); if (r.done || h.asked) { h.ask = r.say; h.closing = true; drawHandover(); setTimeout(() => S.handing === h && lastly(), 2600); } else { h.asked = true; h.ask = r.say; drawHandover(); }
   } catch { if (S.handing !== h) return; h.busy = false; h.form = true; drawHandover(); no('Claude isn’t available just now, so use the form.'); }
 }
 
 /* ================= debrief ================= */
 /** Everything the marking looks at, as it stands. */
 const markFor = () => ({ sit: S.sit, events: S.events, notes: S.notes, end: S.t, kit: [...S.kit], turns: S.turns, lungs: lungsOn() ? lungTruth(P.lungs ?? lungsFor(null), { eased: P.eased, fluid: P.fluid }) : null, hazards: [...world.hazards.filter((z) => (z.kind !== 'fire' || z.control) && !(S.sit.trouble?.late?.kind === z.kind && !S.late)).map((z) => ({ kind: z.kind, control: z.control, ...(S.sit.trouble?.late?.kind === z.kind && { from: S.late }) })), ...(world.lanes.length && PLACES[S.sit.place].lanes?.spots.includes(S.sit.spot) ? [{ kind: PLACES[S.sit.place].lanes.hazard }] : [])] });
+/** After handing over a child, one last look at what's yours to do. The same choices for every child. */
+function lastly() {
+  if (!child() || !S.handing || S.over) return finish(); const h = S.handing, done = (id) => S.events.some((e) => e.id === id && e.after), quit = { label: 'Finish the call', run: () => finish() };
+  const p = show('AFTER', { title: 'Before you finish', sub: 'The paramedics have them now. Is there anything else to do?', cls: 'after', close: () => {}, rows: [...AFTER.map(([id, label]) => ({ label, on: done(id), run: () => { afterCall(id); lastly(); } })), quit], ...(S.set.guide && { make: (b) => `<p class="txt">${ui.esc(worryHint(S.sit))}</p>${ui.rows(b, [...AFTER.map(([id, label]) => ({ label, on: done(id), run: () => { afterCall(id); lastly(); } })), quit])}` }) });
+  p.outside = () => {}; freeCursor(); $('pop').querySelector('.x')?.remove();
+}
+function afterCall(id) { const [, , text, then] = AFTER.find((x) => x[0] === id); if (S.events.some((e) => e.id === id && e.after)) return; log(id, text, { after: true }); say(then, null, '', 4000); }
 function finish(why) {
   if (mci.on()) return finishMCI([]);
   const h = S.handing, c = markFor(); if (h) c.handover = gradeHandover(h.f, c, snapshot(P)); S.ended = true; S.handing = h ?? { over: true }; S.debrief = { m: mark(c), c, tab: 'result' }; drawDebrief();
@@ -2078,4 +2089,4 @@ setTimeout(async () => {
   try { build(); apply(); drawLevel(); drawPlaces(); $('go').disabled = $('ground').disabled = false; setTimeout(extras, 1500); $('load').textContent = 'Best on a laptop with a mouse or trackpad. Nothing here replaces real training.'; requestAnimationFrame(frame); }
   catch (e) { $('load').textContent = 'This browser couldn’t start 3D graphics. Try turning on hardware acceleration, or use Chrome or Edge.'; console.error(e); }
 }, 60);
-if (location.hash === '#test') window.__on = { createCar, makePerson, dragThem, press, interact, unfocus: () => (focus = walk = null), get walking() { return !!walk; }, guide, get blood() { return blood; }, renderer, scene, apply, audio, openSettings, camera, listenTo, liftOff, lungsFor, heardAt, sfx, DRILLS, SIGHTS, seenFor, askCSM, pick, loadLook, voice, mic,  S, player, get P() { return P; }, get patient() { return patient; }, get npcs() { return npcs; }, info: () => ({ ...renderer.info.memory, ...renderer.info.render }), act, palpate, locate, spotName, contact, bodyRows, nextOptions, get opt() { return opt; }, ui, near, useItem, command, resetPatient, step: (s) => (S.t += s), set zoom(z) { zoom = z; }, manual(v) { manual = v; }, run(secs) { for (let t = 0; t < secs; t += 0.04) tick(0.04, (last += 40)); }, draw() { view.draw(scene, camera, world); }, view, hold: (id) => getHold(id), get medics() { return medics; }, get world() { return world; }, get props() { return props; }, get partner() { return partner; }, send, order, sendBack, openKit, toggleKit, setOff, cuff, gear, orderOxygen, openBag, take, practiceKit, putBagDown, newCall, finish, openAED, pulse, takeOver, escape, openHandover, drawHandover, sendHandover, stage, roll, incident, mci, openTransport, finishMCI, openTags, extras, openMove, hurtBy, lower, give, guard, arrive, spots: () => Object.entries(PLACES).flatMap(([p, P]) => Object.keys(P.spots).map((q) => [p, q, Object.keys(CONDITIONS).filter((c) => homes(c).some((h) => h.place === p && h.spot === q))])) };
+if (location.hash === '#test') window.__on = { createCar, makePerson, dragThem, press, interact, unfocus: () => (focus = walk = null), get walking() { return !!walk; }, guide, get blood() { return blood; }, renderer, scene, apply, audio, openSettings, camera, listenTo, liftOff, lungsFor, heardAt, sfx, DRILLS, SIGHTS, seenFor, askCSM, pick, loadLook, voice, mic,  S, player, get P() { return P; }, get patient() { return patient; }, get npcs() { return npcs; }, info: () => ({ ...renderer.info.memory, ...renderer.info.render }), act, palpate, locate, spotName, contact, bodyRows, nextOptions, get opt() { return opt; }, ui, near, useItem, command, resetPatient, step: (s) => (S.t += s), set zoom(z) { zoom = z; }, manual(v) { manual = v; }, run(secs) { for (let t = 0; t < secs; t += 0.04) tick(0.04, (last += 40)); }, draw() { view.draw(scene, camera, world); }, view, hold: (id) => getHold(id), get medics() { return medics; }, get world() { return world; }, get props() { return props; }, get partner() { return partner; }, send, order, sendBack, openKit, toggleKit, setOff, cuff, gear, orderOxygen, openBag, take, practiceKit, putBagDown, newCall, finish, openAED, pulse, takeOver, escape, openHandover, lastly, afterCall, drawHandover, sendHandover, stage, roll, incident, mci, openTransport, finishMCI, openTags, extras, openMove, hurtBy, lower, give, guard, arrive, spots: () => Object.entries(PLACES).flatMap(([p, P]) => Object.keys(P.spots).map((q) => [p, q, Object.keys(CONDITIONS).filter((c) => homes(c).some((h) => h.place === p && h.spot === q))])) };
