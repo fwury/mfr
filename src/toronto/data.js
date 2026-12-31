@@ -4,4 +4,9 @@ import { place as nathanrink } from './nathanrink.data.js';
 export const TORONTO = {
   nathan,
   nathanrink,
+import { place as harbour } from './harbour.data.js';
+import { place as site } from './site.data.js';
+export const TORONTO = {
+  harbour,
+  site,
 };
