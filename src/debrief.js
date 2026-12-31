@@ -161,6 +161,8 @@ const has = (s, ...r) => r.includes(s.pose), CORE = /neck|chest|shoulder|pelvis|
 export const CARE = {
   restUp: ['Kept them resting, sitting or half sitting', 'It eases the work of the heart.', 12, (l) => has(l.sit, 'sitLean', 'sit', 'tripod', 'floorSit', 'floorHold') && !position(l, 'their back') ? true : position(l, 'half sitting'), 300, 2],
   sitUp: ['Let them sit up to breathe', 'Lying flat makes breathing harder.', 12, (l) => has(l.sit, 'sit', 'tripod', 'floorSit', 'sitLean', 'floorHold', 'stand') && !position(l, 'their back') ? true : position(l, 'half sitting'), 180, 3],
+  visor: ['Lifted the visor to check their breathing', 'You can’t hear or feel their breath through it.', 10, (l) => (/^full/.test(l.sit.helmet ?? '') ? l.first(['visor', 'helmet']) : 'skip'), 120, 3],
+  helmetOff: ['Took the helmet off, with someone else holding the head', 'The chin bar kept you from the airway. One person holds the head while the other eases it off.', 10, (l) => (l.mfr ? l.first('helmet', (e) => e.held) : 'skip'), 180, 6],
   getOff: ['Got it off the right way', 'Squeezing, twisting or burning it makes it empty itself into the skin.', 9, (l) => l.first('removed', (e) => e.good), 420, 4],
   sip: ['Gave them water to sip', 'They’re short of water, and awake enough to drink safely.', 12, (l) => l.first('drink'), 420, 3],
   keepStill: ['Splinted the bitten limb, so it stays still', 'Moving the muscles spreads the venom.', 9, (l) => l.first(['splint', 'sling'], (e) => !e.region || e.region.at(-1) === l.site?.at(-1)), 600, 4],
@@ -243,6 +245,7 @@ const HARM = {
   pulled: ['Pulled it out, or pushed it back in', 'It can start heavy bleeding and more damage.', 9, (l) => l.first('pull')],
   pressEye: ['Pressed on the eye', 'Any pressure can damage it.', 9, (l) => l.first('pressure', (e) => e.region === 'face') ?? l.first('bandage', (e) => e.region === 'face' && e.tension > 0.5)],
   rinsedEye: ['Rinsed a cut eye', 'Water can carry dirt into it.', 9, (l) => l.first('eyewash')],
+  helmetGone: ['Took the helmet off when they could breathe', 'It moves the neck. It comes off only when it blocks the airway.', 10, (l) => l.first('helmet')],
   iced: ['Put ice on a snakebite', 'It damages skin that’s already in trouble.', 9, (l) => l.first('cold', (e) => e.region === l.site)],
   laced: ['Put a tourniquet on for a snakebite', 'It traps the venom, and can cost them the limb.', 9, (l) => l.first('tourniquetOn')],
   pressMark: ['Pressed or rubbed frozen skin', 'It tears the tissue.', 12, (l) => l.first('pressure', (e) => e.region === l.site)],
@@ -403,7 +406,7 @@ export function mark(c) {
     if (!dead && s0.rr <= 6 && l.end - l.t0 > 180 && care.includes('breaths') && slow('breaths', 180)) crit.push({ label: 'No breaths for someone who wasn’t breathing properly', why: CARE.breaths[1] });
     if ((l.sit.wound?.rate ?? 0) >= 150 && l.end - l.t0 > 180 && care.includes('bleed') && slow('bleed', 180)) crit.push({ label: 'Severe bleeding left for more than 3 minutes', why: CARE.bleed[1] });
     if ((K.call === true || l.stands) && !nine && l.end - l.t0 > 180) crit.push({ label: 'Didn’t call 911', why: 'This needed paramedics.' });
-    const mv = l.first('move'), held = mv?.s?.head; if (K.spine && s0.loc === 'A' && mv && !held && !dead && !l.blaze) crit.push({ label: 'Moved a possible spinal injury without holding the head', why: 'There was no danger that made it necessary.', at: mv.t });
+    const mv = l.first('move'), held = mv?.s?.head; if (K.spine && s0.loc === 'A' && mv && !held && !dead && !l.blaze && !(/[PU]/.test(mv.s?.loc) && /side|recovery/.test(mv.text))) crit.push({ label: 'Moved a possible spinal injury without holding the head', why: 'There was no danger that made it necessary.', at: mv.t });
     const dr = l.first('drink'); if (dr && dr.s && (dr.s.loc !== 'A' || dr.s.blocked)) crit.push({ label: 'Gave a drink to someone who couldn’t swallow safely', why: 'It can go into the lungs.', at: dr.t });
   }
 

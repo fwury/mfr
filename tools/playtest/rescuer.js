@@ -116,6 +116,8 @@ window.playCall = async ({ cond, level, seed, firm, diff }) => {
     if (trauma) { if (pa) { await talk(pa, 'Hold their head still'); R(4); } else { await tech('head', 'Hold the head still', 1); O.takeOver?.('head'); if (O.takeOver) { await sleep(300); R(6); } else { drop(); await talk('n2', 'Hold their head still', true) || await talk('n1', 'Hold their head still'); R(6); } } }
     if (w && !object && sit.wound.at !== 'ear' && sit.wound.at !== 'eye') { const f = (sit.wound.rate ?? 0) > 100 || has('bleed'); if (f) { await tech(w, 'Press firmly', 2); F(5); drop(); } }
     if (truth.care.includes('breaths') && (sit.base.rr ?? 14) < 10) { await flat(); }
+    if (sit.helmet && has('visor') && O.bodyRows('face').some((q) => /Lift the visor/.test(q[0]))) { await tech('face', 'Lift the visor', 1); free(); }
+    if (has('helmetOff') && mfr) { if (O.partner?.job?.task !== 'head') { O.order('head', { quiet: true }); } F(14); await tech('head', 'Ease the helmet', 1); free(); if (!S.events.some((e) => e.id === 'helmet')) bad('helmet still on'); }
     if (lay) { await tech('face', trauma ? 'Jaw thrust' : 'Tilt', 1); const o = O.nextOptions().find((x) => /Look in the mouth/.test(x[0])); if (o) o[1](); else bad('no mouth option'); R(1); drop(); }
     if (mfr && P().loc === 'U' && !(truth.care.includes('breaths') && (sit.base.rr ?? 14) < 10)) { await item('opa', 'face'); pick('Measure'); free(); R(1); pick('roof'); free(); R(0.5); O.ui.active?.close?.(); }
     if (sit.fluid) { if (mfr) { await item('suction', 'face'); for (let i = 0; i < 8; i++) { key('Space', true); R(0.3); } drop(); if (P().fluid > 0.1) bad('fluid left ' + P().fluid); } else { move('Roll onto their side'); } }
