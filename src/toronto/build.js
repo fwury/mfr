@@ -13,7 +13,8 @@ import * as rouge from './rouge.js';
 import * as highpark from './highpark.js';
 import * as ruralroad from './ruralroad.js';
 import * as ferry from './ferry.js';
+import * as winterwoods from './winterwoods.js';
 
-const ALL = { nathan, nathanrink, harbour, site, subway, queenwest, greathall, kensington, bluffs, condo, rouge, highpark, ruralroad, ferry };
+const ALL = { nathan, nathanrink, harbour, site, subway, queenwest, greathall, kensington, bluffs, condo, rouge, highpark, ruralroad, ferry, winterwoods };
 export const TORONTO_BUILD = Object.fromEntries(Object.entries(ALL).map(([k, m]) => [k, m.build]));
 export const TORONTO_NEEDS = Object.fromEntries(Object.entries(ALL).map(([k, m]) => [k, m.needs]));

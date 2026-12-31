@@ -19,10 +19,12 @@ export function drawn(b, h, w, d, nx, nz) {
   return (x, z) => { const u = min(nx - 1e-6, max(0, ((x + w / 2) / w) * nx)), v = min(nz - 1e-6, max(0, ((z + d / 2) / d) * nz)), i = floor(u), j = floor(v), s = u - i, t = v - j; return s + t <= 1 ? at(i, j) + s * (at(i + 1, j) - at(i, j)) + t * (at(i, j + 1) - at(i, j)) : at(i + 1, j + 1) + (1 - s) * (at(i, j + 1) - at(i + 1, j + 1)) + (1 - t) * (at(i + 1, j) - at(i + 1, j + 1)); };
 }
 /** A path through some points, following the ground. pts: [x, z]. Its edges wander a little. */
-export function ribbon(b, tex, pts, width, H, { color = '#ffffff', lift = 0.032, step = 0.42, across = 6, ragged = 0.035, k } = {}) {
-  const c = new THREE.CatmullRomCurve3(pts.map(([x, z]) => new V3(x, 0, z)), false, 'centripetal'), n = Math.round(c.getLength() / (b.low ? step * 2 : step)), P2 = [], I = []; c.arcLengthDivisions = 400;
-  for (let i = 0; i <= n; i++) { const p = c.getPointAt(i / n), t = c.getTangentAt(i / n), s = (i / n) * c.getLength(); for (let j = 0; j <= across; j++) { const e = (j / across - 0.5) * 2, r = abs(e) === 1 ? 1 + ragged * (sin(s * 1.7 + e * 4) * 0.5 + 0.5 * sin(s * 4.1 + e)) : 1, x = p.x - t.z * e * width * 0.5 * r, z = p.z + t.x * e * width * 0.5 * r; P2.push(x, H(x, z) + (abs(e) === 1 ? lift * 0.4 : lift), z); if (i < n && j < across) { const a = i * (across + 1) + j, q = a + across + 1; I.push(a, a + 1, q, q, a + 1, q + 1); } } }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P2, 3)); g.setIndex(I); g.computeVertexNormals(); return b.put(g, color, 0, 0, 0, { tex, k, noShadow: true });
+export function ribbon(b, tex, pts, width, H, { color = '#ffffff', k, ...o } = {}) { return b.put(ribbonShape(pts, width, H, { ...o, low: b.low }), color, 0, 0, 0, { tex, k, noShadow: true }); }
+/** Just its shape, for paths with a picture of their own: u runs along it in metres, v across from 0 to 1. off: how far to one side. */
+export function ribbonShape(pts, width, H, { lift = 0.032, step = 0.42, across = 6, ragged = 0.035, off = 0, low = false } = {}) {
+  const c = new THREE.CatmullRomCurve3(pts.map(([x, z]) => new V3(x, 0, z)), false, 'centripetal'), l = c.getLength(), n = Math.round(l / (low ? step * 2 : step)), P2 = [], U = [], I = [];
+  for (let i = 0; i <= n; i++) { const p = c.getPointAt(i / n), t = c.getTangentAt(i / n), s = (i / n) * l; for (let j = 0; j <= across; j++) { const e = (j / across - 0.5) * 2, r = abs(e) === 1 ? 1 + ragged * (sin(s * 1.7 + e * 4) * 0.5 + 0.5 * sin(s * 4.1 + e)) : 1, d = off + e * width * 0.5 * r, x = p.x - t.z * d, z = p.z + t.x * d; P2.push(x, H(x, z) + (abs(e) === 1 && ragged ? lift * 0.4 : lift), z); U.push(s, j / across); if (i < n && j < across) { const a = i * (across + 1) + j, q = a + across + 1; I.push(a, a + 1, q, q, a + 1, q + 1); } } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P2, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); return g;
 }
 
 /** A small sign that can be read from both sides. */

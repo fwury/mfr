@@ -13,6 +13,7 @@ import { place as rouge } from './rouge.data.js';
 import { place as highpark } from './highpark.data.js';
 import { place as ruralroad } from './ruralroad.data.js';
 import { place as ferry } from './ferry.data.js';
+import { place as winterwoods } from './winterwoods.data.js';
 
 export const TORONTO = {
   nathan,
@@ -29,4 +30,5 @@ export const TORONTO = {
   highpark,
   ruralroad,
   ferry,
+  winterwoods,
 };
