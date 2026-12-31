@@ -99,6 +99,8 @@ Heart attack, angina, cardiac arrest, electrocution, stroke, TIA, asthma, COPD, 
 - Consent from a parent, from a child who understands, or implied
 
 ### Batch 8: extrication, within MFR scope
+Built: the driver still in a crashed car (alert, drowsy or in cardiac arrest), at both levels, with a door that may jam, a buckle that may stick and sometimes a fire under the hood.
+
 - Car crash, alert patient: leave them in position and hold the head
 - Car crash, blocked airway or arrest: cut the belt and get them out fast
 - Breaking a window to reach someone; KED; collar and long board or scoop with enough hands

@@ -39,6 +39,7 @@ const PLANS = {
   height: (r) => [...headInjury(r, 0.8), ...inside(r, 0.45)],
   stairs: (r) => headInjury(r, 0.5),
   struck: (r) => [...headInjury(r, 0.8), ...inside(r, 0.5, 150)],
+  crash: (r) => [...headInjury(r, 0.5), ...inside(r, 0.3, 110)],
   sled: (r) => [...headInjury(r, 0.4), ...inside(r, 0.35)],
   hip: (r) => inside(r, 0.35, 90), femur: (r) => inside(r, 0.7, 130), crush: (r) => [...inside(r, 0.4, 110), ...maybe(r, 0.07, ev('arrest', between(r, 260, 480), { shockable: true }))],
   concussion: (r) => headInjury(r), skull: (r) => [...headInjury(r, 1.4)], assault: (r) => [...headInjury(r, 0.7), ...inside(r, 0.3)],

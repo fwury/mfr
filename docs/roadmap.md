@@ -14,7 +14,7 @@ The queue from the long unattended session, in the order it's being worked. Rule
 | 6 | Things that change during a call: new dangers, a patient or bystander who turns aggressive, sudden deterioration | Built, being tested |
 | 7 | New high-acuity conditions: gunshot, stabbing, amputation, crush, tension pneumothorax and others | Built, being tested |
 | 8 | Extrication: dragging someone away from a spreading fire | Built, being tested |
-| 8a | Extrication: someone trapped in a car | Waiting for the car from the Graphics chat |
+| 8a | Extrication: a driver still in a crashed car | Built, being tested |
 | 9 | Mass-casualty mode with START and JumpSTART triage | In the game, being tested. JumpSTART waits for children |
 | 10 | Better graphics: lighting, skin, people, places, and a graphics setting | Graphics chat |
 | 11 | More places, starting with real Toronto ones | Graphics chat |

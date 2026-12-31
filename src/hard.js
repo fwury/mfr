@@ -8,7 +8,7 @@ export const DIFFICULTY = {
   hard: { name: 'Hard', serious: 2.4, minor: 0.35, pace: 0.65, events: 1, more: [0.85, 0.45], fall: 0.5, vague: 0.4 },
 };
 export const levelOf = (d) => DIFFICULTY[d] ?? DIFFICULTY.standard;
-const SERIOUS = new Set('mi arrest electric stroke anaphylaxis asthma opioid heatstroke drowning height struck openChest bleed crush belly skull gunshot stab tension femur evisceration smoke choking amputation'.split(' ')), MINOR = new Set('allergy ankle cut nose finger knee faint panic drunk wrist bite tooth shoulder'.split(' '));
+const SERIOUS = new Set('mi arrest electric stroke anaphylaxis asthma opioid heatstroke drowning height struck crash openChest bleed crush belly skull gunshot stab tension femur evisceration smoke choking amputation'.split(' ')), MINOR = new Set('allergy ankle cut nose finger knee faint panic drunk wrist bite tooth shoulder'.split(' '));
 /** How likely a condition is at this difficulty. */
 export const weightAt = (id, w, d) => w * (SERIOUS.has(id) ? levelOf(d).serious : MINOR.has(id) ? levelOf(d).minor : 1);
 
@@ -21,7 +21,7 @@ export function pace(course, d, r) {
 const both = (...k) => k.flatMap((x) => [x + 'L', x + 'R']), broke = (...g) => ({ injury: g, kind: 'fracture' }), bruised = (...g) => ({ injury: g, kind: 'bruise' }), cut = (lo, hi, ...g) => ({ wound: g, rate: [lo, hi] });
 const FALLING = [broke(...both('forearm')), broke(...both('upperArm')), broke('chest'), bruised('abdomen'), cut(60, 130, ...both('forearm', 'shin'))], CRASH = [...FALLING, broke(...both('shin')), broke(...both('thigh')), broke('pelvis'), cut(90, 180, ...both('thigh', 'upperArm'))];
 const EXTRA = {
-  struck: CRASH, height: CRASH, crush: [broke('chest'), broke('pelvis'), broke(...both('forearm')), cut(80, 160, ...both('forearm', 'thigh'))], sled: FALLING, stairs: FALLING, femur: FALLING, assault: [broke(...both('hand', 'forearm')), cut(50, 120, ...both('forearm')), broke('chest')],
+  crash: [broke(...both('forearm')), broke(...both('shin')), bruised('abdomen'), cut(60, 120, ...both('hand', 'forearm'))], struck: CRASH, height: CRASH, crush: [broke('chest'), broke('pelvis'), broke(...both('forearm')), cut(80, 160, ...both('forearm', 'thigh'))], sled: FALLING, stairs: FALLING, femur: FALLING, assault: [broke(...both('hand', 'forearm')), cut(50, 120, ...both('forearm')), broke('chest')],
   gunshot: [cut(50, 110, ...both('upperArm', 'thigh')), broke(...both('forearm'))], stab: [cut(60, 140, ...both('forearm', 'hand')), cut(60, 120, ...both('upperArm'))], concussion: [broke(...both('forearm')), broke(...both('shoulder'))], skull: [broke(...both('forearm', 'upperArm')), broke('chest')], leg: [broke(...both('forearm'))], ribs: [broke(...both('upperArm')), bruised('abdomen')], openChest: [cut(60, 130, ...both('upperArm', 'forearm'))], bleed: [cut(60, 120, ...both('hand', 'forearm'))],
 };
 /** Illnesses that can drop someone, so they're hurt as well. */
