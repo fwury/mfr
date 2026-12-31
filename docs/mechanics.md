@@ -31,20 +31,25 @@ Target length: 5–10 minutes of play.
 ### Screen
 - Laptop only, in 3D from the rescuer's own eyes
 - Every action has a key shown on screen, and can also be clicked
+- The cursor is hidden: moving the mouse turns your head, and a dot in the centre marks what you're pointing at. Click to act on it
+- **Options on screen:** whatever the dot is on lists its main options beside it, each with a number key. Click shows the rest. They list what's possible, never what's right.
+- **While you're holding something,** its prompt lists what you can do from there. With the head held still: jaw thrust, look in the mouth, watch the chest, feel the neck pulse, check the pupils, or hand over. These run together.
+- **Switching:** starting something new lets go of light holds (pulse, nail bed, open airway, mask). Holding the head, pressing on a wound, tying and compressions are only let go with Esc.
+- **Esc** undoes the latest thing: go back, close a list, stop, let go, or put an item away. With nothing left to undo, it pauses and opens the menu. The cursor appears for the menu and notebook. A setting switches to drag-to-look
 - **Centre:** the scene or patient
 - **Edges:** bag, phone, notebook, wristwatch, and the people present
 - No health bar, objective list, or highlighted "next" item
 
 ### Working on the body
-Click a body part to look closely, feel it, move clothing or use an item. For a survey, use **hands-on mode** (H).
-- Clothing hides findings until you move or cut it. Exposure affects warmth and privacy.
+Look at a body part and press a number to look closely, feel it, move clothing or press on it. For a survey, use **hands-on mode** (H).
+- Clothing hides findings until you move or cut it. Exposure affects warmth and privacy. Shears take off the whole piece: the shirt, one pant leg, or the whole skirt.
 - You get only what that action would reveal. Looking at a leg shows swelling; it doesn't reveal a missing pulse.
 - Findings are never written out. They are drawn on the body, heard, or felt through your hands, and you have to recognize them.
 - The only text is what people say, the AED's voice, and messages about the controls, such as "Your hands are full".
 
 ### Hands-on mode
 There is no button that does a survey. You run your hands over each part yourself.
-- Your hands follow the pointer. Click to press firmly; U slides them underneath, to reach the back or the back of the neck.
+- Your hands follow where you look. Click to press firmly; U slides them underneath, to reach the back or the back of the neck.
 - You can only touch what is within arm's reach, so you have to move along the body.
 - Move off the body and your hands lift, palms toward you, to check for blood.
 - Nothing shows which parts you've done or missed. The debrief will.
@@ -62,7 +67,12 @@ There is no button that does a survey. You run your hands over each part yoursel
 **Rapid body survey:** done only when you have felt the head, neck, chest, abdomen, pelvis, both arms and both legs. **Head-to-toe:** a separate second pass, by looking or feeling, that adds the face and shoulders.
 
 ### Talking
-Select a person, then a topic, then a line. The same full set of lines appears in every call, in the same order, including poor choices such as "You'll be fine". Its presence is therefore never a clue.
+**T** opens the microphone and you say it out loud. Press T again when you're done, or just pause. Claude answers as whoever you were speaking to: the person you addressed, or the one you're looking at. It also notes what your words covered (consent, allergies, "call 911" and so on), so the surveys still count and bystanders do what they agree to.
+- Claude is given only what that person would know. It never confirms a finding or hints at a step. A patient who can't answer stays silent.
+- **P** dials 911 on speaker. After that, P talks to the dispatcher and **X** hangs up. The call counts as made once you've said that you need an ambulance and where you are. What you report is noted in your own words, without comment.
+- Without a microphone you type instead. Without Claude, or if you prefer it (Settings), you pick from the lists below.
+
+**Lists.** Select a person, then a topic, then a line. The same full set of lines appears in every call, in the same order, including poor choices such as "You'll be fine". Its presence is therefore never a clue.
 - Patients answer according to their consciousness, pain, language, honesty and mood.
 - Leading questions can get misleading answers.
 
@@ -197,7 +207,7 @@ A **seed code** recreates a call exactly, given the same actions.
 
 ## 9. 911, notes and handover
 
-- **911:** you choose who calls. You build each report yourself: response, breathing, pulse, skin, or an injury and where it is. Every option is always listed, right or wrong. The dispatcher takes it down without saying whether it's correct, and the debrief compares it with the truth. Update them if things change.
+- **911:** you choose who calls. Out loud, you decide what to report. From the lists, you build each report yourself: response, breathing, pulse, skin, or an injury and where it is. Every option is always listed, right or wrong. The dispatcher takes it down without saying whether it's correct, and the debrief compares it with the truth. Update them if things change.
 - **Notebook:** you decide what to record. Choose from your own actions and findings, or type freely, then enter the time from your watch. Nothing is logged for you.
 - **Handover:** build ATMIST from your notes and memory. The paramedic may ask a follow-up question. Wrong statements count more heavily than an honest "I didn't check".
 
@@ -268,7 +278,7 @@ Teaching mode flags only real errors, not a different but valid order.
 
 ### Technical shape
 - 3D in a laptop browser. Phones and tablets aren't supported.
-- Recorded voices, free conversation with AI, and fuller sound may come later. The first version uses written lines and simple sound effects.
+- Talking uses Claude through the published page, on the player's own Claude usage. Run locally, the game uses the lists. Fuller sound may come later.
 - Runs entirely in the browser, with no account; progress is stored on the device.
 - Clinical rules live in data files, separate from the code, so corrections don't need programming.
 - The simulation runs without graphics, so automated tests can play thousands of generated calls and check that signs and scoring make sense.

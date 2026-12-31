@@ -2,7 +2,8 @@
 //   node build.js            build once        OUT=dir  build somewhere else
 //   node build.js --serve    http://localhost:5173, rebuilt on every refresh
 import { build } from 'esbuild';
-import { readFile, writeFile, mkdir, cp } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, cp, readdir } from 'node:fs/promises';
+import { gunzipSync } from 'node:zlib';
 import { createServer } from 'node:http';
 import { join, normalize, extname } from 'node:path';
 
@@ -15,7 +16,12 @@ async function make() {
   await mkdir(OUT, { recursive: true });
   await writeFile(`${OUT}/index.html`, page);
 }
-await Promise.all([make(), cp('assets', `${OUT}/assets`, { recursive: true })]);
+// Meshes are gzipped in the repository and published unpacked.
+async function art() {
+  await cp('assets', `${OUT}/assets`, { recursive: true, filter: (f) => !f.endsWith('.bin') });
+  for (const f of (await readdir('assets/people')).filter((f) => f.endsWith('.bin'))) { const b = await readFile(`assets/people/${f}`); await writeFile(`${OUT}/assets/people/${f}`, b[0] === 0x1f && b[1] === 0x8b ? gunzipSync(b) : b); }
+}
+await Promise.all([make(), art()]);
 if (process.argv.includes('--serve')) {
   const TYPES = { '.html': 'text/html; charset=utf-8', '.json': 'application/json', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.png': 'image/png' };
   createServer(async (q, res) => {
