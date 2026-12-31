@@ -8,6 +8,7 @@ import { ITEMS, ITEM_NAME, REGION_NAME, TALK } from './data.js';
 import { ACTIONS, techniquesFor, nearest, whichDigit } from './exam.js';
 import { SPOTS, spotAt, spotName, spotKey, spotUnder, feltAt, along } from './regions.js';
 import { drawCloseup, SIZE } from './closeup.js';
+import { tissueFor, through, obvious, guards, describe, DRILLS, randomDrill } from './findings.js';
 import { ui } from './ui.js';
 import * as PANEL from './panels.js';
 import { mark, gradeHandover, handoverPrompt, readHandover, snapshot, turning, MECHANISMS, PARTS as BODY, GIVEN, SKIN, RESPONSE } from './debrief.js';
@@ -296,7 +297,8 @@ function technique(id) { if (S.task) return; const [at, run] = TECH[id]; near(at
 const locate = (r, p) => { const rest = patient.locate(camera.position, p, r); return { rest, ...spotAt(rest) }; };
 /** One deliberate touch of a whole region, or a hand slid beneath one. Paired regions take both hands, unless one is busy. */
 function feel(kind_, r, p) {
-  const at = locate(r, p), under = kind_ === 'under', id = under ? spotUnder(at) : at.id, spot = id && SPOTS[id], two = free() > 1, f = { kind: kind_, region: at.region, p, t: 0, dur: under ? 1.6 : 1.5, id, side: at.side, rest: at.rest, pts: [] };
+  const at = locate(r, p), under = kind_ === 'under', id = under ? spotUnder(at) : at.id, spot = id && SPOTS[id], two = free() > 1, f = { kind: kind_, region: at.region, p, t: 0, dur: under ? 1.6 : 1.5, id, side: at.side, rest: at.rest, cloth: under || bare(at.region) ? null : patient.cover(at.rest), pts: [] };
+  if (id === 'ribs') f.dur = 2.4; // long enough to feel them breathe
   const mirror = (q) => patient.chartWorld([-q[0], q[1], q[2]]);
   if (under) f.pts = [{ p, side: at.side }];
   else if (spot.at) { const q = [spot.at[0] * (at.side === 'L' ? 1 : -1), ...spot.at.slice(1)]; f.pts = [{ p: patient.chartWorld(q), side: at.side }]; if (two) f.pts.push({ p: mirror(q), side: at.side === 'L' ? 'R' : 'L' }); }
@@ -309,33 +311,41 @@ function palpate(r, p) {
   if (S.feel?.t < 0.45 || S.feel?.kind === 'under' || (!getHold('hands') && !claim(1))) return;
   digit(r, p); const f = feel('press', r, p); felt(f.region, f); S.felt = { region: r, p, t: S.t };
 }
-/** Where an injury lies within what's being felt: { x: place along the close-up, broken }, or null. */
-function hurtIn(f, key) {
-  const i = P.injury; if (!i || !feltAt(i.pt.rest).includes(key)) return null;
-  const u = along(f.id, i.pt.rest); return { u, broken: i.kind === 'fracture' };
+/** What this hand can make out here, or null. Thick clothing hides all but the worst. */
+const signsAt = (f, key) => { const t = through(P.tissue[key], f.cloth?.thick); return t && { ...t, guard: guards(t, P.loc) }; };
+/** The moment a hand meets something: its sound, and what it does to them. */
+function meets(f) {
+  const found = f.keys.map((k) => signsAt(f, k)).filter(Boolean), any = (p) => found.some((x) => x[p]), bleeds = P.wound && feltAt(P.wound.pt.rest).some((k) => f.keys.includes(k));
+  if (P.wound?.spread > 0 && bleeds) bloody();
+  if (any('rough')) sfx.grind(); if (any('loose')) sfx.clunk(); if (any('air')) sfx.crackle();
+  if (any('sore') || bleeds) hurtAgain(f.keys, bleeds ? P.wound.region : f.region);
+}
+/** Pressing the same broken place again hurts more each time. A loose pelvis also bleeds more inside. */
+function hurtAgain(keys, region) {
+  const t = P.tissue[keys.find((k) => P.tissue[k]?.sore)], pelvis = keys.some((k) => /^pelvis/.test(k)), n = pelvis ? (P.pelvisPressed = (P.pelvisPressed ?? 0) + 1) : t ? (t.pressed = (t.pressed ?? 0) + 1) : 1;
+  ouch(region, true, n);
+  if (n > 1 && pelvis && t?.loose) { P.volume -= 180; log('pelvisAgain', 'Pressed on the pelvis again', { region: 'pelvis' }); } // the debrief can judge it; the game says nothing
 }
 function tickFeel(dt) {
   const f = S.feel; if (!f) return; const was = f.t; f.t += dt;
   if (f.path) { const u = Math.min(1, f.t / f.dur) * (f.path.length - 1), k = Math.min(f.path.length - 2, Math.floor(u)); if (f.path.length > 1) f.pts[0].p = f.path[k].clone().lerp(f.path[k + 1], u - k); }
-  if (was < 0.4 && f.t >= 0.4) { // the moment the hands press down
-    const on = (x) => x && feltAt(x.pt.rest).some((k) => f.keys.includes(k)), sore = P.injury ?? P.wound;
-    if (P.wound?.spread > 0 && on(P.wound)) bloody();
-    if (f.kind === 'press' && on(sore)) { if (sore.kind === 'fracture') sfx.grind(); ouch(sore.region, true); }
-    if (f.kind === 'under') slideUnder(f);
-  }
+  const u = f.path && P.tissue[f.keys[0]]?.u, at = u != null ? Math.max(0.2, Math.min(0.85, u)) * f.dur : 0.4; // along a limb, when your hands reach it
+  if (was < at && f.t >= at) { if (f.kind === 'under') slideUnder(f); else meets(f); }
   if (f.t >= f.dur) S.feel = null;
 }
 /* The close-up of what your fingers are on. Paired regions show one slice for each hand, in the order your hands are. */
+/** Two presses in one spot, or a steady one as your hands run down a limb. */
+const pressing_ = (f) => { const k = f.t / f.dur; return f.path ? Math.min(1, k * 9, (1 - k) * 9) * (0.72 + 0.28 * Math.sin(k * 40)) : Math.sin(Math.PI * 2 * k) ** 2; };
 const [CW, CH_] = SIZE; let closeFade = 0;
 function drawClose(dt) {
   const f = S.feel, box = $('close'), show = f?.id && f.t < f.dur;
   closeFade = Math.max(0, Math.min(1, closeFade + (show ? dt * 9 : -dt * 5))); box.hidden = closeFade <= 0; box.style.opacity = closeFade; if (!show) return;
   const right = new V3(Math.cos(player.yaw), 0, -Math.sin(player.yaw)), pts = SPOTS[f.id].pair ? [...f.pts].sort((a, b) => a.p.dot(right) - b.p.dot(right)) : f.pts.slice(0, 1);
   const cv = $('closeup'), dpr = 2, w = CW * pts.length + 6 * (pts.length - 1); if (cv.width !== w * dpr) { cv.width = w * dpr; cv.height = CH_ * dpr; cv.style.width = w + 'px'; }
-  const g = cv.getContext('2d'), k = f.t / f.dur, s = signs(P), hex = (c) => '#' + c.getHexString(), cloth = f.cloth === undefined ? (f.cloth = bare(f.region) ? null : (patient.clothColor(f.rest) && hex(patient.clothColor(f.rest)))) : f.cloth;
+  const g = cv.getContext('2d'), k = f.t / f.dur, s = signs(P), hex = (c) => '#' + c.getHexString(), cloth = f.cloth;
   const skin = hex(patient.skinColor.clone().lerp(new THREE.Color('#cfc4b8'), s.pale * 0.45)), glove = hex(handMesh[0].userData.skin.color);
-  pts.forEach((x, i) => { g.setTransform(dpr, 0, 0, dpr, (CW + 6) * i * dpr, 0); const h = hurtIn(f, f.keys[f.pts.indexOf(x)] ?? f.keys[0]), slide = f.path ? k * 300 : 0;
-    g.save(); g.beginPath(); g.rect(0, 0, CW, CH_); g.clip(); drawCloseup(g, { tissue: SPOTS[f.id].tissue, press: Math.sin(Math.PI * 2 * k) ** 2, breath: patient.breath, skin, glove, cloth, slide, hurt: h && { broken: h.broken, x: CW / 2 + (h.u == null || !f.path ? 0 : (h.u - k) * 300) } }); g.restore(); });
+  pts.forEach((x, i) => { g.setTransform(dpr, 0, 0, dpr, (CW + 6) * i * dpr, 0); const h = signsAt(f, f.keys[f.pts.indexOf(x)] ?? f.keys[0]), slide = f.path ? k * 300 : 0, seen = h?.dev ? { ...h, dev: h.dev * (right.dot(patient.mark('earL').sub(patient.mark('earR'))) < 0 ? -1 : 1) } : h; // left and right as you face them
+    g.save(); g.beginPath(); g.rect(0, 0, CW, CH_); g.clip(); drawCloseup(g, { tissue: SPOTS[f.id].tissue, press: pressing_(f), time: k, breath: patient.breath, skin, glove, cloth: cloth && hex(cloth.color), thick: cloth?.thick, slide, signs: seen, x: CW / 2 + (h?.u == null || !f.path ? 0 : (h.u - k) * 300) }); g.restore(); });
 }
 /** G: lift your hands and look at the palms. */
 function palms() {
@@ -455,19 +465,19 @@ function felt(r, f) {
 function meet(p, region, d, firm) {
   if (P.wound && patient.surfaceWorld(P.wound.pt).distanceTo(p) < d && P.wound.spread > 0) bloody();
   const sore = P.injury ?? P.wound, h = getHold('hands');
-  if (sore && patient.surfaceWorld(sore.pt).distanceTo(p) < d && !(h?.sore > 0)) { if (h) h.sore = 3; if (sore.kind === 'fracture') sfx.grind(); ouch(region, firm); }
+  if (sore && patient.surfaceWorld(sore.pt).distanceTo(p) < d && !(h?.sore > 0)) { if (h) h.sore = 3; if (sore === P.injury && obvious(P.tissue[feltAt(sore.pt.rest)[0]]) && P.tissue[feltAt(sore.pt.rest)[0]].rough) sfx.grind(); ouch(region, firm); }
 }
 const bloody = () => { S.blood = S.blood.map((b, i) => Math.min(0.78, Math.max(b + 0.004, 0.5 + 0.1 * i))); };
 function slideUnder(f) {
   const trunk = !f.id, on = (x) => x && (trunk ? x.region === 'back' : feltAt(x.pt.rest).some((k) => f.keys.includes(k))); // the weight on a back keeps you from feeling along it, so that takes a log roll
   if (trunk) log('under', `Slid a hand under the ${REGION_NAME[f.region].toLowerCase()}`, { region: f.region }); else felt(f.region, f);
-  if (on(P.wound)) bloody(); if (on(P.injury ?? P.wound)) { if (P.injury?.kind === 'fracture') sfx.grind(); ouch(trunk ? 'back' : f.region, false); }
+  if (!trunk) return meets(f); if (on(P.wound)) bloody(); if (on(P.injury ?? P.wound)) ouch('back', false);
 }
 /** A pain reaction, as far as they're able to give one. */
-function ouch(region, firm) {
+function ouch(region, firm, times = 1) {
   if (P.loc === 'U' || P.arrest || (P.loc === 'P' && !firm)) return;
   patient.flinch(region); sfx.gasp();
-  if (alert()) patientSays(rand(['Ow!', 'Ah! That hurts.', 'Ow, ow. Careful!'])); else { patient.lidHold = S.t + 1.2; say('Unhh…', 'Patient'); }
+  if (alert()) patientSays(rand(times > 2 ? ['Stop! Please, stop doing that!', 'No, no, don’t touch it!'] : times > 1 ? ['Aah! That’s worse!', 'Ow! Please, not again.'] : ['Ow!', 'Ah! That hurts.', 'Ow, ow. Careful!'])); else { patient.lidHold = S.t + 1.2; say('Unhh…', 'Patient'); }
 }
 const EASY = ['abdomen', 'back', 'forearm', 'shin'];
 function expose(r) {
@@ -579,7 +589,7 @@ function pressure(r, p) {
   p ??= regionPos(r); digit(r, p);
   if (!startHold({ id: 'pressure', p, hands: 1, short: 'pressing down', extra: FAST, label: `Pressing on the ${REGION_NAME[r].toLowerCase()}`, region: r, place: () => [{ p: wounded(r) ? woundPos() : p }] })) return;
   log('pressure', `Pressed on the ${REGION_NAME[r].toLowerCase()}`, { region: r });
-  if (wounded(r)) bloody(); if (hurt(r) || wounded(r)) { if (P.injury?.kind === 'fracture') sfx.grind(); ouch(r, true); }
+  if (wounded(r)) bloody(); if (hurt(r) || wounded(r)) { if (hurt(r) && P.tissue[feltAt(P.injury.pt.rest)[0]]?.rough) sfx.grind(); ouch(r, true); }
 }
 const woundPos = () => patient.surfaceWorld(P.wound.pt);
 let flashT = 0, flashR = null; const flash = (r) => { flashR = r; flashT = 0.9; };
@@ -1040,10 +1050,11 @@ function openPractice() {
   show('K', { title: 'Practice patient', cls: 'side', rows: [
     { text: 'Change the patient to try different things. This panel won’t be in the real game.' },
     ...(S.sit ? [] : [pre('Healthy and alert', {})]), pre('Bleeding forearm', { wound: 'forearmL' }), pre('Closed fracture, right forearm', { injury: 'forearmR' }), { label: 'Hidden injury, somewhere random', on: S.preset === 'hidden', run: () => { S.preset = 'hidden'; resetPatient(hidden()); openPractice(); } }, pre('Unresponsive, breathing', { base: { loc: 'U', rr: 11 } }), pre('Not breathing, has a pulse', { base: { loc: 'U', rr: 0 }, o2: 82 }), pre('Cardiac arrest', { arrest: true }),
+    { sec: 'Things to feel' }, ...DRILLS.map(([label, o]) => pre(label, o)), { label: 'Any of these, without telling you', on: S.preset === 'drill', run: () => { S.preset = 'drill'; resetPatient(randomDrill()); openPractice(); } }, { sec: 'Change them' },
     { label: 'Someone new', run: () => { S.preset = 'Healthy and alert'; resetPatient({ person: nextPerson() }); openPractice(); } },
     { label: 'Randomize pulse and breathing', run: () => { P.base.hr = P.hr = Math.round(52 + Math.random() * 80); if (P.base.rr) P.base.rr = P.rr = Math.round(9 + Math.random() * 20); say('New values set. Count them yourself, then check.'); openPractice(); } },
     { label: S.truth ? 'Hide the true values' : 'Show the true values', run: () => { S.truth = !S.truth; openPractice(); } },
-    ...(S.truth ? [{ html: `<div class="kv"><span>Injury</span><b>${P.wound ? 'Bleeding, ' + partName(P.wound) : P.injury ? (P.injury.kind === 'fracture' ? 'Fracture, ' : 'Bruising, ') + partName(P.injury) : 'None'}</b></div><div class="kv"><span>Pulse</span><b>${Math.round(P.hr)} per minute</b></div><div class="kv"><span>Breathing</span><b>${Math.round(P.rr)} per minute</b></div><div class="kv"><span>Response</span><b>${{ A: 'Alert', V: 'Verbal', P: 'Pain', U: 'Unresponsive' }[P.loc]}</b></div><div class="kv"><span>Nail refill</span><b>${sg.capRefill.toFixed(1)} s</b></div><div class="kv"><span>Blood lost</span><b>${Math.round(5000 - P.volume)} mL</b></div>` }] : []),
+    ...(S.truth ? [{ html: `<div class="kv"><span>Injury</span><b>${P.wound ? 'Bleeding, ' + partName(P.wound) : P.injury ? (P.injury.kind === 'fracture' ? 'Fracture, ' : 'Bruising, ') + partName(P.injury) : 'None'}</b></div>${describe(P.tissue).length ? `<div class="kv"><span>To feel</span><b>${describe(P.tissue).map(ui.esc).join('<br>')}</b></div>` : ''}<div class="kv"><span>Pulse</span><b>${Math.round(P.hr)} per minute</b></div><div class="kv"><span>Breathing</span><b>${Math.round(P.rr)} per minute</b></div><div class="kv"><span>Response</span><b>${{ A: 'Alert', V: 'Verbal', P: 'Pain', U: 'Unresponsive' }[P.loc]}</b></div><div class="kv"><span>Nail refill</span><b>${sg.capRefill.toFixed(1)} s</b></div><div class="kv"><span>Blood lost</span><b>${Math.round(5000 - P.volume)} mL</b></div>` }] : []),
     { sec: 'Full sequence tracker' },
     ...seq.map((s) => ({ html: `<div class="txt"><b class="${s.done ? 'done' : ''}">${s.name}</b><br>${s.items.map((i) => `<span class="${i.done ? 'done' : 'todo'}">${ui.esc(i.label)}</span>`).join('<br>')}</div>` })),
   ] });
@@ -1104,7 +1115,9 @@ if (o.arrest) { P.arrest = true; P.loc = 'U'; P.o2 = 90; }
   { const person = o.person ?? patient.person; patient.dispose(); patient = new Human({ person, pose: poseOf(o.pose ?? 'supine') }); scene.add(patient.group); }
   const wr = o.wound?.region ?? o.wound, ij = o.injury?.region ?? o.injury;
   if (o.wound) { P.wound = { region: wr, rate: o.wound.rate ?? o.rate ?? 230, spread: 0.16, pooled: 0, pt: patient.surface(wr) }; patient.setWound(P.wound.pt); }
-  if (o.injury) { P.injury = { region: ij, kind: o.injury.kind ?? o.kind ?? 'fracture', pt: patient.surface(ij) }; patient.setInjury({ ...P.injury.pt, kind: P.injury.kind }); }
+  if (o.injury) { P.injury = { region: ij, kind: o.injury.kind ?? o.kind ?? 'fracture', pt: patient.surface(ij) }; }
+  P.tissue = { ...tissueFor(P.injury, { volume: o.volume, signs: o.injury?.signs }), ...structuredClone(o.tissue ?? {}) };
+  if (P.injury) { const t = P.tissue[feltAt(P.injury.pt.rest)[0]] ?? {}; patient.setInjury({ ...P.injury.pt, kind: ij === 'abdomen' ? 'bruise' : P.injury.kind, bend: Math.max(t.step ?? 0, t.loose ?? 0), swell: Math.max(0.3, t.swell ?? 0.6) }); }
   S.pose = o.pose ?? 'supine'; S.bag = Object.fromEntries(ITEMS.map((i) => [i.id, i.qty]));
   for (const p of props) if (['jacket', 'boards', 'bottle'].includes(p.id)) { p.group.visible = true; }
   if (S.aed) { S.aed.state = 'idle'; } drawHolds();
@@ -1468,4 +1481,4 @@ setTimeout(async () => {
   try { build(); apply(); drawLevel(); drawPlaces(); $('go').disabled = $('ground').disabled = false; setTimeout(extras, 1500); $('load').textContent = 'Best on a laptop with a mouse or trackpad. Nothing here replaces real training.'; requestAnimationFrame(frame); }
   catch (e) { $('load').textContent = 'This browser couldn’t start 3D graphics. Try turning on hardware acceleration, or use Chrome or Edge.'; console.error(e); }
 }, 60);
-if (location.hash === '#test') window.__on = { camera, pick, loadLook, voice, mic,  S, player, get P() { return P; }, get patient() { return patient; }, get npcs() { return npcs; }, info: () => ({ ...renderer.info.memory, ...renderer.info.render }), act, palpate, locate, spotName, contact, bodyRows, nextOptions, get opt() { return opt; }, ui, near, useItem, command, resetPatient, step: (s) => (S.t += s), set zoom(z) { zoom = z; }, manual(v) { manual = v; }, run(secs) { for (let t = 0; t < secs; t += 0.04) tick(0.04, (last += 40)); }, draw() { renderer.render(scene, camera); }, hold: (id) => getHold(id), get medics() { return medics; }, get world() { return world; }, get props() { return props; }, get partner() { return partner; }, send, order, sendBack, openKit, toggleKit, setOff, cuff, openOxygen, openVitals, putBagDown, newCall, finish, openHandover, drawHandover, sendHandover, stage, roll, extras, openMove, hurtBy, lower, give, guard, arrive, spots: () => Object.entries(PLACES).flatMap(([p, P]) => Object.keys(P.spots).map((q) => [p, q, Object.keys(CONDITIONS).filter((c) => homes(c).some((h) => h.place === p && h.spot === q))])) };
+if (location.hash === '#test') window.__on = { camera, sfx, DRILLS, pick, loadLook, voice, mic,  S, player, get P() { return P; }, get patient() { return patient; }, get npcs() { return npcs; }, info: () => ({ ...renderer.info.memory, ...renderer.info.render }), act, palpate, locate, spotName, contact, bodyRows, nextOptions, get opt() { return opt; }, ui, near, useItem, command, resetPatient, step: (s) => (S.t += s), set zoom(z) { zoom = z; }, manual(v) { manual = v; }, run(secs) { for (let t = 0; t < secs; t += 0.04) tick(0.04, (last += 40)); }, draw() { renderer.render(scene, camera); }, hold: (id) => getHold(id), get medics() { return medics; }, get world() { return world; }, get props() { return props; }, get partner() { return partner; }, send, order, sendBack, openKit, toggleKit, setOff, cuff, openOxygen, openVitals, putBagDown, newCall, finish, openHandover, drawHandover, sendHandover, stage, roll, extras, openMove, hurtBy, lower, give, guard, arrive, spots: () => Object.entries(PLACES).flatMap(([p, P]) => Object.keys(P.spots).map((q) => [p, q, Object.keys(CONDITIONS).filter((c) => homes(c).some((h) => h.place === p && h.spot === q))])) };

@@ -57,6 +57,10 @@ export const sfx = {
   beep: () => tone(980, 980, 0.12, 0.12, 'square'), charge: () => tone(300, 1500, 1.6, 0.05, 'sawtooth'),
   shock: () => { tone(160, 38, 0.22, 0.8, 'sawtooth'); hiss(0.12, 0.3, 1800); }, write: () => hiss(0.16, 0.05, 3000, 2),
   grind: () => { for (let i = 0; i < 5; i++) hiss(0.045, 0.16, 900 + Math.random() * 900, 4, i * 0.045 + Math.random() * 0.02); tone(130, 70, 0.1, 0.12, 'triangle'); },
+  /** Air under the skin: fine and dry, like crisped rice. */
+  crackle: () => { for (let i = 0; i < 26; i++) hiss(0.007 + Math.random() * 0.006, 0.1 + Math.random() * 0.12, 3600 + Math.random() * 3800, 5, i * 0.026 + Math.random() * 0.024); },
+  /** Bone that gives way under your hand. */
+  clunk: () => { tone(150, 62, 0.09, 0.3, 'triangle'); hiss(0.05, 0.06, 500, 1.2, 0.01); },
   gasp: () => hiss(0.35, 0.09, 1500),
   horn: () => { for (const f of [392, 494]) tone(f, f, 0.7, 0.13, 'sawtooth'); }, crash: () => { hiss(0.5, 0.3, 2600, 1.5); hiss(0.25, 0.7, 260, 0.6, 0.45, 'lowpass'); tone(80, 30, 0.3, 0.7, 'triangle', 0.45); }, radio: () => { hiss(0.14, 0.12, 2300, 1.2); tone(1150, 1150, 0.06, 0.05, 'square', 0.15); }, drop: () => { hiss(0.16, 0.16, 300, 0.7, 0, 'lowpass'); hiss(0.1, 0.05, 2200, 1, 0.03); },
 };

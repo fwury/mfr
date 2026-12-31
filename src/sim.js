@@ -8,7 +8,7 @@ export function createPatient(o = {}) {
     base: { hr: 76, rr: 15, loc: 'A', bp: 122, temp: 36.8, ...o.base }, oxygen: null, // oxygen: { device, flow }
     hr: o.base?.hr ?? 76, rr: o.base?.rr ?? 15, depth: 1, loc: o.base?.loc ?? 'A',
     volume: o.volume ?? 5000, o2: o.base?.o2 ?? 98, arrest: false, shocks: 0, perfusion: 1, tense: 0,
-    wound: null, injury: null, dressings: {}, irregular: false, look: o.look ?? {}, // look: signs that belong to the condition itself
+    wound: null, injury: null, tissue: {}, dressings: {}, irregular: false, look: o.look ?? {}, // look: signs that belong to the condition itself
   };
 }
 

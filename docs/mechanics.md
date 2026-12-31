@@ -63,7 +63,13 @@ Look at a body part. Its options appear beside the dot. A number always means th
 | 6 | Move clothing | Lift, roll up, take off a shoe, or cover again |
 | 7 | Cut clothing off | The whole piece |
 
-**The close-up** appears on every palpation, normal or not, with no words. Paired regions use both hands and show a slice for each; with one hand busy you feel one side. Sweeping with H never shows it. For now it shows normal tissue, plus swelling or a shifted bone for the practice injuries.
+**The close-up** appears on every palpation, normal or not, with no words. Paired regions use both hands and show a slice for each; with one hand busy you feel one side. Sweeping with H never shows it.
+
+- **What it can show:** swelling, a step in the bone, rough ends that grate, bone that gives way, air under the skin, a windpipe off the midline, a flail section, a firm belly, and a belly that tightens under your hand. Severity varies, and some breaks show only swelling and pain.
+- **Clothing:** through a jacket, suit or sweater, only a big deformity gets through.
+- **Pressing again:** a broken place hurts more each time. An unstable pelvis also bleeds more inside. Nothing warns you.
+- **In calls:** broken ribs sometimes bring a flail section or air under the skin. An injured belly guards, or turns firm if it's bleeding inside. A windpipe off the midline is only a practice patient so far.
+- **Practice patients (Esc, then K):** one for each finding, and one that picks at random without telling you.
 
 **G** lifts your hands, palms toward you, to check for blood. CSM questions are ordinary lines in Talk: the patient names the finger or toe you're really touching. For a survey, use **hands-on mode** (H).
 - Clothing hides findings until you move or cut it. Exposure affects warmth and privacy. Shears take off the whole piece: the shirt, one pant leg, or the whole skirt.

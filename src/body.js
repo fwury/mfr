@@ -502,20 +502,20 @@ export class Human {
     const { skinIndex: I, skinWeight: W } = m.geometry.attributes, v = h.face.a, k = [0, 1, 2, 3].reduce((a, b) => (W.getComponent(v, b) > W.getComponent(v, a) ? b : a));
     return this.names[I.getComponent(v, k)];
   }
-  /** Roughly the colour of the clothing over a chart point, or null if there's none. */
-  clothColor(rest) {
+  /** The clothing over a chart point: { color, thick }, or null if there's none. */
+  cover(rest) {
     let best = 0.0016, hit = null; // within 4 cm
     for (const c of this.cloth) if (c.visible) { const A = c.geometry.attributes.aRest; for (let i = 0; i < A.count; i += 2) { const d = (A.getX(i) - rest[0]) ** 2 + (A.getY(i) - rest[1]) ** 2 + (A.getZ(i) - rest[2]) ** 2; if (d < best) { best = d; hit = [c, i]; } } }
     if (!hit) return null; const [c, i] = hit, part = c.geometry.attributes.aPart?.getX(i) > 0.5 ? 'B' : 'A', t = c.userData['tint' + part], v = t.x >= 0 ? t : c.userData['mean' + part];
-    return new THREE.Color(v.x, v.y, v.z);
+    return { color: new THREE.Color(v.x, v.y, v.z), thick: part === 'A' && /sweater|jacket|suit/.test(c.userData.id) };
   }
   get skinColor() { return this.skinMean; }
   setWound(pt) { this.hasWound = !!pt; if (pt) this.u.uWound.value.set(...pt.rest); }
   setInjury(i) {
     const u = this.u; if (!i) { u.uInj.value.w = 0; u.uBruise.value.w = 0; u.uInjDir.value.set(0, 0, 0); return; }
     const br = i.kind === 'fracture', s = seg(i.region), m = Math.sign(i.rest[0]) || 1, lb = limb(i.region) && !/shoulder/.test(i.region);
-    u.uInj.value.set(...i.rest, br ? 1 : 0.55); u.uBruise.value.set(...i.rest, br ? 0.7 : 0.95); u.uInjAx.value.set(...s.d);
-    u.uInjDir.value.copy(V3(...s.n).multiplyScalar(0.5).add(V3(...s.d).cross(V3(...s.n)).multiplyScalar(0.8 * m))).multiplyScalar(br && lb ? 0.02 : 0);
+    u.uInj.value.set(...i.rest, (br ? 1 : 0.55) * (i.swell ?? 1)); u.uBruise.value.set(...i.rest, br ? 0.7 : 0.95); u.uInjAx.value.set(...s.d);
+    u.uInjDir.value.copy(V3(...s.n).multiplyScalar(0.5).add(V3(...s.d).cross(V3(...s.n)).multiplyScalar(0.8 * m))).multiplyScalar(br && lb ? 0.02 * (i.bend ?? 1) : 0);
   }
   setSigns(s) { Object.assign(this.signs, s); }
   flinch(region) { this.fl = { bone: boneFor(region), s: 1 }; }
