@@ -61,6 +61,31 @@ Only what is listed under "Agreed" is settled; the rest of the proposal is still
    - Thick clothing muffles findings: major deformity gets through, but crackling or a small step doesn't. A thin shirt makes little difference.
    - Repeatedly pressing a broken bone causes more pain each time.
 
+7. **Seen and heard findings** appear on the patient's body, never in the close-up. "Look closely" only moves the view nearer.
+
+   | Where | Finding | What you'd notice |
+   |---|---|---|
+   | Skin | Contusions, abrasions, punctures, burns, lacerations, swelling | Each has its own look, usually hidden until clothing is moved |
+   | Skin | Hives, needle marks, medication patches | Small, easy to miss from a distance |
+   | Bleeding | External bleeding | Spreading stain, a pool, or blood on your gloves |
+   | Head | Possible basilar skull fracture | Clear or pink fluid from the nose or ear |
+   | Head | Unequal pupils | One larger than the other, with the eyelids open |
+   | Mouth and nose | Broken teeth, vomit, bitten tongue, soot | Seen only by looking inside |
+   | Neck | JVD | Bulging neck veins, once the neck is uncovered |
+   | Chest | Flail chest | One section moves opposite to the rest |
+   | Chest | Sucking chest wound | Bubbling, and a sucking sound on each breath in |
+   | Abdomen | Distension | A rounder, tighter-looking belly |
+   | Limbs | Open fracture | A wound over the deformity, sometimes with bone visible |
+   | Limbs | Loss of movement or feeling | A weak or missing response to CSM checks |
+   | Other | Medical ID | A bracelet or necklace you have to look at to read |
+   | Other | Incontinence | Wet clothing |
+
+   - Signs depend on time: fresh contusions are faint redness; Battle's sign and periorbital bruising need hours.
+   - Some findings are normal: mild neck vein filling lying flat, slightly unequal pupils, old scars and bruises.
+   - Fluid can be ambiguous: CSF mixed with blood looks like thin blood, and a runny nose is also clear.
+   - Quiet sounds need you close, and wind or a crowd can cover them.
+   - Underwear always stays on, and no important finding is hidden under it.
+
 **To confirm:** `docs/scope.md` allows a log roll into the recovery position at both levels. The assumption is that this stays, and only log rolling to examine the back is MFR only.
 
 ## Proposal so far
@@ -93,32 +118,9 @@ The same list shows for every body part, so it never hints. Right-click opens th
 - **CSM:** "Which finger am I touching?", "Wiggle your fingers" and "Squeeze my hands" move to the general Talk list. The hand menu currently offers some of these, which is a prompt.
 - **Auscultation:** take out the stethoscope, then click where to listen.
 
-### How findings would appear
-You can't feel through a screen, so each palpation would show a **close-up of the tissue under your fingers**, with sound. Normal tissue gets one too, so the close-up is never a clue.
-
-| Finding | What you'd notice |
-|---|---|
-| Deformity, swelling | Uneven shape compared with the other side |
-| Contusions, abrasions, punctures, burns, lacerations | Visible on skin, often only after exposing it |
-| Tenderness | A wince, pulling away or a groan; nothing if unresponsive |
-| Crepitus, instability | Grating, and bone that shifts under your hand |
-| Subcutaneous emphysema | Skin that crackles and shifts in tiny bubbles |
-| Tracheal deviation | Windpipe off the midline, by eye or touch |
-| JVD | Bulging neck veins; some healthy people lying flat will show mild ones |
-| Sucking chest wound | Bubbling, and a sucking sound with each breath |
-| Flail chest | One section moving opposite to the rest |
-| Abdomen | Distension is visible; a firm belly barely dents; guarding tightens as you press |
-| Open fracture | A wound over the deformity, sometimes with bone visible |
-| Basilar skull fracture | Clear or pink fluid from the nose or ear; Battle's sign and periorbital bruising only if hours have passed |
-
-I'd also add:
-- **Mouth and nose:** broken teeth, vomit, a bitten tongue, soot
-- **Skin:** hives, needle marks, medication patches
-- **Other:** unequal pupils, medical ID, incontinence, loss of movement or feeling
-
 ### Scope points to settle
 - **Lung sounds** are excluded from both levels in our scope document. I'd add them later as an optional MFR extra.
 - **NPA:** the scope only rules it out for facial trauma. I'd add suspected basilar skull fracture.
 - **Pelvis:** some protocols advise against pressing it, or against repeating it once it's unstable. Please check what your St. John manual says.
 
-**Waiting on the player:** the findings you see or hear. Nothing gets built until the player says so.
+**Waiting on the player:** which findings are expected at SFA and which at MFR. Nothing gets built until the player says so.
