@@ -52,6 +52,7 @@ export function createGuide(G) {
       return SPOTS[k] ? G.regionPos(LIMBS[k] + s) : null;
     }
     if (what === 'cas') return G.mci.list[+id]?.h.worldOf('chest'); if (what === 'who') return head(G.npcs.find((n) => n.id === id)); if (what === 'mark') return G.patient.mark(id).clone();
+    { const w = [G.P.wound, ...(G.P.cuts ?? [])].find((q) => q?.region === what && q.pt); if (w && /^(bleed|pad|wrap)$/.test(step?.id)) return G.patient.surfaceWorld(w.pt); } // the wound itself, not the middle of the arm
     if (what === 'artery') return near([G.patient.mark('carotidL').clone(), G.patient.mark('carotidR').clone()]);
     if (what === 'eyes') return G.patient.mark('eyes'); return G.regionPos(REGION_NAME[what] ? what : what + (G.player.x >= 0 ? 'L' : 'R'));
   }

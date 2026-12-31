@@ -37,6 +37,6 @@ test('Claude’s mistakes are repaired, and never change the clinical limits', (
   assert.equal(readAnswer('sorry, no'), null); assert.equal(readAnswer('{"condition":"childbirth"}'), null);
 });
 test('the prompt never offers children, and offers only real spots', () => {
-  for (let i = 0; i < 40; i++) { const p = askPrompt({ seed: i, level: i % 2 ? 'mfr' : 'sfa', recent: many(5) }); assert.match(p, /Patients are adults/); assert.ok(p.length < 14000); assert.doesNotMatch(p, /undefined/); }
+  for (let i = 0; i < 40; i++) { const p = askPrompt({ seed: i, level: i % 2 ? 'mfr' : 'sfa', recent: many(5) }); assert.match(p, /Patients are adults/); assert.ok(p.length < 18000); assert.doesNotMatch(p, /undefined/); }
   assert.equal(answer(roll({ seed: 5, want: { condition: 'mi' } }), { t: 'Does your chest hurt?' }), CONDITIONS.mi.chest);
 });

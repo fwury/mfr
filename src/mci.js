@@ -21,8 +21,8 @@ export function jumpStart({ walks, breathing, airwayHelped, pulse, breathsHelped
 /** what: how it's called in. at: places it suits. story and saw: what people say. */
 export const INCIDENTS = {
   stand: { name: 'A stand collapsed', places: ['fair', 'arena', 'concert'], call: 'All units, the stand has come down. Several people hurt. We don’t know how many.', story: 'The whole stand just went.', saw: 'It folded up under them. There were people everywhere.' },
-  crowd: { name: 'A crowd crush', places: ['concert', 'park', 'fair', 'hall'], call: 'There’s been a surge in the crowd. Multiple people down. Get there now.', story: 'Everyone pushed, and I couldn’t breathe.', saw: 'They all went down on top of each other.' },
-  tent: { name: 'A tent blew down', places: ['fair', 'park', 'waterfront', 'winter'], call: 'The big tent’s blown over. People were inside. Several injured.', story: 'The pole came straight down on us.', saw: 'A gust took it, and the poles came down on people.' },
+  crowd: { name: 'A crowd crush', places: ['concert', 'park', 'fair', 'hall', 'nathan', 'nathanrink', 'subway'], call: 'There’s been a surge in the crowd. Multiple people down. Get there now.', story: 'Everyone pushed, and I couldn’t breathe.', saw: 'They all went down on top of each other.' },
+  tent: { name: 'A tent blew down', places: ['fair', 'park', 'waterfront', 'winter', 'nathan', 'harbour'], call: 'The big tent’s blown over. People were inside. Several injured.', story: 'The pole came straight down on us.', saw: 'A gust took it, and the poles came down on people.' },
   crash: { name: 'A car went into a crowd', places: ['street'], call: 'A vehicle’s hit a group of people on Main Street. Multiple casualties. The driver’s been stopped.', story: 'The car came right at us.', saw: 'It mounted the curb and went through them. The police have the driver.' },
 };
 const cas = (cat, condition, o = {}) => ({ cat, condition, ...o });

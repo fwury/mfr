@@ -303,13 +303,23 @@ function* triage(c, { step, call, watch, helped }) {
 }
 
 /** The step to show now. c.skipped: the ids of steps the player chose to skip. */
-export function nextStep(c) { for (const s of steps(c)) if (s && !c.skipped?.has(s.id)) return away(c, s); return null; }
+export function nextStep(c) { for (const s of steps(c)) if (s && !c.skipped?.has(s.id)) { const h = handsFirst(c, s); return h === s ? away(c, s) : h; } return null; }
 /** While you're looking closely at one part, the keys belong to it. Say so before a step somewhere else. */
 const SAME = (r) => (/^(head|face|eyes)$/.test(r) ? 'face' : r);
 function away(c, s) {
   const [w, id] = (s.at ?? '').split(':'), r = w === 'artery' ? 'neck' : w === 'mark' ? (/^toe/.test(id) ? 'foot' : 'hand') + id.at(-1) : id ? null : w;
   if (!c.lookingAt || !r || s.how[0]?.[0] === 'Esc' || !s.how.some(([, , re]) => re) || SAME(c.lookingAt).startsWith(SAME(r))) return s;
   return /^(partner|bystander|patient|bag)$/.test(r) ? s : { ...s, how: [['Esc', `Look away from the ${lower(c.nameOf(c.lookingAt))} first`], ...s.how] };
+}
+/** If their hands are still busy with something the next step can't share, letting go comes first. */
+const BOTH = /^(roller|triangular|pressure|blanket|sam|tourniquet|binder|collar|nrb|cannula|bvm|mask|cuff)$/;
+function handsFirst(c, s) {
+  const has = (id) => c.holding?.includes(id), needs = (c.item && BOTH.test(c.item) && s.how.some(([k]) => k === '5')) || s.how.some(([, , re]) => re?.source.startsWith('^Cut')), go = (t) => ({ ...s, how: [['Esc', t], ...s.how], find: undefined });
+  if (has('light') && !/^(pupils|toe-eyes)$/.test(s.id) && s.how.some(([k, , re]) => k === 'Click' || re)) return go('Put the penlight away first');
+  if (c.capped && /^(below|csm)$/.test(s.id)) return { ...s, how: [['Esc', 'Once the colour is back, let go']] };
+  if (c.holding?.filter((id) => id === 'pressure').length > 1 && s.how.some(([, , re]) => re)) return go('Let go with one hand');
+  if (c.mfr && s.id === 'aed' && has('cpr') && s.how[0][0] === 'Click') return go('Stop compressions, and be quick');
+  if (needs && has('cpr')) return go('Stop compressions, and be quick'); if (needs && has('pressure')) return go('Let go of the wound, and carry straight on'); return s;
 }
 /** Every kind of care the tutorial can explain, or warn about. For the tests. */
 export const COVERED = [...Object.keys(TREAT), ...Object.keys(CAREFUL), ...LIFE];
