@@ -17,8 +17,6 @@ import * as curling from './curling.js';
 import * as carnival from './carnival.js';
 import * as exhibition from './exhibition.js';
 import * as stadium from './stadium.js';
-
-const ALL = { nathan, nathanrink, harbour, site, subway, queenwest, greathall, kensington, bluffs, condo, rouge, village, carnival, exhibition, stadium };
 import * as cathedral from './cathedral.js';
 import * as distillery from './distillery.js';
 import * as gurdwara from './gurdwara.js';
@@ -45,6 +43,8 @@ const ALL = {
   foodcourt,
   curling,
   carnival,
+  exhibition,
+  stadium,
   cathedral,
   distillery,
   gurdwara,
