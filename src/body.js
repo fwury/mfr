@@ -291,7 +291,7 @@ const FRAG = {
     gScalp = scalp; c = mix(c, uHair * (0.55 + 0.6 * n3(p * vec3(900.0, 500.0, 900.0))), scalp * 0.96); vec3 hair0 = c;
     float face = step(1.43, p.y) * smoothstep(0.08, 0.11, p.z);
     float cheek = exp(-(pow((ax - 0.045) / 0.020, 2.0) + pow((p.y - 1.513) / 0.017, 2.0))) * face;
-    c = mix(c, c * vec3(1.10, 0.70, 0.66), min(1.0, cheek * 1.1 + 0.35 * face + step(p.y, 1.43) * 0.22) * uFlush * (1.0 - uPale));
+    c = mix(c, mix(c * vec3(1.10, 0.70, 0.66), c * vec3(1.50, 0.80, 0.86) + vec3(0.050, 0.004, 0.010), 1.0 - smoothstep(0.07, 0.30, luma(c))) /* dark skin: a deeper, warmer red, since it has little green or blue to lose */, min(1.0, cheek * 1.1 + 0.35 * face + step(p.y, 1.43) * 0.22) * uFlush * (1.0 - uPale));
     float lip = exp(-pow(pow(p.x / 0.025, 2.0) + pow((p.y - 1.4825) / 0.0092, 2.0), 1.6)) * smoothstep(0.128, 0.142, p.z);
 ${PALLOR}${SWEAT}
     c = mix(c, hair0, 0.95 * gScalp * gScalp * gScalp); // skin goes pale, hair does not
@@ -464,7 +464,10 @@ export const POSES = {
   kneel: { q: E(0.08, 0, 0), b: { ...pair('thigh', -0.1, 0, 0.1), ...pair('shin', 1.52, 0, 0), ...pair('foot', 0.9, 0, 0), spine: [0.32, 0, 0], chest: [0.3, 0, 0], neck: [0.2, 0, 0], ...pair('upperArm', -1.05, 0, -0.28), ...pair('forearm', -0.35, 0, -0.1) } },
 };
 /** Seats are made for grown-ups. A child sits on the same bench with their feet off the ground. */
-const SEATED = new Set([POSES.sit, POSES.sitLean, POSES.tripod, POSES.slump]), SEAT = 0.4;
+const SEATED = new Set([POSES.seated, POSES.seatedKnees, POSES.sit, POSES.sitLean, POSES.tripod, POSES.slump]), SEAT = 0.4;
+/** Sitting and watching, on a seat about 0.4 m high: hands in the lap, or on the knees. For people nobody examines. */
+POSES.seated = { q: E(0, 0, 0), b: { ...pair('thigh', -1.5, 0, 0.08), ...pair('shin', 1.42, 0, 0), spine: [0.06, 0, 0], chest: [0.05, 0, 0], ...pair('upperArm', -0.32, 0, -0.06), ...pair('forearm', -1.12, 0, -0.52) } };
+POSES.seatedKnees = { q: E(0.05, 0, 0), b: { ...pair('thigh', -1.55, 0, 0.17), ...pair('shin', 1.4, 0, 0), spine: [0.22, 0, 0], chest: [0.12, 0, 0], neck: [-0.08, 0, 0], ...pair('upperArm', -0.72, 0, -0.12), ...pair('forearm', -0.7, 0, -0.14) } };
 /** An infant on their back, arms and knees bent up; and face down along a rescuer's forearm or lap, head lower than the chest, for back blows. */
 POSES.infant = { q: LIE, side: true, b: { ...pair('upperArm', -0.35, 0, -0.75), ...pair('forearm', -1.35, 0, 0.35), ...pair('thigh', -0.62, 0, 0.24), ...pair('shin', 0.95, 0, 0), ...pair('foot', 0.2, 0.2, 0), head: [0.02, 0, 0] } };
 POSES.infantBlows = { q: LIE.clone().multiply(E(0, Math.PI, 0)).premultiply(E(0.3, 0, 0)), side: true, b: { ...pair('upperArm', -0.7, 0, -0.3), ...pair('forearm', -0.7, 0, 0.1), ...pair('thigh', -0.3, 0, 0.18), ...pair('shin', 0.55, 0, 0), neck: [-0.05, 0.25, 0], head: [-0.05, 0.3, 0] } };
@@ -677,8 +680,9 @@ export class Human {
     const s = L.side, w = still && L.still > 0.8 ? 1 : 0, sway = Math.sin(t * 0.52) * 0.012 * calm;
     if (w) Object.assign(I, { hips: [0, 0, 0.04 * s + sway], spine: [0, 0.03 * s, -0.085 * s - sway * 2], chest: [0.012 * Math.sin(t * 1.55), 0.04 * Math.sin(t * 0.23) * calm, 0.03 * s], ['thigh' + (s > 0 ? 'L' : 'R')]: [-0.1, 0, -0.04 * s - sway], ['shin' + (s > 0 ? 'L' : 'R')]: [0.2, 0, 0], ['foot' + (s > 0 ? 'L' : 'R')]: [-0.09, 0.18 * s, 0], ['thigh' + (s > 0 ? 'R' : 'L')]: [0, 0, -0.04 * s - sway], upperArmL: [0.02 * Math.sin(t * 0.7), 0, 0], upperArmR: [0.02 * Math.sin(t * 0.6 + 2), 0, 0] });
     if (t > L.look) { L.at = CALM || rand() < 0.85 ? 'patient' : 'round'; L.off = (rand() - 0.5) * 1.6; L.look = t + (L.at === 'round' ? 1.2 : 2.5) + rand() * 5; }
-    if (this.poseTarget === POSES.stand || this.poseTarget === POSES.kneel) { // eyes and head go to the patient, who is always near the middle of the place
-      const to = FOCUS, dx = to.x - this.pos.x, dz = to.z - this.pos.z, far = Math.hypot(dx, dz), y = L.at === 'round' ? L.off : Math.max(-1, Math.min(1, ((Math.atan2(dx, dz) - this.yaw + Math.PI * 5) % (Math.PI * 2)) - Math.PI)), up = this.pos.y + 1.5 * this.scale * (this.poseTarget === POSES.kneel ? 0.62 : 1) - to.y, x = L.at === 'round' ? 0.02 : Math.max(-0.2, Math.min(0.62, Math.atan2(up, Math.max(0.5, far)) - (this.poseTarget === POSES.kneel ? 0.8 : 0)));
+    const sat = this.poseTarget === POSES.seated || this.poseTarget === POSES.seatedKnees; if (sat) { I.chest = [0.012 * Math.sin(t * 1.55), 0.05 * Math.sin(t * 0.21) * calm, 0]; I.spine = [0, 0.03 * Math.sin(t * 0.17) * calm, sway]; }
+    if (this.poseTarget === POSES.stand || this.poseTarget === POSES.kneel || sat) { // eyes and head go to the patient, who is always near the middle of the place
+      const to = FOCUS, dx = to.x - this.pos.x, dz = to.z - this.pos.z, far = Math.hypot(dx, dz), y = L.at === 'round' ? L.off : Math.max(-1, Math.min(1, ((Math.atan2(dx, dz) - this.yaw + Math.PI * 5) % (Math.PI * 2)) - Math.PI)), up = this.pos.y + 1.5 * this.scale * (this.poseTarget === POSES.kneel ? 0.62 : sat ? 0.72 : 1) - to.y, x = L.at === 'round' ? 0.02 : Math.max(-0.2, Math.min(0.62, Math.atan2(up, Math.max(0.5, far)) - (this.poseTarget === POSES.kneel ? 0.8 : 0)));
       const b = (k, a) => { const q = (I[k] ??= [0, 0, 0]), n = Math.min(1, dt * 2.4); q[0] += (x * a - q[0]) * n; q[1] += (y * a - q[1]) * n; q[2] = 0.02 * Math.sin(t * 0.37); }; b('neck', 0.36); b('head', 0.42); this.gaze[0] = y * 0.2; this.gaze[1] = x * 0.2;
     }
   }

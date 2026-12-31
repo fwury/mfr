@@ -55,3 +55,6 @@ test('lying in a helmet tips the head and leaves the body on the ground; childre
   const { POSES } = await import('../src/body.js'), h = await wearing('full_helmet'); h.setPose(POSES.supine, true); h.update(0.01); const y = h.hipsY, q = h.bone('head').quaternion.clone(); h.takeOff('head'); h.heights.clear(); h.setPose(POSES.supine, true); h.update(0.01); assert.ok(Math.abs(h.hipsY - y) < 0.002); assert.ok(q.angleTo(h.bone('head').quaternion) > 0.15); h.dispose();
   for (const age of [3, 8]) { const p = makePerson({ age }); await loadLook(p.look); const k = new Human({ person: p, pose: 'sit' }); k.update(0.01); k.group.updateMatrixWorld(true); const v = k.bone('ball_l').getWorldPosition(new THREE.Vector3()); assert.ok(v.y > 0.08, `${age}: ${v.y}`); k.dispose(); }
 });
+test('seated bystanders keep their seat, and look around', async () => {
+  for (const pose of ['seated', 'seatedKnees']) { const p = makePerson({ role: 'bystander', age: 50 }); await loadLook(p.look); const h = new Human({ person: p, pose, pos: [2, 0, 1] }); h.update(0.1); const y = h.hipsY, was = h.bone('head').quaternion.clone(); for (let i = 0; i < 60; i++) h.update(0.1); assert.equal(h.hipsY, y); assert.ok(h.bone('head').quaternion.angleTo(was) > 0.05); assert.ok([...Object.values(h.idle)].flat().every(Number.isFinite)); h.dispose(); }
+});

@@ -1,4 +1,5 @@
 // Toronto places: what each looks like. See README.md in this folder. One line per place here, and one in data.js.
+import { freshSheets } from './parts-downtown.js';
 import * as nathan from './nathan.js';
 import * as nathanrink from './nathanrink.js';
 import * as harbour from './harbour.js';
@@ -14,6 +15,7 @@ import * as gym from './gym.js';
 import * as climbing from './climbing.js';
 import * as foodcourt from './foodcourt.js';
 import * as curling from './curling.js';
+import * as airport from './airport.js';
 import * as aquarium from './aquarium.js';
 import * as backyard from './backyard.js';
 import * as ballpark from './ballpark.js';
@@ -27,6 +29,7 @@ import * as exhibition from './exhibition.js';
 import * as ferry from './ferry.js';
 import * as gurdwara from './gurdwara.js';
 import * as highpark from './highpark.js';
+import * as highway from './highway.js';
 import * as library from './library.js';
 import * as market from './market.js';
 import * as mosque from './mosque.js';
@@ -40,6 +43,7 @@ import * as streetcar from './streetcar.js';
 import * as trainhall from './trainhall.js';
 import * as village from './village.js';
 import * as winterwoods from './winterwoods.js';
+import * as zoo from './zoo.js';
 
 const ALL = {
   nathan,
@@ -57,6 +61,7 @@ const ALL = {
   climbing,
   foodcourt,
   curling,
+  airport,
   aquarium,
   backyard,
   ballpark,
@@ -70,6 +75,7 @@ const ALL = {
   ferry,
   gurdwara,
   highpark,
+  highway,
   library,
   market,
   mosque,
@@ -83,6 +89,7 @@ const ALL = {
   trainhall,
   village,
   winterwoods,
+  zoo,
 };
-export const TORONTO_BUILD = Object.fromEntries(Object.entries(ALL).map(([k, m]) => [k, m.build]));
+export const TORONTO_BUILD = Object.fromEntries(Object.entries(ALL).map(([k, m]) => [k, (...a) => { freshSheets(k); return m.build(...a); }]));
 export const TORONTO_NEEDS = Object.fromEntries(Object.entries(ALL).map(([k, m]) => [k, m.needs]));
