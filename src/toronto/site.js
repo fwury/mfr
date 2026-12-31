@@ -140,7 +140,7 @@ export function build(b, v) {
   });
   T.finish();
   const moving = [T.noRing(), cg]; if (q > 1) moving.push(gulls(T, 4, 4, -4, 24));
-  return { spots: { lumber: [3.4, 1.9, 1.35], scaffold: [-13, 4.6, 1.4], excavator: [12.6, 2.4, 0.9], panel: [-3.4, 6.9, 1.5], trailer: [15.4, 10.3, PI], stairs: [-5.4, 3.4, 0.5] }, post: [13, 8], entry: [8, 15.6], aed: [17.75, 9.9], bounds: [-28, 28.2, -18, 16.2], skyline: 'none', moving, sound: { traffic: 0.2 },
+  return { spots: { lumber: [3.4, 1.9, 1.35], scaffold: [-13, 4.6, 1.4], excavator: [12.6, 2.4, 0.9], panel: [-3.4, 6.9, 1.5], trailer: [15.4, 10.3, PI], stairs: [-5.4, 3.4, 0.5] }, post: [13, 8], entry: [8, 15.6], aed: [17.75, 9.9], bounds: [-28, 28.2, -18, 16.2], skyline: false, moving, sound: { traffic: 0.2 },
     lights: [[12, 3.4, 8.5, '#ffe6bc', 26], [-9, 3.4, 7, '#ffe6bc', 24], [-14.6, 3.2, -6, '#ffe6bc', 18]],
     hazards: [{ kind: 'machine', x: 16.2, z: -0.3, r: 1.6, off: [18.6, 0.2, 1.15, 'Excavator stop button'] }, { kind: 'electric', x: -4.9, z: 8.75, r: 0.95, off: [-2.48, 10.36, 1.15, 'Main power switch'] }],
     crowd: [{ x: 9, z: 12, w: 5, d: 3, n: 3 }, { x: -9.4, z: -6, w: 8, d: 6, n: 3 }, { x: 20, z: 7.6, w: 6, d: 2, n: 2 }, { x: 4, z: -2.6, w: 6, d: 2, n: 2 }], walkers: [{ path: [[-60, 33], [60, 33]], n: 4, speed: 1.3 }] };
