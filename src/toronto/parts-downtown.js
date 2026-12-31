@@ -31,6 +31,9 @@ class Atlas {
 }
 const atlases = new Map();
 const atlas = (name, size, scale) => { const k = `${name}:${scale}`; if (!atlases.has(k)) atlases.set(k, new Atlas(size, scale)); return atlases.get(k); };
+/** Wipe the shared sheets when a different place is built, so that visiting many of them never fills one up and leaves signs blank. */
+let sheetsFor = null;
+export function freshSheets(id) { if (id === sheetsFor) return; sheetsFor = id; for (const a of atlases.values()) { a.cells.clear(); a.rows = []; a.y = 0; a.g.clearRect(0, 0, a.n, a.n); a.t.needsUpdate = true; } }
 const once = new Map(), canvas = (key, w, h, draw, repeat = true, color = true) => { if (once.has(key)) return once.get(key); const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.anisotropy = 8; if (color) t.colorSpace = THREE.SRGBColorSpace; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; once.set(key, t); return t; };
 export const FONTS = { sans: 'Archivo, "Helvetica Neue", Arial, sans-serif', heavy: '"Arial Black", Archivo, Impact, sans-serif', serif: 'Georgia, "Times New Roman", serif', type: '"Courier New", monospace', slab: 'Rockwell, "Roboto Slab", Georgia, serif', narrow: 'Impact, "Arial Narrow", Archivo, sans-serif' };
 /** Text that shrinks to fit. */

@@ -1,4 +1,5 @@
 // Toronto places: what each looks like. See README.md in this folder. One line per place here, and one in data.js.
+import { freshSheets } from './parts-downtown.js';
 import * as nathan from './nathan.js';
 import * as nathanrink from './nathanrink.js';
 import * as harbour from './harbour.js';
@@ -86,5 +87,5 @@ const ALL = {
   winterwoods,
   zoo,
 };
-export const TORONTO_BUILD = Object.fromEntries(Object.entries(ALL).map(([k, m]) => [k, m.build]));
+export const TORONTO_BUILD = Object.fromEntries(Object.entries(ALL).map(([k, m]) => [k, (...a) => { freshSheets(k); return m.build(...a); }]));
 export const TORONTO_NEEDS = Object.fromEntries(Object.entries(ALL).map(([k, m]) => [k, m.needs]));
