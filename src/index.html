@@ -40,8 +40,9 @@
     <p class="small" id="vtext" hidden>You can talk out loud to the patient, the bystanders and 911. Claude answers for them, using your own Claude usage.</p>
     <button id="von" class="btn" hidden><span>Turn on the microphone</span></button>
     <p class="small" id="load">Building the park…</p>
+    <button id="who" class="btn">Credits</button>
   </div>
-  <div class="where"><h2>Where the call is</h2><div id="where" class="cards" role="group" aria-label="Where the call is"></div></div>
+  <div class="where"><div class="top"><h2>Where the call is</h2><input id="find" type="search" placeholder="Find a place" aria-label="Find a place" autocomplete="off"></div><p id="none" hidden>No place has that name.</p><div id="where" class="cards" role="group" aria-label="Where the call is"></div></div>
 </main>
 <section id="wait" hidden>
   <div class="bg" id="wbg"></div>

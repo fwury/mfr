@@ -252,7 +252,9 @@ const near = (d) => d.replace(/^lying or sitting /, '').split(',')[0];
 export function askPrompt({ level = 'sfa', recent = [], seed = 1, place, difficulty } = {}) {
   const r = maker(seed), event = level === 'mfr' ? true : r() < 0.5, seen = recent.slice(-6);
   const able = Object.keys(CONDITIONS).filter((c) => homes(c, { event }).some((h) => !place || h.place === place) && !seen.slice(-4).some((x) => x.condition === c)), short = []; while (short.length < Math.min(7, able.length)) { const c = weigh(r, able.filter((x) => !short.includes(x)), (x) => weightAt(x, CONDITIONS[x].w, difficulty)); short.push(c); }
-  const maps = Object.entries(PLACES).filter(([p, P]) => (event ? P.event : P.daily) && (!place || p === place));
+  const could = Object.entries(PLACES).filter(([p, P]) => (event ? P.event : P.daily) && (!place || p === place)), some = new Set(); // about ten places, with somewhere for every condition on the list
+  for (const c of short) { const h = homes(c, { event }).filter((x) => (!place || x.place === place)); if (h.length && !h.some((x) => some.has(x.place))) some.add(pick(r, h).place); }
+  while (some.size < Math.min(10, could.length)) some.add(pick(r, could)[0]); const maps = could.filter(([p]) => some.has(p));
   return `Write one realistic call for a first aid training simulator, for a St. John Ambulance volunteer in Ontario, Canada. First decide what happened to whom. Then choose the map and spot where that would most naturally happen, and the position the patient would really be found in.
 
 The setting is ${event ? 'an event with first aid cover' : 'everyday life, not an event'}. Patients are adults. Nothing gory, sexual or self-inflicted.

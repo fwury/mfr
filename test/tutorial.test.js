@@ -52,3 +52,11 @@ test('it never asks to touch someone who has said no', () => {
   const sit = { ...roll({ seed: 3, level: 'mfr', want: { condition: 'mi' } }), refuses: 'firm' }, ev = [{ id: 'arrived', t: 10, text: '', s: { loc: 'A' } }, { id: 'refused', t: 20, text: '', s: { loc: 'A', no: true } }], c = context(sit, { events: ev, saidNo: true, refusedAt: 20, quit: false, loc: 'A', lay: false });
   const ids = all(c).map((s) => s.id); assert.ok(ids.includes('risks') && ids.includes('911') && ids.at(-1) === 'stay', ids.join()); for (const id of ids) assert.ok(!/^(pulse|skin|spo2|bp|rapid|toe|cspine|bleed)/.test(id), id);
 });
+test('watching from a distance isn’t holding on to someone who said no', () => {
+  const sit = roll({ seed: 3, level: 'sfa', want: { condition: 'cut' } }), has = (holding) => all(context(sit, { saidNo: true, loc: 'A', lay: false, refusedAt: 5, holding })).some((s) => s.id === 'letGo');
+  assert.ok(!has(['watch'])); assert.ok(!has(['look'])); assert.ok(has(['pressure']));
+});
+test('a responder stays on the chest until their partner can take over', () => {
+  const sit = roll({ seed: 3, level: 'mfr', want: { condition: 'arrest' } }), at = (x) => nextStep(context(sit, { arrestAt: 0, flat: true, call: { sent: 1 }, aed: { on: false, pads: 0, state: 'off' }, holding: ['cpr'], skipped: new Set(['scan', 'gloves', 'identify', 'voice', 'tap', '911', 'moi', 'aedNear']), events: [{ id: 'arrived', t: 10, text: '' }, { id: 'breathing', t: 40, secs: 10, text: '' }, { id: 'cprStart', t: 690, text: '' }], ...x })).id;
+  assert.equal(at({ cpr: { n: 4 }, partnerBusy: true }), 'push'); assert.equal(at({ cpr: { n: 34 }, partnerBusy: true }), 'push'); assert.equal(at({ cpr: { n: 4 }, partnerBusy: false }), 'swap'); assert.equal(at({ cpr: null, holding: [], partner: 'cpr' }), 'aed');
+});
