@@ -58,7 +58,7 @@ Suggested alongside these, with no objection but not explicitly confirmed:
 - Marking uses the weights in `mechanics.md`. Each condition has its own list of what it needs. A category with nothing in it passes its weight to the others. Treatments the game can't do yet are mentioned but never marked, and SFA players are never marked on MFR equipment.
 - *Ending without paramedics:* "End the call here" in the menu goes straight to the debrief.
 
-These time limits are the game's own and need the user's review. They count from reaching the patient:
+These time limits are agreed with the user. They count from reaching the patient:
 
 | Action | Full marks | Critical error |
 |---|---|---|
