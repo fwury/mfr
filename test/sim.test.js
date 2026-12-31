@@ -50,7 +50,7 @@ test('paramedics wait for the full sequence', () => {
   for (const l of 'SAMPLE') add('sample' + l);
   add('breathing', { secs: 30 }); add('pulse', { secs: 30 }); add('pupils');
   for (const c of HEAD_TO_TOE) for (const k of c) add('feel', { spots: [k] });
-  add('csm', { region: 'handL' }); add('csm', { region: 'footL' });
+  for (const region of ['handL', 'handR', 'footL', 'footR']) add('csm', { region });
   assert.equal(readyForEMS(ev, { alert: true }), false);
   add('breathing', { secs: 12 }); add('pulse', { secs: 12 });
   assert.equal(readyForEMS(ev, { alert: true }), true);
