@@ -4,7 +4,7 @@ Only what is listed under "Agreed" is settled; the rest of the proposal is still
 
 ## Agreed
 
-1. **Controls:** a click palpates one small region, H sweeps the hands over large areas for the rapid body survey, and keys do everything else. This replaces the menu that opens on a click today. The exact key letters are not settled: E and R already have other uses in the game.
+1. **Controls:** a click palpates one small region, H sweeps the hands over large areas for the rapid body survey, and keys do everything else. This replaces the menu that opens on a click today. 
 
 ## What the player asked for (their words)
 
@@ -16,8 +16,26 @@ Only what is listed under "Agreed" is settled; the rest of the proposal is still
 >
 > Also consider all the possible findings (DCAP-BTLS and other signs) and how they will show up in the game.
 
-   - *Changed since (practice-ground branch, commit 7f4ac2c):* a dot in the centre of the screen marks the target. Looking at a body part lists its main options beside the dot, each on a number key, and a click opens the full list. Esc is the only way to close, let go or put away. Shears cut off a whole garment. The player asked for more on-screen prompting of keys.
-   - *Conflicts to settle:* there, a click opens a list instead of palpating, and the list changes with the body part, so hands and feet offer CSM. *Suggested, not agreed:* click palpates, and the on-screen list is identical for every body part, with the CSM questions in Talk.
+   - A dot in the centre of the screen marks the target. Esc is the only way to go back or let go.
+   - **The on-screen list is always beside the dot and identical for every body part.** It replaces the tailored lists on the practice-ground branch (commit 7f4ac2c), where a click opens a list and hands and feet offer CSM.
+
+   | Input | Action | Covers |
+   |---|---|---|
+   | Click | Palpate | The 36 regions, with the close-up |
+   | 1 | Look closely | Skin, pupils, inside the mouth, nose and ears |
+   | 2 | Move clothing | Lifting, rolling up, covering again |
+   | 3 | Cut clothing | The whole garment |
+   | 4 | Slide a hand underneath | The back of the neck, or blood under a limb |
+   | 5 | Rest your fingers here | Pulses, skin temperature |
+   | 6 | Press firmly and hold | Direct pressure, or blanching a nail for cap refill |
+   | 7 | Use an item | Whatever is held, or opens the bag |
+   | 8 | Techniques | Head hold, head tilt, jaw thrust, tapping the shoulder, compressions and so on |
+
+   - "Rest your fingers here" works anywhere, but a pulse is felt only over an artery.
+   - The CSM questions move to the general Talk list.
+   - Techniques lists everything, in the same order, wherever it's opened.
+   - Options shown during a head hold stay as they are, because they depend on what the hands are doing.
+   - *Still to choose:* the key for lifting the hands to check gloves for blood. G is free.
 2. **Regions:** 36 clicks for a full head-to-toe.
 
    | Area | Regions | Clicks |
@@ -122,34 +140,7 @@ Only what is listed under "Agreed" is settled; the rest of the proposal is still
 
 ## Proposal so far
 
-I'd use two kinds of touch: **a click carefully palpates one spot, and a quick sweep does the rapid survey**. The sweep is built and tested (key H). Click-to-palpate, the smaller regions and most of the findings below are not.
-
-### Which controls work best
-| Option | Verdict |
-|---|---|
-| Sweeping only | Fast and natural, but the game can't tell a deliberate check from a passing mouse. |
-| A key for everything, click does nothing | An extra key on every palpation tests your memory of the keyboard, not first aid. |
-| **Click palpates, keys do the rest** | Best for head-to-toe: deliberate, quick, and clear about what you skipped. |
-
-- **Rapid survey:** press H and sweep over large areas, such as the whole face. You'd catch blood, major deformity, severe pain and obvious instability. Subtle findings would be missed, and the game won't say so.
-- **Head-to-toe:** click each small region.
-
-### Proposed keys
-The same list shows for every body part, so it never hints. Right-click opens the same list for mouse use.
-
-| Input | Action |
-|---|---|
-| Click | Palpate |
-| Hold click | Keep your hand there: direct pressure, a pulse, or blanching a nail |
-| E | Look closely, including inside the nostrils, mouth and ears |
-| R | Move clothing aside |
-| V | Cut clothing with the shears |
-| Z | Slide a hand underneath |
-| G | Lift your hands and check your palms for blood |
-
-- **CSM:** "Which finger am I touching?", "Wiggle your fingers" and "Squeeze my hands" move to the general Talk list. The hand menu currently offers some of these, which is a prompt.
-
 ### Scope points to settle
 - **Pelvis:** some protocols advise against pressing it, or against repeating it once it's unstable. Please check what your St. John manual says.
 
-**Waiting on the player:** whether the on-screen list is identical for every body part, then the pelvis. Nothing gets built until the player says so.
+**Waiting on the player:** whether and how to press the pelvis. Nothing gets built until the player says so.
