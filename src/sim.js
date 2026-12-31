@@ -1,4 +1,5 @@
 // The patient and the assessment sequence. No graphics, so it can be tested on its own.
+import { CLICKS, OPTIONAL } from './regions.js';
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const LOC = ['A', 'V', 'P', 'U'];
 
@@ -97,11 +98,17 @@ export const isUnstable = (p) => p.arrest || p.loc !== 'A' || (p.shockLevel ?? 0
 /* ---------- the full sequence: scene, primary, secondary, ongoing ---------- */
 const both = (k) => [k + 'L', k + 'R'];
 export const RAPID = ['head', 'neck', 'chest', 'abdomen', 'pelvis', ...['upperArm', 'forearm', 'thigh', 'shin'].flatMap(both)];
-export const HEAD_TO_TOE = [...RAPID, 'face', ...both('shoulder')];
+/** The careful pass: one entry per click, leaving out what can't always be reached or shouldn't always be pressed. */
+export const HEAD_TO_TOE = CLICKS.filter((c) => !OPTIONAL.includes(c[0]));
 /** How many of these parts were checked after a given time, and when the last one was. */
 function pass(events, ids, parts, after = -Infinity) {
   const at = parts.map((r) => events.find((e) => ids.includes(e.id) && e.region === r && e.t > after)?.t ?? Infinity);
   return { n: at.filter(Number.isFinite).length, of: parts.length, end: Math.max(...at) };
+}
+/** The same for palpated regions. A paired one counts once both sides have been felt. */
+function palpated(events, clicks, after) {
+  const at = clicks.map((c) => Math.max(...c.map((k) => events.find((e) => e.id === 'feel' && e.spots?.includes(k) && e.t > after)?.t ?? Infinity)));
+  return { n: at.filter(Number.isFinite).length, of: clicks.length, end: Math.max(...at) };
 }
 export function sequence(events, { alert = true } = {}) {
   const rapid = pass(events, ['feel'], RAPID), count = (p) => (p.n && p.n < p.of ? ` (${p.n} of ${p.of})` : '');
@@ -125,7 +132,7 @@ export function sequence(events, { alert = true } = {}) {
     ['Rapid body survey: each part felt' + count(rapid), rapid.end < Infinity],
   ]);
   const pt = primary.done ? Math.max(first('breathing', 8).t, first('pulse', 8).t) : Infinity;
-  const toe = pass(events, ['look', 'feel'], HEAD_TO_TOE, rapid.end);
+  const toe = palpated(events, HEAD_TO_TOE, rapid.end);
   const sample = ['S', 'A', 'M', 'P', 'L', 'E'].filter((l) => has('sample' + l));
   const rr2 = first('breathing', 25, pt), hr2 = first('pulse', 25, pt);
   const secondary = stage('Secondary survey', [
@@ -133,7 +140,7 @@ export function sequence(events, { alert = true } = {}) {
     ['Breathing, about 30 seconds', rr2],
     ['Pulse, about 30 seconds', hr2],
     ['Pupils', has('pupils')],
-    ['Head to toe: a second, full pass' + count(toe), toe.end < Infinity],
+    ['Head to toe: each region palpated' + count(toe), toe.end < Infinity],
     ['CSM in hands and feet', ['hand', 'foot'].every((x) => events.some((e) => e.id === 'csm' && e.region.startsWith(x)))],
   ]);
   const st = Math.max(rr2?.t ?? Infinity, hr2?.t ?? Infinity) + 1;

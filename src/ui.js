@@ -44,7 +44,7 @@ export const ui = {
     const p = ui.active; if (!p) return false;
     if (k === 'Backspace' && p.back) { p.back(); return true; }
     if (k === 'Tab' && p.tab) { p.tab(); return true; }
-    if (k === 'Enter' && p.keyed[p.sel]) { p.keyed[p.sel].run(); return true; }
+    if (k === 'Enter' && (p.keyed[p.sel] || p.enter)) { (p.keyed[p.sel]?.run ?? p.enter)(); return true; }
     if (k.startsWith('Arrow') && p.keyed.length) {
       const all = [...p.el.querySelectorAll('[data-i]')], c = (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, from = all.find((e) => +e.dataset.i === p.sel);
       if (!from) p.sel = 0; else { const [x, y] = c(from), v = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[k]; let best = Infinity; for (const e of all) { const [u, w] = c(e), dx = u - x, dy = w - y, along = dx * v[0] + dy * v[1], off = Math.abs(dx * v[1]) + Math.abs(dy * v[0]); if (along > 4 && along + off * 2.2 < best) { best = along + off * 2.2; p.sel = +e.dataset.i; } } }
@@ -54,12 +54,12 @@ export const ui = {
   },
 
   /* ---------- prompts in the scene ---------- */
-  /** Everything you can do right now, beside the dot. rows: [label, run, on, icon]. keys: [key, what it does]. */
+  /** Everything you can do right now, beside the dot. rows: [label, run, on, icon], with the key for each in keyed. keys: [key, what it does]. */
   options(o, at) {
     const t = $('opts'); if (!o) { if (t.dataset.k) { t.hidden = true; t.dataset.k = ''; } return; }
     const key = o.key + (o.rows.map((r) => (r[2] ? 1 : 0)).join('')); if (t.dataset.k !== key) {
       const fresh = t.dataset.k.split('|')[0] !== o.key.split('|')[0]; t.dataset.k = key; t.hidden = false; const n = o.rows.length;
-      t.innerHTML = `<div class="t"><b>${esc(o.title)}</b>${(o.keys ?? []).map(([k, l]) => `<span>${kbd(k)}${esc(l)}</span>`).join('')}</div>` + o.rows.map(([l, , on, ic], i) => `<button data-n="${i}" class="${on ? 'on' : ''}" style="--in:${n > 4 ? Math.round(26 * (1 - Math.cos(((i - (n - 1) / 2) / ((n - 1) / 2)) * 1.05))) : 0}px;--d:${i * 14}ms">${kbd(KEYS[i])}${ic ? icon(ic) : ''}<span>${esc(l)}</span></button>`).join('');
+      t.innerHTML = `<div class="t"><b>${esc(o.title)}</b>${(o.keys ?? []).map(([k, l]) => `<span>${kbd(k)}${esc(l)}</span>`).join('')}</div>` + o.rows.map(([l, , on, ic], i) => `<button data-n="${i}" class="${on ? 'on' : ''} ${i && /\d/.test(o.keyed[i]) && !/\d/.test(o.keyed[i - 1]) ? 'gap' : ''}" style="--in:${n > 4 ? Math.round(26 * (1 - Math.cos(((i - (n - 1) / 2) / ((n - 1) / 2)) * 1.05))) : 0}px;--d:${i * 14}ms">${kbd(o.keyed[i])}${ic ? icon(ic) : ''}<span>${esc(l)}</span></button>`).join('');
       t.classList.toggle('fresh', fresh);
     }
     const h = t.offsetHeight, w = t.offsetWidth, far = o.far ? innerWidth : 104, // out of the way when you look closely

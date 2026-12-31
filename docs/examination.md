@@ -2,7 +2,9 @@
 
 Only what is listed under "Agreed" is settled. `docs/mechanics.md` describes what exists today.
 
-**Built so far:** step 1, the controls (item 1 below, and the CSM lines in Talk). **Not built:** the 36 regions and the close-up, the new findings, and the MFR parts.
+**Built so far:** step 1, the controls (item 1 below, and the CSM lines in Talk), and step 2, the 36 regions and the close-up. The close-up shows normal tissue, plus simple swelling or a shifted bone for the practice patients' existing injuries. **Not built:** the rest of the findings, and the MFR parts.
+
+**Techniques (built):** the menu is gone. Techniques for the selected body part have their own letter keys, listed above 1, 2, 3. This replaces the Techniques row and the rule about its list in item 1 below. The letters are in `mechanics.md`.
 
 ## What the player asked for (their words)
 
@@ -29,12 +31,10 @@ Only what is listed under "Agreed" is settled. `docs/mechanics.md` describes wha
    | 4 | Slide a hand underneath | The back of the neck, or blood under a limb |
    | 5 | Rest your fingers here | Pulses, skin temperature |
    | 6 | Press firmly and hold | Direct pressure, or blanching a nail for cap refill |
-   | 7 | Use an item | Whatever is held, or opens the bag |
-   | 8 | Techniques | Head hold, head tilt, jaw thrust, tapping the shoulder, compressions and so on |
+   | 7 | Use the item | Only while something is held |
 
    - "Rest your fingers here" works anywhere, but a pulse is felt only over an artery.
    - The CSM questions move to the general Talk list.
-   - Techniques lists everything, in the same order, wherever it's opened.
    - Options shown during a head hold stay as they are, because they depend on what the hands are doing.
    - G lifts the hands to check the palms for blood.
 2. **Regions:** 36 clicks for a full head-to-toe.
