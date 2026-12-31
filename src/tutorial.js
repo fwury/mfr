@@ -4,6 +4,7 @@
 import { TAG } from './mci.js';
 import { RAPID, HEAD_TO_TOE, rapidLeft } from './sim.js';
 import { spotName, areaName } from './regions.js';
+import { STUCK } from './birth.js';
 import { ITEM_NAME, SUPPLY, KITS } from './data.js';
 
 export const PHASES = ['Scene survey', 'Primary survey', 'Secondary survey', 'Ongoing care'];
@@ -37,6 +38,7 @@ const cut = (part, c) => c?.kid ? [['6', `Move the clothing off the ${part} firs
 const refill = (c, r) => { const s = r.at(-1), foot = /^foot/.test(r); return { how: c.holding?.includes('cap') ? (c.capped ? [['Esc', 'Let go once the colour is back']] : [['Space', 'Hold to press the nail, let go to watch the colour come back']]) : c.pressing ? [['Esc', 'That wasn’t the nail. Let go and try again']] : foot && !c.bareFoot?.[s] ? [['6', 'Take off the shoe', /^Take off the shoe/]] : [['3', `Press on a ${foot ? 'toenail' : 'fingernail'}`, /^Press firmly/]], at: (foot ? 'mark:toe' : 'mark:nail') + s }; };
 /** What to do for each kind of care, in the words of an instruction. Anything left out needs no action, only a caution. */
 const TREAT = {
+  leftSide: () => ['Turn them onto their left side', { how: [['', 'Go to their left side first'], ...pose('Turn into the recovery position').how], find: [/^Turn into the recovery position/], at: 'patient' }], pregWeeks: (c) => ['Ask if they’re pregnant, and how far along', ask(c, 'Are you pregnant?')], pregApart: (c) => ['Ask about the contractions', ask(c, 'How far apart are the contractions?')], pregPush: (c) => ['Ask if they feel like pushing', ask(c, 'Do you feel like you have to push?')], privacy: (c) => ['Give them privacy', ask(c, 'I’ll keep you covered')],
   restUp: () => ['Help them rest, half sitting', pose('Prop up, half sitting')], visor: () => ['Lift the visor', { how: [['L', 'On the face', /^Lift the visor/]], at: 'face' }], helmetOff: () => ['Ease the helmet off, while someone holds the head', { how: [['Y', 'On the face', /^Ease the helmet off/]], at: 'face' }], getOff: (c) => ['Get it off without squeezing it', { how: [['L', 'On it', /^Get it off/]], find: [/^(Scrape|Grip|Slide)/], at: c.site }], sip: (c) => ['Give them water to sip', { ...water(c, 'face', 'the face'), find: [/^Give them a drink/] }], keepStill: (c) => ['Splint the bitten limb', use(c, 'sam', c.site, 'the limb')], layFlat: () => ['Lay them flat', pose('Lay flat on their back')], timeFit: (c) => ['Find out how long it’s been going on', ask(c, 'Did you see what happened?', 'bystander')], sitUp: () => ['Let them sit up to breathe', pose('Prop up, half sitting')], restDown: () => ['Have them lie down', pose('Lay flat on their back')],
   calm: (c) => ['Reassure them', ask(c, 'Help is on the way.')], coach: (c) => ['Coach their breathing', ask(c, 'Take slow, deep breaths with me.')],
   aedNear: (c) => ['Have an AED brought here, just in case', ask(c, 'Find an AED and bring it back here.', 'bystander')],
@@ -93,6 +95,31 @@ const SAMPLE = [['S', 'What are you feeling right now?'], ['A', 'Do you have any
 const OPQRST = [['O', 'Did the pain come on suddenly?', 'painO'], ['P', 'Does anything make it better or worse?', 'painP'], ['Q', 'What does the pain feel like?', 'painQ'], ['R', 'Does it spread anywhere?', 'painR', 'pain'], ['S', 'How bad is it, from zero to ten?', 'painS'], ['T', 'How long has it hurt, and has it changed?', 'painT', 'when']];
 const HAZARD = { traffic: 'Get the traffic stopped', sleds: 'Get the sleds stopped', gas: 'Let fresh air in', fire: 'Turn off the heat', electric: 'Turn off the power', machine: 'Stop the machine' };
 
+/** Helping with a birth, one moment at a time. */
+function* midwife(c, step, care) {
+  const { b, here, cpr } = c.birth, on = (re, key, what) => [[key, what, re]], act = (id, what, why, re, key, label) => step(id, 1, what, { why, how: on(re, key, label), at: 'mark:umbilicus' });
+  const wait = (what, why) => step('birthWait', 1, what, { why, how: [['F', 'Hold to speed up time']] });
+  if (cpr) { const n = c.birth.n % 30; return yield step('babyCPR', 1, 'Give 30 compressions, then 2 tiny puffs', { why: 'Two fingers in the middle of the chest, two a second, and only enough air to see the chest rise.', n: `${c.birth.n} so far`, how: c.birth.n >= 30 && n < 2 && c.birth.puffs < 2 * Math.floor(c.birth.n / 30) ? [['R', 'A tiny puff']] : [['Space', 'Push down with two fingers']] }); }
+  const busy = !b.baby || !b.baby.cries || !b.baby.wrapped || (care('birthBleed') && c.turns.some((t) => t.kind === 'gush')) || (b.placenta === 'out') || !b.baby.chest || care('birthTime');
+  if (!busy) { if (here) yield step('leaveBaby', 1, 'Go back to checking the parent', { why: 'They’ve been through a lot too.', how: [['Esc', 'Leave the baby with them']] }); return; }
+  if (!here) return yield step('birthReady', 1, 'Get ready to help with the birth', { why: 'The contractions are too close to go anywhere.', how: [['L', 'On the belly or legs', /^Kneel at their feet/]], at: 'abdomen' });
+  if (!b.baby) {
+    if (b.stage === 'crown' && !b.looked) return yield act('birthLook', 'See what’s coming first', 'It should be the top of the head.', /^Lift the sheet/, 'R', 'Lift the sheet');
+    if (b.kind in STUCK && b.looked) { if (b.voice !== 'pant' && b.tight) return yield act('birthNoPush', 'Tell them not to push', 'The baby can’t be born this way. Don’t touch it, pull it or push it back.', /^“Don’t push/, 'E', '“Don’t push. Pant.”'); if (care('birthCall')) return yield step('birthCall', 1, 'Tell 911 what’s coming first', { why: 'The hospital has to get ready for surgery.', how: [['Esc', 'Let go'], ['P', 'Call them back']], find: c.panel === 'P' ? [/./] : [] }); return yield wait('Keep them panting through each contraction', 'Nothing else will help until paramedics come.'); }
+    if (b.stage === 'crown' && !b.hand && b.looked) return yield act('birthHand', 'Support the baby as it comes', 'Light pressure, so it doesn’t come too fast. Never pull.', /^Rest your palm/, 'Z', 'Rest your palm there');
+    if (b.stage === 'head' && !b.felt && b.kind !== 'breech') return yield act('birthNeck', 'Feel around the baby’s neck', 'The cord can be wrapped around it.', /^Feel around/, 'V', 'Feel around the neck');
+    if (b.felt && b.loop) return yield act('birthSlip', 'Slip the cord over the head', 'Gently, with a finger under it.', /^Slip the cord/, '', 'Slip the cord over the head');
+    if (b.tight && b.voice !== 'push') return yield act('birthPush', 'Tell them to push', 'With the contraction, for 7 to 10 seconds at a time.', /^“Push, with/, 'Q', '“Push, with this one!”');
+    return yield wait(b.tight ? 'Keep supporting them through this one' : 'Let them rest until the next contraction', 'Pushing only helps during a contraction.');
+  }
+  const n = b.baby; if (!n.cries) { if (n.dried < 18) return yield act('birthDry', 'Dry the baby and rub their back', 'It gets them breathing. Give it 30 seconds at most.', /^Dry them/, 'Q', 'Dry them and rub their back'); return yield act('birthCPR', 'Start CPR on the baby', 'Rubbing hasn’t worked, and they still aren’t breathing.', /^Start compressions, with/, 'Z', 'Start compressions, with two fingers'); }
+  if (!n.dry) return yield act('birthDry', 'Dry the baby', 'Newborns lose heat fast.', /^Dry them/, 'Q', 'Dry them and rub their back');
+  if (care('birthBleed') && c.turns.some((t) => t.kind === 'gush') || c.birth.bleeds) return yield act('birthRub', 'Rub the lower belly firmly', 'It helps the womb tighten, which slows the bleeding.', /^Rub the lower belly/, '', 'Rub the lower belly firmly');
+  if (!n.wrapped) return yield act('birthWrap', 'Wrap the baby', 'Newborns lose heat fast.', /^Wrap them/, 'V', 'Wrap them in a dry towel');
+  if (b.placenta === 'out') return yield act('birthBag', 'Keep the placenta in a bag', 'It goes to the hospital with them.', /^Put the placenta/, '', 'Put the placenta in a bag');
+  if (care('birthTime') && !c.events.some((e) => e.do === 'time')) return yield act('birthTime', 'Write down the time of birth', 'The hospital needs it.', /^Write down the time/, '', 'Write down the time of birth');
+  if (!n.chest) return yield c.birth.pulsing ? (b.cordAt ? wait('Keep the baby low until the cord stops pulsing', 'Hold them level with their parent’s hips for now.') : act('birthCord', 'Feel the cord', 'While it’s pulsing, keep the baby level with their parent’s hips.', /^Feel the cord/, '', 'Feel the cord')) : act('birthChest', 'Lay the baby on their parent’s chest', 'It keeps them warm, and nursing helps slow the bleeding.', /^Lay them on/, 'V', 'Lay them on their parent’s chest');
+}
 /** Everything still to do, most important first. */
 function* steps(c) {
   const live = c.m.items.filter((i) => i.state === 'missed' && !i.harm), missed = (re) => live.some((i) => re.test(i.label)), care = (k) => live.some((i) => i.key === k), did = (...ids) => c.events.some((e) => ids.includes(e.id));
@@ -211,6 +238,8 @@ function* steps(c) {
   if (c.head && c.helper) yield step('over', 0, 'Hand the head over to someone', { why: 'You need your hands free for the rest.', how: [['7', 'Show them how', /^Ask someone to take over/]], find: [] });
   if (missed(/^Found out what happened/)) yield step('moi', 0, 'Find out what happened', { why: 'It tells you what injuries or illness to expect.', ...(c.loc === 'A' && !(c.block && !c.block.mild) && !(c.kid && c.mute) ? ask(c, 'What happened?') : ask(c, 'Did you see what happened?', 'bystander')) });
   if (need && !helped && (c.loc !== 'A' || c.spine || severe || !c.trauma)) yield { ...call(), phase: 0 };
+
+  if (c.birth) { if (care('pregWeeks')) yield treat('pregWeeks', 1); yield* midwife(c, step, care); }
 
   /* primary: airway */
   if (care('visor')) yield treat('visor', 1); if (care('helmetOff') && !care('cspine')) yield treat('helmetOff', 1);
@@ -344,7 +373,7 @@ export function nextStep(c) { for (const s of steps(c)) if (s && !c.skipped?.has
 /** While you're looking closely at one part, the keys belong to it. Say so before a step somewhere else. */
 const SAME = (r) => (/^(head|face|eyes)$/.test(r) ? 'face' : r);
 function away(c, s) {
-  const [w, id] = (s.at ?? '').split(':'), r = w === 'artery' ? 'neck' : w === 'mark' ? (/^brachial/.test(id) ? 'upperArm' : /^toe/.test(id) ? 'foot' : 'hand') + id.at(-1) : id ? null : w;
+  const [w, id] = (s.at ?? '').split(':'), r = w === 'artery' ? 'neck' : w === 'mark' ? id === 'umbilicus' ? 'abdomen' : (/^brachial/.test(id) ? 'upperArm' : /^toe/.test(id) ? 'foot' : 'hand') + id.at(-1) : id ? null : w;
   if (!c.lookingAt || !r || s.how[0]?.[0] === 'Esc' || !s.how.some(([, , re]) => re) || SAME(c.lookingAt).startsWith(SAME(r))) return s;
   return /^(partner|bystander|patient|bag)$/.test(r) ? s : { ...s, how: [['Esc', `Look away from the ${lower(c.nameOf(c.lookingAt))} first`], ...s.how] };
 }
@@ -359,4 +388,4 @@ function handsFirst(c, s) {
   if (needs && has('cpr')) return go('Stop compressions, and be quick'); if (needs && has('pressure')) return go('Let go of the wound, and carry straight on'); return s;
 }
 /** Every kind of care the tutorial can explain, or warn about. For the tests. */
-export const COVERED = [...Object.keys(TREAT), ...Object.keys(CAREFUL), ...LIFE];
+export const COVERED = [...'Ready NoPush Call Hand Neck Dry CPR Wrap Chest Time Bleed Bag'.split(' ').map((k) => 'birth' + k), ...Object.keys(TREAT), ...Object.keys(CAREFUL), ...LIFE];

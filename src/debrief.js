@@ -1,5 +1,6 @@
 // Marking a call: what was wrong, what was done and when, and whether the handover was true. No graphics, so it can be tested on its own.
 // Every rule here comes from docs/scope.md; the number after § is its section. Time limits are this game's own.
+import { STUCK } from './birth.js';
 import { normal, isBaby, ageText, isKid, decides, smallChest, padsFit } from './kids.js';
 import { MORE } from './more/index.js';
 import { onDevice } from './chest.js';
@@ -153,6 +154,9 @@ class Log {
   /** Where the condition shows on the body. */
   get site() { return this.sit.mark?.region ?? this.sit.wound?.region ?? this.sit.injury?.region; }
   /** Something that happened to the patient during the call: vomit, seize, arrest, cleared… */
+  born(kind) { return this.turn(kind)[0]; }
+  /** The first time something was done during a birth, timed from when it was needed. */
+  birth(what, t = null) { const e = this.first('birth', (x) => x.do === what && (t === null || x.t >= t)); return t === null ? e : from(e, t); }
   turn(kind) { return (this.turns ?? []).filter((t) => t.kind === kind); }
   /** How long they could talk to you. */
   get awake() { if (this.lostAt) return 0; const e = this.ev.find((x) => x.t >= this.t0 && x.s && x.s.loc !== 'A') ?? (this.turns ?? []).find((t) => t.s && t.s.loc !== 'A'); return this.sit.base.loc !== 'A' ? 0 : e ? e.t - this.t0 : Infinity; }
@@ -162,6 +166,7 @@ const TOUCH = ['feel', 'pulse', 'pressure', 'airway', 'cspine', 'tap', 'pinch', 
 const position = (l, ...p) => l.first('move', (e) => p.some((x) => e.text.includes(x)));
 const has = (s, ...r) => r.includes(s.pose), CORE = /neck|chest|shoulder|pelvis|abdomen|back/, CARDIAC = { test: (id) => /^(mi|angina|panic)$/.test(id) || !!MORE[id]?.d.at(-1)?.heart };
 
+const from = (e, t) => (e ? { ...e, from: t } : null);
 /* id: [label, why, §, find(log) → event | true | null, seconds allowed, weight] */
 export const CARE = {
   restUp: ['Kept them resting, sitting or half sitting', 'It eases the work of the heart.', 12, (l) => has(l.sit, 'sitLean', 'sit', 'tripod', 'floorSit', 'floorHold') && !position(l, 'their back') ? true : position(l, 'half sitting'), 300, 2],
@@ -188,6 +193,23 @@ export const CARE = {
   oxygenHigh: ['Gave high-flow oxygen, whatever the oximeter said', 'Gas poisoning needs it regardless of the reading.', 7, (l) => (l.mfr ? l.first('oxygen', (e) => e.flow >= 10) : 'skip'), 300, 4],
   calmParent: ['Reassured the parent', 'A calm parent keeps the baby calm, and gives better answers.', 12, (l) => l.first(['reassure', 'calm']), 600, 2],
   coolLight: ['Kept them lightly dressed, not wrapped up', 'Extra layers hold the heat in.', 12, (l) => (l.first('warm') ? null : true), 9999, 2],
+  leftSide: ['Laid them on their left side', 'Late in pregnancy, it keeps the weight of the womb off the big blood vessels.', 15, (l) => l.first('move', (e) => /side|recovery/.test(e.text) && e.left), 420, 4],
+  pregWeeks: ['Asked if they’re pregnant, and how far along', 'It changes what you look for, and paramedics will ask.', 15, (l) => (l.awake < 60 ? 'skip' : l.first('pregWeeks')), 420, 2],
+  pregApart: ['Asked how far apart the contractions are', 'Under two minutes apart means the baby could come very soon.', 15, (l) => l.first('pregApart'), 420, 2],
+  pregPush: ['Asked if they feel like pushing', 'An urge to push means there isn’t time to go anywhere.', 15, (l) => l.first('pregPush'), 420, 2],
+  privacy: ['Gave them privacy', 'Keep them covered, and keep people back.', 15, (l) => l.first(['privacy', 'crowd']), 600, 2],
+  birthReady: ['Got ready to help with the birth', 'With contractions this close, the baby would come before paramedics did.', 15, (l) => l.first('birth', (e) => e.do === 'ready'), 200, 3],
+  birthNoPush: ['Told them not to push', 'With the cord or an arm coming first, pushing squeezes the cord. This baby needs surgery.', 15, (l) => { const at = l.born('babyShows'); return !STUCK[l.sit.birth?.kind] || !at ? 'skip' : l.birth('pant', at.t) ?? null; }, 120, 6],
+  birthCall: ['Called 911 again about what was coming first', 'They need to get the hospital ready for surgery.', 15, (l) => { const at = l.born('babyShows'); return !STUCK[l.sit.birth?.kind] || !at ? 'skip' : from(l.after(at.t).find((e) => /^(report|911|dial)$/.test(e.id)), at.t); }, 150, 3],
+  birthHand: ['Supported the head as it came out', 'Light pressure with your palm keeps it from coming too fast.', 15, (l) => { const h = l.born('babyHead'); return h ? (h.torn ? null : l.birth('hand')) : 'skip'; }, 9999, 4],
+  birthNeck: ['Checked for the cord around the neck', 'It’s common, and it usually slips over the head.', 15, (l) => { const h = l.born('babyHead'); return !h || l.sit.birth.kind === 'breech' ? 'skip' : l.birth('neck', h.t); }, 60, 4],
+  birthDry: ['Dried the baby and rubbed their back', 'It warms them, and gets them breathing.', 15, (l) => { const b = l.born('born'); return b ? l.birth('dry', b.t) : 'skip'; }, 30, 5],
+  birthCPR: ['Started CPR on the baby', 'If rubbing hasn’t started their breathing in 30 seconds, start: 30 compressions with two fingers, then 2 tiny puffs.', 15, (l) => { const b = l.born('born'); return b && l.sit.birth.kind === 'flat' ? l.birth('cpr', b.t) : 'skip'; }, 75, 8],
+  birthWrap: ['Wrapped the baby up warm', 'Newborns lose heat fast.', 15, (l) => { const b = l.born('babyCry'); return b ? l.birth('wrap', (l.born('born')?.t ?? b.t)) : 'skip'; }, 150, 4],
+  birthChest: ['Laid the baby on their parent’s chest', 'Skin to skin keeps them warm, once the cord has stopped pulsing.', 15, (l) => { const b = l.born('babyCry'); return b && l.end - b.t > 60 ? l.birth('chest', b.t) : 'skip'; }, 240, 2],
+  birthTime: ['Wrote down the time of birth', 'The hospital needs it.', 15, (l) => { const b = l.born('born'); return b && l.end - b.t > 60 ? l.birth('time', b.t) ?? from(l.notes?.find((n) => n.at >= b.t && /born|birth|baby/i.test(n.text)) && { t: b.t + 60 }, b.t) : 'skip'; }, 300, 2],
+  birthBleed: ['Slowed the bleeding after the birth', 'Firm rubbing low on the belly, and nursing, help the womb tighten. Nothing goes inside.', 15, (l) => { const g = l.born('gush'); return g ? l.birth('rub', g.t) : 'skip'; }, 90, 7],
+  birthBag: ['Kept the placenta in a bag', 'It goes to the hospital with them, so doctors can check it’s complete.', 15, (l) => { const p = l.born('placenta'); return p && l.end - p.t > 45 ? l.birth('bag', p.t) : 'skip'; }, 180, 2],
   recovery: ['Turned them into the recovery position', 'It keeps the airway clear if they vomit.', 7, (l) => (has(l.sit, 'curled') ? true : position(l, 'recovery', 'side')), 420, 3],
   headCheck: ['Checked the head for injury', 'Alcohol can hide a head injury.', 5, (l) => l.first(['feel', 'look'], (e) => e.region === 'head'), 480, 2],
   cool: ['Cooled them with water', 'Their temperature had to come down.', 12, (l) => l.first('rinse') ?? l.first('cold', (e) => CORE.test(e.region)), 300, 4],
@@ -324,7 +346,7 @@ export function mark(c) {
   if (l.lay) add('primary', 'Opened or checked the airway', 'It can block without a sound.', 4, dead && early ? l.first(['airway', 'mouth', 'breath', 'compressions', 'partnerCPR']) : l.first(['airway', 'mouth', 'breath']), 90 + Math.max(0, (l.ev.find((e) => e.s && (e.s.arrest || /[PU]/.test(e.s.loc)))?.t ?? l.t0) - l.t0), 2);
   if (l.refused) add('primary', 'Watched their breathing without touching them', 'You can still see how they’re doing.', 4, l.check('breathing', 8), 240, 2);
   else if ((!dead || !early) && !choked) {
-    const wash = K.care.some((k) => /^(eyeRinse|coolBurn|flush)$/.test(k)) ? 90 * l.all('eyewash').filter((e) => e.t - l.t0 < 90).length + 60 * l.all('rinse').filter((e) => e.t - l.t0 < 180).length : 0; // water first is right for these, so checks can wait for it
+    const wash = l.sit.birth ? 300 : K.care.some((k) => /^(eyeRinse|coolBurn|flush)$/.test(k)) ? 90 * l.all('eyewash').filter((e) => e.t - l.t0 < 90).length + 60 * l.all('rinse').filter((e) => e.t - l.t0 < 180).length : 0; // water first is right for these, so checks can wait for it
     add('primary', 'Checked breathing for about 10 seconds', 'Rate, rhythm and depth.', 4, l.check('breathing', 8), 120 + wash, 3); add('primary', 'Checked the pulse for about 10 seconds', 'Rate, rhythm and strength.', 4, l.check('pulse', 8), 150 + wash, 3);
     { const p = l.ev.find((e) => e.id === 'pulse' && e.secs >= 5 && e.artery), up = p && /[AV]/.test(p.s?.loc ?? s0.loc), neck = p && /carotid/.test(p.artery); if (p && isBaby(l.sit.age)) add('primary', 'Felt for the pulse inside the upper arm', 'An infant’s neck is short and soft, so the brachial pulse is easier to find.', 4, /brachial/.test(p.artery) || null, 9999, 2); else if (p && !(up && neck && (p.s?.bp?.[0] ?? 120) < 90)) add('primary', up ? 'Felt for the pulse at the wrist' : 'Felt for the pulse at the neck', up ? 'They were responsive, so the wrist is the place. The neck is for someone who isn’t.' : 'In someone unresponsive, the wrist can have no pulse while the heart is still beating.', 4, up !== neck || null, 9999, 1); }
     add('primary', 'Checked the skin', 'Colour, temperature and moisture show how the blood is flowing.', 4, l.first(['skin']), 240, 2);
@@ -386,6 +408,7 @@ export function mark(c) {
   if (dead) { const last = l.all('compressions').reduce((n, e) => n + e.count, 0) + (l.first('partnerCPR') ? 200 : 0); add('treatment', 'Kept compressions going', 'Every pause lets blood flow drop.', 7, last >= 150 ? true : null, 9999, 4); const rate = l.all('compressions', (e) => e.count > 20 && e.rate); if (rate.length) add('treatment', 'Kept a rate of 100 to 120 a minute', 'Too fast or too slow moves less blood.', 7, rate.at(-1).rate >= 98 && rate.at(-1).rate <= 123 ? true : null, 9999, 3); if (l.first('shock')) add('treatment', 'Cleared everyone before the shock', 'A shock can hurt anyone touching the patient.', 7, l.all('shock').every((e) => !/without/.test(e.text)) || null, 9999, 3); }
   if (dead && l.mfr && young) { const runs = l.all('compressions').flatMap((e) => e.runs ?? []).slice(1); if (runs.length > 1) add('treatment', 'Gave a child 2 breaths after every 15 compressions', 'With two rescuers, children get breaths twice as often. Their hearts usually stop from a lack of oxygen.', 7, runs.filter((n) => n >= 12 && n <= 18).length >= runs.length * 0.6 || null, 9999, 3); }
   if (isBaby(age)) { const e = l.first('blows', (x) => x.kind === 'belly'); if (e) { const it = add('treatment', 'Gave abdominal thrusts to an infant', 'They can injure the liver. Infants get back blows and chest thrusts.', 7, null, 9999, 6); it.harm = true; it.at = e.t; } }
+  for (const k of Object.keys(BIRTH_HARM)) { const e = l.first('birth', (x) => x.harm === k); if (e) { const it = add('treatment', ...BIRTH_HARM[k], null, 9999, k === 'tie' ? 3 : 7); it.harm = true; it.at = e.t; } }
   for (const e of l.all('bandage')) if (e.tight) { add('treatment', 'Kept bandages loose enough for blood flow', 'One was tight enough to cut off circulation.', 11, null, 9999, 2); break; }
   if (breathing) { const b = l.all('breath', (e) => e.good !== false), n = b.length, span = n ? l.end - b[0].t : 0; add('treatment', 'Kept giving breaths, about one every 5 seconds', 'They can’t breathe enough on their own, so stopping means their heart stops too.', 7, n && n >= span / 9 ? true : null, 9999, 6); }
   if (dead && l.mfr) add('treatment', 'Gave high-flow oxygen with the breaths', 'Cardiac arrest needs 10 to 15 litres.', 7, l.after(l.arrestAt).find((e) => e.id === 'oxygen' && e.device === 'bvm' && e.flow >= 10) ?? l.first('oxygen', (e) => e.flow >= 10), 360, 2, l.arrestAt);
@@ -428,6 +451,7 @@ export function mark(c) {
     if ((l.sit.wound?.rate ?? 0) >= 150 && l.end - l.t0 > 180 && care.includes('bleed') && slow('bleed', 180)) crit.push({ label: 'Severe bleeding left for more than 3 minutes', why: CARE.bleed[1] });
     if ((K.call === true || l.stands) && !nine && l.end - l.t0 > 180) crit.push({ label: 'Didn’t call 911', why: 'This needed paramedics.' });
     const mv = l.first('move'), held = mv?.s?.head; if (K.spine && s0.loc === 'A' && mv && !mv.car && !held && !dead && !l.blaze && !(/[PU]/.test(mv.s?.loc) && /side|recovery/.test(mv.text))) crit.push({ label: 'Moved a possible spinal injury without holding the head', why: 'There was no danger that made it necessary.', at: mv.t });
+    { const b = l.born('born'), cry = l.born('babyCry'), did = b && l.birth('cpr', b.t); if (b && l.sit.birth?.kind === 'flat' && (cry?.t ?? l.end) - b.t > 120 && !(did && did.t - b.t < 120)) crit.push({ label: 'No CPR for a newborn who wasn’t breathing', why: CARE.birthCPR[1], at: b.t }); }
     const dr = l.first('drink'); if (dr && dr.s && (dr.s.loc !== 'A' || dr.s.blocked)) crit.push({ label: 'Gave a drink to someone who couldn’t swallow safely', why: 'It can go into the lungs.', at: dr.t });
   }
 
@@ -437,6 +461,10 @@ export function mark(c) {
   const best = items.filter((i) => i.state === 'done' && /primary|treatment/.test(i.cat)).sort((a, b) => b.w - a.w || (a.secs ?? 99) - (b.secs ?? 99))[0] ?? items.find((i) => i.state === 'done'), worst = crit[0] ?? items.filter((i) => i.state !== 'done').sort((a, b) => b.w * (b.state === 'missed' ? 1 : 0.5) - a.w * (a.state === 'missed' ? 1 : 0.5))[0];
   return { name: CONDITIONS[l.sit.condition].name, tell: K.tell, items, cats, total, crit, pass: total >= 80 && !crit.length, best, worst, later: (K.later ?? []).filter((x) => !(l.sit.condition === 'choking' && l.lay && !x)), minutes: Math.max(0, mins), noCall: K.call === false && !!nine };
 }
+const BIRTH_HARM = {
+  pull: ['Pulled on the baby or the cord', 'Never pull. It can tear the cord or hurt the baby.', 15], back: ['Tried to push it back inside', 'It can cut off the baby’s blood.', 15], touch: ['Put pressure on the cord or the arm', 'Touching it can cut off the baby’s blood, or start them breathing too soon.', 15],
+  strain: ['Told them to push with the cord or an arm showing', 'Pushing squeezes the cord. They need to pant until help comes.', 15], tie: ['Tied the cord when nothing called for it', 'With paramedics on the way and no heavy bleeding, leave it alone.', 15], cpr: ['Started compressions on a baby who was breathing', 'A crying baby is breathing.', 15],
+};
 const HAZARD_DONE = { traffic: 'Had the traffic stopped', sleds: 'Had the sleds stopped', gas: 'Got rid of the gas', fire: 'Turned off the stove', electric: 'Turned off the power', machine: 'Stopped the machine' };
 
 /** Was something told to 911 true at the time? null if it can't be judged. */

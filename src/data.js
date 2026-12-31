@@ -81,6 +81,14 @@ export const TALK = [
     { id: 'doseQ', t: 'Have you already taken any of this medicine today? How much, and when?', a: 'No, none today.' },
     { id: 'edQ', t: 'Have you taken anything for erectile dysfunction or pulmonary hypertension in the last two days?', a: 'No.' },
   ] },
+  { topic: 'Pregnancy', pack: 'birth', lines: [
+    { id: 'pregWeeks', t: 'Are you pregnant? How many weeks?', key: 'weeks' },
+    { id: 'pregFirst', t: 'Is this your first baby?', key: 'first' },
+    { id: 'pregProb', t: 'Any problems with the pregnancy?', key: 'problems' },
+    { id: 'pregApart', t: 'How far apart are the contractions?', key: 'apart' },
+    { id: 'pregPush', t: 'Do you feel like you have to push?', key: 'urge' },
+    { id: 'privacy', t: 'I’ll keep you covered, and keep people back.', a: 'Thank you.' },
+  ] },
   { topic: 'Pain and breathing', lines: [
     { id: 'pain', t: 'Where does it hurt?', key: 'pain' },
     { id: 'painO', t: 'Did the pain come on suddenly?', key: 'onset', mfr: true },

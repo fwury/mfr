@@ -45,3 +45,9 @@ test('choking comes with large people and people in wheelchairs, never on a seat
   let large = 0, chair = 0; for (let seed = 0; seed < 300; seed++) { const s = roll({ seed, want: { condition: 'choking', adult: true } }); large += !!s.large; if (s.chair) { chair++; assert.equal(s.pose, 'sit'); assert.ok(!PLACES[s.place].spots[s.spot].seat); assert.equal(s.base.loc, 'A'); } } assert.ok(large > 30 && chair > 15, `${large} ${chair}`);
   assert.ok(roll({ seed: 1, want: { condition: 'mi' } }).large === undefined);
 });
+
+test('calls from an optional pack only come up when it’s on', () => {
+  const n = (packs) => { let k = 0; for (let i = 0; i < 1500; i++) if (CONDITIONS[roll({ seed: i * 37, level: i % 2 ? 'sfa' : 'mfr', packs }).condition].pack) k++; return k; };
+  assert.equal(n([]), 0); const on = n(['birth']) / 1500; assert.ok(on > 0.12 && on < 0.4, `${on}`);
+  for (let i = 0; i < 60; i++) { const x = roll({ seed: i, want: { condition: ['miscarriage', 'lateBleed', 'eclampsia', 'labour', 'birth'][i % 5], sex: 'male' } }); assert.equal(x.sex, 'female'); assert.ok(x.age >= 18 && x.weeks >= 7 && x.weeks <= 41); assert.equal(!!x.birth, x.condition === 'birth'); }
+});
