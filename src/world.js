@@ -239,6 +239,8 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
     for (const h of W.hazards) { h.look.userData.tick?.(t); if (!me) continue; h.in = h.on && Math.hypot(p.x - h.x, p.z - h.z) < h.r ? h.in + dt : Math.max(0, h.in - dt); if (h.in > h.slow) { h.in = 0; W.hit?.(h.kind); } }
     if (!crowd && atlas && gang.length) crowd = new Crowd(group, gang, tint); if (crowd && cam) crowd.tick(t, dt, into(cam.x + W.shift.x, cam.z + W.shift.z));
   };
+  /** Whether standing here would be inside a danger that's switched on. */
+  W.risky = (x, z) => { const p = into(x + W.shift.x, z + W.shift.z); return W.hazards.some((h) => h.on && Math.hypot(p.x - h.x, p.z - h.z) < h.r + 0.2); };
   W.dispose = () => { scene.remove(group); own.forEach((o) => scene.remove(o)); for (const r of [group, ...own]) r.traverse((o) => { if (o.isSprite) return o.material.dispose(); o.geometry?.dispose(); [o.material].flat().forEach((m) => m?.dispose()); o.isInstancedMesh && o.dispose(); }); for (const l of [W.sun, W.still]) { l.shadow.map?.depthTexture?.dispose(); l.dispose(); } env?.dispose(); scene.background = null; scene.fog = null; };
   return W;
 }
