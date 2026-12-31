@@ -25,7 +25,8 @@ test('a hand slid underneath can’t palpate the back', () => {
 test('limbs are felt from top to bottom', () => { assert.ok(along('upperLeg', [0.1, 0.75, 0.1]) < along('upperLeg', [0.1, 0.5, 0.1])); assert.equal(along('ribs', [0, 1, 0]), null); });
 test('every region has a tissue the close-up can draw, and bone gives less than a belly', () => {
   const calls = [], g = new Proxy({}, { get: (_, k) => (k === 'createLinearGradient' ? () => ({ addColorStop() {} }) : (...a) => calls.push([k, a])), set: () => true });
-  for (const s of Object.values(SPOTS)) { assert.ok(tissues.includes(s.tissue)); for (const hurt of [null, { x: 110, broken: true }, { x: 110, broken: false }]) drawCloseup(g, { tissue: s.tissue, press: 1, breath: 0.5, skin: '#caa', glove: '#36b', cloth: '#fff', hurt }); }
+  const signs = [null, { swell: 1, step: 1, rough: 1, loose: 1 }, { swell: 0.6 }, { air: 1 }, { dev: -1 }, { flail: 1 }, { firm: 1 }, { guard: true }];
+  for (const s of Object.values(SPOTS)) { assert.ok(tissues.includes(s.tissue)); for (const x of signs) drawCloseup(g, { tissue: s.tissue, press: 1, time: 0.3, breath: 0.5, skin: '#caa', glove: '#36b', cloth: '#fff', thick: true, signs: x, x: 90 }); }
   assert.ok(calls.every(([, a]) => a.flat().every((v) => typeof v !== 'number' || Number.isFinite(v)))); assert.ok(!calls.some(([k]) => /text/i.test(k)), 'no words');
   assert.ok(dent('skull', 1) < dent('belly', 1) / 2);
 });
