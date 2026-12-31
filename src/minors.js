@@ -3,6 +3,9 @@
 // 2. A child's body is built without any skin there. Hiding or cutting the clothes could not show it, because it doesn't exist.
 // 3. Clothes can't be cut off. Only a sleeve, trouser leg, glove or shoe can be moved, to show the parts in SHOW.
 export const ADULT = 18;
+/** The youngest body there is: three months. Under a year someone counts as an infant. */
+export const INFANT = 0.25;
+export const isInfant = (age) => age < 1;
 /** Unknown ages count as under 18. */
 export const isMinor = (age) => !(age >= ADULT);
 /** The only covered parts that may ever be shown on a child, with clothes on. */
@@ -30,15 +33,15 @@ export function childGarment(region) {
 }
 
 /** Half of children this age are taller than this, in metres. Girls, boys. */
-const TALL = [[1, 0.74, 0.76], [2, 0.86, 0.87], [3, 0.95, 0.96], [4, 1.02, 1.03], [5, 1.09, 1.1], [6, 1.15, 1.16], [7, 1.21, 1.22], [8, 1.27, 1.28], [9, 1.33, 1.33], [10, 1.38, 1.38], [11, 1.45, 1.43], [12, 1.51, 1.49], [13, 1.57, 1.56], [14, 1.6, 1.64], [15, 1.62, 1.7], [16, 1.625, 1.735], [18, 1.63, 1.76]];
-export function childHeight(age, sex) { const a = Math.max(1, Math.min(18, age)), i = Math.max(1, TALL.findIndex((r) => r[0] >= a)), p = TALL[i - 1], q = TALL[i], k = sex === 'female' ? 1 : 2; return p[k] + ((q[k] - p[k]) * (a - p[0])) / (q[0] - p[0]); }
+const TALL = [[0.25, 0.6, 0.615], [0.5, 0.66, 0.675], [0.75, 0.7, 0.72], [1, 0.74, 0.76], [2, 0.86, 0.87], [3, 0.95, 0.96], [4, 1.02, 1.03], [5, 1.09, 1.1], [6, 1.15, 1.16], [7, 1.21, 1.22], [8, 1.27, 1.28], [9, 1.33, 1.33], [10, 1.38, 1.38], [11, 1.45, 1.43], [12, 1.51, 1.49], [13, 1.57, 1.56], [14, 1.6, 1.64], [15, 1.62, 1.7], [16, 1.625, 1.735], [18, 1.63, 1.76]];
+export function childHeight(age, sex) { const a = Math.max(INFANT, Math.min(18, age)), i = Math.max(1, TALL.findIndex((r) => r[0] >= a)), p = TALL[i - 1], q = TALL[i], k = sex === 'female' ? 1 : 2; return p[k] + ((q[k] - p[k]) * (a - p[0])) / (q[0] - p[0]); }
 /** How much of each body shape goes into someone this age: a newborn's, a ten-year-old's, a young adult's. */
 export function growth(age) {
   if (age >= ADULT) return { baby: 0, child: 0, grown: 1 };
-  const a = Math.max(1, Number.isFinite(age) ? age : 10);
+  const a = Math.max(INFANT, Number.isFinite(age) ? age : 10);
   if (a <= 10) { const h = childHeight(a, 'male'), child = Math.max(0, Math.min(1, (h - 0.6) / (1.38 - 0.6))); return { baby: 1 - child, child, grown: 0 }; }
   const g = (a - 10) / 8; return { baby: 0, child: 1 - g, grown: g };
 }
 /** How much of the height is head (chin to crown): a fifth in a toddler, an eighth in an adult. */
-const HEADS = [[1, 4.45], [2, 4.9], [3, 5.25], [5, 5.7], [8, 6.35], [11, 6.95], [14, 7.4], [18, 7.7]];
-export function headShare(age) { const a = Math.max(1, Math.min(18, Number.isFinite(age) ? age : 10)), i = Math.max(1, HEADS.findIndex((r) => r[0] >= a)), p = HEADS[i - 1], q = HEADS[i]; return 1 / (p[1] + ((q[1] - p[1]) * (a - p[0])) / (q[0] - p[0])); }
+const HEADS = [[0.25, 4.0], [0.5, 4.15], [1, 4.45], [2, 4.9], [3, 5.25], [5, 5.7], [8, 6.35], [11, 6.95], [14, 7.4], [18, 7.7]];
+export function headShare(age) { const a = Math.max(INFANT, Math.min(18, Number.isFinite(age) ? age : 10)), i = Math.max(1, HEADS.findIndex((r) => r[0] >= a)), p = HEADS[i - 1], q = HEADS[i]; return 1 / (p[1] + ((q[1] - p[1]) * (a - p[0])) / (q[0] - p[0])); }

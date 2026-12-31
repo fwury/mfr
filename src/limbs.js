@@ -1,13 +1,23 @@
 // Injuries that change the shape of the body: dislocated joints, a missing hand or foot, an eye out of its socket. All are set from what there is to see (see setSeen in body.js):
-//   joints: ['shoulderL', 'elbowR', 'fingerL', 'kneecapR'],  lost: ['handL', 'footR', 'shinL'],  partly: ['handR', 'footL'],  cramp: 1,  eyeOut: 'L'
+//   joints: ['shoulderL', 'elbowR', 'fingerL', 'kneecapR'],  lost: ['handL', 'footR', 'shinL'],  partly: ['handR', 'footL'],  cramp: 1,  eyeOut: 'L',  face: ['jawL', 'cheekR', 'noseL'] (the side it is broken on, or bent towards)
 import * as THREE from 'three';
 import { WR, D2, dot3 } from './chart.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z), low = (s) => s.toLowerCase(), split = (n) => [n.slice(0, -1), n.at(-1)];
 export const JOINTS = ['shoulder', 'elbow', 'finger', 'kneecap'], LOST = ['hand', 'foot', 'shin'];
 const shift = (h, bone, x, y, z) => { const b = h.bone(bone), k = h.scale; h.moved.push([b, b.position.clone()]); b.position.add(V3(x * k, y * k, z * k)); };
+const bell = (p, c, r) => { const x = (p[0] - c[0]) / r[0], y = (p[1] - c[1]) / r[1], z = (p[2] - c[2]) / r[2]; return Math.exp(-(x * x + y * y + z * z)); }, ease = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+/** Broken bones of the face, as a push on each point of it: [sideways, up, forward], in metres. p: a place on the chart. s: 1 for their left. */
+export const FACE_BREAKS = {
+  // The jaw hangs a little and swings to the broken side, with a step in its lower edge and swelling over the break.
+  jaw(p, s) { const low = ease(1.502, 1.470, p[1]) * ease(1.405, 1.432, p[1]) * ease(0.03, 0.075, p[2]), past = ease(0.022, 0.031, p[0] * s), puff = bell(p, [0.056 * s, 1.462, 0.085], [0.034, 0.031, 0.044]); return [s * (0.0072 * low + 0.0078 * puff), low * (-0.0035 + 0.0062 * past), low * (-0.003 * past) + 0.004 * puff]; },
+  // The cheek is flat where the bone has gone in, with a ledge under the eye and swelling below it.
+  cheek(p, s) { const flat = bell(p, [0.053 * s, 1.523, 0.112], [0.017, 0.0115, 0.034]), rim = bell(p, [0.036 * s, 1.5325, 0.132], [0.016, 0.0042, 0.03]), puff = bell(p, [0.048 * s, 1.497, 0.112], [0.019, 0.013, 0.034]); return [s * (-0.0065 * flat + 0.004 * puff), -0.0015 * flat, -0.0085 * flat + 0.0042 * rim + 0.0062 * puff]; },
+  // The bridge is pushed over, with a step where it broke and swelling on both sides.
+  nose(p, s) { const len = ease(1.548, 1.531, p[1]) * ease(1.488, 1.500, p[1]) * ease(0.122, 0.140, p[2]) * ease(0.026, 0.014, Math.abs(p[0])), puff = bell([Math.abs(p[0]), p[1], p[2]], [0.017, 1.528, 0.134], [0.009, 0.013, 0.02]); return [s * 0.0078 * len * (0.55 + 0.45 * ease(1.535, 1.505, p[1])), 0, -0.0034 * bell(p, [0, 1.527, 0.155], [0.012, 0.006, 0.03]) + 0.0042 * puff]; },
+};
 /** Put every joint back where it belongs. */
-export function mend(h) { for (const [b, p] of h.moved ?? []) b.position.copy(p); h.moved = []; h.twist = {}; h.u.uKnee.value.set(0, 0); h.u.uLost.value.set(0, 0, 0, 0); h.u.uShin.value.set(0, 0); for (const [b] of h.gone ?? []) b.scale.setScalar(1); h.gone = []; h.u.uEyeC.value.z = 0; h.remove('stump'); h.remove('eyeOut'); h.heights.clear(); }
+export function mend(h) { for (const [b, p] of h.moved ?? []) b.position.copy(p); h.moved = []; h.twist = {}; h.u.uKnee.value.set(0, 0); h.u.uLost.value.set(0, 0, 0, 0); h.u.uShin.value.set(0, 0); for (const [b] of h.gone ?? []) b.scale.setScalar(1); h.gone = []; h.u.uEyeC.value.z = 0; h.remove('stump'); h.remove('eyeOut'); if (h.faceBroken) h.reface(null); h.heights.clear(); }
 const turn = (a) => new THREE.Quaternion().setFromEuler(new THREE.Euler(...a)), bent = (h) => Object.keys(h.twist).length > 0;
 const FIX = {
   shoulder: (h, s, m) => shift(h, 'upperarm_' + s, -0.020 * m, -0.056, 0.046), // the head of the arm bone drops forward, so the shoulder looks square with a hollow under its edge
@@ -50,9 +60,10 @@ function eyeOut(h, S) {
 }
 /** Show everything of this kind there is on them. Children keep their eyes and limbs: none of this is ever drawn on anyone under 18. */
 export function reshape(h, v) {
-  if (h.moved?.length || h.gone?.length || (h.twist && bent(h)) || h.vis.eyeOut || h.u.uKnee.value.lengthSq()) mend(h); h.moved ??= []; h.gone ??= []; h.twist ??= {}; if (h.minor) return;
+  if (h.moved?.length || h.gone?.length || (h.twist && bent(h)) || h.vis.eyeOut || h.faceBroken || h.u.uKnee.value.lengthSq()) mend(h); h.moved ??= []; h.gone ??= []; h.twist ??= {}; if (h.minor) return;
   for (const n of v.joints ?? []) { const [k, S] = split(n); FIX[k]?.(h, low(S), S === 'L' ? 1 : -1); }
   for (const n of v.partly ?? []) { const [k, S] = split(n), hand = k === 'hand', m = S === 'L' ? 1 : -1; h.u.uLost.value[hand ? (m > 0 ? 'x' : 'y') : m > 0 ? 'z' : 'w'] = -1; h.twist[(hand ? 'hand_' : 'foot_') + low(S)] = turn(hand ? [0, 0, -0.55 * m] : [0.35, 0, 0.45 * m]); } // it hangs at an angle
   if (v.cramp) for (const [s, m] of [['l', 1], ['r', -1]]) { h.twist['hand_' + s] = turn([0, 0, -0.95 * m * v.cramp]); for (const f of ['index', 'middle', 'ring', 'pinky']) { h.twist[f + '_01_' + s] = turn([0, 0, -0.75 * m * v.cramp]); for (const j of [2, 3]) h.twist[`${f}_0${j}_${s}`] = turn([0, 0, 0.16 * m * v.cramp]); } } // wrists and knuckles bent, fingers straight and together
+  if (v.face?.length) { const list = v.face.map((n) => [FACE_BREAKS[split(n)[0]], split(n)[1] === 'L' ? 1 : -1]).filter(([f]) => f); h.reface((p) => list.reduce((a, [f, s]) => { const d = f(p, s); return [a[0] + d[0], a[1] + d[1], a[2] + d[2]]; }, [0, 0, 0])); }
   const ends = (v.lost ?? []).flatMap((n) => lose(h, n)); if (ends.length) h.put('stump', ends); if (v.eyeOut) h.put('eyeOut', eyeOut(h, v.eyeOut)); if (h.moved.length || h.gone.length || bent(h)) { h.heights.clear(); h.setPose(h.poseTarget, true); }
 }

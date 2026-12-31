@@ -33,3 +33,8 @@ test('a necklace lies on the skin, moves aside and comes off, and no child has o
 test('a wheelchair stands on the ground, and its brake and foot plates move', async () => {
   const { createWheelchair } = await import('../src/wheelchair.js'); for (const low of [false, true]) { const c = createWheelchair({ low }), box = new THREE.Box3().setFromObject(c.group); assert.ok(box.min.y > -0.004 && box.min.y < 0.02, `${box.min.y}`); assert.ok(box.max.x - box.min.x < 0.75); c.plates = 'up'; c.brake = false; assert.equal(c.plates, 'up'); assert.equal(c.brake, false); c.dispose(); }
 });
+test('broken bones of the face make it uneven, go back, and never happen to a child', async () => {
+  const at = (h) => h.skin.geometry.attributes.position.array.slice(), far = (a, b) => a.reduce((m, v, i) => Math.max(m, Math.abs(v - b[i])), 0);
+  for (const kind of ['jawL', 'cheekR', 'noseL']) { const h = await build(40), was = at(h); h.setSeen({ marks: [], face: [kind] }, MARKS); const now = at(h); assert.ok(far(was, now) > 0.005 && far(was, now) < 0.02, kind); assert.ok(now.every(Number.isFinite)); h.setSeen({ marks: [] }, MARKS); assert.equal(far(was, at(h)), 0); h.dispose(); }
+  const k = await build(9), was = at(k); k.setSeen({ marks: [], face: ['jawL', 'cheekR', 'noseL'] }, MARKS); assert.equal(far(was, at(k)), 0); k.dispose();
+});
