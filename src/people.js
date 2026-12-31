@@ -69,7 +69,7 @@ const vest = () => c(pick(['vest_orange', 'vest_lime'])), jobs = {
   subway: [0.3, 'transit worker', () => [c('button_shirt', '#33415c'), c('cargo_pants', null, '#22262e'), c('work_boots'), vest()], () => (rnd() < 0.5 ? c('cap', '#22262e') : null)],
   pool: [0.4, 'lifeguard', () => [c('w_tee_shorts', '#c8372d', '#26282c'), c('trainers')], () => null],
 };
-const HELMET = { bike: 'bike_helmet', bikeCracked: 'bike_helmet_cracked', openFace: 'open_helmet', fullFace: 'full_helmet' }, HELMETS_IN = ['#c8372d', '#1f3f66', '#26282c', '#e6e2da', '#2f6fb7', '#39a6a3', '#d8621f'];
+const HELMET = { bike: 'bike_helmet', bikeCracked: 'bike_helmet_cracked', hockey: 'hockey_helmet', hockeyCracked: 'hockey_helmet_cracked', openFace: 'open_helmet', openFaceCracked: 'open_helmet_cracked', fullFace: 'full_helmet', fullFaceCracked: 'full_helmet_cracked' }, HELMETS_IN = ['#c8372d', '#1f3f66', '#26282c', '#e6e2da', '#2f6fb7', '#39a6a3', '#d8621f'];
 /** Head coverings people wear for their faith: only on people nobody has to examine, since the game can't take them off yet. */
 function covering(kin, sex, age, role, may) {
   if ((role === 'patient' && !may) || age < 12) return null; const p = rnd();
@@ -123,7 +123,7 @@ export function makePerson(o = {}) {
   const greying = Math.max(0, Math.min(1, (age - between(38, 62)) / 28)), eyes = kin === 'european' ? weighted({ brown: 30, brownlight: 18, blue: 22, grey: 12, green: 10, lightblue: 8 }) : weighted({ brown: 80, brownlight: 20 });
   const bald = !kid && sex === 'male' && rnd() < (age > 50 ? 0.32 : 0.04), curly = kin === 'african';
   const hair = bald ? null : kid ? childHair(age, sex, curly) : sex === 'female' ? (curly ? weighted(HAIR.curlyWoman) : pick(age > 62 ? HAIR.olderWoman : HAIR.woman)) : curly ? weighted(HAIR.curlyMan) : pick(age > 55 ? HAIR.olderMan : HAIR.man);
-  const head = o.look?.clothes ? null : o.helmet ? c(HELMET[o.helmet] ?? o.helmet, pick(HELMETS_IN)) : covering(kin, sex, age, role, setting.headwear), shown = !head || !/headscarf|turban/.test(head.id);
+  const head = o.look?.clothes ? null : o.helmet ? c(HELMET[o.helmet] ?? o.helmet, pick(/Cracked|_cracked/.test(o.helmet) ? HELMETS_IN.filter((x) => x !== '#26282c') : HELMETS_IN)) /* a crack has to show */ : covering(kin, sex, age, role, setting.headwear), shown = !head || !/headscarf|turban/.test(head.id);
   const beard = head?.id === 'turban' ? 'beard_viking' : role !== 'medic' && sex === 'male' && age > 21 && rnd() < 0.26 ? pick(['beard_viking', 'moustache_viking']) : null;
   const hairColor = pick(kin === 'european' ? LIGHTHAIR : DARKHAIR), feet = pick(FEET[sex]);
   let clothes = role === 'medic' ? [c('polo', '#141d33'), c('cargo_pants', null, '#12161f'), c('black_shoes')] : pick(role === 'bystander' && sex === 'female' && rnd() < 0.4 ? SKIRTS : OUTFIT[sex])();
@@ -136,7 +136,7 @@ export function makePerson(o = {}) {
   const look = {
     skin, tint, race, face, muscle: Math.max(0.12, Math.min(0.95, bell(age > 65 ? 0.4 : sex === 'male' ? 0.58 : 0.45, 0.17))), weight: Math.max(0.18, Math.min(1, bell(0.52, 0.27))),
     tall: between(-0.55, 0.55), height: bell(sex === 'male' ? 1.76 : 1.625, 0.055) - Math.max(0, age - 60) * 0.0012,
-    hair: !shown ? (role === 'patient' ? (head.id === 'turban' ? 'updo' : kin === 'african' ? pick(['braid_bun', 'cornrows']) : pick(['updo', 'ponytail01'])) : null) : hair === 'buzz' ? null : head && /afro|puffs|bun|updo|spiky|long|pony/.test(hair ?? '') ? 'short02' : hair, bald: head?.id === 'headscarf' && role !== 'patient' ? true : bald && shown, hairColor, grey: greying, beard, brow: pick(['eyebrow001', 'eyebrow003', 'eyebrow005', 'eyebrow008', 'eyebrow009', 'eyebrow012']), eyes, glasses: rnd() < (age > 45 ? 0.35 : 0.14) ? pick(['frame_glasses', 'slim_glasses', 'square_glasses', 'round_glasses']) : null, glassesColor: pick(['#161514', '#8d8f93', '#a08040', '#6d2f55', '#4b2f1e', '#5a5e63', '#5b1f24', '#1d2b45']), clothes,
+    hair: !shown ? (role === 'patient' ? (head.id === 'turban' ? 'updo' : kin === 'african' ? pick(['braid_bun', 'cornrows']) : pick(['updo', 'ponytail01'])) : null) : hair === 'buzz' ? null : head && /afro|puffs|bun|updo|spiky|long|pony|layered|tousled/.test(hair ?? '') ? (o.helmet && sex === 'female' && /long|layered|pony/.test(hair) ? 'ponytail01' : 'short02') : hair, bald: head?.id === 'headscarf' && role !== 'patient' ? true : bald && shown, hairColor, grey: greying, beard, brow: pick(['eyebrow001', 'eyebrow003', 'eyebrow005', 'eyebrow008', 'eyebrow009', 'eyebrow012']), eyes, glasses: rnd() < (age > 45 ? 0.35 : 0.14) ? pick(['frame_glasses', 'slim_glasses', 'square_glasses', 'round_glasses']) : null, glassesColor: pick(['#161514', '#8d8f93', '#a08040', '#6d2f55', '#4b2f1e', '#5a5e63', '#5b1f24', '#1d2b45']), clothes,
   };
   if (kid) { look.height = childHeight(age, sex) * between(0.955, 1.045); look.muscle = between(0.35, 0.5); look.brow = pick(['eyebrow001', 'eyebrow005', 'eyebrow008']); look.weight = Math.max(0.3, Math.min(0.75, bell(0.42, 0.12))); if (age < 4) look.glasses = null; else if (rnd() > 0.5) look.glasses = null; }
   const out = { ...look, ...o.look }; if (kid && !(fullyDressed(out.clothes) && out.clothes.every((x) => allowed(x.id)))) out.clothes = clothes; // whatever was asked for

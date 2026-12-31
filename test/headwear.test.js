@@ -13,7 +13,7 @@ before(() => loadLibrary('assets/people/'));
 test('patients wear nothing on the head unless the game asks for it', () => {
   const on = (o) => makePerson({ role: 'patient', age: 35, ...o }).look.clothes.filter((c) => HEADWEAR[c.id]).map((c) => c.id); for (let i = 0; i < 300; i++) assert.deepEqual(on({ setting: { cold: true, weather: 'snow' } }), []);
   const seen = new Set(); for (let i = 0; i < 900; i++) on({ setting: { headwear: true, cold: i % 2 > 0, weather: 'cloudy' }, sex: i % 3 ? 'female' : 'male' }).forEach((x) => seen.add(x)); for (const x of ['headscarf', 'turban', 'knit_hat']) assert.ok(seen.has(x), x);
-  assert.deepEqual(['bike', 'bikeCracked', 'openFace', 'fullFace'].map((helmet) => on({ helmet })[0]), HELMETS); assert.deepEqual(on({ helmet: 'bikeCracked', age: 7 }), ['bike_helmet_cracked']);
+  assert.deepEqual(['bike', 'bikeCracked', 'hockey', 'hockeyCracked', 'openFace', 'openFaceCracked', 'fullFace', 'fullFaceCracked'].map((helmet) => on({ helmet })[0]), HELMETS); assert.deepEqual(on({ helmet: 'bikeCracked', age: 7 }), ['bike_helmet_cracked']);
 });
 test('hats, helmets and turbans come off whole, leave a piece to put down, and go back on', async () => {
   for (const id of Object.keys(HEADWEAR).filter((k) => !/full_helmet|headscarf/.test(k))) {
@@ -23,8 +23,9 @@ test('hats, helmets and turbans come off whole, leave a piece to put down, and g
   }
 });
 test('a full-face helmet: the visor shows the face, and only taking it off reaches the airway', async () => {
-  const h = await wearing('full_helmet'), v = h.takeOff('face'); assert.deepEqual([v.how, v.shows, v.prop], ['visor', ['face'], null]); assert.ok(h.bare('face') && !h.bare('mouth') && !h.bare('head') && hat(h).visible);
-  const r = h.takeOff('mouth'); assert.equal(r.how, 'off'); assert.deepEqual(r.shows, ['head', 'mouth', 'neck']); assert.ok(h.bare('mouth') && h.bare('head')); assert.ok(h.headwear.extra.every((m) => !m.visible)); h.dispose();
+  for (const id of ['full_helmet', 'full_helmet_cracked']) {
+  const h = await wearing(id), v = h.takeOff('face'); assert.deepEqual([v.how, v.shows, v.prop], ['visor', ['face'], null]); assert.ok(h.bare('face') && !h.bare('mouth') && !h.bare('head') && hat(h).visible);
+  const r = h.takeOff('mouth'); assert.equal(r.how, 'off'); assert.deepEqual(r.shows, ['head', 'mouth', 'neck']); assert.ok(h.bare('mouth') && h.bare('head')); assert.ok(h.headwear.extra.every((m) => !m.visible)); h.dispose(); }
   const g = await wearing('full_helmet'); assert.equal(g.takeOff('mouth').how, 'off', 'straight off when it is the airway that matters'); g.dispose();
 });
 test('a hijab is only loosened or eased back, and never taken away', async () => {

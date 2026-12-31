@@ -422,10 +422,14 @@ CRACK = lambda k: .62 + .10 * np.sin(k * 9) + .035 * np.sin(k * 31)  # where a c
 def bike(cracked=False):
     def off(a, k): ribs = .5 + .5 * np.cos(5 * np.arcsin(np.clip(np.sin(a) * np.sin(max(k, .02) * 1.3), -1, 1)) * 2); return .024 + .008 * (1 - k ** 3) + .006 * ribs * np.sin(np.pi * min(1, k * 1.05)) + .010 * max(0, -np.cos(a)) * k + (.0075 * min(1, k * 2.4) if cracked and CRACK(k) < (a if a < np.pi else a - 2 * np.pi) < 1.9 else 0)
     P, U = oval(lambda a: (70 + 13 * np.sin(a) ** 2 + 22 * max(0, -np.cos(a))) * deg, off, 26, 97, .90); P, U = lip(P, U); return joined(grid(P, U), straps())
-def open_helmet():
-    P, U = oval(lambda a: (64 + 42 * min(1, (1 - np.cos(a)) * 1.15) + 10 * max(0, -np.cos(a))) * deg, lambda a, k: .030 + .004 * (1 - k), 26, 73, .92); P, U = lip(P, U); return joined(grid(P, U), straps())
+def split(a, k, on): return .0075 * min(1, k * 2.4) if on and CRACK(k) < (a if a < np.pi else a - 2 * np.pi) < 1.9 else 0  # one side of a crack stands a little proud
+def open_helmet(cracked=False):
+    P, U = oval(lambda a: (64 + 42 * min(1, (1 - np.cos(a)) * 1.15) + 10 * max(0, -np.cos(a))) * deg, lambda a, k: .030 + .004 * (1 - k) + split(a, k, cracked), 26, 97, .92); P, U = lip(P, U); return joined(grid(P, U), straps())
+def hockey(cracked=False):
+    def off(a, k): s_ = abs(np.sin(a)) * np.sin(min(1.5, k * 1.6)); return .019 + .006 * (1 - k ** 2) + .0045 * (np.cos(s_ * 11) > .1) * (k > .12) + .006 * (np.cos(a) < 0) * (k > .3) + split(a, k, cracked)
+    P, U = oval(lambda a: (72 + 30 * min(1, (1 - np.cos(a)) * 1.2) + 8 * max(0, -np.cos(a))) * deg, off, 30, 97, .90); P, U = lip(P, U, .005); return joined(grid(P, U), straps())
 WIN = (79, 115, 66)  # the opening of a full-face helmet: from, to (degrees down from the top) and how far to each side
-def full(kind):
+def full(kind, cracked=False):
     rows = np.r_[np.linspace(0, WIN[0], 13), np.linspace(WIN[0], WIN[1], 7)[1:]]; cols = np.r_[np.linspace(-WIN[2], WIN[2], 23), np.linspace(WIN[2], 360 - WIN[2], 45)[1:]]; c = HC + [0, -.004, -.004]
     if kind != 'shell': lo, hi = (WIN[0] - 3, WIN[1] + 2) if kind == 'visor' else (WIN[0] - 47, WIN[1] - 45); rows = np.linspace(lo, hi, 9); cols = np.linspace(-WIN[2] - 5, WIN[2] + 5, 27)
     else: rows = np.r_[rows, -np.linspace(0, 1, 10)[1:]]
@@ -434,13 +438,19 @@ def full(kind):
         a = A * deg; rim = 124 + 17 * max(0, np.cos(a)) ** 2 - 4 * np.sin(a) ** 2
         for i, t in enumerate(rows):
             th = (t if t >= 0 and not (t == 0 and i > 18) else WIN[1] + (rim - WIN[1]) * -t) * deg; d = np.array([np.sin(th) * np.sin(a), np.cos(th), np.sin(th) * np.cos(a)]); f = max(0, np.cos(a)); chin = f ** 2 * np.clip((th / deg - 106) / 18, 0, 1)
-            P[i, j] = c + d * (reach(d, ROUND * [1, .92, 1]) + .034 + .030 * chin - (.012 * f * np.sin(np.clip((th / deg - 76) / 42, 0, 1) * np.pi) if kind == 'shell' else 0) + {'shell': 0, 'visor': .001, 'up': .010}[kind]); U[i, j] = [(A + 180) / 360, 1 - th / 2.6]
+            P[i, j] = c + d * (reach(d, ROUND * [1, .92, 1]) + .034 + .030 * chin - (.012 * f * np.sin(np.clip((th / deg - 76) / 42, 0, 1) * np.pi) if kind == 'shell' else 0) + {'shell': split(a % (2 * np.pi), th / 2.6, cracked and th / deg < WIN[0] + 1), 'visor': .001, 'up': .010}[kind]); U[i, j] = [(A + 180) / 360, 1 - th / 2.6]
     if kind != 'shell': return grid(P, U)
     V, W, T = grid(*lip(P, U)); m = len(cols); i, j = np.divmod(T.reshape(-1, 3).min(1), m); return V, W, T.reshape(-1, 3)[~((i >= 12) & (i < 18) & (j < 22))].ravel()
 def bike_cloth(cracked, size=512):
     y, x = np.mgrid[0:size, 0:size] / size; k = 1 - y[::-1]; k = y; a = x * 2 * np.pi; g = np.random.default_rng(6).normal(0, 2, (size, size)); s_ = np.sin(a) * np.sin(np.maximum(k, .02) * 1.3); b = np.arcsin(np.clip(s_, -1, 1)); lane = np.abs(((b * 5 / np.pi * 1.0 + .5) % 1) - .5) * 2
     row = (k * 3.3 + .35 * (np.cos(a) > 0)) % 1; vent = (lane < .52) & (np.abs(row - .5) < .33 - .25 * lane ** 2) & (k > .16) & (k < .93); l = np.where(vent, 26., 205.) + g; l = np.where(k > .955, 40., l)
-    if cracked: w = np.where(a > np.pi, a - 2 * np.pi, a); d = np.abs(w - CRACK(k)) * np.sin(np.maximum(k, .05) * 1.4); l = np.where((d < .030 + .016 * np.sin(k * 60)) & (k > .1), 14., l); l = np.where((np.abs(w - CRACK(k) - .5 * (k - .45)) * np.sin(np.maximum(k, .05) * 1.4) < .012) & (k > .45), 24., l); l = np.where((d < .10) & (d > .05) & (g > 1.2) & (k > .1), 120., l)
+    if cracked: w = np.where(a > np.pi, a - 2 * np.pi, a); d = np.abs(w - CRACK(k)) * np.sin(np.maximum(k, .05) * 1.4); l = np.where((d < .050 + .016 * np.sin(k * 47)) & (k > .1), 252., l); l = np.where((d < .030 + .016 * np.sin(k * 60)) & (k > .1), 14., l); l = np.where((np.abs(w - CRACK(k) - .5 * (k - .45)) * np.sin(np.maximum(k, .05) * 1.4) < .012) & (k > .45), 24., l); l = np.where((d < .10) & (d > .05) & (g > 1.2) & (k > .1), 120., l)
+    return np.repeat(np.clip(l, 0, 255)[..., None], 3, 2)
+def helmet_cloth(how, size=512):
+    """Smooth painted shells, with a crack or a hockey helmet's vents and seam drawn on."""
+    y, x = np.mgrid[0:size, 0:size] / size; a = x * 2 * np.pi if 'full' not in how else x * 2 * np.pi - np.pi; a = np.where(a > np.pi, a - 2 * np.pi, a); k = y; g = np.random.default_rng(8).normal(0, 1.5, (size, size)); l = 178 + g; n = np.sin(np.maximum(k, .05) * 1.5)
+    if 'hockey' in how: b = np.abs(a); l = np.where(np.abs(b - 1.62) * n < .012, 60., l); [l := np.where((np.abs(b - c) * n < .075) & (np.abs(k - q) < .022), 24., l) for c, q in ((.35, .45), (.35, .62), (.95, .52), (2.3, .45), (2.3, .62), (2.85, .52))]; l = np.where(((b - 1.55) * n) ** 2 + ((k - .84) * 1.6) ** 2 < .0065, 20., l)
+    if 'cracked' in how: d = np.abs(a - CRACK(k)) * n; e = np.abs(a - CRACK(k) - .55 * (k - .3)) * n; f = np.abs(a - CRACK(k) + .7 * (k - .38)) * n; top = k > .1; l = np.where((d < .10) & (d > .03) & (g > .9) & top, 235., l); l = np.where((d < .040 + .014 * np.sin(k * 47)) & top, 252., l); l = np.where((d < .022 + .012 * np.sin(k * 60)) & top, 12., l); l = np.where(((e < .009) & (k > .3)) | ((f < .009) & (k > .38)), 22., l)
     return np.repeat(np.clip(l, 0, 255)[..., None], 3, 2)
 def scarf_open():
     """The same scarf let down: resting on the shoulders and gathered behind the neck, open in front."""
@@ -490,7 +500,7 @@ def vest_cloth(lime, size=512):
     y, x = np.mgrid[0:size, 0:size] / size; h = .9 + (1 - y) * .55; ax = np.abs((x % .5) * 2 - .5) * .5; g = np.random.default_rng(4).normal(0, 3, (size, size, 1)); a = np.broadcast_to(np.array([206, 222, 44] if lime else [240, 98, 26]), (size, size, 3)) * (1 + .03 * np.sin(x * size * 1.6) * np.sin(y * size * 1.6))[..., None]
     edge = np.array([240, 98, 26] if lime else [224, 226, 60]); near = lambda d, w: np.abs(d) < w; band = near(h - 1.005, .026) | near(h - 1.125, .026); up = near(ax - .098, .024) & (h > 1.12); wide = near(h - 1.005, .038) | near(h - 1.125, .038) | (near(ax - .098, .036) & (h > 1.12))
     a = np.where(wide[..., None], edge * 1., a); a = np.where((band | up)[..., None], 205 + 12 * np.sin((x + y) * size * .8)[..., None], a); a = np.where((near(ax, .004) & (x < .5))[..., None], 60., a); return np.clip(a + g, 0, 255)
-MADE = {'bike_helmet': (bike, 'hat', 'bike'), 'bike_helmet_cracked': (lambda: bike(True), 'hat', 'bike_cracked'), 'open_helmet': (open_helmet, 'hat', 'smooth'), 'full_helmet': (lambda: full('shell'), 'hat', 'smooth'), 'helmet_visor': (lambda: full('visor'), 'visor', 'smooth'), 'helmet_visor_up': (lambda: full('up'), 'visor', 'smooth'), 'headscarf_open': (scarf_open, 'scarf', 'weave'),
+MADE = {'bike_helmet': (bike, 'hat', 'bike'), 'bike_helmet_cracked': (lambda: bike(True), 'hat', 'bike_cracked'), 'open_helmet': (open_helmet, 'hat', 'smooth'), 'open_helmet_cracked': (lambda: open_helmet(True), 'hat', 'helmet_cracked'), 'hockey_helmet': (hockey, 'hat', 'helmet_hockey'), 'hockey_helmet_cracked': (lambda: hockey(True), 'hat', 'helmet_hockey_cracked'), 'full_helmet_cracked': (lambda: full('shell', True), 'hat', 'helmet_full_cracked'), 'full_helmet': (lambda: full('shell'), 'hat', 'smooth'), 'helmet_visor': (lambda: full('visor'), 'visor', 'smooth'), 'helmet_visor_up': (lambda: full('up'), 'visor', 'smooth'), 'headscarf_open': (scarf_open, 'scarf', 'weave'),
         'vest_orange': (vest, 'coat', 'vest_orange'), 'vest_lime': (vest, 'coat', 'vest_lime'), 'headscarf': (headscarf, 'hat', 'weave'), 'kippah': (kippah, 'hat', 'weave'), 'turban': (turban, 'hat', 'weave'), 'hard_hat': (hard_hat, 'hat', 'smooth'), 'scarf': (scarf, 'scarf', 'knit')}
 
 def bind(V):
@@ -554,6 +564,7 @@ if __name__ == '__main__':
         if not only or 'b' in only.split(':')[0]: man['base'] = base(); man['targets'] = targets()
         for k in ('nylon', 'smooth', 'quilt', 'knit', 'weave'): jpg(Image.fromarray(cloth(k).astype('uint8')), 'cloth_' + k, 512, 78)
         for k in (0, 1): jpg(Image.fromarray(vest_cloth(k).astype('uint8')), 'cloth_vest_' + ('orange', 'lime')[k], 512, 82)
+        for k in ('cracked', 'hockey', 'hockey_cracked', 'full_cracked'): jpg(Image.fromarray(helmet_cloth(k).astype('uint8')), 'cloth_helmet_' + k, 512, 82)
         for k in (0, 1): jpg(Image.fromarray(bike_cloth(k).astype('uint8')), 'cloth_bike' + ('', '_cracked')[k], 512, 82)
         some = only.split(':')[1] if ':' in only else ''  # 'i:coat|hat' builds only those items
         if not only or 'i' in only.split(':')[0]:
