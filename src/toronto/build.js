@@ -6,7 +6,8 @@ import * as site from './site.js';
 import * as subway from './subway.js';
 import * as queenwest from './queenwest.js';
 import * as greathall from './greathall.js';
+import * as kensington from './kensington.js';
 
-const ALL = { nathan, nathanrink, harbour, site, subway, queenwest, greathall };
+const ALL = { nathan, nathanrink, harbour, site, subway, queenwest, greathall, kensington };
 export const TORONTO_BUILD = Object.fromEntries(Object.entries(ALL).map(([k, m]) => [k, m.build]));
 export const TORONTO_NEEDS = Object.fromEntries(Object.entries(ALL).map(([k, m]) => [k, m.needs]));
