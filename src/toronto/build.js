@@ -12,7 +12,63 @@ import * as condo from './condo.js';
 import * as rouge from './rouge.js';
 import * as gym from './gym.js';
 import * as climbing from './climbing.js';
+import * as foodcourt from './foodcourt.js';
+import * as curling from './curling.js';
+import * as backyard from './backyard.js';
+import * as carnival from './carnival.js';
+import * as cathedral from './cathedral.js';
+import * as chinatown from './chinatown.js';
+import * as concerthall from './concerthall.js';
+import * as distillery from './distillery.js';
+import * as exhibition from './exhibition.js';
+import * as ferry from './ferry.js';
+import * as gurdwara from './gurdwara.js';
+import * as highpark from './highpark.js';
+import * as library from './library.js';
+import * as market from './market.js';
+import * as museum from './museum.js';
+import * as ruralroad from './ruralroad.js';
+import * as skatepark from './skatepark.js';
+import * as stadium from './stadium.js';
+import * as streetcar from './streetcar.js';
+import * as village from './village.js';
+import * as winterwoods from './winterwoods.js';
 
-const ALL = { nathan, nathanrink, harbour, site, subway, queenwest, greathall, kensington, bluffs, condo, rouge, gym, climbing };
+const ALL = {
+  nathan,
+  nathanrink,
+  harbour,
+  site,
+  subway,
+  queenwest,
+  greathall,
+  kensington,
+  bluffs,
+  condo,
+  rouge,
+  gym,
+  climbing,
+  foodcourt,
+  curling,
+  backyard,
+  carnival,
+  cathedral,
+  chinatown,
+  concerthall,
+  distillery,
+  exhibition,
+  ferry,
+  gurdwara,
+  highpark,
+  library,
+  market,
+  museum,
+  ruralroad,
+  skatepark,
+  stadium,
+  streetcar,
+  village,
+  winterwoods,
+};
 export const TORONTO_BUILD = Object.fromEntries(Object.entries(ALL).map(([k, m]) => [k, m.build]));
 export const TORONTO_NEEDS = Object.fromEntries(Object.entries(ALL).map(([k, m]) => [k, m.needs]));

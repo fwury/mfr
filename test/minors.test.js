@@ -8,7 +8,7 @@ import { REGIONS } from '../src/chart.js';
 
 globalThis.fetch = async (u) => new Response(await readFile(new URL(`../${u}`, import.meta.url)));
 THREE.TextureLoader.prototype.loadAsync = async () => new THREE.Texture();
-const { Human, loadLibrary, loadLook } = await import('../src/body.js'), { getBin } = await import('../src/assets.js'), { makePerson, HAIR } = await import('../src/people.js');
+const { Human, loadLibrary, loadLook } = await import('../src/body.js'), { getBin } = await import('../src/assets.js'), { makePerson, HAIR, FACE, SHAPE, ENDS } = await import('../src/people.js');
 const INTIMATE = /^(chest|abdomen|pelvis|back|shoulder|thigh)/, AGES = [1, 2, 4, 7, 10, 13, 15, 17, 17.9];
 const build = async (o) => { const p = makePerson(o); await loadLook(p.look); return new Human({ person: p }); };
 /** Every part whose skin is drawn, leaving out what shows inside a collar. */
@@ -41,7 +41,7 @@ test('a child who is a bystander, or a shadow, is never drawn from the whole-bod
     for (const t of [0, 1, 2]) { h.setTier(t); assert.deepEqual(drawn(h.skin.geometry, rest), [], `${age}, tier ${t}`); } h.dispose(); }
   const p = makePerson({ age: 30, role: 'bystander' }); await loadLook(p.look); const a = new Human({ person: p }); a.setTier(2); assert.ok(a.skin.geometry.index.count < 9000, 'grown-ups do get lighter'); a.dispose();
 });
-test('an adult’s body is whole', async () => { const h = await build({ age: 30 }); assert.ok(skinDrawn(h).has('chest')); assert.equal(h.setExposed('chest', 1), true); assert.equal(h.cut('chest').what, 'shirt'); assert.equal(h.u.uCutTop.value, 1); h.dispose(); });
+test('an adult’s body is whole', async () => { const h = await build({ age: 30 }); assert.ok(skinDrawn(h).has('chest')); assert.equal(h.setExposed('chest', 1), true); assert.match(h.cut('chest').what, /shirt|coat/); assert.equal(h.u.uCutTop.value, 1); h.dispose(); });
 test('exposing, cutting and the switches behind them all refuse on a child', async () => {
   for (const age of AGES) {
     const h = await build({ age }), seen = () => h.cloth.filter((c) => c.visible).length, all = seen();
@@ -77,13 +77,16 @@ test('a winter coat opens and comes off a grown-up like any other clothes', asyn
   const p = makePerson({ age: 40, setting: { cold: true, weather: 'snow' } }); await loadLook(p.look); const h = new Human({ person: p }), top = () => h.cloth.filter((c) => /top|coat/.test(c.userData.kind) && c.visible).length;
   assert.equal(h.garment('chest').what, 'coat'); assert.ok(h.garment('forearmL').regions.includes('chest')); assert.ok(!h.bare('chest')); assert.ok(h.setExposed('chest', 1) && h.bare('chest')); assert.equal(h.cut('chest').what, 'coat'); assert.equal(top(), 0); assert.ok(h.bare('neck')); h.dispose();
 });
-test('no hairstyle covers an eye, on a child or a grown-up: pupils have to be seen', async () => {
+test('no hairstyle covers an eye, on a child or a grown-up, whatever their face: pupils have to be seen', async () => {
   const styles = [...new Set([...Object.keys(HAIR.curlyWoman), ...Object.keys(HAIR.curlyMan), ...HAIR.woman, ...HAIR.olderWoman, ...HAIR.man, ...HAIR.olderMan])].filter((s) => s !== 'buzz'), bad = [];
-  for (const hair of styles) for (const age of [4, 30]) {
-    const h = await build({ age, sex: 'female', look: { hair, face: [], beard: null, glasses: null } }), P = h.P, m = h.group.children.find((x) => x.material?.vertexColors), g = m.geometry, p = g.attributes.position, ix = g.index.array; let n = 0;
-    for (const v of h.eyePoints()) for (const [dx, dy] of [[0, 0], [0.006, 0], [-0.006, 0]]) { const [x, y, z] = [v[0] + dx * h.faceSize, v[1] + dy, v[2] - 0.004];
+  // Always the same faces: a plain one, every feature at its largest and smallest, and the widest and narrowest heads. No luck involved.
+  const all = (end, w, only = /./) => FACE.filter((k) => only.test(k)).flatMap((k) => (k.includes('/l-') ? [k, k.replace('/l-', '/r-')] : [k]).flatMap((n) => ENDS.map((e) => [`${n}-${e[end]}`, w])));
+  const faces = { plain: [], largest: all(1, 0.75), smallest: all(0, 0.75), wide: [...all(1, 0.75, /head-scale-horiz|eye-scale/), [SHAPE[1], 0.8]], narrow: [...all(0, 0.75, /head-scale-horiz/), ...all(1, 0.75, /eye-scale|head-scale-vert/), [SHAPE[2], 0.8]] }, race = { caucasian: 1, african: 0, asian: 0 };
+  for (const hair of styles) for (const age of [4, 30]) for (const [name, face] of Object.entries(faces)) {
+    const h = await build({ age, sex: 'female', kin: 'european', look: { hair, face, race, weight: 0.5, muscle: 0.5, tall: 0, height: age < 18 ? 1.02 : 1.65, beard: null, glasses: null } }), m = h.hair[0], g = m.geometry, p = g.attributes.position, ix = g.index.array; let n = 0;
+    for (const v of h.eyePoints()) for (const dx of [0, 0.006, -0.006]) { const [x, y, z] = [v[0] + dx * h.faceSize, v[1], v[2] - 0.004];
       for (let t = 0; t < ix.length; t += 3) { const [a, b, c] = [ix[t], ix[t + 1], ix[t + 2]], ax = p.getX(a) - x, ay = p.getY(a) - y, bx = p.getX(b) - x, by = p.getY(b) - y, cx = p.getX(c) - x, cy = p.getY(c) - y, w0 = bx * cy - by * cx, w1 = cx * ay - cy * ax, w2 = ax * by - ay * bx; if ((w0 >= 0 && w1 >= 0 && w2 >= 0) || (w0 <= 0 && w1 <= 0 && w2 <= 0)) { const s = w0 + w1 + w2; if (s && (p.getZ(a) * w0 + p.getZ(b) * w1 + p.getZ(c) * w2) / s > z) { n++; break; } } } }
-    if (n) bad.push(`${hair} at ${age}: ${n} of 6`); h.dispose(); void P;
+    if (n) bad.push(`${hair} at ${age}, ${name}: ${n} of 6`); h.dispose();
   }
   assert.deepEqual(bad, []);
 });

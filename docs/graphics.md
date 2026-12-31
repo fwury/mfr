@@ -32,6 +32,16 @@ After changing any mesh in `assets/people/`, run `node tools/light-bodies.mjs`, 
 - `person.job` says what someone at work does: construction worker (site), transit worker (subway) or lifeguard (pool).
 - Hijab, turban and kippah are worn by bystanders and never by patients, for the reason above.
 
+## Things worn on the head
+Patients wear nothing on the head unless asked: `setScene({ …, headwear: true })` lets them wear hats, hijabs and turbans, and `makePerson({ helmet })` takes `bike`, `hockey`, `openFace` or `fullFace` (both motorcycle), or any of them with `Cracked` added, such as `hockeyCracked`. A full-face visor lifted with `takeOff('face')` shows the face and lets breathing be checked, but the chin bar still blocks a mask or suction: `takeOff('mouth')` takes the helmet off.
+
+- `h.takeOff(part)`, with `head`, `face`, `mouth` (the airway) or `neck`, moves it only as far as that part needs. It answers `{ id, what, how, shows, prop }`, or `null` if nothing is in the way. `prop` is the piece to put down beside them.
+- `how` is `off`, `visor` (lifted), `loosened` (a hijab opened at the neck) or `back` (a hijab eased onto the shoulders).
+- A hijab always stays with the person, and hair stays covered unless the head itself has to be reached. Ask for the part you need, not `head` by habit. Put it back with `h.putBack()` once care allows.
+- `h.bare('head')` and the rest answer `false` while something covers them, so ask it before showing or allowing a finding there.
+
+**Caught in the skin:** `seen.stuck: [{ kind: 'hook', at }, { kind: 'ring', side: 'L', finger: 'ring', swollen: 0 to 1 }]`. Add a `fresh` mark for the colour of a swollen finger.
+
 ## Children
 Anyone under 18, and anyone whose age isn't known, stays fully clothed. The rule is in `src/minors.js`, applied in `src/body.js`, and tested in `test/minors.test.js`.
 
