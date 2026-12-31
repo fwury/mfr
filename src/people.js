@@ -1,5 +1,6 @@
 // Makes up people: name, age, build, face, hair and clothes. No two should look alike.
 import { loadLibrary, loadLook } from './assets.js';
+import { isMinor, fullyDressed, allowed, childHeight } from './minors.js';
 
 const rnd = Math.random, pick = (a) => a[Math.floor(rnd() * a.length)], between = (a, b) => a + rnd() * (b - a);
 const bell = (m, s) => m + s * (rnd() + rnd() + rnd() + rnd() - 2) * 1.75;
@@ -18,7 +19,7 @@ const NAMES = {
 const MIX = { european: { caucasian: 1 }, african: { african: 1 }, asian: { asian: 1 }, southasian: { caucasian: 0.7, african: 0.12, asian: 0.18 }, mideast: { caucasian: 0.9, african: 0.1 }, latin: { caucasian: 0.6, asian: 0.3, african: 0.1 }, firstnations: { asian: 0.62, caucasian: 0.38 } };
 const COMMON = { european: 36, african: 15, asian: 16, southasian: 14, mideast: 7, latin: 7, firstnations: 5 };
 const SKIN = { european: 'c', african: 'a', asian: 's', southasian: 'c', mideast: 'c', latin: 'c', firstnations: 's' };
-const TINT = { european: ['#ffffff', '#fff4ec', '#f6e6d8', '#ffeee4'], african: ['#ffffff', '#e2d6cf', '#ffe9d8', '#c9bbb4'], asian: ['#ffffff', '#fff2e4', '#efd9c4', '#f7e6d6'], southasian: ['#d3b49c', '#b99a82', '#dcc0aa', '#a1836c'], mideast: ['#e8d2c0', '#d6bda8', '#efdccd'], latin: ['#dfc5b0', '#ccae97', '#ebd5c4'], firstnations: ['#e6c3a4', '#d6ae8c', '#efd2b8'] };
+const TINT = { european: ['#ffffff', '#fff4ec', '#f6e6d8', '#ffeee4'], african: ['#ffffff', '#e2d6cf', '#ffe9d8', '#c9bbb4'], asian: ['#ffffff', '#fff2e4', '#efd9c4', '#f7e6d6'], southasian: ['#d3c1b3', '#b9a799', '#dcccbf', '#a19082'], mideast: ['#e8dbd1', '#d6c7bb', '#efe4db'], latin: ['#dfd0c4', '#ccbbad', '#ebded4'], firstnations: ['#e6d2c0', '#d6bfab', '#efdecf'] };
 const DARKHAIR = ['#0b0807', '#15100d', '#1d1512', '#241812'], LIGHTHAIR = ['#0f0b09', '#2b1a10', '#3f2716', '#5a3a1f', '#7a5228', '#a67c45', '#c39a5e', '#6b2c14', '#8a3f1c'];
 
 const SHIRT = ['#1f3f66', '#7d1f24', '#2f5b3c', '#d9d4c8', '#26282c', '#c98a2b', '#5b3b6e', '#6f7f8a', '#a8493a', '#3b7f86', '#e6e2da', '#8a6f52', '#b7597a', '#48583a', '#9db3c4', '#d8b14a', '#334a8a', '#57302c'];
@@ -39,6 +40,12 @@ const OUTFIT = {
   ],
 };
 const SKIRTS = [() => [c('blouse_skirt', null, null)], () => [c('sweater', pick(SHIRT)), c('long_skirt', null, pick(TROUSER))], () => [c('plain_tee', pick(SHIRT)), c('knee_skirt', null, pick(TROUSER))]]; // for people who stay on their feet
+// Under 18: only clothes that cover the trunk, shoulders and thighs (see minors.js), in brighter colours for the youngest.
+const BRIGHT = ['#c8372d', '#2f6fb7', '#e0a526', '#3f9a57', '#d9679a', '#7a55a8', '#e67b35', '#39a6a3', '#e6e2da', '#26345c'];
+const childClothes = (age, sex) => { const hue = () => pick(age < 12 ? BRIGHT : SHIRT), legs = () => pick(age < 12 && rnd() < 0.4 ? TROUSER : DENIM); return pick([
+  () => [c('tee_jeans', hue(), legs())], () => [c('longsleeve_jeans', hue(), legs())], () => [c('white_tee_jeans', hue(), legs())], () => [c('striped_shirt_jeans', null, legs())], () => [c('sweater', hue()), c('cargo_pants', null, pick(TROUSER))],
+  ...(age < 7 ? [() => [c('overalls', null, pick(['#3c4a5c', '#8a4a3a', '#2f4a3a', '#6b5a8a']))]] : [() => [c('denim_shirt_jeans', hue(), legs())]]), ...(sex === 'female' ? [() => [c('w_tee_jeans', hue(), legs())], () => [c('w_tee_jeans', hue(), legs())], () => [c('sweater', hue()), c('loose_pants', null, pick(TROUSER))]] : []), ])(); };
+const childHair = (age, sex, curly) => curly ? (sex === 'female' ? weighted({ afro01: 40, braid01: 30, ponytail01: 20, short01: 10 }) : weighted({ buzz: 50, afro01: 25, short04: 25 })) : sex === 'female' ? (age < 3 ? pick(['short02', 'short01', 'blunt_bob_with_bangs']) : pick(['long01', 'ponytail01', 'ponytail01', 'inverted_bob', 'braid01', 'blunt_bob_with_bangs'])) : pick(['short01', 'short02', 'short02', 'short04']);
 const FEET = { male: ['brown_shoes', 'worn_shoes', 'loafers', 'runners', 'runners', 'ankle_boots'], female: ['runners', 'runners', 'flats', 'worn_shoes', 'ankle_boots'] };
 const FACE = ['nose/nose-hump', 'nose/nose-scale-vert', 'nose/nose-scale-horiz', 'nose/nose-width1', 'nose/nose-width2', 'nose/nose-width3', 'nose/nose-volume', 'nose/nose-scale-depth', 'nose/nose-nostrils-width', 'chin/chin-width', 'chin/chin-height', 'chin/chin-prominent', 'chin/chin-jaw-drop', 'mouth/mouth-scale-horiz', 'mouth/mouth-lowerlip-volume', 'mouth/mouth-upperlip-volume', 'mouth/mouth-lowerlip-height', 'forehead/forehead-scale-vert', 'forehead/forehead-nubian', 'head/head-scale-horiz', 'head/head-scale-vert', 'cheek/l-cheek-volume', 'cheek/l-cheek-bones', 'cheek/l-cheek-inner', 'eyes/l-eye-scale', 'eyes/l-eye-height2', 'eyes/l-eye-bag', 'ears/l-ear-scale', 'ears/l-ear-lobe', 'ears/l-ear-flap', 'neck/neck-scale-horiz', 'neck/neck-double'];
 const SHAPE = ['head/head-oval', 'head/head-round', 'head/head-rectangular', 'head/head-square', 'head/head-triangular', 'head/head-invertedtriangular', 'head/head-diamond'];
@@ -52,29 +59,33 @@ const describe = (x) => (x.top ? `${HUES[x.top] ?? 'Dark'} ${WORN[x.id] ?? 'top'
 
 let last = {};
 export function makePerson(o = {}) {
-  const role = o.role ?? 'patient', sex = o.sex ?? pick(['female', 'male']); let kin = o.kin ?? weighted(COMMON); if (!o.kin && kin === last.kin && rnd() < 0.5) kin = weighted(COMMON);
+  const role = o.role ?? 'patient', kid = o.age != null && isMinor(o.age), sex = o.sex ?? pick(['female', 'male']); let kin = o.kin ?? weighted(COMMON); if (!o.kin && kin === last.kin && rnd() < 0.5) kin = weighted(COMMON);
   const age = o.age ?? Math.round(role === 'medic' ? between(24, 52) : weighted({ young: 40, mid: 30, old: 30 }) === 'old' ? between(62, 88) : between(18, 62));
   const from = NAMES[kin], other = NAMES[rnd() < 0.14 ? pick(Object.keys(NAMES)) : kin], name = o.name ?? `${pick(from[sex])} ${pick(other.last)}`;
   const S = SKIN[kin] + (sex === 'female' ? 'f' : 'm') + '_', band = age < 38 ? 'y' : age < 60 ? 'm' : 'o'; let skin = S + band;
   if (kin === 'european' && sex === 'female' && age < 40 && rnd() < 0.35) skin = 'cf_f'; if (kin === 'european' && sex === 'male' && age > 34 && age < 62 && rnd() < 0.4) skin = 'cm_s';
   if (kin === 'southasian' && sex === 'female' && age < 45 && rnd() < 0.6) skin = 'if_y'; if (/latin|mideast/.test(kin) && sex === 'male' && age < 45 && rnd() < 0.5) skin = 'im_b';
-  const tint = /if_y|im_b/.test(skin) ? pick(['#ffffff', '#f0dccb', '#e2c6ae']) : pick(TINT[kin]);
+  if (kid) { const soft = age < 14 || sex === 'female'; skin = kin === 'southasian' ? (soft ? pick(['if_y', 'cf_m']) : 'cm_y') : soft ? (SKIN[kin] === 'c' ? pick(kin === 'european' ? ['cf_f', 'cf_y', 'cf_m'] : ['cf_y', 'cf_m']) : SKIN[kin] + 'f_y') : SKIN[kin] + 'm_y'; } // no stubble or lines
+  const tint = /if_y|im_b/.test(skin) ? pick(['#ffffff', '#eee1d6', '#dccdc0']) : pick(TINT[kin]);
   const race = Object.fromEntries(['caucasian', 'african', 'asian'].map((k) => [k, Math.max(0, (MIX[kin][k] ?? 0) + between(-0.12, 0.12))])), sum = race.caucasian + race.african + race.asian; for (const k in race) race[k] /= sum;
   const face = []; for (const k of FACE) { if (rnd() < 0.35) continue; const w = between(-0.6, 0.6); for (const n of k.includes('/l-') ? [k, k.replace('/l-', '/r-')] : [k]) for (const e of ENDS) face.push([`${n}-${e[w > 0 ? 1 : 0]}`, Math.abs(w)]); }
   if (rnd() < 0.75) face.push([pick(SHAPE), between(0.25, 0.8)]);
   const greying = Math.max(0, Math.min(1, (age - between(38, 62)) / 28)), eyes = kin === 'european' ? weighted({ brown: 30, brownlight: 18, blue: 22, grey: 12, green: 10, lightblue: 8 }) : weighted({ brown: 80, brownlight: 20 });
-  const bald = sex === 'male' && rnd() < (age > 50 ? 0.32 : 0.04), curly = kin === 'african';
-  const hair = bald ? null : sex === 'female' ? (curly ? weighted({ afro01: 40, braid01: 18, short01: 12, ponytail01: 14, buzz: 6, bob02: 10 }) : age > 65 ? pick(['bob01', 'bob02', 'short01', 'inverted_bob', 'short03']) : pick(['bob01', 'bob02', 'braid01', 'long01', 'long01', 'ponytail01', 'ponytail01', 'blunt_bob_with_bangs', 'inverted_bob', 'straight_bangs', 'short_messy_hair'])) : curly ? weighted({ buzz: 45, afro01: 22, short04: 18, short01: 15 }) : pick(['short01', 'short02', 'short03', 'short04', 'short02', 'short_messy_hair', 'buzz']);
+  const bald = !kid && sex === 'male' && rnd() < (age > 50 ? 0.32 : 0.04), curly = kin === 'african';
+  const hair = bald ? null : kid ? childHair(age, sex, curly) : sex === 'female' ? (curly ? weighted({ afro01: 40, braid01: 18, short01: 12, ponytail01: 14, buzz: 6, bob02: 10 }) : age > 65 ? pick(['bob01', 'bob02', 'short01', 'inverted_bob', 'short03']) : pick(['bob01', 'bob02', 'braid01', 'long01', 'long01', 'ponytail01', 'ponytail01', 'blunt_bob_with_bangs', 'inverted_bob', 'straight_bangs', 'short_messy_hair'])) : curly ? weighted({ buzz: 45, afro01: 22, short04: 18, short01: 15 }) : pick(['short01', 'short02', 'short03', 'short04', 'short02', 'short_messy_hair', 'buzz']);
   const beard = role !== 'medic' && sex === 'male' && age > 21 && rnd() < 0.26 ? pick(['beard_viking', 'moustache_viking']) : null;
   const hairColor = pick(kin === 'european' ? LIGHTHAIR : DARKHAIR), feet = pick(FEET[sex]);
   let clothes = role === 'medic' ? [c('polo', '#141d33'), c('cargo_pants', null, '#12161f'), c('black_shoes')] : pick(role === 'bystander' && sex === 'female' && rnd() < 0.4 ? SKIRTS : OUTFIT[sex])();
-  if (role !== 'medic') clothes.push(clothes[0].id === 'business_suit' ? c('black_shoes') : c(feet, feet === 'flats' && rnd() < 0.5 ? pick(TROUSER) : null));
+  if (kid) clothes = childClothes(age, sex);
+  if (kid) clothes.push(c(pick(['runners', 'runners', 'worn_shoes']))); else if (role !== 'medic') clothes.push(clothes[0].id === 'business_suit' ? c('black_shoes') : c(feet, feet === 'flats' && rnd() < 0.5 ? pick(TROUSER) : null));
   const look = {
     skin, tint, race, face, muscle: Math.max(0.12, Math.min(0.95, bell(age > 65 ? 0.4 : sex === 'male' ? 0.58 : 0.45, 0.17))), weight: Math.max(0.18, Math.min(1, bell(0.5, 0.2))),
     tall: between(-0.55, 0.55), height: bell(sex === 'male' ? 1.76 : 1.625, 0.055) - Math.max(0, age - 60) * 0.0012,
     hair: hair === 'buzz' ? null : hair, bald, hairColor, grey: greying, beard, brow: pick(['eyebrow001', 'eyebrow003', 'eyebrow005', 'eyebrow008', 'eyebrow009', 'eyebrow012']), eyes, glasses: rnd() < (age > 45 ? 0.35 : 0.14) ? 'frame_glasses' : null, glassesColor: pick(['#161514', '#4b2f1e', '#5a5e63', '#5b1f24', '#1d2b45']), clothes,
   };
-  last = { kin }; return { name, sex, age, short: describe(clothes[0]), ...o, look: { ...look, ...o.look } };
+  if (kid) { look.height = childHeight(age, sex) * between(0.955, 1.045); look.muscle = between(0.35, 0.5); look.brow = pick(['eyebrow001', 'eyebrow005', 'eyebrow008']); look.weight = Math.max(0.3, Math.min(0.75, bell(0.42, 0.12))); if (age < 4) look.glasses = null; else if (rnd() > 0.5) look.glasses = null; }
+  const out = { ...look, ...o.look }; if (kid && !(fullyDressed(out.clothes) && out.clothes.every((x) => allowed(x.id)))) out.clothes = clothes; // whatever was asked for
+  last = { kin }; return { name, sex, age, short: describe(out.clothes[0]), ...o, look: out };
 }
 
 /* People are prepared ahead of time, so a new one can step in at once. */

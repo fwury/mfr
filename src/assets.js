@@ -29,8 +29,12 @@ export async function loadLibrary(url, onProgress = () => {}) {
   base = url; let n = 0; const step = (p) => p.then((v) => (onProgress(++n / 7), v));
   man = await step((await fetch(base + 'people.json')).json());
   await Promise.all([step(loadBin('base', man.base.dir)), step(loadBin('targets', man.targets.dir)), ...['eyes', 'teeth', 'eyelashes'].map((i) => step(loadItem(i)))]);
-  onProgress(1);
+  await loadLight(); onProgress(1);
 }
+let light = null;
+/** Shorter triangle lists for bystanders ('mid') and for shadows and far-off people ('far'), made by tools/light-bodies.mjs. Without them everyone is simply drawn in full. */
+async function loadLight() { try { const [d, b] = await Promise.all([fetch(base + 'light.json').then((r) => (r.ok ? r.json() : null)), bytes(base + 'light.bin')]); light = d && { d, b: new Uint16Array(b) }; } catch { light = null; } }
+export const lightTri = (id, k) => { const e = light?.d[id]?.[k]; return e ? light.b.subarray(e[0], e[0] + e[1]) : null; };
 async function loadItem(id) {
   const m = man.items[id];
   await Promise.all([loadBin(id, m.dir), m.map && loadTex(m.map), m.normal && loadTex(m.normal, false), m.bump && loadTex(m.bump, false)]);

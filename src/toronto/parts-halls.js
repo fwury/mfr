@@ -2,6 +2,7 @@
 // Light: `Shell` multiplies every corner's colour by how much light reaches it from the lamps and windows it's told about, so a hall has pools of light and dark corners without real lamps.
 import * as THREE from 'three';
 import { canvasTex } from '../park.js';
+import { fetched } from '../kit.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const V3 = THREE.Vector3, PI = Math.PI;
@@ -11,8 +12,8 @@ export const line = (n, f) => Array.from({ length: n }, (_, i) => f(i));
 /* ---------- textures: a few files, the rest drawn once and kept ---------- */
 const kept = new Map(), once = (k, f) => { if (!kept.has(k)) kept.set(k, f()); return kept.get(k); };
 const loader = new THREE.TextureLoader();
-/** The place asks for these by name first ('../toronto/marble'), so by now the picture is already in the browser's memory. */
-const file = (f, color = true) => once(f, () => { const t = loader.load(`assets/${f}.jpg`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (color) t.colorSpace = THREE.SRGBColorSpace; return t; });
+/** The place asks for these by name first ('../toronto/marble'), so by now they are ready to draw. */
+const file = (f, color = true) => fetched(f.replace('places/', '').replace('toronto/', '../toronto/')) ?? once(f, () => { const t = loader.load(`assets/${f}.jpg`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (color) t.colorSpace = THREE.SRGBColorSpace; return t; });
 const tiling = (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
 const noise = (s) => { let a = s; return () => ((a = (a * 16807) % 2147483647) - 1) / 2147483646; };
 /** A drawing in greys, as heights, turned into a normal map. */
@@ -36,6 +37,10 @@ const STUFF = {
   terrazzo: () => ({ map: file('toronto/terrazzo_color'), roughness: 0.2, k: [1 / 0.9, 1 / 0.9] }),
   polished: () => STUFF.terrazzo(), // the same, as a floor that shows a faint reflection
   ceiling: () => ({ map: once('ceil', () => speck(256, 256, '#f4f2ec', 900, (c, r) => { c.fillStyle = `rgba(90,86,76,${0.1 + r() * 0.25})`; c.fillRect(r() * 256, r() * 256, 2, 2); c.fillStyle = '#b9b5aa'; c.fillRect(0, 0, 256, 3); c.fillRect(0, 0, 3, 256); })), roughness: 0.95, k: [1 / 0.6, 1 / 0.6] }),
+  stone: () => ({ map: file('toronto/limestone_color'), normalMap: file('toronto/limestone_normal', false), roughness: 0.85, k: [0.5, 0.5] }),
+  slab: () => STUFF.marble(), // the same, where nothing is reflected
+  marble: () => ({ map: file('toronto/marble_color'), normalMap: file('toronto/marble_normal', false), roughness: 0.16, k: [1 / 3.6, 1 / 3.6] }),
+  ashlar: () => ({ map: file('toronto/ashlar_color'), normalMap: file('toronto/ashlar_normal', false), roughness: 0.85, k: [1 / 4.8, 1 / 4.8] }),
   concrete: () => ({ map: file('places/concrete_color'), normalMap: file('places/concrete_normal', false), roughness: 0.93, k: [0.35, 0.35] }),
   ballast: () => ({ map: file('places/gravel_color'), normalMap: file('places/gravel_normal', false), roughness: 1, k: [0.7, 0.7] }),
   boards: () => ({ map: file('places/boards_color'), normalMap: file('places/boards_normal', false), roughness: 0.42, k: [0.55, 0.55] }),
@@ -44,7 +49,7 @@ const STUFF = {
   steel: () => ({ map: once('brushed', () => speck(256, 256, '#e9e9e9', 2600, (c, r) => { const v = 205 + r() * 50; c.fillStyle = `rgba(${v},${v},${v},0.4)`; const x = r() * 256, y = r() * 256; c.fillRect(x, y, 90, 1); c.fillRect(x - 256, y, 90, 1); })), roughness: 0.36, metalness: 0.82, k: [1, 1.6] }),
   ribbed: () => ({ normalMap: once('ribs', () => relief(16, 128, (c) => { const g = c.createLinearGradient(0, 0, 0, 128); for (let i = 0; i <= 8; i++) g.addColorStop(i / 8, i % 2 ? '#fff' : '#222'); c.fillStyle = g; c.fillRect(0, 0, 16, 128); }, 6)), roughness: 0.36, metalness: 0.82, k: [1, 4] }),
   tactile: () => ({ map: once('domeC', () => speck(256, 256, '#fff', 260, (c, r) => { c.fillStyle = `rgba(70,60,30,${r() * 0.12})`; c.beginPath(); c.arc(r() * 256, r() * 256, 2 + r() * 12, 0, 7); c.fill(); })), normalMap: once('domeN', () => relief(256, 256, (c) => { c.fillStyle = '#000'; c.fillRect(0, 0, 256, 256); for (let i = 0; i < 10; i++) for (let j = 0; j < 10; j++) { const x = 12.8 + i * 25.6, y = 12.8 + j * 25.6, g = c.createRadialGradient(x, y, 3, x, y, 9); g.addColorStop(0, '#fff'); g.addColorStop(0.55, '#ccc'); g.addColorStop(1, '#000'); c.fillStyle = g; c.fillRect(x - 10, y - 10, 20, 20); } }, 2.4)), roughness: 0.7, k: [1 / 0.6, 1 / 0.6] }),
-  plain: () => ({ roughness: 0.72 }), gloss: () => ({ roughness: 0.28 }), bronze: () => ({ roughness: 0.38, metalness: 0.78 }), cloth: () => ({ roughness: 0.95, side: THREE.DoubleSide }), rubber: () => ({ roughness: 0.6 }),
+  plain: () => ({ roughness: 0.72 }), gloss: () => ({ roughness: 0.28 }), bronze: () => ({ roughness: 0.38, metalness: 0.78 }), needle: () => ({ roughness: 0.9, side: THREE.DoubleSide }), cloth: () => ({ roughness: 0.95, side: THREE.DoubleSide }), rubber: () => ({ roughness: 0.6 }),
   glass: () => ({ roughness: 0.04, metalness: 0.3, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide }),
   ink: () => ({ roughness: 0.1, metalness: 0.6 }),
 };
@@ -66,6 +71,14 @@ export function moulding(pts, L, n = 1) {
   const p = [], q = []; for (let i = 0; i < pts.length - 1; i++) { const [a, y0] = pts[i], [b, y1] = pts[i + 1], l = Math.hypot(b - a, y1 - y0) || 1, N = [0, -(b - a) / l, (y1 - y0) / l]; for (let k = 0; k < n; k++) { const x0 = -L / 2 + (L * k) / n, x1 = x0 + L / n; for (const [x, z, y] of [[x0, a, y0], [x1, a, y0], [x1, b, y1], [x0, a, y0], [x1, b, y1], [x0, b, y1]]) { p.push(x, y, z); q.push(...N); } } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(q, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((p.length / 3) * 2), 2)); return g;
 }
+
+/** A surface from flat quads, f(u, v) giving [x, y, z] for u and v from 0 to 1, or a list of quads. Every face is turned towards the point `to(x, y, z)`. */
+export function quads(list, to) {
+  const p = [], q = [], A = new V3(), B = new V3(), C = new V3(), D = new V3(), N = new V3(), T = new V3();
+  for (const [a, b, c, d] of list) { A.set(...a); B.set(...b); C.set(...c); D.set(...d); N.copy(C).sub(A).cross(T.copy(D).sub(B)).normalize(); T.set(...to(...a)).sub(A); const flip = N.dot(T) < 0; if (flip) N.negate(); for (const v of flip ? [A, C, B, A, D, C] : [A, B, C, A, C, D]) { p.push(v.x, v.y, v.z); q.push(N.x, N.y, N.z); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(q, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((p.length / 3) * 2), 2)); return g;
+}
+export const sheet = (f, nu, nv, to) => quads(line(nu * nv, (n) => { const i = n % nu, j = Math.floor(n / nu); return [f(i / nu, j / nv), f((i + 1) / nu, j / nv), f((i + 1) / nu, (j + 1) / nv), f(i / nu, (j + 1) / nv)]; }), to);
 
 export class Shell {
   constructor(b, o) { this.b = b; this.g = grade(b, o); this.parts = new Map(); this.shelf = null; this.lamps = []; }
@@ -95,17 +108,19 @@ export class Shell {
   }
   /** Paint or stains straight on a surface: letters on tile, marks on a floor. Nothing is drawn behind them. */
   mark(w, h, draw, x, y, z, o = {}) { const L = (this.paint ??= newShelf(1024)), keep = this.shelf; this.shelf = L; this.sign(w, h, draw, x, y, z, { res: 200, ...o, as: 'mark' }); this.shelf = keep; return this; }
+  /** Where a picture is on the shared sheet, for shapes that aren't flat. */
+  art(key, w, h, res, draw) { const L = (this.shelf ??= newShelf(this.g.low ? 1024 : 2048)); if (!L.done.has(key)) L.done.set(key, L.place(w, h, res, draw)); return L.done.get(key); }
   text(t, w, h, x, y, z, o = {}) { return this.sign(w, h, (c, W, H) => words(c, t, W, H, o), x, y, z, { key: `${t}|${w}|${h}|${o.bg}|${o.fg}`, ...o }); }
   /** A lamp for the worked-out light: a point, or a strip from a to c. down: it only shines downwards. */
   lamp(a, c, color, power, o = {}) { const n = c ? Math.max(1, Math.round(Math.hypot(c[0] - a[0], c[1] - a[1], c[2] - a[2]) / (o.step ?? 2))) : 1, q = new THREE.Color(color), at = new V3(); for (let i = 0; i < n; i++) { const t = c ? (i + 0.5) / n : 0; at.set(...a); if (c) at.lerp(new V3(...c), t); at.applyMatrix4(this.b.m); this.lamps.push({ x: at.x, y: at.y, z: at.z, r: q.r * power / n, g: q.g * power / n, b: q.b * power / n, reach: (o.reach ?? 14) ** 2, soft: o.soft ?? 1.2, down: !!o.down }); } return this; }
-  /** Merge everything, with the light worked in. ambient(x, y, z) says how much light there is anyway. */
-  finish({ ambient = () => 0.5, max = 2.1, mirror = null } = {}) {
+  /** Merge everything, with the light worked in. ambient(x, y, z) says how much light there is anyway. calm: how much of the lamps' colour to take out, 0 to 1. */
+  finish({ ambient = () => 0.5, max = 2.1, mirror = null, calm = 0 } = {}) {
     const out = new THREE.Group(), L = this.lamps, cell = 4, grid = new Map(); // lamps by the strip of the hall they reach
     for (const l of L) { const r = Math.sqrt(l.reach); for (let i = Math.floor((l.x - r) / cell); i <= Math.floor((l.x + r) / cell); i++) { if (!grid.has(i)) grid.set(i, []); grid.get(i).push(l); } }
     const mats = new Map();
     for (const [key, list] of this.parts) {
       const [name, flag] = key.split('|'), g = mergeGeometries(list); list.forEach((x) => x.dispose()); if (!BARE.test(name) && name !== 'soft') { const P = g.attributes.position.array, N = g.attributes.normal.array, C = g.attributes.color.array;
-        for (let i = 0; i < P.length; i += 3) { const x = P[i], y = P[i + 1], z = P[i + 2]; let r, gg, bb; r = gg = bb = ambient(x, y, z, N[i], N[i + 1], N[i + 2]); for (const l of grid.get(Math.floor(x / cell)) ?? []) { const dx = l.x - x, dy = l.y - y, dz = l.z - z, d2 = dx * dx + dy * dy + dz * dz; if (d2 > l.reach) continue; const d = Math.sqrt(d2) || 0.01, dot = (dx * N[i] + dy * N[i + 1] + dz * N[i + 2]) / d, k = Math.max(0, 0.18 + 0.82 * dot) * (l.down ? Math.max(0.1, dy / d) : 1) * (1 - d2 / l.reach) / (d2 + l.soft); r += l.r * k; gg += l.g * k; bb += l.b * k; } C[i] *= Math.min(max, r); C[i + 1] *= Math.min(max, gg); C[i + 2] *= Math.min(max, bb); } }
+        for (let i = 0; i < P.length; i += 3) { const x = P[i], y = P[i + 1], z = P[i + 2]; let r, gg, bb; r = gg = bb = ambient(x, y, z, N[i], N[i + 1], N[i + 2]); for (const l of grid.get(Math.floor(x / cell)) ?? []) { const dx = l.x - x, dy = l.y - y, dz = l.z - z, d2 = dx * dx + dy * dy + dz * dz; if (d2 > l.reach) continue; const d = Math.sqrt(d2) || 0.01, dot = (dx * N[i] + dy * N[i + 1] + dz * N[i + 2]) / d, k = Math.max(0, 0.18 + 0.82 * dot) * (l.down ? Math.max(0.1, dy / d) : 1) * (1 - d2 / l.reach) / (d2 + l.soft); r += l.r * k; gg += l.g * k; bb += l.b * k; } if (calm) { const m = r * 0.34 + gg * 0.5 + bb * 0.16; r += (m - r) * calm; gg += (m - gg) * calm; bb += (m - bb) * calm; } C[i] *= Math.min(max, r); C[i + 1] *= Math.min(max, gg); C[i + 2] *= Math.min(max, bb); } }
       if (!mats.has(name)) mats.set(name, this.material(name, mirror)); const o = new THREE.Mesh(g, mats.get(name)); o.castShadow = flag === 'c'; o.receiveShadow = !/^(glow|bill|lit|soft)$/.test(name); if (name === 'soft') o.renderOrder = 1; if (name === 'mark') o.renderOrder = 2; if (name === 'glass') o.renderOrder = 3; out.add(o);
       if (mirror?.on && (flag === 'm' || mirror.of?.test(name))) { const m = new THREE.Mesh(g, mats.get(name)); m.scale.y = -1; m.position.y = -0.002; m.renderOrder = -2; out.add(m); }
       if (mirror?.on && mirror.floor === name) o.renderOrder = -1;
@@ -117,7 +132,7 @@ export class Shell {
     if (name === 'glow') return new THREE.MeshBasicMaterial({ vertexColors: true });
     if (name === 'soft') { const m = new THREE.MeshBasicMaterial({ color: '#000', alphaMap: once('soft', () => canvasTex(64, 64, (c) => { const im = c.createImageData(64, 64); for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) { const f = (v) => { const t = Math.min(1, (1 - Math.abs(v / 31.5 - 1)) * 2.2); return t * t * (3 - 2 * t); }, v = 255 * f(x) * f(y), i = (y * 64 + x) * 4; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; } c.putImageData(im, 0, 0); }, false)), transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }); return m; }
     if (name === 'mark') { const t = this.paint.finish(), m = new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.4, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }); m.addEventListener('dispose', () => t.dispose()); return m; }
-    if (name === 'bill' || name === 'lit') { const t = this.shelf.finish(), m = name === 'lit' ? new THREE.MeshBasicMaterial({ map: t, vertexColors: true }) : new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.45 }); m.addEventListener('dispose', () => t.dispose()); return m; }
+    if (/^(bill|lit|banner)$/.test(name)) { const t = this.shelf.finish(), m = name === 'banner' ? new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }) : name === 'lit' ? new THREE.MeshBasicMaterial({ map: t, vertexColors: true }) : new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.45 }); m.addEventListener('dispose', () => t.dispose()); return m; }
     const { k, ...s } = STUFF[name](); if (low) delete s.normalMap; const m = new THREE.MeshStandardMaterial({ vertexColors: true, ...s }); if (mirror?.on && mirror.floor === name) { m.transparent = true; m.opacity = mirror.opacity ?? 0.88; } return m;
   }
 }
@@ -130,11 +145,11 @@ function metric(g, k, rot) {
 
 /* ---------- signs: everything flat with a picture on it shares one texture ---------- */
 function newShelf(N) {
-  const cv = document.createElement('canvas'); cv.width = cv.height = N; const c = cv.getContext('2d'); let x = 2, y = 2, row = 0, t = null; const scale = N / 2048;
+  const cv = document.createElement('canvas'); cv.width = cv.height = N; const c = cv.getContext('2d'); let top = 2, t = null; const rows = [], scale = N / 2048;
   return { done: new Map(), place(w, h, res, draw) {
-    let W = Math.max(8, Math.round(w * res * scale)), H = Math.max(8, Math.round(h * res * scale)); const f = Math.min(1, (N - 4) / W); W = Math.round(W * f); H = Math.round(H * f); if (x + W + 2 > N) { x = 2; y += row + 4; row = 0; } if (y + H > N) { console.warn('Sign picture is full'); y = 2; }
-    c.save(); c.translate(x, y); c.beginPath(); c.rect(0, 0, W, H); c.clip(); draw(c, W, H); c.restore(); const u = [(x + 0.5) / N, 1 - (y + H - 0.5) / N, (W - 1) / N, (H - 1) / N]; x += W + 4; row = Math.max(row, H); return u;
-  }, finish() { if (!t) { t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; } return t; }, used: () => (y + row) / N };
+    let W = Math.max(8, Math.round(w * res * scale)), H = Math.max(8, Math.round(h * res * scale)); const f = Math.min(1, (N - 4) / W); W = Math.round(W * f); H = Math.round(H * f); let q = rows.filter((r) => r.h >= H && r.h < H * 1.6 + 8 && r.x + W + 2 <= N).sort((a, b) => a.h - b.h)[0]; if (!q) { if (top + H > N) q = rows.filter((r) => r.h >= H && r.x + W + 2 <= N).sort((a, b) => a.h - b.h)[0]; if (!q) { if (top + H > N) { console.warn('Sign picture is full'); return [0, 0, 0.001, 0.001]; } q = { y: top, h: H, x: 2 }; rows.push(q); top += H + 4; } } const x = q.x, y = q.y; q.x += W + 4;
+    c.save(); c.translate(x, y); c.beginPath(); c.rect(0, 0, W, H); c.clip(); draw(c, W, H); c.restore(); const u = [(x + 0.5) / N, 1 - (y + H - 0.5) / N, (W - 1) / N, (H - 1) / N]; return u;
+  }, finish() { if (!t) { t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; } return t; }, used: () => top / N };
 }
 export const words = (c, t, w, h, { bg = '#1d1f20', fg = '#ffffff', font = 600, size = 0.62, pad = 0.9, left = false, family = 'Archivo, "Helvetica Neue", Arial, sans-serif' } = {}) => { if (bg) { c.fillStyle = bg; c.fillRect(0, 0, w, h); } const L = String(t).split('\n'); let z = (h * size) / L.length; const set = () => (c.font = `${font} ${z}px ${family}`); set(); const m = Math.max(...L.map((x) => c.measureText(x).width)); if (m > w * pad) { z *= (w * pad) / m; set(); } c.fillStyle = fg; c.textAlign = left ? 'left' : 'center'; c.textBaseline = 'middle'; L.forEach((x, i) => c.fillText(x, left ? w * (1 - pad) / 2 : w / 2, h / 2 + (i - (L.length - 1) / 2) * z * 1.2 + z * 0.06)); };
 

@@ -133,12 +133,18 @@ def targets():
         s = n[len('targets/'):]
         if s.startswith('macrodetails/'):
             q = s.split('/')[-1]
-            if 'proportions' in s or 'baby' in q or 'child' in q: continue  # adults only
+            if 'proportions' in s or 'baby' in q or 'child' in q: continue  # children are made below
             if '/height/' in s or 'height' in q.split('-')[-1]:
                 if 'averagemuscle' not in q: continue
             keep.append((q, n))
         elif s.split('/')[0] in ('nose', 'mouth', 'chin', 'cheek', 'head', 'forehead', 'neck', 'ears', 'eyes', 'eyebrows') and 'caucasian' not in s: keep.append((s, n))
         elif s.startswith('stomach/'): keep.append((s, n))
+    # Children have one shape whatever their sex: the average of the two, for each ancestry and weight.
+    for a in ('baby', 'child'):
+        for k, mid in [(f'{r}-{a}', f'{r}-%s-{a}') for r in ('caucasian', 'african', 'asian')] + [(f'universal-{a}-{w}', f'universal-%s-{a}-averagemuscle-{w}') for w in ('minweight', 'averageweight', 'maxweight')]:
+            d = np.zeros((len(BV), 3))
+            for sx in ('female', 'male'): t = 'targets/macrodetails/' + mid % sx; d[z[t + '.index'].astype(int)] += z[t + '.vector'] / 2
+            i = np.where(np.abs(d).max(1) > 3)[0]; p.add(k, np.column_stack([i, np.round(d[i])]).astype(np.int32).astype(np.int16).T, '<i2')
     for q, n in keep:
         i, v = z[n + '.index'].astype(int), z[n + '.vector']; m = np.abs(v).max(1) > (3 if '/' not in q else 1); i, v = i[m], v[m]
         if not len(i): continue

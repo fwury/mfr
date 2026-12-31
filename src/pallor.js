@@ -21,10 +21,3 @@ export const SWEAT = `
       }
       gWet = max(gWet, uWet * where * 0.36);
     }`;
-const OLD = [/c = mix\(c, mix\(c, vec3\(g\) \* vec3\(1\.07[^\n]*\n/, /c = mix\(c, mix\(c, vec3\(g\) \* vec3\(1\.12, 0\.93, 0\.88\)[^\n]*\n/];
-/** Try it on someone without changing body.js. */
-export function tryOn(human) {
-  const m = human.skin.material, was = m.onBeforeCompile, key = m.customProgramCacheKey();
-  m.onBeforeCompile = function (s, r) { was.call(this, s, r); if (OLD.some((o) => !o.test(s.fragmentShader))) console.warn('pallor: the skin shader has changed'); s.fragmentShader = s.fragmentShader.replace(OLD[0], '').replace(OLD[1], (PALLOR + SWEAT).replace(/\$/g, '') + '\n'); };
-  m.customProgramCacheKey = () => key + '-pallor'; m.needsUpdate = true;
-}

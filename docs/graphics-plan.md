@@ -15,19 +15,40 @@ Measured with `tools/shots.mjs` at 640 × 400 in software rendering, in one view
 - **People cost the most.** Each has 54,000 to 59,000 triangles in 12 to 15 parts, drawn again for the shadow. The ravine trail is the heaviest place, with 1,000,000 triangles in view.
 - Bystanders use the patient's full skin shader, although nobody examines them.
 
+Since then, bystanders and shadows have been made lighter. The same measurement on High and Low, before and after:
+
+| Place | High | Low |
+|---|---|---|
+| Hall | 594 ms, 332,000 triangles → 478 ms, 198,000 | 315 ms, 196,000 → 203 ms, 107,000 |
+| Street | 486 ms, 405,000 → 412 ms, 257,000 | 286 ms, 299,000 → 224 ms, 222,000 |
+| Practice ground | 616 ms, 522,000 → 500 ms, 297,000 | 348 ms, 355,000 → 295 ms, 244,000 |
+
+People differ from run to run, so small differences mean little. The street and practice figures were taken just before Low also dropped its finest skin and cloth detail.
+
 ## Ranked
-1. **Lighter bystanders.** A simpler body and a plain skin shader beyond about 2 m, and a simple stand-in for shadows. This pays for everything below.
+1. **Lighter bystanders.** Done. They are drawn more simply beyond about 2.5 m and again beyond 8 m, and everyone casts a shadow from a light body. After changing any mesh in `assets/people/`, run `node tools/light-bodies.mjs`.
 2. **Contact shadows.** On cloudy days and indoors, people and objects look as if they float. Add soft dark patches under feet, bodies, cars and furniture, then ambient occlusion on High only.
-3. **Paleness, sweat and bleeding.** Bleeding is built (`src/blood.js`). Paleness and sweat are ready to go into the skin shader (`src/pallor.js`).
-4. **Healthy skin.** Medium-brown skin comes out saturated orange, which also hides flushing. Correct the tints, then add pores and softer light through the skin.
+3. **Paleness, sweat and bleeding.** Bleeding is built (`src/blood.js`). Paleness and sweat are in the skin shader (`src/pallor.js`).
+4. **Healthy skin.** Done: medium-brown skin no longer comes out orange.
 5. **Clothes that fit the weather.** Bystanders stand on winter ice in a tank top or a skirt. Add coats, hats, boots and rain jackets, chosen by season and weather.
-6. **Light and weather.** Cloudy scenes are flat and dark, and rain is a few long lines. Add brighter cloudy light, wet reflective ground, splashes, and pools of lamplight at night.
+6. **Light and weather.** Rain, splashes, puddles and brighter cloudy days are done (`src/weather.js`). Still to do: snow that is easier to see, pools of lamplight at night, and keeping rain out from under roofs.
 7. **Places that look lived in.** Shop windows are flat black, cars are boxes, walls are bare and distant trees are paper cut-outs. Add window interiors, better cars, street furniture, signs and layered backgrounds. Do this for the Toronto places first.
 8. **Ground.** Grass and floors visibly repeat, and the trail's hillside shows stripes. Mix two scales of texture, and add edges, leaves, dirt and cracks.
 9. **Hair and cloth.** Hair edges are hard and folds are painted on.
 10. **Bystanders who react.** They stand still with their arms at their sides. Add shifting weight, looking, pointing and phones.
 11. **Equipment models,** seen close up in your hands.
 12. **Children,** for the later multi-casualty mode, always fully clothed.
+
+## Known faults
+- Black patches in the park lawn are gone since the new picture code in `src/render.js`. The cause was never found, so look out for them.
+- Loose things left at the scene keep about 7 meshes in memory after each call, because `stage()` in `src/game.js` takes them away without disposing of them. Textures do not leak: they level off at about 135, as people's clothes and hair stay loaded.
+
+## Who is doing what
+| Chat and branch | Files |
+|---|---|
+| Graphics, `claude/graphics` | `src/render.js`, `src/world.js`, `src/park.js`, `src/blood.js`, `src/pallor.js`, `src/car.js`, `src/fire.js`, `src/weather.js`, and in `src/body.js` only `material()`, `FRAG`, `Human.update` and lighter bystanders |
+| People, `claude/graphics-people` | `src/people.js`, `assets/people/`, `tools/build_people.py`, and in `src/body.js` everything else: shape, clothing, hair, children |
+| Toronto places, `claude/graphics-places` | `src/toronto/`, `src/kit.js`, `src/places.js`, `assets/places/` |
 
 ## Settings that should really reduce lag
 | Setting | Low | Medium | High |
