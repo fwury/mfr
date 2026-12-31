@@ -64,6 +64,8 @@ Look at a body part. The numbers are the same everywhere:
 | 6 | Move clothing | Lift, roll up, take off a shoe, or cover again |
 | 7 | Cut clothing off | The whole piece |
 
+Techniques come first in the list, only for the part you're looking at. The list never depends on the patient's condition, so it doesn't hint at what's right. CSM is never listed.
+
 **The close-up** appears on every palpation, normal or not, with no words. Paired regions use both hands and show a slice for each; with one hand busy you feel one side. Sweeping with H never shows it. For now it shows normal tissue, plus swelling or a shifted bone for the practice injuries.
 
 **M** turns or moves the whole patient. **G** lifts your hands, palms toward you, to check for blood. CSM questions are ordinary lines in Talk: the patient names the finger or toe you're really touching. For a survey, use **hands-on mode** (H).
