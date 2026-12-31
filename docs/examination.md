@@ -40,6 +40,26 @@ Only what is listed under "Agreed" is settled; the rest of the proposal is still
    - Pain shows in the patient's face, movement and voice, not in the close-up.
    - H sweeps don't show it, so they miss subtle findings.
 
+6. **Felt findings**, as shown in the close-up:
+
+   | Finding | Close-up | Sound |
+   |---|---|---|
+   | Normal | Skin dips evenly and springs back; bone is smooth and still | Soft rustle |
+   | Swelling | Raised, slower to dip than the other side | As normal |
+   | Deformity | A step, dent or bump in the line of the bone | As normal |
+   | Crepitus | Rough bone ends catch as you press | Coarse grating |
+   | Instability | A piece of bone shifts when it should stay still | Soft clunk, or none |
+   | Subcutaneous emphysema | Tiny bubbles move away under the skin; bone is normal | Fine crackling |
+   | Tracheal deviation | Windpipe to one side of the notch above the breastbone | As normal |
+   | Flail chest | One section of ribs sinks as the rest rises | Sometimes grating |
+   | Firm abdomen | Barely dents, and stays that way | As normal |
+   | Guarding | Soft at first, then tightens as you press | The patient may gasp |
+
+   - Severity varies, and not every injury shows every sign.
+   - Tenderness never appears in the close-up. An unresponsive patient may not react at all.
+   - Thick clothing muffles findings: major deformity gets through, but crackling or a small step doesn't. A thin shirt makes little difference.
+   - Repeatedly pressing a broken bone causes more pain each time.
+
 **To confirm:** `docs/scope.md` allows a log roll into the recovery position at both levels. The assumption is that this stays, and only log rolling to examine the back is MFR only.
 
 ## Proposal so far
@@ -100,4 +120,4 @@ I'd also add:
 - **NPA:** the scope only rules it out for facial trauma. I'd add suspected basilar skull fracture.
 - **Pelvis:** some protocols advise against pressing it, or against repeating it once it's unstable. Please check what your St. John manual says.
 
-**Waiting on the player:** how each felt finding looks and sounds in the close-up, then the findings you see or hear. Nothing gets built until the player says so.
+**Waiting on the player:** the findings you see or hear. Nothing gets built until the player says so.
