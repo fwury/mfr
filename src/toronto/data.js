@@ -14,11 +14,14 @@ import { place as gym } from './gym.data.js';
 import { place as climbing } from './climbing.data.js';
 import { place as foodcourt } from './foodcourt.data.js';
 import { place as curling } from './curling.data.js';
+import { place as aquarium } from './aquarium.data.js';
 import { place as backyard } from './backyard.data.js';
+import { place as ballpark } from './ballpark.data.js';
 import { place as carnival } from './carnival.data.js';
 import { place as cathedral } from './cathedral.data.js';
 import { place as chinatown } from './chinatown.data.js';
 import { place as concerthall } from './concerthall.data.js';
+import { place as cottage } from './cottage.data.js';
 import { place as distillery } from './distillery.data.js';
 import { place as exhibition } from './exhibition.data.js';
 import { place as ferry } from './ferry.data.js';
@@ -26,11 +29,15 @@ import { place as gurdwara } from './gurdwara.data.js';
 import { place as highpark } from './highpark.data.js';
 import { place as library } from './library.data.js';
 import { place as market } from './market.data.js';
+import { place as mosque } from './mosque.data.js';
 import { place as museum } from './museum.data.js';
+import { place as nuitblanche } from './nuitblanche.data.js';
+import { place as orchard } from './orchard.data.js';
 import { place as ruralroad } from './ruralroad.data.js';
 import { place as skatepark } from './skatepark.data.js';
 import { place as stadium } from './stadium.data.js';
 import { place as streetcar } from './streetcar.data.js';
+import { place as trainhall } from './trainhall.data.js';
 import { place as village } from './village.data.js';
 import { place as winterwoods } from './winterwoods.data.js';
 
@@ -50,11 +57,14 @@ export const TORONTO = {
   climbing,
   foodcourt,
   curling,
+  aquarium,
   backyard,
+  ballpark,
   carnival,
   cathedral,
   chinatown,
   concerthall,
+  cottage,
   distillery,
   exhibition,
   ferry,
@@ -62,11 +72,15 @@ export const TORONTO = {
   highpark,
   library,
   market,
+  mosque,
   museum,
+  nuitblanche,
+  orchard,
   ruralroad,
   skatepark,
   stadium,
   streetcar,
+  trainhall,
   village,
   winterwoods,
 };

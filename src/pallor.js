@@ -8,7 +8,7 @@ export const PALLOR = `
       float under = exp(-(pow((ax - 0.031) / 0.019, 2.0) + pow((p.y - 1.532) / 0.0075, 2.0))) * face; // shadows under the eyes
       c = mix(c, c * vec3(0.74, 0.72, 0.76), under * k * 0.75);
       float mouth = exp(-pow(pow(p.x / 0.027, 2.0) + pow((p.y - 1.4765) / 0.0165, 2.0), 2.0)) * smoothstep(0.122, 0.136, p.z), beds = max(max(lip, mouth * smoothstep(0.02, 0.10, (c.r - c.g) / max(0.02, c.r) - 0.10)), 0.8 * smoothstep(0.452, 0.474, ax) * step(0.9, p.y)); g = luma(c); // lips and nail beds: no red left at all
-      c = mix(c, mix(vec3(g) * vec3(1.17, 0.98, 0.85), vec3(g) * vec3(1.18, 0.98, 0.84) + vec3(0.040, 0.034, 0.028), deep), beds * min(1.0, k * 1.15) * 0.94);
+      c = mix(c, mix(vec3(g) * vec3(1.17, 0.98, 0.85), vec3(g) * vec3(1.10, 0.98, 0.93) + vec3(0.036, 0.031, 0.029), deep), beds * min(1.0, k * 1.15) * 0.94);
     }`;
 /** Cold sweat: a sheen, then beads on the forehead, lip, temples, neck and chest. uWet from 0 to 1. */
 export const SWEAT = `

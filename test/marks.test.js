@@ -23,3 +23,13 @@ test('patients get a simpler mesh far off, but dressings are always cut from the
   h.addPad('p', h.surface('forearmL'), { radius: 0.04 }); assert.equal(n(), full); EYE.set(0, 1.6, 0); h.dispose();
 });
 test('none of that is ever drawn on a child', async () => { for (const age of [3, 9, 17]) { const h = await build(age), was = h.bone('upperarm_l').position.toArray().join(); h.setSeen({ marks: [], joints: ['shoulderL'], lost: ['handL', 'footR'], eyeOut: 'R' }, MARKS); assert.equal(h.bone('upperarm_l').position.toArray().join(), was); assert.equal(h.u.uLost.value.lengthSq(), 0); assert.ok(!h.vis.stump && !h.vis.eyeOut); h.dispose(); } });
+
+test('a necklace lies on the skin, moves aside and comes off, and no child has one', async () => {
+  const h = await build(40), j = h.addNecklace({ metal: 'silver' }), A = h.skin.geometry.attributes.position, a = new THREE.Vector3(), b = new THREE.Vector3(); assert.ok(j.inTheWay);
+  for (const m of j.meshes) { const g = m.geometry.attributes, w = g.skinWeight; for (let i = 0; i < g.position.count; i += 23) { let near = 1; a.fromBufferAttribute(g.position, i); for (let v = 0; v < A.count; v++) near = Math.min(near, a.distanceTo(b.fromBufferAttribute(A, v))); assert.ok(near < 0.03, `${near}`); assert.ok(Math.abs(w.getX(i) + w.getY(i) + w.getZ(i) + w.getW(i) - 1) < 0.01); } }
+  assert.equal(h.moveNecklace('aside'), true); assert.equal(j.inTheWay, false); assert.deepEqual(j.meshes.map((m) => m.visible), [false, true]); assert.equal(h.moveNecklace('nowhere'), false); assert.equal(h.moveNecklace('off'), true); assert.ok(j.meshes.every((m) => !m.visible)); assert.equal(h.moveNecklace('on'), false); h.dispose();
+  for (const age of [4, 17]) { const c = await build(age); assert.equal(c.addNecklace(), null); assert.equal(c.moveNecklace('aside'), false); c.dispose(); }
+});
+test('a wheelchair stands on the ground, and its brake and foot plates move', async () => {
+  const { createWheelchair } = await import('../src/wheelchair.js'); for (const low of [false, true]) { const c = createWheelchair({ low }), box = new THREE.Box3().setFromObject(c.group); assert.ok(box.min.y > -0.004 && box.min.y < 0.02, `${box.min.y}`); assert.ok(box.max.x - box.min.x < 0.75); c.plates = 'up'; c.brake = false; assert.equal(c.plates, 'up'); assert.equal(c.brake, false); c.dispose(); }
+});
