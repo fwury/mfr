@@ -8,6 +8,7 @@ import { PALLOR, SWEAT } from './pallor.js';
 import { Headwear, HEADWEAR, HIDES_HAIR, nextStep, visorMaterial } from './headwear.js';
 import { hook, ring, swell } from './smallthings.js';
 import { necklace } from './jewellery.js';
+import { carry } from './pregnant.js';
 import { reshape, LOST_LOOK, PARTLY } from './limbs.js';
 import { LOOK, HELP, MATTED, EYE_LOOK, markNumber } from './marks.js';
 import { PAD_SPOTS } from './chest.js';
@@ -54,7 +55,7 @@ function shape(l, sex, age) {
   const build = (h) => { for (const k in T) if (!k.includes('/') && k.endsWith('height') === h) { let w = 1; for (const t of k.split('-')) w *= t.endsWith('height') ? (l.tall > 0 === (t === 'maxheight') ? Math.abs(l.tall) : 0) : F[t] ?? 0; add(k, w); } };
   build(false); build(true);
   for (const [k, w] of l.face) add(k, kid ? w * (0.35 + 0.65 * G.grown) : w);
-  if (kid) growHead(P, headShare(age));
+  if (kid) growHead(P, headShare(age)); else if (l.pregnant > 0) carry(P, chart().C, l.pregnant);
   let lo = 9, hi = -9; for (let i = 0; i < 13380; i++) { const y = P[i * 3 + 1]; if (y < lo) lo = y; if (y > hi) hi = y; }
   const s = Math.max(kid ? 0.8 : 0.9, Math.min(kid ? 1.25 : 1.12, l.height / (hi - lo)));
   for (let i = 0; i < P.length; i += 3) { P[i] *= s; P[i + 1] = (P[i + 1] - lo) * s; P[i + 2] *= s; }
@@ -468,6 +469,8 @@ const SEATED = new Set([POSES.seated, POSES.seatedKnees, POSES.sit, POSES.sitLea
 /** Sitting and watching, on a seat about 0.4 m high: hands in the lap, or on the knees. For people nobody examines. */
 POSES.seated = { q: E(0, 0, 0), b: { ...pair('thigh', -1.5, 0, 0.08), ...pair('shin', 1.42, 0, 0), spine: [0.06, 0, 0], chest: [0.05, 0, 0], ...pair('upperArm', -0.32, 0, -0.06), ...pair('forearm', -1.12, 0, -0.52) } };
 POSES.seatedKnees = { q: E(0.05, 0, 0), b: { ...pair('thigh', -1.55, 0, 0.17), ...pair('shin', 1.4, 0, 0), spine: [0.22, 0, 0], chest: [0.12, 0, 0], neck: [-0.08, 0, 0], ...pair('upperArm', -0.72, 0, -0.12), ...pair('forearm', -0.7, 0, -0.14) } };
+/** Lying back with head and shoulders raised, knees bent and feet flat, hands folded on the belly, over a sheet. */
+POSES.birth = { q: LIE, side: true, b: { spine: [0.34, 0, 0], chest: [0.26, 0, 0], neck: [0.12, 0, 0], head: [0.06, 0, 0], ...pair('upperArm', -0.45, 0, -0.2), ...pair('forearm', -0.95, 0, -0.75), ...pair('thigh', -0.98, 0, 0.24), ...pair('shin', 1.95, 0, 0), ...pair('foot', 0.5, 0, 0) } };
 /** An infant on their back, arms and knees bent up; and face down along a rescuer's forearm or lap, head lower than the chest, for back blows. */
 POSES.infant = { q: LIE, side: true, b: { ...pair('upperArm', -0.35, 0, -0.75), ...pair('forearm', -1.35, 0, 0.35), ...pair('thigh', -0.62, 0, 0.24), ...pair('shin', 0.95, 0, 0), ...pair('foot', 0.2, 0.2, 0), head: [0.02, 0, 0] } };
 POSES.infantBlows = { q: LIE.clone().multiply(E(0, Math.PI, 0)).premultiply(E(0.3, 0, 0)), side: true, b: { ...pair('upperArm', -0.7, 0, -0.3), ...pair('forearm', -0.7, 0, 0.1), ...pair('thigh', -0.3, 0, 0.18), ...pair('shin', 0.55, 0, 0), neck: [-0.05, 0.25, 0], head: [-0.05, 0.3, 0] } };
