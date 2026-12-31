@@ -105,6 +105,13 @@ Only what is listed under "Agreed" is settled; the rest of the proposal is still
    - **MFR:** recognize it, act within scope, and include it in the handover.
    - Treatment scope doesn't change: a sucking chest wound is spotted and reported at SFA, but cared for at MFR only.
 
+9. **Lung sounds:** an optional MFR extra, off by default, added after the rest of the examination works.
+   - Take out the stethoscope, then hold a click on the chest or back to listen there. The back follows the same access rules as palpation.
+   - It needs bare skin; clothing muffles and scratches, and a noisy scene makes it harder. No label says what is being heard.
+   - Sounds: normal, wheezes, crackles, rhonchi, stridor, and reduced or absent on one or both sides. Use real recordings with a licence that allows it.
+   - Never marked when off. When on, they support the handover but unlock no treatment outside MFR scope.
+   - Stridor, audible wheezing, gurgling and snoring don't need a stethoscope, so they are in the main game at both levels.
+
 **To confirm:** `docs/scope.md` allows a log roll into the recovery position at both levels. The assumption is that this stays, and only log rolling to examine the back is MFR only.
 
 ## Proposal so far
@@ -135,11 +142,9 @@ The same list shows for every body part, so it never hints. Right-click opens th
 | G | Lift your hands and check your palms for blood |
 
 - **CSM:** "Which finger am I touching?", "Wiggle your fingers" and "Squeeze my hands" move to the general Talk list. The hand menu currently offers some of these, which is a prompt.
-- **Auscultation:** take out the stethoscope, then click where to listen.
 
 ### Scope points to settle
-- **Lung sounds** are excluded from both levels in our scope document. I'd add them later as an optional MFR extra.
 - **NPA:** the scope only rules it out for facial trauma. I'd add suspected basilar skull fracture.
 - **Pelvis:** some protocols advise against pressing it, or against repeating it once it's unstable. Please check what your St. John manual says.
 
-**Waiting on the player:** whether and how to add lung sounds. Nothing gets built until the player says so.
+**Waiting on the player:** the NPA rule for a suspected basilar skull fracture. Nothing gets built until the player says so.
