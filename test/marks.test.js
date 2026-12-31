@@ -14,4 +14,12 @@ test('dislocated and missing limbs change the body, and go back when they are ta
   h.setSeen({ marks: [], joints: JOINTS.map((j, i) => j + 'LR'[i % 2]), lost: LOST.map((l) => l + 'R'), eyeOut: 'L' }, MARKS); assert.notEqual(at('upperarm_l'), was[0]); assert.notEqual(at('lowerarm_r'), was[1]); assert.deepEqual(h.u.uLost.value.toArray(), [0, 1, 0, 1]); assert.ok(h.vis.stump && h.vis.eyeOut); assert.equal(h.u.uKnee.value.y, 1);
   h.setSeen({ marks: [] }, MARKS); assert.deepEqual(['upperarm_l', 'lowerarm_r', 'middle_02_l'].map(at), was); assert.equal(h.u.uLost.value.lengthSq() + h.u.uKnee.value.lengthSq() + h.u.uEyeC.value.lengthSq(), 0); assert.ok(!h.vis.stump && !h.vis.eyeOut); assert.equal(h.bone('hand_r').scale.x, 1); h.dispose();
 });
+test('partly severed and cramped limbs bend, and a lower leg can be gone', async () => {
+  const h = await build(40); h.setSeen({ marks: [], partly: ['handL', 'footR'], lost: ['shinL'], cramp: 1, still: 'R', ankles: 0.8 }, MARKS); assert.deepEqual(h.u.uLost.value.toArray(), [-1, 0, 0, -1]); assert.deepEqual(h.u.uShin.value.toArray(), [1, 0]); assert.ok(h.twist.hand_l && h.twist.foot_r && h.twist.index_02_r); assert.deepEqual(h.u.uStill.value.toArray(), [0, 1]); assert.equal(h.u.uAnkle.value, 0.8);
+  h.setSeen({ marks: [] }, MARKS); assert.deepEqual(h.twist, {}); assert.equal(h.u.uLost.value.lengthSq() + h.u.uShin.value.lengthSq() + h.u.uStill.value.lengthSq() + h.u.uAnkle.value, 0); h.dispose();
+});
+test('patients get a simpler mesh far off, but dressings are always cut from the full one', async () => {
+  const { EYE } = await import('../src/body.js'), h = await build(35), n = () => h.skin.geometry.index.count; EYE.set(0, 1, 1); h.update(0.01); const full = n(); EYE.set(0, 1, 6); h.update(0.01); const mid = n(); EYE.set(0, 1, 20); h.update(0.01); assert.ok(full > mid && mid > n()); assert.ok(!h.lite);
+  h.addPad('p', h.surface('forearmL'), { radius: 0.04 }); assert.equal(n(), full); EYE.set(0, 1.6, 0); h.dispose();
+});
 test('none of that is ever drawn on a child', async () => { for (const age of [3, 9, 17]) { const h = await build(age), was = h.bone('upperarm_l').position.toArray().join(); h.setSeen({ marks: [], joints: ['shoulderL'], lost: ['handL', 'footR'], eyeOut: 'R' }, MARKS); assert.equal(h.bone('upperarm_l').position.toArray().join(), was); assert.equal(h.u.uLost.value.lengthSq(), 0); assert.ok(!h.vis.stump && !h.vis.eyeOut); h.dispose(); } });

@@ -132,7 +132,7 @@ export function palpated(events, clicks, after = -Infinity) {
   const at = clicks.map((c) => Math.max(...c.map((k) => events.find((e) => e.id === 'feel' && e.spots?.includes(k) && e.t > after)?.t ?? Infinity)));
   return { n: at.filter(Number.isFinite).length, of: clicks.length, end: Math.max(...at) };
 }
-/** trauma: only an injury calls for the whole body to be checked, twice. */
+/** trauma: an injury, or someone not fully alert, calls for the whole body to be checked, twice. */
 export function sequence(events, { alert = true, trauma = true } = {}) {
   const rapid = pass(events, ['feel'], RAPID), count = (p) => (p.n && p.n < p.of ? ` (${p.n} of ${p.of})` : '');
   const has = (...ids) => events.some((e) => ids.includes(e.id));
@@ -156,15 +156,14 @@ export function sequence(events, { alert = true, trauma = true } = {}) {
   ]);
   const pt = primary.done ? Math.max(first('breathing', 8).t, first('pulse', 8).t) : Infinity;
   const toe = palpated(events, HEAD_TO_TOE, rapid.end);
-  const sample = ['S', 'A', 'M', 'P', 'L', 'E'].filter((l) => has('sample' + l));
+  const sample = ['S', 'A', 'M', 'P', 'L', 'E'].filter((l) => (l === 'E' ? has('sampleE', 'moi') : l === 'A' ? has('sampleA', 'asaQ') : has('sample' + l)));
   const rr2 = first('breathing', 25, pt), hr2 = first('pulse', 25, pt);
   const secondary = stage('Secondary survey', [
     ['SAMPLE' + (sample.length && sample.length < 6 ? ` (${sample.join('')})` : ''), sample.length === 6],
     ['Breathing, about 30 seconds', rr2],
     ['Pulse, about 30 seconds', hr2],
     ['Pupils', has('pupils')],
-    ['Head to toe: each region palpated' + count(toe), toe.end < Infinity],
-    ['CSM in hands and feet', ['hand', 'foot'].every((x) => events.some((e) => e.id === 'csm' && e.region.startsWith(x)))],
+    ...(trauma ? [['Head to toe: each region palpated' + count(toe), toe.end < Infinity], ['CSM in hands and feet', ['handL', 'handR', 'footL', 'footR'].every((x) => events.some((e) => e.id === 'csm' && e.region === x))]] : []),
   ]);
   const st = Math.max(rr2?.t ?? Infinity, hr2?.t ?? Infinity) + 1;
   const ongoing = stage('Ongoing care', [

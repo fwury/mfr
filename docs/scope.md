@@ -72,62 +72,51 @@ Set by the user (December 2026). This replaces the longer list from the manual's
 ---
 
 ## 3. Scene survey
-- Hazards: identify, control if safe, otherwise stay back and call for the right service
-- PPE: gloves
-- PPE: mask, gown and eye protection as needed **(MFR)**
-- Number of casualties
-- Approach from the feet and call "Don't move!" if head/spinal injury is possible
-- Identify yourself
-- Responsiveness (AVPU); if alert, orientation to person, place and time
-- Consent
-  - Alert and capable: ask explicitly
-  - Minor who understands the condition and treatment: may consent or refuse personally
-  - Child too young to understand: ask the parent or guardian; implied if none is present
-  - Unresponsive or not capable: implied
-- Refusal: explain risks, confirm understanding by repeat-back, advise when to seek care, keep observing, still call 911
-- Consent withdrawn after care began: all of the above, plus the patient's signature and two witnesses
-- Mechanism of injury, by observation and questions
-- Manual in-line stabilization, handed to a bystander or partner
-- Call 911 and send for an AED or other resources
-- START / JumpSTART triage **(MFR)**
+In this order, at both levels:
+
+1. Impression: danger, number of casualties, "Don't move!" if the spine could be hurt. Call 911 at once if the scene can't be made safe, there are many casualties, or it's plainly needed. With many casualties, START / JumpSTART triage comes before anyone's care **(MFR)**
+2. Gloves; mask, gown and eye protection as needed **(MFR)**
+3. Say who you are, coming from the feet
+4. AVPU. Orientation to person, place and time **(MFR)**
+5. Consent, if alert
+   - Alert and capable: ask explicitly
+   - Minor who understands the condition and treatment: may consent or refuse personally
+   - Child too young to understand: ask the parent or guardian; implied if none is present
+   - Unresponsive or not capable: implied
+6. Head held still if the spine could be hurt, handed to a bystander or partner; a collar if they have to be moved **(MFR)**. Ask what happened
+7. 911 if needed, and an AED
+
+Refusal: explain risks, confirm understanding by repeat-back, advise when to seek care, keep observing, still call 911. If consent is withdrawn after care began, add the patient's signature and two witnesses.
 
 ## 4. Primary survey
-- Airway: head tilt–chin lift; jaw thrust if spinal injury is suspected
-- Finger sweep of visible debris only
-- Breathing: 10 seconds; rate, rhythm, depth. Then the oximeter, and oxygen if the reading or the cause calls for it **(MFR)**
-- Circulation: radial/carotid (brachial for infants), 10 seconds; rate, rhythm, quality
-- Skin: colour, temperature, condition, felt on the forehead
-- Deadly bleeding is controlled as soon as it's found
-- Rapid body survey (trauma), exposing as needed; medical alert jewellery
-- Treat life threats as they are found
-- Update EMS
+Life threats are treated as they're found, before the next step.
 
-Why oxygen is here and blood pressure isn't: the [Ontario BLS standards](https://files.ontario.ca/moh_2/moh-standards-basic-life-support-patient-care-standards-v3-4-en-2023-03-10.pdf) list the blood pressure with the baseline vital signs that follow the primary, and the [Red Cross EMR summaries](https://cdn.redcross.ca/prodmedia/crc/documents/What-We-Do/First-Aid-and-CPR/Workplace/Online-Tools/emr_skills_summaries_2012.pdf) do the same. The [BC EMR and paramedic exam guidelines](https://www2.gov.bc.ca/assets/gov/health/about-bc-s-health-care-system/heath-care-partners/colleges-board-and-commissions/emergency-medical-assistants-licensing-board/britishcolumbiaprovincialexaminationguidelines.pdf) list oxygen and skin in the primary. The SJA manual gives no detailed order, so an SJA skill sheet that differs wins.
+1. **Airway.** Talking is a clear airway. Otherwise head tilt–chin lift, or jaw thrust if the spine could be hurt; look, and take out only what you can see. Suction, then an OPA or NPA **(MFR)**
+2. **Breathing.** 10 seconds, times 6: rate, rhythm, depth. Oximeter, then oxygen if the reading or the cause calls for it **(MFR)**. Gasping now and then is agonal breathing, and counts as not breathing
+3. **Circulation.** Pulse for 10 seconds, times 6: rate, rhythm, quality. **At the wrist if they respond, at the neck if they don't.** Not breathing with a pulse: breaths. Neither: CPR and AED. Then skin on the forehead: colour, temperature, condition
+4. **Rapid body survey**, after an injury or whenever they aren't fully alert: life threats and medical alert jewellery. With lung sounds switched on in Settings, a quick listen in four places **(MFR)**
+
+Why oxygen is here and blood pressure comes later: the [Ontario BLS standards](https://files.ontario.ca/moh_2/moh-standards-basic-life-support-patient-care-standards-v3-4-en-2023-03-10.pdf) list the blood pressure with the baseline vital signs that follow the primary, and the [Red Cross EMR summaries](https://cdn.redcross.ca/prodmedia/crc/documents/What-We-Do/First-Aid-and-CPR/Workplace/Online-Tools/emr_skills_summaries_2012.pdf) do the same. The [BC EMR and paramedic exam guidelines](https://www2.gov.bc.ca/assets/gov/health/about-bc-s-health-care-system/heath-care-partners/colleges-board-and-commissions/emergency-medical-assistants-licensing-board/britishcolumbiaprovincialexaminationguidelines.pdf) list oxygen and skin in the primary. The SJA manual gives no detailed order, so an SJA skill sheet that differs wins.
 
 ## 5. Secondary survey
-- SAMPLE history
-- OPQRST **(MFR)**
-- Vitals: AVPU and orientation; respirations and pulse for 30 seconds each; skin
-- Pupils: equality, without a penlight
-- Pupils: size in mm and reactivity, with a penlight **(MFR)**
-- Glasgow Coma Scale **(MFR)**
-- Blood pressure by auscultation and palpation **(MFR)**: the first vital sign, right after the primary. Taken earlier by a partner, it counts in full
-- Temperature by touch (no thermometer in the kits)
+1. **SAMPLE.** The last letter can be skipped if you already know what happened. OPQRST only when the pain itself is the clue, such as chest or belly pain **(MFR)**
+2. **Vitals**, in this order: responsiveness (with orientation and the Glasgow Coma Scale at MFR); breathing for 30 seconds; oximeter **(MFR)**; pulse for 30 seconds; blood pressure, listened to or felt **(MFR)**; skin; pupils (equality, or size in mm and reaction with a penlight **(MFR)**)
+3. **Head to toe** (DCAP-BTLS), after an injury or whenever they aren't fully alert: head and face, neck and C-spine, collarbones, shoulders, chest, four abdominal quadrants, pelvis, each leg then CSM of the foot, each arm then CSM of the hand, back only if it's safe to roll them. Someone alert with an illness only needs the part that bothers them examined
+4. **Treatment**, with CSM checked before and after
+5. **Update 911** if something changed
+
 - Pelvis: press gently, once, down and then inward; stop at any instability or pain and don't repeat
+- Temperature by touch (no thermometer in the kits)
 - Lung sounds with a stethoscope **(none)**: optional extra for MFR, off by default in Settings
-- Head-to-toe exam (DCAP-BTLS), in your order:
-  head, orbits, eyes, nose, face, mouth, ears, neck, C-spine, clavicles and shoulders, chest, four abdominal quadrants, pelvis, legs, CSM of feet, arms, CSM of hands, back only if safe
 - Expected at MFR only: tracheal deviation, JVD, subcutaneous emphysema **(MFR)**. They still appear at SFA, where missing them costs nothing and reporting them earns credit
-- Treat non-life-threatening findings
 
 ## 6. Ongoing care
-- Repeat vitals: **every 5 minutes if unstable, every 15 minutes if stable**
-- Compare trends
+- Keep watching for shock and any change; if they get worse, go back to the primary survey
+- Repeat vitals: **every 5 minutes if unstable, every 15 minutes if stable**, and compare
 - Recheck treatments, including CSM below any bandage or splint
-- Return to the primary survey if the patient worsens
 - Timed notes of findings and interventions
-- Handover: ATMIST, plus allergies, medications and history
-- Discharge advice if there is no EMS handover
+- Handover to paramedics. At MFR: ATMIST, plus allergies, medications and history
+- If no ambulance is coming: when to get medical help
 - Recognize suspected abuse or neglect, and the duty to report
 
 ---
@@ -238,6 +227,12 @@ All need the rights of medication administration: person, medication, amount, ro
 | Salbutamol inhaler | Assist with patient's own | Assist with patient's own | Shake, exhale, inhale slowly, hold; spacer if available |
 | Oral glucose | Assist, or sugary food/drink from the scene | Same: none in the kits | 15 g = 4 tablets; must be able to swallow safely |
 | Naloxone, intranasal | Give **(SFA solo)**; not in kit | Carries and gives | Both levels: age 12+, unresponsive, breathing absent or under 10/min; repeat after 2–3 minutes |
+
+**Six rights**, marked for every medicine given: person (asked about allergies, or the name on the label), medication (read the label), amount, route, time (asked what they've already taken), documentation (a timed note naming it).
+
+**When not to give aspirin:** under 18; allergy to aspirin or other anti-inflammatory pain relievers; stomach bleeding or a bleeding disorder; recent major injury or surgery; already taken today. The first four follow the Ontario supplement; "already taken today" is the player's own rule.
+
+**When not to help with nitroglycerin:** not theirs, or expired; allergy to it; a drug for erectile dysfunction or pulmonary hypertension in the last 2 days; 3 doses already taken; less than 5 minutes since the last. They sit or lie down first, and at MFR the blood pressure is taken first. No minimum pressure, age or pupil rule is marked, because the SJA sources give none; paramedic standards do.
 
 ## 14. Moving patients
 - Emergency drags and carries, when there is immediate danger or CPR needs a firm surface

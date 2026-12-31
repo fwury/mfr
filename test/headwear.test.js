@@ -38,6 +38,14 @@ test('skin under closed clothes is not drawn until they are opened', async () =>
     h.setExposed('forearmL', 1); assert.ok(n() > was); h.setExposed('forearmL', false); assert.equal(n(), was); if (age > 18) { h.setExposed('chest', 1); assert.ok(n() > was + 1500); h.setExposed('chest', false); } h.cut('chest'); assert.equal(n() > was, age > 18); h.dispose();
   }
 });
+test('opening clothes shows the same skin at every distance, and never touches another person', async () => {
+  const p = makePerson({ age: 40, sex: 'male', setting: { cold: true, weather: 'snow' } }); await loadLook(p.look); const a = new Human({ person: p }), b = new Human({ person: p }), g = a.skin.geometry, list = (h) => [...h.skin.geometry.index.array.slice(0, h.skin.geometry.drawRange.count)].join(), other = list(b);
+  const chest = (h) => { const G = h.skin.geometry, A = G.attributes.aRest; let n = 0; for (const i of G.index.array.slice(0, G.drawRange.count)) if (Math.abs(A.getX(i)) < 0.08 && A.getY(i) > 1.14 && A.getY(i) < 1.24 && A.getZ(i) > 0.08) n++; return n; };
+  for (const t of [0, 1, 2]) { a.setTier(t); const shut = chest(a); assert.ok(shut <= [0, 3, 4][t], `closed, level ${t}: ${shut}`); // from afar one large triangle can reach in from the collar, and the shader still hides that part of it
+    assert.equal(g.drawRange.count < g.index.count, true); a.setExposed('chest', 1); assert.ok(chest(a) > Math.max(10, 5 * shut), `open, level ${t}`); a.setTier((t + 1) % 3); assert.ok(chest(a) > 10); a.setTier(t); a.setExposed('chest', false); }
+  assert.equal(list(b), other); a.dispose(); b.dispose();
+});
+test('a loosened hijab stays loosened from further away', async () => { const h = await wearing('headscarf', { sex: 'female' }); h.takeOff('neck'); const n = hat(h).geometry.index.count; for (const t of [1, 2, 0]) { h.setTier(t); assert.equal(hat(h).geometry.index.count, n); } h.dispose(); });
 test('a hook and a ring can be put on and cleared away', async () => {
   const p = makePerson({ age: 30 }); await loadLook(p.look); const h = new Human({ person: p }), bone = h.bone('ring_02_l'); h.setSeen({ marks: [], stuck: [{ kind: 'hook', at: [0.455, 1.045, 0.225] }, { kind: 'ring', side: 'L', finger: 'ring', swollen: 1 }] }, []); assert.ok(h.vis.stuck0 && h.vis.stuck1 && bone.scale.x > 1.3);
   h.setSeen({ marks: [] }, []); assert.ok(!h.vis.stuck0 && !h.vis.stuck1); assert.equal(bone.scale.x, 1); h.dispose();
