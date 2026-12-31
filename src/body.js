@@ -7,6 +7,7 @@ import { manifest, getBin, getTex, lightTri } from './assets.js';
 import { PALLOR, SWEAT } from './pallor.js';
 import { Headwear, HEADWEAR, HIDES_HAIR, nextStep, visorMaterial } from './headwear.js';
 import { hook, ring, swell } from './smallthings.js';
+import { necklace } from './jewellery.js';
 import { reshape, LOST_LOOK, PARTLY } from './limbs.js';
 import { LOOK, HELP, MATTED, EYE_LOOK, markNumber } from './marks.js';
 import { isMinor, mayShow, fullyDressed, allowed, drawnSkin, childGarment, growth, headShare } from './minors.js';
@@ -579,6 +580,10 @@ export class Human {
     const { rv } = getBin('base'), hidden = this.lite && coverage && ((v) => [0, 1, 2].some((k) => coverage[(rv[v] ?? -1) * 3 + k] > 1)), show = (t) => { if (!hidden) return t; const o = []; for (let i = 0; i < t.length; i += 3) if (![0, 1, 2].every((k) => hidden(t[i + k]))) o.push(t[i], t[i + 1], t[i + 2]); return Uint16Array.from(o); }; // skin that clothes always cover needn't be drawn
     this.tiers.push({ g, at: [show(g.index.array), show(list('mid') ?? g.index.array), show(far)].map((t) => new THREE.BufferAttribute(t, 1)) }); this.tier = -1;
   }
+  /** Put a necklace on them: { metal: 'gold' | 'silver' }. It hangs over the breastbone, under any clothes. Nobody under 18 gets one. */
+  addNecklace(o = {}) { if (this.minor) return null; this.jewel = necklace(this, o, { worn: (g) => this.add(pack(g), material('plain', { color: o.metal === 'silver' ? '#c3c8cc' : '#e0a04c', metalness: 0.9, roughness: 0.28, envMapIntensity: 1.4 }, { ...this.u, uBand: { value: new THREE.Vector4(0, 0, 0, 0) }, uPad: { value: new THREE.Vector4(0, 0, 0, 0) } })) }); this.put('necklace', this.jewel.meshes); return this.jewel; }
+  /** 'on' lies over the breastbone, 'aside' over the shoulder, out of the way of pads and hands, 'off' is gone. Answers whether there was one to move. */
+  moveNecklace(to) { return this.jewel?.move(to) ?? false; }
   /** Lay the dark patches under whatever is close to the ground. */
   patches() {
     const m = this.patch, up = this.group.parent; if (!up) return; if (m.parent !== up) up.add(m); m.visible = this.group.visible; const v = V3(0, 0, 0), M = new THREE.Matrix4(), c = new THREE.Color();
