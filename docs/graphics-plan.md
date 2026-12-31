@@ -30,14 +30,14 @@ People differ from run to run, so small differences mean little. The street and 
 2. **Contact shadows.** On cloudy days and indoors, people and objects look as if they float. Add soft dark patches under feet, bodies, cars and furniture, then ambient occlusion on High only.
 3. **Paleness, sweat and bleeding.** Bleeding is built (`src/blood.js`). Paleness and sweat are in the skin shader (`src/pallor.js`).
 4. **Healthy skin.** Done: medium-brown skin no longer comes out orange.
-5. **Clothes that fit the weather.** Bystanders stand on winter ice in a tank top or a skirt. Add coats, hats, boots and rain jackets, chosen by season and weather.
+5. **Clothes that fit the weather.** Built in `src/people.js` (`setScene`): coats, rain jackets, boots, hats, gloves, scarves and work clothes. They appear once `src/game.js` calls `setScene`.
 6. **Light and weather.** Rain, splashes, puddles and brighter cloudy days are done (`src/weather.js`). Still to do: snow that is easier to see, pools of lamplight at night, and keeping rain out from under roofs.
 7. **Places that look lived in.** Shop windows are flat black, cars are boxes, walls are bare and distant trees are paper cut-outs. Add window interiors, better cars, street furniture, signs and layered backgrounds. Do this for the Toronto places first.
 8. **Ground.** Grass and floors visibly repeat, and the trail's hillside shows stripes. Mix two scales of texture, and add edges, leaves, dirt and cracks.
-9. **Hair and cloth.** Hair edges are hard and folds are painted on.
+9. **Hair and cloth.** Hair is done: 13 new styles, depth, soft hairlines. Cloth folds are still painted on.
 10. **Bystanders who react.** They stand still with their arms at their sides. Add shifting weight, looking, pointing and phones.
 11. **Equipment models,** seen close up in your hands.
-12. **Children,** for the later multi-casualty mode, always fully clothed.
+12. **Children,** for the later multi-casualty mode, always fully clothed. Built, from 1 to 17. The game must read refused exposing and cutting before it uses them.
 
 ## Known faults
 - Black patches in the park lawn are gone since the new picture code in `src/render.js`. The cause was never found, so look out for them.

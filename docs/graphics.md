@@ -26,6 +26,12 @@ Patients never wear hats, scarves, gloves, head coverings or tall boots, and the
 
 After changing any mesh in `assets/people/`, run `node tools/light-bodies.mjs`, and `python3 tools/people-credits.py` for the CC BY list.
 
+## Hair and head coverings
+- No hairstyle may cover an eye, because pupils have to be seen. A test checks every style on a child and a grown-up.
+- Hair pictures hold only light and dark strands. The colour comes from `look.hairColor`, so new styles go through `tools/build_people.py`.
+- `person.job` says what someone at work does: construction worker (site), transit worker (subway) or lifeguard (pool).
+- Hijab, turban and kippah are worn by bystanders and never by patients, for the reason above.
+
 ## Children
 Anyone under 18, and anyone whose age isn't known, stays fully clothed. The rule is in `src/minors.js`, applied in `src/body.js`, and tested in `test/minors.test.js`.
 

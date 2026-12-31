@@ -35,6 +35,12 @@ test('the lighter bodies of child bystanders, and their shadows, leave out the s
     const shadow = h.skin.children.find((m) => m.isSkinnedMesh); assert.ok(shadow && !bad(shadow.geometry.index.array)); h.dispose();
   }
 });
+test('a child who is a bystander, or a shadow, is never drawn from the whole-body triangle lists', async () => {
+  const drawn = (g, rest) => { const out = new Set(); for (const i of g.index.array) { const p = [rest.getX(i), rest.getY(i), rest.getZ(i)], r = REGIONS[region(p)]; if (INTIMATE.test(r) && p[1] <= 1.3) out.add(r); } return [...out]; };
+  for (const age of AGES) { const p = makePerson({ age, role: 'bystander' }); await loadLook(p.look); const h = new Human({ person: p }), rest = h.skin.geometry.attributes.aRest, shade = h.skin.children.find((m) => m.isSkinnedMesh); assert.ok(h.lite && h.tiers.length && shade); assert.deepEqual(drawn(shade.geometry, rest), []);
+    for (const t of [0, 1, 2]) { h.setTier(t); assert.deepEqual(drawn(h.skin.geometry, rest), [], `${age}, tier ${t}`); } h.dispose(); }
+  const p = makePerson({ age: 30, role: 'bystander' }); await loadLook(p.look); const a = new Human({ person: p }); a.setTier(2); assert.ok(a.skin.geometry.index.count < 9000, 'grown-ups do get lighter'); a.dispose();
+});
 test('an adult’s body is whole', async () => { const h = await build({ age: 30 }); assert.ok(skinDrawn(h).has('chest')); assert.equal(h.setExposed('chest', 1), true); assert.equal(h.cut('chest').what, 'shirt'); assert.equal(h.u.uCutTop.value, 1); h.dispose(); });
 test('exposing, cutting and the switches behind them all refuse on a child', async () => {
   for (const age of AGES) {
