@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { parts as P, CANVAS } from '../kit.js';
 import { canvasTex, foliage } from '../park.js';
 import { conifers, tallGrass, stones, terrain, farHills, scatter, soften } from '../nature.js';
-import { dropFar, dice } from './parts-downtown.js';
+import { dice } from './parts-downtown.js';
 import { ss, mix, levelled, drawn, ribbonShape, joined, board } from './highpark.js';
 
 const PI = Math.PI, V3 = THREE.Vector3, { sin, cos, abs, min, max, hypot, floor, exp } = Math;
@@ -112,10 +112,10 @@ export function build(b, v) {
   if (!low) { const L = []; for (let i = 0; i < 90; i++) { const [x, z] = pick(all.filter(([x, z]) => hypot(x, z) < 26)), a = r() * 6.3, d = 1 + r() * 1.6, X = x + cos(a) * d, Z = z + sin(a) * d; L.push([X, Z, 0.5 + r() * 0.8, H(X, Z) + 0.012, r() * 6]); } scatter(b, once('twig', () => new THREE.BoxGeometry(0.16, 0.012, 0.012)), new THREE.MeshStandardMaterial({ color: '#5b4636', roughness: 1 }), L, { cell: 400, shadow: false }); }
 
   const at = ([x, z, a], y = H(x, z)) => [x, z, a, y];
-  const out = { post: [-19, trail(-19) + 0.3], entry: [-26, trail(-26)], aed: [CABIN[0] - 0.4, CABIN[1] - 5.2], bounds: [-31, 31, -24.6, 19.5], ground: H, moving: [flames, smoke], skyline: 'none', sound: { birds: 0.15 }, lights: [[FIRE[0], fy + 1.2, FIRE[1], '#ffb27a', 9], [CABIN[0] + 1.2, cy + 2.2, CABIN[1] - 4.0, '#ffd08a', 18]],
+  const out = { post: [-19, trail(-19) + 0.3], entry: [-26, trail(-26)], aed: [CABIN[0] - 0.4, CABIN[1] - 5.2], bounds: [-31, 31, -24.6, 19.5], ground: H, moving: [flames, smoke], skyline: false, sound: { birds: 0.15 }, lights: [[FIRE[0], fy + 1.2, FIRE[1], '#ffb27a', 9], [CABIN[0] + 1.2, cy + 2.2, CABIN[1] - 4.0, '#ffd08a', 18]],
     spots: { ...Object.fromEntries(Object.entries(SPOTS).map(([k, s]) => [k, at(s)])), ice: at(SPOTS.ice, ICE + 0.01), bridge: [bx, bz, 1.5, y0], porch: [seat[0], seat[1], PI, cy + 0.14] }, hazards: [{ kind: 'fire', x: FIRE[0], z: FIRE[1], r: 1.05 }],
     crowd: [{ x: FIRE[0] - 2, z: FIRE[1] - 0.6, w: 1.4, d: 3, n: 2 }, { x: -9, z: -16.6, w: 5, d: 4, n: 2 }], walkers: [{ path: Array.from({ length: 13 }, (_, i) => [-37 + i * 4.2, trail(-37 + i * 4.2)]), n: v.event ? 6 : 2, speed: /ski/.test(v.occasion) ? 2.6 : 1.1, kind: 'walk' }] };
   if (v.event) { const c = /loppet/.test(v.occasion); on(-20, trail(-20) + 5.2 - 9.6, 0.1, () => P.firstAid(b)); out.post = [-20, trail(-20) - 1.6]; on(-26.4, trail(-26.4), PI / 2, () => { for (const x of [-2.5, 2.5]) { b.cyl(0.07, 3.6, '#c9cdd0', x, -0.2, 0, { mat: 'metal', n: 10, solid: true }); } board(b, c ? 'WINTER WOODS LOPPET' : 'SNOWSHOE DAY', 5, 0.66, 0, 3.0, 0, { bg: '#1f4e86', fg: '#ffffff' }); }); on(1.8, trail(1.8) + 5.0, PI, () => { P.tent(b, 3, 3, CANVAS[0], { sign: 'HOT CHOCOLATE' }); P.table(b, 1.8); b.cyl(0.16, 0.42, '#b9bdc0', -0.4, 0.75, 0, { mat: 'metal', n: 14 }); for (let i = 0; i < 5; i++) b.cyl(0.035, 0.1, '#f2ede2', 0.1 + i * 0.12, 0.75, 0.1, { n: 8, top: 0.045 }); });
     for (let i = 0; i < 9; i++) { const x = -24 + i * 3.4; if (abs(x + 7.4) < 1) continue; on(x, trail(x) - 2.25, 0, () => { b.cyl(0.014, 1.1, '#d9b45a', 0, -0.1, 0, { n: 5 }); b.box(0.3, 0.2, 0.012, CANVAS[i % 5], 0.16, 0.78, 0, { mat: 'cloth' }); }); } out.crowd.push({ x: 1, z: trail(1) + 2.8, w: 6, d: 0.6, n: Math.round(3 + v.crowd * 4) }, { x: -15, z: trail(-15) - 3.2, w: 6, d: 1, n: Math.round(3 + v.crowd * 5) }); }
-  let gone = 0; out.tick = () => { if (!gone) dropFar(b), (gone = 1); }; return out;
+  return out;
 }

@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { parts as P, water, trees, CANVAS } from '../kit.js';
 import { art, canvasTex, foliage } from '../park.js';
 import { conifers, tallGrass, stones, terrain, farHills, scatter } from '../nature.js';
-import { dropFar, thinLeaves, dice } from './parts-downtown.js';
+import { thinLeaves, dice } from './parts-downtown.js';
 
 const PI = Math.PI, V3 = THREE.Vector3, { sin, cos, abs, min, max, hypot, floor, exp } = Math;
 export const needs = ['concrete', 'plaster'];
@@ -149,13 +149,13 @@ export function build(b, v) {
   const N = low ? 60 : 150, air = new THREE.InstancedMesh(new THREE.CircleGeometry(0.02, 5).scale(1, 0.7, 1), new THREE.MeshStandardMaterial({ color: '#f9dce3', roughness: 0.9, side: THREE.DoubleSide }), N); { const M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = new V3(1, 1, 1), at = Array.from({ length: N }, () => { const [x, z] = pick(cherry); return [x + (r() - 0.5) * 6, z + (r() - 0.5) * 6, r() * 5, 0.25 + r() * 0.25, r() * 6]; }); air.frustumCulled = false; air.userData.tick = (t) => { at.forEach(([x, z, p, s, o], i) => { const y = 4.6 - ((t * s + p) % 4.8), X = x + 0.5 * sin(t * 0.5 + o) + (4.6 - y) * 0.2, Z = z + 0.3 * sin(t * 0.7 + o * 2); im4(M, X, max(H(X, Z), LEVEL) + max(0.02, y), Z, q.setFromEuler(e.set(t * 1.3 + o, o, t + o)), one); air.setMatrixAt(i, M); }); air.instanceMatrix.needsUpdate = true; }; b.add(air); }
 
   const at = ([x, z, a], y = H(x, z)) => [x, z, a, y], n = v.event ? 1 : 0.55, photos = (x, z, w, d, k) => ({ x, z, w, d, n: Math.round(k * n + v.crowd * 4) });
-  const out = { post: [-27, walk(-27) + 0.2], entry: [-31, walk(-31)], aed: [-19, 18.2], bounds: [-35, 41, -10.6, 24.4], ground: H, moving: [w, w2, ducks, air], skyline: 'none', sound: { birds: 0.8 }, lights: [[2.7, 3.4, walk(2.7) - 1.9, '#ffe2b0', 14], [17.8, 3.4, walk(17.8) + 1.9, '#ffe2b0', 14], [-10.5, 6.4, 15.5, '#ffe2b0', 14]],
+  const out = { post: [-27, walk(-27) + 0.2], entry: [-31, walk(-31)], aed: [-19, 18.2], bounds: [-35, 41, -10.6, 24.4], ground: H, moving: [w, w2, ducks, air], skyline: false, sound: { birds: 0.8 }, lights: [[2.7, 3.4, walk(2.7) - 1.9, '#ffe2b0', 14], [17.8, 3.4, walk(17.8) + 1.9, '#ffe2b0', 14], [-10.5, 6.4, 15.5, '#ffe2b0', 14]],
     spots: { ...Object.fromEntries(Object.entries(SPOTS).map(([k, s]) => [k, at(s)])), bridge: [bx, bz, 1.5, y0 + rise] }, hazards: [{ kind: 'water', x: 0, z: -13 }],
     crowd: [photos(-4, walk(-4) - 3, 8, 2, 4), photos(12, walk(12) - 3, 7, 1.6, 4), photos(-22, 1.5, 9, 3, 4), photos(3, 11, 8, 3, 4), photos(-13, 10, 10, 2, 2), photos(-14, 14, 14, 1.4, 3)], walkers: [{ path: Array.from({ length: 13 }, (_, i) => [-36 + i * 4.6, walk(-36 + i * 4.6)]), n: v.event ? 8 : 4, speed: 0.95 }, { path: [[-36, 13], [-20, 14.2], [-6, 13.4], [2, 14.3], [12, 13]], n: v.event ? 6 : 3, speed: 1 }] };
   if (v.event) { on(-28.5, walk(-28.5) + 4.4, PI, () => P.firstAid(b)); out.post = [-28.4, walk(-28.4) + 1.6]; const c = /walk/.test(v.occasion); on(9.5, 16.6, PI, () => { P.tent(b, 3, 3, c ? CANVAS[1] : '#e8a7b8', { sign: c ? 'WALK CHECK-IN' : 'BLOSSOM INFO' }); P.table(b, 1.8); }); on(-6.2, 17.4, PI, () => { P.tent(b, 3, 3, '#f1ede2', { sign: c ? 'WATER' : 'TEA' }); P.table(b, 1.8); });
     // paper lanterns between the lamp posts
     const L = [[-24, walk(-24) + 1.9], [-9.4, walk(-9.4) + 1.9], [2.7, walk(2.7) - 1.9], [17.8, walk(17.8) + 1.9]]; for (let i = 0; i < 3; i++) { const [a, c1] = L[i], [d, e] = L[i + 1], A = H(a, c1) + 3.2, E = H(d, e) + 3.2, f = (t) => [mix(a, d, t), mix(A, E, t) - 2.0 * t * (1 - t), mix(c1, e, t)]; for (let k = 0; k < 12; k++) b.bar(f(k / 12), f((k + 1) / 12), 0.006, '#2a2826', { mat: 'matte', n: 3 }); for (let k = 1; k < 9; k++) { const [x, y, z] = f(k / 9); b.ball(0.13, k % 2 ? '#f6b9c8' : '#fbf3e4', x, y - 0.18, z, { n: 10, sy: 1.15, mat: 'gloss' }); } } }
-  let gone = 0; out.tick = () => { if (!gone) dropFar(b), (gone = 1); }; return out;
+  return out;
 }
 /** Petals lying thickest under each tree. */
 function petals(b, list, n, h, colors, size) { const r = b.rnd, L = []; for (const [x, z] of list) for (let i = 0; i < n; i++) { const a = r() * 6.3, d = 3.6 * r() ** 0.7, X = x + cos(a) * d, Z = z + sin(a) * d; L.push([X, Z, size * (0.6 + r() * 0.7), h(X, Z) + r() * 0.008, r() * 6.3, colors[floor(r() * colors.length)]]); } return scatter(b, once('petal', () => new THREE.CircleGeometry(1, 5).scale(1, 0.66, 1).rotateX(-PI / 2)), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, side: THREE.DoubleSide }), L, { cell: 400, shadow: false }); }

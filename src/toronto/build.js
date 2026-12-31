@@ -23,8 +23,6 @@ import * as library from './library.js';
 import * as ruralroad from './ruralroad.js';
 import * as ferry from './ferry.js';
 import * as winterwoods from './winterwoods.js';
-
-const ALL = { nathan, nathanrink, harbour, site, subway, queenwest, greathall, kensington, bluffs, condo, rouge, highpark, ruralroad, ferry, winterwoods };
 import * as skatepark from './skatepark.js';
 import * as village from './village.js';
 
@@ -51,6 +49,8 @@ const ALL = {
   highpark,
   library,
   ruralroad,
+  ferry,
+  winterwoods,
   skatepark,
   village,
 };
