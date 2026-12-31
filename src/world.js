@@ -10,6 +10,7 @@ import { rain, snow, puddles } from './weather.js';
 import { blazeLook, reach, START, SAFE, HOOD } from './extricate.js';
 import { createCar } from './car.js';
 import { createWheelchair } from './wheelchair.js';
+import { wreckOf, placeWreck } from './wreck.js';
 
 const V3 = THREE.Vector3, PI = Math.PI, BUILD = { ...OWN.BUILD, ...TORONTO_BUILD }, NEEDS = { ...OWN.NEEDS, ...TORONTO_NEEDS };
 export const setPlaces = setBase;
@@ -73,8 +74,12 @@ export async function shootCrowd(renderer, people) {
 }
 class Crowd {
   constructor(group, list, tint) {
-    const n = list.length; this.list = list; this.uv = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); const g = new THREE.PlaneGeometry(WIDE, TALL).translate(0, TALL / 2, 0); g.setAttribute('aUv', this.uv);
-    const m = new THREE.MeshBasicMaterial({ map: atlas, alphaTest: 0.4, color: tint, side: THREE.DoubleSide }); m.onBeforeCompile = (s) => { s.vertexShader = 'attribute vec4 aUv;\n' + s.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n vMapUv = aUv.xy + uv * aUv.zw;'); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb /= max(diffuseColor.a, 0.4);'); }; m.customProgramCacheKey = () => 'crowd';
+    const n = list.length; this.list = list; this.uv = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); const g = new THREE.PlaneGeometry(WIDE, TALL).translate(0, TALL / 2, 0); g.setAttribute('aUv', this.uv); g.setAttribute('aDye', new THREE.InstancedBufferAttribute(Float32Array.from(list, (p) => ((p.ph * 0.61803 * 7) % 1) * 2 * PI), 1));
+    const m = new THREE.MeshBasicMaterial({ map: atlas, alphaTest: 0.4, color: tint, side: THREE.DoubleSide }); m.onBeforeCompile = (s) => { s.vertexShader = 'attribute vec4 aUv; attribute float aDye; varying float vDye;\n' + s.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n vMapUv = aUv.xy + uv * aUv.zw; vDye = aDye;');
+      // Everyone's clothes get their own colour, so a full house isn't the same few people. Anything that could be skin, hair or grey keeps its own.
+      s.fragmentShader = 'varying float vDye;\n' + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\n diffuseColor.rgb /= max(diffuseColor.a, 0.4);
+        { vec3 c = diffuseColor.rgb; float hi = max(c.r, max(c.g, c.b)), lo = min(c.r, min(c.g, c.b)), sat = (hi - lo) / max(hi, 0.001), warm = step(c.b, c.g) * step(c.g, c.r) * smoothstep(0.10, 0.18, (c.r - c.g) / max(hi, 0.001)) * (1.0 - smoothstep(0.86, 0.95, sat)), k = smoothstep(0.25, 0.45, sat) * (1.0 - warm);
+          float y = dot(c, vec3(0.299, 0.587, 0.114)), i = dot(c, vec3(0.596, -0.274, -0.322)), q = dot(c, vec3(0.211, -0.523, 0.312)), a = cos(vDye), b = sin(vDye), I = i * a - q * b, Q = i * b + q * a; diffuseColor.rgb = mix(c, max(vec3(0.0), vec3(y + 0.956 * I + 0.621 * Q, y - 0.272 * I - 0.647 * Q, y - 1.106 * I + 1.703 * Q)), k * 0.9); }`); }; m.customProgramCacheKey = () => 'crowd';
     this.mesh = new THREE.InstancedMesh(g, m, n); this.mesh.frustumCulled = false; this.blob = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.75, 0.55).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: '#000', map: dot(), transparent: true, opacity: 0.42, depthWrite: false }), n); this.blob.frustumCulled = false; group.add(this.mesh, this.blob);
   }
   tick(t, dt, cam) { // cam: the camera, in the place's own coordinates
@@ -169,6 +174,11 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
   /** Open the driver's door. It's in the way from then on. */
   W.openDoor = (k) => { const d = car.doors.FL, was = d.solid; d.open = k; W.bake = true; if (d.solid && !was) { const q = d.solid; solids.push({ x: q.x - car.seat.FL.x, z: q.z, hw: q.hw, hd: q.hd, c: Math.cos(q.yaw), s: Math.sin(q.yaw) }); flood = null; } };
   const far = (p) => { const q = out(...p); return new V3(q.x, 0, q.z); }; W.post = far(d.post); W.entryAt = () => far(d.entry).sub(W.shift); W.aedAt = () => { const p = far(d.aed).sub(W.shift); return p; };
+  if (/^(stand|tent|crash)$/.test(sit.mciId ?? '')) { // several casualties: what hurt them stands off to one side
+    for (const k of sit.mciId === 'crash' ? [1] : [1, 0.8, 0.62]) { const w = wreckOf(sit.mciId, { seed: sit.seed, low }), at = placeWreck({ hw: w.size.hw * k, hd: w.size.hd * k }, free, [[W.post.x, W.post.z]]); if (!at) { w.group.traverse((o) => { o.geometry?.dispose(); o.material?.dispose?.(); }); continue; }
+      const q = into(at.x, at.z), c = Math.cos(at.yaw), s = Math.sin(at.yaw); w.group.scale.setScalar(k); w.group.position.set(q.x, sy + level(at.x, at.z), q.z); w.group.rotation.y = at.yaw + yaw; group.add(w.group); w.group.traverse((o) => { if (o.castShadow && W.fixed) { W.fixed().push(o); o.castShadow = false; o.layers.enable(1); } });
+      for (const b of w.solids) solids.push({ x: at.x + (b.x * c + b.z * s) * k, z: at.z + (-b.x * s + b.z * c) * k, hw: b.hw * k, hd: b.hd * k, c, s }); W.wreck = { ...at, size: k }; W.bake = true; break; }
+  }
   { // where the player walks in from: a clear line, as far off as the place allows, preferably from the first aid post
     const pa = Math.atan2(W.post.x, W.post.z); let best = null; for (let i = 0; i < 36; i++) { const a = (i / 36) * PI * 2; let r = 1.5; while (r < (d.indoor ? 13 : 20) && free(Math.sin(a) * (r + 0.4), Math.cos(a) * (r + 0.4), 0.3)) r += 0.4; while (r > 2 && !free(Math.sin(a) * r, Math.cos(a) * r, 0.75)) r -= 0.4; const k = Math.cos(a - pa) * 4 + (sit.pose.startsWith('sit') || /tripod|slump/.test(sit.pose) ? Math.cos(a) * 3 : 0), inLane = d.lanes?.some((L) => L.kind === 'car' && Math.abs(into(Math.sin(a) * r, Math.cos(a) * r).z - L.a[1]) < 2.4); if (inLane) continue; if (!best || r + k > best.v) best = { v: r + k, r, a }; } W.start = { x: Math.sin(best.a) * best.r, z: Math.cos(best.a) * best.r, yaw: best.a };
   }
