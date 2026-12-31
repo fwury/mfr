@@ -487,10 +487,10 @@ export class Human {
     if (near_.length) { const front = Math.min(...near_.map((x) => x[1])) + 0.03; best = near_.filter((x) => x[1] < front).reduce((a, b) => (b[2] < a[2] ? b : a))[0]; }
     return [C[best * 3], C[best * 3 + 1], C[best * 3 + 2]];
   }
-  /** Points along the top of a limb, from its upper end to its lower: at(rest) gives 0 to 1 or null. */
-  topLine(region, at, n = 6) {
-    this.locate(V3(0, 5, 0), this.worldOf(region), region); const { C } = chart(), q = V3(0, 0, 0), out = Array(n).fill(null);
-    for (const list of this.samples.values()) for (const i of list) { const u = at([C[i * 3], C[i * 3 + 1], C[i * 3 + 2]]); if (u == null) continue; const k = Math.min(n - 1, Math.floor(u * n)); this.skinned(this.skin, this.toRender[i], q); if (!out[k] || q.y > out[k].y) out[k] = q.clone(); }
+  /** Points along the side of a limb you can reach (up, and toward your eye), from its upper end to its lower: at(rest) gives 0 to 1 or null. */
+  topLine(region, eye, at, n = 6) {
+    const mid = this.worldOf(region), dir = eye.clone().sub(mid).normalize().add(V3(0, 0.8, 0)); this.locate(eye, mid, region); const { C } = chart(), q = V3(0, 0, 0), high = Array(n).fill(-1e9), out = Array(n).fill(null);
+    for (const list of this.samples.values()) for (const i of list) { const u = at([C[i * 3], C[i * 3 + 1], C[i * 3 + 2]]); if (u == null) continue; const k = Math.min(n - 1, Math.floor(u * n)); this.skinned(this.skin, this.toRender[i], q); const h = q.dot(dir); if (h > high[k]) { high[k] = h; out[k] = q.clone(); } }
     return out.filter(Boolean);
   }
   /** The bone that moves the skin you'd see at p from an eye position, by name, or null. */
