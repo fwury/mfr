@@ -1,5 +1,10 @@
 // Toronto places: what each looks like. See README.md in this folder. One line per place here, and one in data.js.
-export const TORONTO_BUILD = {
-};
-export const TORONTO_NEEDS = {
-};
+import * as nathan from './nathan.js';
+import * as nathanrink from './nathanrink.js';
+import * as harbour from './harbour.js';
+import * as site from './site.js';
+import * as subway from './subway.js';
+
+const ALL = { nathan, nathanrink, harbour, site, subway };
+export const TORONTO_BUILD = Object.fromEntries(Object.entries(ALL).map(([k, m]) => [k, m.build]));
+export const TORONTO_NEEDS = Object.fromEntries(Object.entries(ALL).map(([k, m]) => [k, m.needs]));

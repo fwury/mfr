@@ -10,11 +10,12 @@ The queue from the long unattended session, in the order it's being worked. Rule
 | 2 | The regulator is already on the oxygen tank | Done |
 | 3 | Rapid body survey by large areas, splitting into small regions for the head-to-toe | Done |
 | 4 | Rapid body survey and full head-to-toe marked only for trauma or an unknown cause | Done |
-| 5 | Difficulty: Easy, Standard, Hard. Hard means several injuries, hidden ones, faster changes, higher-acuity calls | Queued |
-| 6 | Things that change during a call: new dangers, a patient or bystander who turns aggressive, sudden deterioration | Queued |
-| 7 | New high-acuity conditions: gunshot, stabbing, amputation, crush, tension pneumothorax and others | Queued |
-| 8 | Extrication: getting someone out of a car, a tight space or danger | Queued |
-| 9 | Mass-casualty mode with START and JumpSTART triage | Queued |
+| 5 | Difficulty: Easy, Standard, Hard. Hard means several injuries, hidden ones, faster changes, higher-acuity calls | Being built in the environments chat |
+| 6 | Things that change during a call: new dangers, a patient or bystander who turns aggressive, sudden deterioration | Being built in the environments chat |
+| 7 | New high-acuity conditions: gunshot, stabbing, amputation, crush, tension pneumothorax and others | Being built in the environments chat |
+| 8 | Extrication: dragging someone away from a spreading fire | Built, being tested |
+| 8a | Extrication: someone trapped in a car | Waiting for the car from the Graphics chat |
+| 9 | Mass-casualty mode with START and JumpSTART triage | Environments chat, after 5 to 7 |
 | 10 | Better graphics: lighting, skin, people, places, and a graphics setting | Graphics chat |
 | 11 | More places, starting with real Toronto ones | Graphics chat |
 | 12 | Polish: menus, progress and records, sound, small touches | Queued |

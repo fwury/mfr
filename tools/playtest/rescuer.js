@@ -2,7 +2,7 @@
 window.playCall = async ({ cond, level, seed, firm }) => {
   const O = window.__on, S = O.S; window.__esc = () => { const a = performance.now(); O.escape('key'); }; const stop = () => S.saidNo && !S.agreed && O.P.loc === 'A' && !O.P.arrest; const notes = [], bad = (t) => stop() || notes.push(t + ' [' + [...document.querySelectorAll('#caps p')].slice(-1).map((x) => x.textContent).join('') + ']'), sleep = (ms) => new Promise((r) => window.__st(r, ms));
   S.set.level = level; S.set.talk = 'list'; S.set.ems = 'timed'; S.set.eta = 99;
-  const sit = O.roll({ seed, level, want: { condition: cond, ...(firm && { refuses: firm === 'later' ? 'later' : 'firm', response: 'A' }) } }); const truth = window.__truth(sit), rapid = window.__rapid, snap = window.__snap; await O.stage(sit); S.running = true; O.draw();
+  const sit = O.roll({ seed, level, want: { condition: cond, ...(firm === 'fire' ? { trap: { kind: 'blaze', what: 'a grill', side: 1 } } : firm && { refuses: firm === 'later' ? 'later' : 'firm', response: 'A' }) } }); const truth = window.__truth(sit), rapid = window.__rapid, snap = window.__snap; await O.stage(sit); S.running = true; O.draw();
   const R = (s) => O.run(s), F = (s) => { const t = S.t; S.fast = true; let n = 0; while (S.t - t < s && n++ < 400) O.run(0.2); S.fast = false; };
   const P = () => O.P, keyed = () => O.ui.active?.keyed ?? [], lab = (k) => k.label ?? (k.html ?? '').replace(/<[^>]*>/g, '');
   const pick = (t, quiet) => { const k = keyed().find((k) => lab(k).includes(t)); if (!k) { if (!quiet) bad(`no choice “${t}” in ${S.panel}: ${keyed().map(lab).slice(0, 14).join('|')}`); return false; } k.run(); return true; };
@@ -33,6 +33,8 @@ window.playCall = async ({ cond, level, seed, firm }) => {
   if (O.world.lanes.length) { await talk('n1', 'Stop anyone or anything'); F(6); }
   const T = O.player, side = 1; T.x = 0.95 * side; T.z = 0.3; R(1.5); if (!S.walked) { T.x = -0.95; R(1.5); } if (!S.walked) bad('never arrived');
   if (S.over) return { cond, level, seed, dead: 'hurt', notes, ev: S.events.at(-1)?.text };
+  // ---- out of danger first
+  if (O.world.blaze) { O.dragThem(); let n = 0; while (!O.hold('drag') && n++ < 60) R(0.2); n = 0; while (O.hold('drag') && !O.world.blaze.clear && n++ < 300) { O.hold('drag').go(-1, 0, 0.1); O.run(0.1); } if (!O.world.blaze.clear) bad('couldn’t drag them clear'); window.__esc(); R(0.5); T.x = 0.95; T.z = 0.3; R(1); }
   // ---- introductions
   O.take('gloves'); free(); R(0.4); if (!S.gloves) { R(3); if (!S.gloves) { O.openBag('bag'); R(3); O.take('gloves'); free(); } } if (!S.gloves) bad('no gloves');
   await talk('patient', 'first aider with'); await talk('patient', 'Can you hear me'); await talk('n1', 'see what happened', true); if (alertp && !O.P.block) await talk('patient', 'Can I help you'); if (sit.refuses) await talk('patient', 'if you refuse');

@@ -1,6 +1,6 @@
 // Plays calls from start to finish in a real browser, using only what the game offers on screen, and prints the marking.
 //   RAW=1 OUT=/tmp/play node build.js
-//   NODE_PATH=$(npm root -g) node tools/playtest/run.mjs /tmp/play wrist:sfa:3 opioid:mfr:4      condition:level:seed, and :firm or :later to have them refuse from the start or partway
+//   NODE_PATH=$(npm root -g) node tools/playtest/run.mjs /tmp/play wrist:sfa:3 opioid:mfr:4      condition:level:seed, and :firm or :later to have them refuse from the start or partway, or :fire for a spreading fire
 // With no calls named, it plays every condition at both levels. Set PART=1/4 to share them between four runs. Needs Playwright.
 // GUIDE=1 follows the tutorial instead: it does only what the card says.
 import { createRequire } from 'node:module';
