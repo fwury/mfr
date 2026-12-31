@@ -392,6 +392,7 @@ None about the plan. The unconfirmed suggestions under "Decisions" still need a 
 Chosen with the difficulty setting, and always played as a Medical First Responder with a partner. `src/mci.js` holds the rules and needs no graphics. `src/mciplay.js` plays it.
 
 - **Incidents**: a stand collapses, a crowd crush, a tent blows down, or a car goes into a crowd. Six to eight adults are hurt, or five on the low graphics setting. There is always someone whose tongue blocks their airway and someone bleeding heavily, and sometimes someone who can't be saved.
+- **Lightning** is the exception to the order: anyone not breathing is red, not black, and CPR on them comes first. Your partner keeps compressing after you move on.
 - **Playing it**: walk up to anyone and your hands are on them. Say "If you can walk, come over here" to everyone, and the walking wounded do. Press `0` to tie on a tag. Bystanders keep pressing or holding a head after you move on.
 - **People get worse while you're away.** A blocked airway kills in about 8 minutes. It closes again if you leave them flat on their back with nothing holding it open.
 - **911** can be told how many of each colour there are. When the ambulances arrive, you choose who goes first.

@@ -14,7 +14,7 @@ Heart attack, angina, cardiac arrest, electrocution, stroke, TIA, asthma, COPD, 
 ## To add
 
 ### Batch 1: trauma
-**Built** in `src/more/trauma.js`: 37 conditions. **Not in yet:** helmets.
+**Built** in `src/more/trauma.js`: 39 conditions. Helmets: a cracked one stays on, and a full-face one comes off only when it blocks the airway, at responder level, with someone else holding the head.
 
 | Scenario | What shows it | Level |
 |---|---|---|
@@ -66,7 +66,7 @@ Heart attack, angina, cardiac arrest, electrocution, stroke, TIA, asthma, COPD, 
 | Scuba-diving illness | Joint pain, numbness after a dive | Both; high-flow oxygen at MFR |
 
 ### Batch 4: environment, bites and stings
-**Built** in `src/more/outdoors.js`: 14 conditions. **Not in:** jellyfish (no travel setting) and lightning striking several people at once.
+**Built** in `src/more/outdoors.js`: 14 conditions. Lightning hitting several people is a mass-casualty incident, in `src/mci.js`: whoever isn't breathing is red and gets CPR first. **Not in:** jellyfish (no travel setting).
 
 | Scenario | What shows it | Level |
 |---|---|---|

@@ -52,9 +52,9 @@ export function createMCI(G) {
   }
   /** One casualty nobody is looking at. */
   function idle(c, i, gdt, dt) {
-    const P = c.P, held = G.npcs.some((n) => n.job?.type === 'press' && n.job.cas === i && n.at) ? 0.85 : 0; tongue(c, i, gdt);
-    for (let left = gdt; left > 0; left -= 1) step(P, Math.min(1, left), { pressure: held }); const s = signs(P); c.h.setSigns({ pale: s.pale, cyan: s.cyan, wet: s.wet, flush: s.flush });
-    c.beat += (Math.max(0, P.rr) / 60) * gdt; const k = c.beat % 1; c.h.breath = P.rr > 0.5 ? Math.sin(Math.PI * Math.min(1, k / 0.8)) ** 1.3 * P.depth : 0; c.h.lidTarget = P.loc === 'A' && !P.arrest ? 0 : P.loc === 'V' ? 0.8 : 1; c.h.mouthOpen = 0; c.h.press = 0; c.h.woundR = P.wound ? 0.018 + 0.036 * P.wound.spread : 0;
+    const P = c.P, held = G.npcs.some((n) => n.job?.type === 'press' && n.job.cas === i && n.at) ? 0.85 : 0; push = G.npcs.find((n) => n.job?.task === 'cpr' && n.job.cas === i && n.at)?.job; tongue(c, i, gdt);
+    for (let left = gdt; left > 0; left -= 1) step(P, Math.min(1, left), { pressure: held, cpr: push?.q ?? 0 }); const s = signs(P); c.h.setSigns({ pale: s.pale, cyan: s.cyan, wet: s.wet, flush: s.flush });
+    c.beat += (Math.max(0, P.rr) / 60) * gdt; const k = c.beat % 1; c.h.breath = P.rr > 0.5 ? Math.sin(Math.PI * Math.min(1, k / 0.8)) ** 1.3 * P.depth : 0; c.h.lidTarget = P.loc === 'A' && !P.arrest ? 0 : P.loc === 'V' ? 0.8 : 1; c.h.mouthOpen = 0; c.h.press = push?.depth ?? 0; c.h.woundR = P.wound ? 0.018 + 0.036 * P.wound.spread : 0;
     if (c.goal) stroll(c, dt); c.h.update(dt); c.blood?.update(P, c.h, G.world, { gdt, dt });
   }
   /** A tongue that has fallen back blocks the airway until someone opens it, and falls back again if they're left lying flat. */
@@ -78,7 +78,7 @@ export function createMCI(G) {
     return { p: new V3(c.x + d.x * 0.62, 0, c.z + d.z * 0.62), yaw: Math.atan2(-d.x, -d.z), kneel: true };
   }
   function putTag(kind) {
-    const c = cur(), again = c.tag; c.tag = kind; c.tagAt ??= S.t; c.truth = start(c.P, { walks: c.sit.walks, age: c.sit.age }); if (again && again !== kind) c.changed = true;
+    const c = cur(), again = c.tag; c.tag = kind; c.tagAt ??= S.t; c.truth = start(c.P, { walks: c.sit.walks, age: c.sit.age, bolt: c.sit.bolt }); if (again && again !== kind) c.changed = true;
     c.h.attach('tag', [0.06, 1.2, 0.14], card(kind), { sink: -0.012, tilt: 0 }); G.sfx.cloth(); G.log('tag', `Tagged ${who(c)} ${kind}`, { tag: kind });
   }
   const numbers = () => { const n = Object.fromEntries(ORDER.map((k) => [k, list.filter((c) => c.tag === k).length])); return { ...n, all: list.filter((c) => c.tag).length }; };
@@ -97,7 +97,7 @@ export function createMCI(G) {
   const walkTo = (i) => { const q = list[i].h.pos, p = G.player, dx = p.x - q.x, dz = p.z - q.z, l = Math.hypot(dx, dz) || 1, s = Math.sign(dx) || 1; return l < 1.6 ? { x: p.x, z: p.z } : { x: q.x + s * 0.85, z: q.z + Math.max(-0.4, Math.min(0.4, dz)) }; };
   const describe = (c) => `${c.h.person.short}, ${c.P.arrest ? 'not breathing' : { A: 'awake', V: 'drowsy', P: 'barely responding', U: 'unresponsive' }[c.P.loc]}`;
   function marks(first = []) {
-    return markMCI({ name: S.incident.name, arrived: S.events.find((e) => e.id === 'arrived')?.t ?? 0, end: S.t, events: S.events, first, cas: list.map((c) => { const w = c.P.wound; return { name: who(c), cat: c.sit.cat, tag: c.tag, at: c.tagAt, truth: c.truth, child: childTriage(c.sit.age), now: start(c.P, { walks: c.sit.walks, age: c.sit.age }), needs: { ...(c.sit.breathless && { breaths: c.saved ?? null }), ...(c.sit.tongue && { airway: c.opened ?? null }), ...(c.sit.mci === 'bleed' && { bleed: w?.held > 0.5 ? c.bled ?? null : null }) } }; }) });
+    return markMCI({ name: S.incident.name, arrived: S.events.find((e) => e.id === 'arrived')?.t ?? 0, end: S.t, events: S.events, first, cas: list.map((c) => { const w = c.P.wound; return { name: who(c), bolt: c.sit.bolt, cat: c.sit.cat, tag: c.tag, at: c.tagAt, truth: c.truth, child: childTriage(c.sit.age), now: start(c.P, { walks: c.sit.walks, age: c.sit.age, bolt: c.sit.bolt }), needs: { ...(c.sit.breathless && { breaths: c.saved ?? null }), ...(c.sit.tongue && { airway: c.opened ?? null }), ...(c.sit.mci === 'bleed' && { bleed: w?.held > 0.5 ? c.bled ?? null : null }) } }; }) });
   }
   function end() { if (mine) G.blood = mine; for (const c of list) { if (c.h !== G.patient) c.h.dispose(); if (c.blood && c.blood !== mine) c.blood.dispose(); if (c.blanket && c.blanket !== G.blanket) c.blanket.removeFromParent(); } list = []; at = 0; pin = null; }
   return { begin, slid, beside, tick, go, putTag, callWalkers, hits, walkTo, numbers, sayNumbers, marks, describe, end, on, who, get list() { return list; }, get at() { return at; } };
