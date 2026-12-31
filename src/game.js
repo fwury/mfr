@@ -14,7 +14,7 @@ import { ACTIONS, TECHNIQUES, techniquesFor, nearest, whichDigit } from './exam.
 import { SPOTS, spotAt, spotName, spotKey, spotUnder, feltAt, along, AREAS, MIDDLE, areaOf, areaName, areaKeys } from './regions.js';
 import { drawCloseup, drawSkin, SIZE } from './closeup.js';
 import { createBlood } from './blood.js';
-import { pullSpeed } from './extricate.js';
+import { pullSpeed, roundCar } from './extricate.js';
 import { stir, soothe, breathOf } from './vitals.js';
 import { tissueFor, through, obvious, guards, describe, DRILLS, randomDrill, plain, strength } from './findings.js';
 import { lungsFor, heardAt, lungTruth, CLIPS, SAID, LISTENS } from './lungs.js';
@@ -98,6 +98,7 @@ async function stage(sit) {
   for (const c of world.controls) prop('control', c.name, c.group, c.group.position.x, c.group.position.z, c.group.rotation.y, c.group.position.y).use = () => { if (c.off()) { sfx.key(); if (!world.hazards.some((h) => h.kind === 'machine' && h.on)) audio.machineOff(); } log('control', `Used the ${c.name.toLowerCase()}`); };
   if (sit) Object.assign(player, { x: world.start.x, z: world.start.z, yaw: S.duty ? Math.atan2(world.start.x - world.packs.x, world.start.z - world.packs.z) : world.start.yaw, pitch: S.duty ? -0.72 : -0.08 }); else Object.assign(player, { x: 1.5, z: 3.7, yaw: 0.36, pitch: -0.24 });
   Object.assign(player, { kneel: false, vx: 0, vz: 0, eye: 1.62, y: world.height(player.x, player.z) }); walk = focus = hover = null;
+  S.out = false; S.car = world.car ? theCar() : null;
   if (!sit) practiceKit(); world.hit = hurtBy; world.sound = (k) => sfx[k](); audio.ambience(world.sounds); drawHolds();
 }
 /** Someone of the right age, dressed for the weather. */
@@ -123,6 +124,12 @@ function unpack(k) {
   g.position.set(p.x, world.height(p.x, p.z), p.z); g.visible = true;
 }
 
+/** Once they're clear of a fire, what was left beside it comes too. */
+function bringKit() {
+  if (!world.blaze?.clear) return; const s = player.x >= 0 ? 1 : -1, far = [...S.kit].map((k) => [k, k === 'bag' ? bagProp : k === 'aed' ? S.aed?.prop : props.find((p) => p.kit && p.id === k)]).filter(([, p]) => p && Math.hypot(p.group.position.x, p.group.position.z) > 1.7); if (!far.length) return;
+  for (const [k, p] of far) { const [x, z] = PLACE[k], q = world.near(x * s, z, 0.18, 0.72); p.group.position.set(q.x, world.height(q.x, q.z), q.z); }
+  const n = partner ?? npcs.find((x) => !x.job); if (n) npcSay(n, far.length > 1 ? 'I grabbed the bags.' : 'I grabbed your bag.');
+}
 /* ================= the first aid post and your partner (MFR) ================= */
 let partner = null;
 async function joinPartner() {
@@ -195,6 +202,7 @@ function slideAll(dx, dz, pull) {
 }
 /** An emergency drag: hands under the shoulders, their head held between your forearms, walking backwards in line with the body. */
 function dragThem() {
+  if (inCar()) return getOut();
   if (S.rolled) return no('They’re on their side. Lay them flat first.'); hidePanels();
   const begin = () => {
     Object.assign(player, { x: 0, z: -1.3, kneel: false, vx: 0, vz: 0, yaw: Math.PI, pitch: -0.72 }); walk = focus = null; S.sel = null; if (S.fast) S.fast = false;
@@ -205,14 +213,38 @@ function dragThem() {
         const way = [[-s * 0.45 * v, -v], [0, -v], [0.4 * v, -v], [-0.4 * v, -v]].find(([x, z]) => world.bed(x, z * 4) && world.free(player.x + x, player.z + z * 4, 0.22)); if (!way) { if (!this.blocked) no('Something’s in the way behind you.'); this.blocked = true; return; }
         this.blocked = false; slideAll(...way, true); this.dist += v; player.bob += dt * 3; if ((this.step += v) > 0.45) { this.step = 0; sfx.cloth(); sfx.step(); }
       },
-      end() { player.kneel = true; if (this.dist > 0.3) log('drag', `Dragged them about ${Math.max(1, Math.round(this.dist))} metre${this.dist >= 1.5 ? 's' : ''}`, { dist: this.dist, danger: !!world.blaze, clear: world.blaze ? world.blaze.clear : null }); } });
+      end() { player.kneel = true; if (this.dist > 0.3) log('drag', `Dragged them about ${Math.max(1, Math.round(this.dist))} metre${this.dist >= 1.5 ? 's' : ''}`, { dist: this.dist, danger: !!world.blaze, clear: world.blaze ? world.blaze.clear : null }); bringKit(); } });
   };
   near('chest', () => { if (flat()) return begin(); task('Getting them flat on their back', 1.8, 5, 2, () => { S.rolled = null; reposition('on their back', POSES.supine, 'Laid them down, to drag them', { drag: true }); begin(); }); });
 }
 /** Getting someone off a seat, or down from standing: they end up on clear ground nearby, and the place slides so they are still at its centre. */
 function lower() {
-  const up = SEATED.includes(S.pose) || UP.includes(S.pose); if (!up || !S.sit) return; const [dx, dz] = [...(UP.includes(S.pose) ? [[0, 0]] : []), [0, 1.3], [0.95, 0.7], [-0.95, 0.7], [1.3, 0], [-1.3, 0], [1.3, 1.2], [-1.3, 1.2], [0, 1.9], [1.9, 0.5], [-1.9, 0.5], [0, -1.7], [1.9, -0.8], [-1.9, -0.8], [0, 2.5]].find((q) => world.bed(...q)) ?? [0, 1.3];
+  const up = SEATED.includes(S.pose) || UP.includes(S.pose); if (!up || !S.sit) return; const [dx, dz] = [...(S.car ? [[1.75, -0.9], [1.9, -1.2], [2.1, -0.7], [2.3, -1.4], [2.5, 0]] : []), ...(UP.includes(S.pose) ? [[0, 0]] : []), [0, 1.3], [0.95, 0.7], [-0.95, 0.7], [1.3, 0], [-1.3, 0], [1.3, 1.2], [-1.3, 1.2], [0, 1.9], [1.9, 0.5], [-1.9, 0.5], [0, -1.7], [1.9, -0.8], [-1.9, -0.8], [0, 2.5]].find((q) => world.bed(...q)) ?? [0, 1.3];
   slideAll(dx, dz); patient.pos.x = -dx; patient.pos.z = -dz; walk = null;
+}
+/* ---------- someone in a car ---------- */
+const inCar = () => !!S.car && !S.out;
+/** The things in it you can use. Each is a clear box over the real part, for the dot to find. */
+function theCar() {
+  const car = world.car, trap = S.sit.trap, C = { pulls: 0 }, see = () => { scene.updateMatrixWorld(true); car.belt.fit(patient); };
+  const at = (id, name, [x, y, z], size, use) => { const m = new THREE.Mesh(new THREE.BoxGeometry(...size), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })), p = prop(id, name, new THREE.Group().add(m), x, z, 0, y); p.use = use; return p; };
+  const shut = () => car.doors.FL.open < 0.5 && (no('The car door is shut.'), true), dash = car.key.group.getWorldPosition(new V3());
+  C.door = at('cardoor', 'Car door', [0.56, 0.78, 0.3], [0.1, 0.62, 1.15], () => {
+    const hard = trap.jam && !C.pulls++; task(hard ? 'Pulling the door' : 'Opening the door', hard ? 1.6 : 1, hard ? 6 : 3, 2, () => { sfx.thud(); if (hard) { world.openDoor(0.07); log('doorStuck', 'Pulled the car door, and it moved a little'); return; } world.openDoor(1); C.door.group.visible = false; log('carDoor', 'Opened the car door'); });
+  });
+  C.key = at('carkey', 'Ignition', [dash.x, dash.y, dash.z], [0.13, 0.13, 0.16], () => { if (shut()) return; car.key.on = false; C.key.group.visible = false; sfx.key(); audio.machineOff(); log('ignition', 'Turned the engine off'); });
+  C.lights = at('carlights', 'Hazard lights button', [-0.38, 0.93, 0.72], [0.14, 0.1, 0.12], () => { if (shut()) return; car.hazardLights.on = !car.hazardLights.on; sfx.key(); log('flashers', `Turned the hazard lights ${car.hazardLights.on ? 'on' : 'off'}`); });
+  const b = car.belt.button, off = (how, text) => { car.belt.state = how; C.belt.group.visible = false; sfx.cloth(); log('belt', text); };
+  C.belt = at('carbelt', 'Seat belt buckle', [b.x, b.y, b.z], [0.14, 0.16, 0.14], () => { if (shut()) return; show('BELT', { title: 'Seat belt', cls: 'side', rows: [
+    { label: 'Press the button', run: () => { hidePanels(); task('Undoing the belt', 0.8, 2, 1, () => { sfx.key(); if (trap.stuck) { C.stuck = true; log('beltStuck', 'Pressed the buckle, and it didn’t let go'); } else off('off', 'Undid the seat belt'); }); } },
+    { label: 'Cut the belt with your shears', run: () => { hidePanels(); task('Cutting the belt', 1.4, 5, 1, () => { sfx.snip(); off('cut', 'Cut the seat belt'); }); } }] }); });
+  see(); return C;
+}
+/** Out of the seat with their head against your shoulder: arms under theirs, one hand supporting the chin. */
+function getOut() {
+  hidePanels(); const car = world.car; if (car.doors.FL.open < 0.5) return no('The car door is shut.'); if (car.belt.state === 'on') return no('The seat belt is still holding them.');
+  [...S.holds].forEach(endHold); const help = npcs.some((n) => n.job?.type === 'head' && n.at);
+  near('chest', () => task(help ? 'Easing them out together, head and neck in line' : 'Easing them out, with their head against your shoulder', 3.4, help ? 14 : 20, 2, () => { S.rolled = null; for (const k of ['door', 'key', 'lights', 'belt']) S.car[k].group.visible = false; const z = world.blaze; reposition('on their back', POSES.supine, 'Moved them out of the car'); S.out = true; for (const n of npcs) if (Math.hypot(n.home.x, n.home.z) < 1.5) { n.home = n.partner ? world.near(player.x > 0 ? -0.95 : 0.95, -0.95, 0.24, 1.05) : world.near(n.home.x * 1.6, n.home.z * 1.6 - 1, 0.3, 1.7); n.homeYaw = Math.atan2(-n.home.x, -n.home.z); } Object.assign(S.events.findLast((e) => e.id === 'move'), { car: true, ...(z && { clear: z.clear }) }); bringKit(); }));
 }
 function hurtBy(kind) {
   if (S.over || !S.running) return; S.over = true; S.fast = false; sfx.crash(); [...S.holds].forEach(endHold); S.task = null; ui.task(null); document.body.classList.add('down'); log('hurt', kind === 'person' ? 'An aggressive bystander hit you.' : HURT[kind]);
@@ -296,8 +328,11 @@ function task(label, play, game, hands, done) {
 
 /* ================= getting to places ================= */
 const regionPos = (r) => patient.worldOf(r);
-function reachable(p, d = 1.12) { return Math.hypot(p.x - player.x, p.z - player.z) < d; }
+function reachable(p, d = inCar() ? 1.5 : 1.12) { return Math.hypot(p.x - player.x, p.z - player.z) < d; }
 function approach(p, then, off = 0.66) {
+  if (inCar() && Math.abs(p.x + 0.38) < 1.1 && Math.abs(p.z) < 2.4) { // only the driver's side has an open way in
+    const way = [...roundCar(player.x, player.z, world.car.doors.FL.solid), [0.92, Math.max(-0.35, Math.min(0.25, p.z))]], go = (i) => (walk = { x: way[i][0], z: way[i][1], then: i < way.length - 1 ? () => go(i + 1) : then }); player.kneel = false; focus = () => p; return go(0);
+  }
   const side = Math.sign(player.x - 0) || 1, z = p.z, x = Math.abs(p.x) < 0.7 && Math.abs(p.z) < 1.4 ? side * Math.max(0.62, Math.abs(p.x) * (Math.sign(p.x) === side ? 1 : 0) + off * 0.75) : null;
   if (x !== null) walk = { x, z, then };
   else { const dx = player.x - p.x, dz = player.z - p.z, l = Math.hypot(dx, dz) || 1; walk = { x: p.x + (dx / l) * off, z: p.z + (dz / l) * off, then }; }
@@ -305,6 +340,7 @@ function approach(p, then, off = 0.66) {
 }
 /** Get within reach of a part, or of one spot on it (p), then do something there. */
 function near(region, fn, p) {
+  if (inCar() && world.car.doors.FL.open < 0.5) return no('The car door is shut.');
   dropHands();
   const at = () => p ?? regionPos(region), go = () => { if (!player.kneel && !UP.includes(S.pose)) player.kneel = true; if (!p) focus = at; fn(); };
   if (reachable(at()) && (player.kneel || UP.includes(S.pose) || busyHolds().length)) go(); else if (claim(2)) approach(at(), go);
@@ -363,7 +399,8 @@ function act(id) {
   near(t.region, () => { S.sel = t.region; DO[id](t.region, t.p); }, t.p);
 }
 const TECH = { skin: ['head', foreheadSkin], hold: ['head', holdHead], tilt: ['face', () => airway('tilt')], jaw: ['face', () => airway('jaw')], tap: ['shoulder', () => stim('tap')], pinch: ['shoulder', () => stim('pinch')], watch: ['chest', watchBreath], cpr: ['chest', compressions], blows: ['back', () => blow('back')], belly: ['abdomen', () => blow('belly')], thrust: ['chest', () => blow('chest')], rings: ['hand', offRings], nose: ['face', pinchNose], prep: ['chest', prepChest], sweep: ['face', sweepOut] };
-function technique(id) { if (S.task) return; const [at, run] = TECH[id]; near(/^(shoulder|hand)$/.test(at) ? (target()?.region?.startsWith(at) ? target().region : sideNear(at)) : at, run); }
+function technique(id) { if (S.task) return; const [at, run] = TECH[id]; if (id === 'sweep' && getHold('cpr')) endHold(getHold('cpr')); // asking for it means pausing compressions
+  near(/^(shoulder|hand)$/.test(at) ? (target()?.region?.startsWith(at) ? target().region : sideNear(at)) : at, run); }
 /** Which of the palpation regions is at a spot on the skin. */
 const locate = (r, p) => { const rest = patient.locate(camera.position, p, r); return { rest, ...spotAt(rest) }; };
 /** One deliberate touch of a whole region, or a hand slid beneath one. Paired regions take both hands, unless one is busy. */
@@ -1272,6 +1309,7 @@ function npcTarget(n) {
   if (j.type === 'call') return { p: n.home, yaw: n.homeYaw };
   if (j.type === 'aed') return j.phase === 'go' ? { p: goal(world.aedAt), run: true } : { p: new V3(-1.05, 0, -0.75), run: true };
   if (j.type === 'traffic') return { p: goal(world.stopAt), run: true };
+  if (inCar() && /^(head|press|do)$/.test(j.type)) return { p: new V3(0.95, 0, -0.78), yaw: -0.95, kneel: false }; // leaning in beside you
   if (j.type === 'head') { const c = regionPos('head'); return { p: new V3(c.x, 0, c.z - 0.62), yaw: 0, kneel: true }; }
   if (j.type === 'roll') return { p: new V3(0.52 * j.d, 0, -0.32), yaw: (-Math.PI / 2) * j.d, kneel: true };
   if (j.type === 'press') { const c = regionPos(j.region), d = player.x > 0 ? -1 : 1; return { p: new V3(c.x + 0.62 * d, 0, c.z - 0.1), yaw: (-Math.PI / 2) * d, kneel: true }; }
@@ -1355,6 +1393,7 @@ function rollNow(n, j) {
   if (!S.task) off(); else S.task.stopped = off;
 }
 function openMove() {
+  if (inCar()) return show('M', { title: 'Turn or move them', cls: 'side', rows: [{ label: 'Get them out of the car', run: getOut }] });
   const m = (label, play, game, fn) => ({ label, run: () => { hidePanels(); near('chest', () => task(label, play, game, 2, fn)); } });
   const pose = (name, p) => { const n = S.rolled; S.rolled = null; if (n) give(n, null); reposition(name, p); };
   const d = player.x >= 0 ? 1 : -1;
@@ -1694,7 +1733,7 @@ const gear = createGear({ S, ui, sfx, log, say, no, near, task, startHold, endHo
   helperHas: (type) => (type === 'head' ? helperHas('head') : partner?.at && partner.job?.task === type ? partner : null), focusOn: (f) => (focus = f), zoomTo: (f) => (zoom = f ? { until: S.t + 0.5, f } : null), glow: (color, size) => { const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: softDot(), color, transparent: true, opacity: 0.8, depthTest: false, depthWrite: false })); g.scale.setScalar(size); g.renderOrder = 6; scene.add(g); return g; },
   ownChoke: (r) => dressingEffect(P.dressings[r]).choke > 0.5, facts: patientFacts, snap: () => snapshot(P) });
 
-const guide = createGuide({ S, refusing, get P() { return P; }, get patient() { return patient; }, get world() { return world; }, get props() { return props; }, get npcs() { return npcs; }, get partner() { return partner; }, get opt() { return opt; }, getHold, bare, flat, regionPos, talkMode, nName, player, camera, markFor, lungsOn, get mci() { return mci; } });
+const guide = createGuide({ S, refusing, inCar, get P() { return P; }, get patient() { return patient; }, get world() { return world; }, get props() { return props; }, get npcs() { return npcs; }, get partner() { return partner; }, get opt() { return opt; }, getHold, bare, flat, regionPos, talkMode, nName, player, camera, markFor, lungsOn, get mci() { return mci; } });
 $('guide').onclick = (e) => { if (e.target.closest('[data-skip]')) { guide.skip(); canvas.focus(); } };
 
 /* ================= several casualties ================= */

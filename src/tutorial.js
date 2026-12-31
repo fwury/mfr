@@ -104,10 +104,21 @@ function* steps(c) {
   /* scene */
   if (c.duty && !c.left) yield step('kit', 0, 'Take your kits', { why: 'You won’t know what you need until you get there.', how: [['1–3', 'Pick up all three'], ['Enter', 'Set off']], find: [/^AED kit(?!.*Taking)/, /^Oxygen kit(?!.*Taking)/, /^First aid kit(?!.*Taking)/, /^Set off/] });
   if (missed(/^Looked around/)) yield step('scan', 0, 'Look around before you go in', { why: 'Look for danger, how many people are hurt, and who can help.', how: [['Mouse', 'Turn all the way around']] });
+  { const moving = !c.hazards.some((h) => /traffic|sleds/.test(h.kind)) && !did('guard') && (missed(/^Had the traffic/) ? 'traffic' : missed(/^Had the sleds/) ? 'sleds' : null); if (moving) yield step('guard', 0, HAZARD[moving], { why: 'You can’t help if you get hurt too.', ...(c.mfr ? tell(c, 'Stop anyone or anything from coming through here.') : ask(c, 'Stop anyone or anything from coming through here.', 'bystander')) }); }
   for (const h of c.hazards) yield step('hazard-' + h.kind, 0, HAZARD[h.kind] ?? 'Make it safe', { why: 'You can’t help if you get hurt too.', ...(h.control ? { how: [['Click', `Go to the ${h.control.toLowerCase()} and use it`]], at: 'control:' + h.control } : c.mfr ? tell(c, 'Stop anyone or anything from coming through here.') : ask(c, 'Stop anyone or anything from coming through here.', 'bystander')) });
   if (c.mci) { yield* triage(c, { step, call, watch, helped }); return; }
   if (c.spine && !did('dontmove', 'voice', 'tap')) yield step('still', 0, 'Tell them not to move', { why: 'The way they were hurt could have injured the spine. Come from their feet, so they don’t turn to look.', ...ask(c, 'Don’t move!') });
   if (!c.walked) yield step('reach', 0, 'Go to the patient', { how: [['W A S D', 'Walk'], ['Click', 'Kneel beside them']], at: 'patient' });
+  /* still in a car */
+  const leave = function* (why) { // the belt first, then out with the neck in line
+    if (c.car.belt) yield step('belt', 0, 'Free them from the seat belt', { why: c.car.stuck ? 'The buckle won’t let go, so cut the belt. The shears are in your pocket.' : why, how: [['Click', 'On the buckle, by the hip'], ...(c.panel === 'BELT' ? [['', c.car.stuck ? 'Cut the belt' : 'Press the button']] : [])], find: [c.car.stuck ? /^Cut the belt/ : /^Press the button/], at: 'prop:carbelt' });
+    yield step('getOut', 0, 'Get them out of the car', { why: `${why} Keep the head and neck in line as you go.`, how: [['M', 'Get them out of the car']], find: [/^Get them out/], at: 'patient' });
+  };
+  if (c.car && c.walked) {
+    if (!c.car.open) yield step('door', 0, c.car.pulled ? 'Pull the door again, harder' : 'Open the car door', { why: c.car.pulled ? 'The crash has bent the frame. It moved, so it will open.' : 'You can’t check them or turn the engine off through the glass.', how: [['Click', 'On the car door']], at: 'prop:cardoor' });
+    if (c.car.key) yield step('key', 0, 'Turn the engine off', { why: 'A running engine can start a fire, or move the car while you’re leaning into it.', how: [['Click', 'On the ignition, beside the steering wheel']], at: 'prop:carkey' });
+    if (c.blaze && !c.blaze.clear) yield* leave('The fire under the hood is spreading, and danger comes first.');
+  }
   if (c.blaze && !c.blaze.clear) yield step('drag', 0, 'Get them away from the fire', { why: 'It’s spreading, and you can’t put it out. Danger comes before everything else.', ...(c.holding?.includes('drag') ? { how: [['S', 'Walk backwards until you’re well clear']] } : { how: [['M', 'Drag them clear, by the shoulders']], find: [/^Drag them clear/], at: 'patient' }) });
   if (c.holding?.includes('drag')) yield step('lower', 0, 'Lower them gently', { why: 'You’re far enough away now.', how: [['Esc', 'Let go']] });
   if (c.lash) yield step('room', 0, 'Give them room', { why: 'They’re confused and frightened. Holding on makes it worse, and it passes faster without hands on them.', ...(c.lash.hands ? { how: [['Esc', 'Take your hands off']] } : c.lash.calm ? { how: [['F', 'Hold to speed up time, until they settle']] } : { ...ask(c, 'Help is on the way. I’m staying with you.') }) });
@@ -143,6 +154,9 @@ function* steps(c) {
       if (!since('advise')) yield step('advise', 3, 'Tell them when to get help', { why: 'They may change their mind later.', ...ask(c, 'If this gets worse, see a doctor') });
       if (c.quit && !did('signed')) yield step('sign', 3, 'Have them sign a refusal', { why: 'Once care has begun, a refusal is put in writing.', ...ask(c, 'Please sign here to say you’re refusing care.') });
       if (c.quit && missed(/^Had two people witness/)) { const who = c.witness; if (who) yield step('witness', 3, 'Have two people witness it', { why: 'They confirm the patient understood and chose this.', how: [['T', 'Ask each one: “Please sign here as a witness.”']], find: [/^Please sign here as a witness/, exact(who.name)], at: 'who:' + who.id }); }
+      if (missed(/^Found out what happened/) && c.names?.bystander) yield step('moi', 1, 'Ask someone else what happened', { why: 'The patient can turn you down, but others may have seen it.', ...ask(c, 'Did you see what happened?', 'bystander') });
+      if (missed(/^Explained what you were doing/) && !did('reassure', 'calm')) yield step('calm', 3, 'Reassure them', { why: 'They may trust you more, and change their mind.', ...ask(c, 'Help is on the way.') });
+      if (missed(/^Wrote timed notes/)) yield step('notes', 3, 'Write down what happened, with the times', { why: 'A refusal needs a clear record. Two notes or more.', n: `${Math.min(2, c.notes.filter((n) => /\d/.test(n.time)).length)} of 2`, how: [['N', 'The time, then what was said or seen']] });
       yield step('stay', 3, 'Stay, and keep watching them', { why: 'If they stop being alert, you’re allowed to help.', ...watch, timer: ['watch', 10] });
     }
     return;
@@ -153,6 +167,7 @@ function* steps(c) {
     const since = c.arrestAt ?? turn('worse'), known = last(/^(breathing|pulse|partnerReport)$/, (e) => (e.secs ?? 9) >= 4) >= since || last(/^(compressions|cprStart|partnerCPR)$/) >= since;
     if (!known) yield step('check', 1, 'Check if they’re breathing', { why: 'No more than 10 seconds. Something may have changed.', ...watch, timer: ['watch', 6] });
     if (!helped) yield call(); if (!c.mfr && !c.aed && !did('aedSent')) yield step('aedNear', 1, 'Send someone for an AED', { why: 'An early shock is the best chance of restarting the heart.', ...ask(c, 'Find an AED and bring it back here.', 'bystander') });
+    if (c.car) yield* leave('CPR only works on a flat, firm surface.');
     if (!c.flat) yield step('flat', 1, 'Lay them flat on their back', { why: 'Compressions only work on a flat, firm surface.', ...pose('Lay flat on their back') });
     const pushing = c.cpr || c.partner === 'cpr', a = c.aed, busy = a && /analysing|armed/.test(a.state);
     const set = c.events.findLast((e) => e.id === 'compressions'), blew = set ? c.events.filter((e) => e.id === 'breath' && e.t >= set.t).length : 0, fresh = c.events.filter((e) => e.id === 'breath' && e.t > c.t - 12).length, due = !c.mfr && !c.maskOn && set?.count >= 30 && set.t > last(/^(shock|aedAnalyse)$/) && blew < 2 && c.t - set.t < 45; // alone, 30 compressions are always followed by 2 breaths
@@ -200,6 +215,7 @@ function* steps(c) {
   const pulse = step('pulse', 1, 'Check their pulse for 10 seconds', { why: `Times 6 for beats a minute. Feel the rate, the rhythm and the strength. ${/[AV]/.test(c.loc) ? 'They’re responsive, so use the wrist. If there’s nothing there, try the neck.' : 'They’re unresponsive, so use the neck.'}`, ...pulseHere, timer: ['pulse', 10] });
   if (missed(/^Checked breathing for/)) yield step('breathing', 1, 'Check their breathing for 10 seconds', { why: 'Times 6 for breaths a minute. Look at the rate, the rhythm and the depth. A gasp now and then isn’t breathing.', ...watch, timer: ['watch', 10] });
   if (c.rr < 8 && c.rr > 0) { // what bad breathing needs depends on the pulse
+    if (c.car && !missed(/^Checked the pulse for/)) yield* leave('They can’t be given good breaths sitting up.');
     if (missed(/^Checked the pulse for/) && !c.bagging) yield { ...pulse, why: `A pulse means they need breaths. No pulse means CPR. ${pulse.why}` };
     if (care('breaths') || !c.mfr || c.partner !== 'bvm') yield step('breaths', 1, c.bagging ? 'Keep giving a breath every 5 seconds' : 'Breathe for them', { why: 'They have a pulse, but they aren’t breathing enough to stay alive.', ...(c.bagging ? { how: [['Space', 'One breath, watch the chest rise'], ['F', 'Hold to speed up time']] } : !c.flat ? pose('Lay flat on their back') : c.mfr && !c.partnerBusy ? tell(c, 'Breathe for them with the bag-valve-mask.') : use(c, c.mfr ? 'bvm' : 'mask', 'face', 'the face', [['Space', 'A breath every 5 seconds']])) });
   }
@@ -310,7 +326,8 @@ function* triage(c, { step, call, watch, helped }) {
 }
 
 /** The step to show now. c.skipped: the ids of steps the player chose to skip. */
-export function nextStep(c) { for (const s of steps(c)) if (s && !c.skipped?.has(s.id)) { const h = handsFirst(c, s); return h === s ? away(c, s) : h; } return null; }
+export function nextStep(c) { for (const s of steps(c)) if (s && !c.skipped?.has(s.id) && !(c.car && s.id !== 'getOut' && s.how?.[0]?.[0] === 'M')) { // nobody can be turned or laid down in a car seat
+  const h = handsFirst(c, s); return h === s ? away(c, s) : h; } return null; }
 /** While you're looking closely at one part, the keys belong to it. Say so before a step somewhere else. */
 const SAME = (r) => (/^(head|face|eyes)$/.test(r) ? 'face' : r);
 function away(c, s) {

@@ -7,7 +7,8 @@ const many = (n, o = {}) => { const out = [], recent = { sfa: [], mfr: [] }; for
 test('every condition has a place, and every spot can be used', () => {
   for (const c in CONDITIONS) assert.ok(homes(c).length, c);
   const used = new Set(many(6000).map((x) => `${x.place}/${x.spot}`));
-  for (const [p, P] of Object.entries(PLACES)) for (const s in P.spots) assert.ok(used.has(`${p}/${s}`), `${p}/${s}`);
+  const missed = Object.entries(PLACES).flatMap(([p, P]) => Object.keys(P.spots).map((s) => [p, s])).filter(([p, s]) => !used.has(`${p}/${s}`)); assert.ok(missed.length < 6, missed.join(' ')); // there are too many spots for chance to reach every one
+  const right = Object.keys(CONDITIONS); for (const [p, s] of missed) assert.ok(right.some((condition) => { const x = roll({ seed: 1, want: { condition, place: p, spot: s } }); return x.condition === condition && x.place === p && x.spot === s && CONDITIONS[condition].at.some((t) => PLACES[p].spots[s].tags.includes(t)); }), `${p}/${s}`);
 });
 test('situations make sense: no seat without a seat, nobody unresponsive upright, adults only', () => {
   for (const x of many(4000)) {

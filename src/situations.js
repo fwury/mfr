@@ -7,7 +7,7 @@ import { safety, aspirinOut } from './rights.js';
 import { painStory } from './pain.js';
 import { plan } from './course.js';
 import { refusal } from './refuse.js';
-import { trapFor } from './extricate.js';
+import { trapFor, carFor } from './extricate.js';
 import { MORE, pointAt } from './more/index.js';
 import { plan as trouble } from './trouble.js';
 import { chestFor } from './chest.js';
@@ -122,6 +122,7 @@ export const CONDITIONS = {
   height: C('Fall from a height', 'height', [[4, 'U', 'supine crumpled prone', { rr: [9, 13] }], [3, 'V', 'crumpled curled prone'], [3, 'A', 'supine crumpled']], { w: 9, hr: [98, 124], rr: [18, 26], look: { pale: 0.3 }, wound: [['head'], 60, 130], injury: [['thighL', 'thighR', 'shinL', 'shinR', 'pelvis', 'chest'], 'fracture'], symptom: 'Everything hurts. I can’t move my leg.', pain: '$part, and my head.', score: 'Nine.', story: 'I lost my footing and fell. All the way down.', hit: 'I think so, yes.', out: 'I don’t know.', saw: 'They fell from up there. I heard them land.' }),
   stairs: C('Fall down stairs', 'stairs', [[5, 'A', 'crumpled floorHold curled'], [2, 'V', 'curled crumpled']], { w: 7, hr: [88, 108], injury: [['forearmL', 'forearmR', 'shinL', 'shinR', 'upperArmL', 'upperArmR', 'pelvis'], 'fracture'], symptom: '$Part really hurts.', pain: '$part.', score: 'Seven.', story: 'I missed a step and went down.', hit: 'I might have. I’m not sure.', saw: 'They tumbled down the last few steps.' }),
   struck: C('Struck by a vehicle', 'road', [[4, 'A', 'crumpled supine'], [3, 'V', 'curled crumpled'], [2, 'U', 'prone supine']], { w: 14, hr: [102, 126], rr: [20, 28], look: { pale: 0.4 }, wound: [['head', 'thighL', 'thighR', 'forearmL', 'forearmR'], 90, 210], injury: [['thighL', 'thighR', 'shinL', 'shinR', 'pelvis', 'chest'], 'fracture'], symptom: 'My leg. I can’t feel… it hurts so much.', pain: '$part.', score: 'Nine.', story: 'The car came out of nowhere.', hit: 'I don’t know. I think I hit the hood.', saw: 'The car hit them and they went over the hood.' }),
+  crash: C('Car crash, still in the car', 'wheel', [[5, 'A', 'sit'], [3, 'V', 'slump'], [2, 'U', 'slump', { arrest: true }]], { w: 9, age: [19, 80], hr: [96, 122], rr: [18, 26], look: { pale: 0.3 }, wound: [['head', 'forearmL'], 30, 80], injury: [['chest', 'shoulderL', 'forearmR', 'forearmL'], 'fracture'], symptom: 'My neck hurts, and my chest, where the belt was.', pain: '$part, and my neck.', score: 'Seven.', story: 'I didn’t see the other car until it was too late.', hit: 'I don’t think so. It all happened so fast.', out: 'No. I remember all of it.', saw: 'It hit the other car head on. Nobody’s got out of this one.' }),
   sled: C('Sledding crash', 'sled', [[5, 'A', 'crumpled floorHold supine'], [3, 'V', 'curled']], { w: 9, age: [18, 60], hr: [92, 114], injury: [['shinL', 'shinR', 'thighL', 'thighR', 'chest', 'abdomen', 'forearmL', 'forearmR'], 'fracture'], symptom: '$Part. I heard it crack.', pain: '$part.', score: 'Eight.', story: 'The sled hit a post and I flew off.', hit: 'I don’t think so.', saw: 'They hit the post at full speed.' }),
   wrist: C('Broken forearm', 'fall ice sport', [[1, 'A', 'floorHold']], { w: 4, injury: [['forearmL', 'forearmR'], 'fracture'], symptom: 'My arm. I think it’s broken.', pain: '$part.', score: 'Seven, if I move it.', story: 'I slipped and put my hand out.', saw: 'They slipped and landed on their arm.' }),
   ankle: C('Ankle injury', 'walk sport fall nature', [[1, 'A', 'floorHold floorSit']], { w: 4, injury: [['footL', 'footR'], 'bruise'], symptom: 'My ankle’s throbbing.', pain: '$part.', score: 'Six.', story: 'I rolled it. I heard a pop.', saw: 'They stepped badly and went down.' }),
@@ -247,7 +248,7 @@ export function roll({ seed = Math.floor(Math.random() * 2 ** 31), level = 'sfa'
   };
   Object.assign(out, safety(id, meds, maker(seed ^ 0x5a1f3), MORE[id]?.d.at(-1)?.unsafe), want.safety); if (k.arrest) { const g = maker(seed ^ 0x90a7)(); out.gasps = want.gasps ?? (g < 0.4 ? 60 + Math.round(g * 200) : 0); }
   out.chest = want.chest ?? chestFor(out, maker(seed ^ 0x2b7e1));
-  out.trap = want.trap !== undefined ? want.trap : trapFor({ ...out, loc }, maker(seed ^ 0x77e13));
+  out.trap = want.trap !== undefined ? want.trap : (id === 'crash' ? carFor : trapFor)({ ...out, loc }, maker(seed ^ 0x77e13));
   out.trouble = trouble(out, maker(seed ^ 0x4c1d), { ...(/firm|later/.test(won) && { lash: false }), ...(out.trap && { angry: false, late: false }), ...want.trouble }); return out;
 }
 const near = (d) => d.replace(/^lying or sitting /, '').split(',')[0];

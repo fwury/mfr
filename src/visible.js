@@ -28,9 +28,9 @@ const openBreak = (pt) => [{ kind: 'bone', at: pt, r: 0.026, k: 1 }];
 /** What a call's patient shows. The same call always gives the same signs. s: the situation; injury and wound with their chart points. */
 export function seenFor(s, { skin = null, injury = null, wound = null, volume = 5000, rest = [] } = {}) {
   const v = empty(); if (!s) return v; const r = maker((s.seed ^ 0x2c1b3c6d) >>> 0), yes = (p) => r() < p, id = s.condition, L = r() < 0.5 ? 'L' : 'R', add = (...m) => v.marks.push(...m), loc = s.base?.loc ?? 'A';
-  const hurt = injury?.region.replace(/[LR]$/, ''), crash = /^(height|struck|sled|stairs|crush)$/.test(id);
+  const hurt = injury?.region.replace(/[LR]$/, ''), crash = /^(height|struck|crash|sled|stairs|crush)$/.test(id);
   // The head
-  if (/^(height|struck|concussion|assault)$/.test(id)) {
+  if (/^(height|struck|crash|concussion|assault)$/.test(id)) {
     if (yes(0.55)) add(mark('graze', yes(0.5) ? 'forehead' : 'cheek', L, 0.024, 0.8));
     if (id !== 'assault' && yes(loc === 'A' ? 0.12 : 0.35)) add(yes(0.6) ? mark(yes(0.5) ? 'clear' : 'pink', 'ear', L, 0.006, 1, 'earRun') : mark(yes(0.5) ? 'clear' : 'pink', 'nose', L, 0.0055, 1, 'noseRun'));
     if (loc !== 'A' && yes(0.4)) v.eyes = { [L]: 1.1 };

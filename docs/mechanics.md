@@ -377,3 +377,16 @@ Some calls have a fire near the patient that keeps spreading and can't be switch
 - Left too long, the fire reaches the patient, which ends the call as a critical error
 - The time limits for everything else start once they're clear
 - Dragging someone when nothing threatens them loses marks, more so if the spine may be injured
+
+### Someone still in a crashed car
+
+The driver is belted into a crumpled car on the rural road. Everything on the car works by clicking on it:
+
+- **Car door:** nothing inside can be reached until it's open. About a third are jammed and need a second pull
+- **Ignition and hazard lights:** the engine is running when you arrive, and turning it off is marked
+- **Seat belt:** press the button, or cut it with your shears. About 3 in 10 buckles won't let go
+- **M, Get them out of the car:** needs the door open and the belt off. It takes longer alone than with someone holding the head
+
+Someone breathing, with nothing threatening them, should stay in the seat with their head held still. Taking them out anyway is marked as harm. Danger or a need for CPR are the reasons to move them. About a third of these calls have a fire under the hood. It spreads more slowly than the other fires, because there's more to do first.
+
+In cardiac arrest, the time limits for CPR start once they're out of the car, or 75 seconds after you could have started, whichever comes first.
