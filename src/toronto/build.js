@@ -12,7 +12,8 @@ import * as condo from './condo.js';
 import * as rouge from './rouge.js';
 import * as village from './village.js';
 import * as carnival from './carnival.js';
+import * as exhibition from './exhibition.js';
 
-const ALL = { nathan, nathanrink, harbour, site, subway, queenwest, greathall, kensington, bluffs, condo, rouge, village, carnival };
+const ALL = { nathan, nathanrink, harbour, site, subway, queenwest, greathall, kensington, bluffs, condo, rouge, village, carnival, exhibition };
 export const TORONTO_BUILD = Object.fromEntries(Object.entries(ALL).map(([k, m]) => [k, m.build]));
 export const TORONTO_NEEDS = Object.fromEntries(Object.entries(ALL).map(([k, m]) => [k, m.needs]));
