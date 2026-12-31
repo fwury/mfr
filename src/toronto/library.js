@@ -8,11 +8,11 @@ export const needs = ['plaster'];
 const PI = Math.PI, V3 = THREE.Vector3, X = 21, Z = 15.5, H = 3.9, TOP = 4;
 
 /* ---------- shared with the other halls: surfaces of one's own, and shapes that follow a curve ---------- */
-/** A Shell with surfaces of its own: { name: { k: repeats per metre, tex: () => maps, roughness… } }. */
+/** A Shell with surfaces of its own: { name: { k: repeats per metre, tex: () => maps, tune: (material) => {}, roughness… } }. */
 export class Hall extends Shell {
   constructor(b, o, own = {}) { super(b, o); this.own = own; }
   put(mat, g, color, x, y, z, o = {}) { const w = this.own[mat]; return super.put(mat, g, color, x, y, z, w ? { k: w.k, ...o } : o); }
-  material(name, mirror) { const w = this.own[name]; if (!w) return super.material(name, mirror); const { k, tex, ...q } = w, t = tex?.() ?? {}; if (this.g.low) delete t.normalMap; return new THREE.MeshStandardMaterial({ vertexColors: true, ...q, ...t }); }
+  material(name, mirror) { const w = this.own[name]; if (!w) return super.material(name, mirror); const { k, tex, tune, ...q } = w, t = { ...tex?.() }; if (this.g.low) delete t.normalMap; const m = new THREE.MeshStandardMaterial({ vertexColors: true, ...q, ...t }); tune?.(m); return m; }
 }
 const kept = new Map();
 /** Something made once and kept for good. */

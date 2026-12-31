@@ -11,6 +11,7 @@ import { place as bluffs } from './bluffs.data.js';
 import { place as condo } from './condo.data.js';
 import { place as rouge } from './rouge.data.js';
 import { place as library } from './library.data.js';
+import { place as cathedral } from './cathedral.data.js';
 
 export const TORONTO = {
   nathan,
@@ -25,4 +26,5 @@ export const TORONTO = {
   condo,
   rouge,
   library,
+  cathedral,
 };
