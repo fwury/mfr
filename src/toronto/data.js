@@ -25,6 +25,7 @@ import { place as gurdwara } from './gurdwara.data.js';
 import { place as highpark } from './highpark.data.js';
 import { place as library } from './library.data.js';
 import { place as market } from './market.data.js';
+import { place as museum } from './museum.data.js';
 import { place as ruralroad } from './ruralroad.data.js';
 import { place as skatepark } from './skatepark.data.js';
 import { place as stadium } from './stadium.data.js';
@@ -59,6 +60,7 @@ export const TORONTO = {
   highpark,
   library,
   market,
+  museum,
   ruralroad,
   skatepark,
   stadium,
