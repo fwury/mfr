@@ -3,9 +3,9 @@
 Each place is a real Toronto location, or closely inspired by one, in two files:
 
 - `<id>.data.js` exports `place`: the same fields as an entry of `PLACES` in `../situations.js` (name, event, daily, where, aed, aedSay, times, weathers, hazards, spots). No imports of Three.js, so it works in Node.
-- `<id>.js` exports `needs` (ground textures, by name) and `build(b, v)`, the same as an entry of `BUILD` in `../places.js`: it fills `b` (see `../kit.js`) and returns `{ spots, post, entry, aed, bounds, … }`.
+- `<id>.js` exports `needs` (ground textures, by name) and `build(b, v, scene, o)`, the same as an entry of `BUILD` in `../places.js`: it fills `b` (see `../kit.js`) and returns `{ spots, post, entry, aed, bounds, … }`.
 
-Then add one line to `data.js` and one to `build.js`. A picture for the start screen goes in `assets/ui/places/<id>.jpg`.
+Then add one line to `data.js` and one to `build.js`. A picture for the start screen (480 × 270) goes in `assets/ui/places/<id>.jpg`.
 
 Optional fields of `place`:
 
@@ -13,7 +13,44 @@ Optional fields of `place`:
 |---|---|
 | `lanes: { hazard: 'traffic', spots: ['road'] }` | Moving traffic is a danger at these spots, and the marking expects it to be stopped |
 | `cold: true` | People dress for winter |
+| `far: true` | Paramedics take a long time |
 | `helpers: 1` | Room for only one bystander near the patient (default 2) |
 | `group: 'Toronto'` | Set for you: the heading it's listed under |
 
 Real shops, brands, team names and transit logos are left out or made up. Buildings and public squares are recognizable by their shape.
+
+`build` can also return:
+
+| Field | Meaning |
+|---|---|
+| `skyline: false` | Leave out the painted skyline, because the place draws its own background |
+| `hazards: [{ kind: 'machine', look: false, … }]` | Leave out the spinning yellow shaft, because the place shows its own machine |
+
+## Good places to copy from
+| Kind | Look at |
+|---|---|
+| Street with shops | `queenwest.js`, `kensington.js` |
+| Big indoor hall, with light worked out beforehand | `greathall.js`, `subway.js` |
+| Rooms and furniture | `condo.js` |
+| Woods, water, seasons | `rouge.js`, `bluffs.js` |
+| Public square, towers, winter | `nathan.js`, `nathanrink.js` |
+
+## The parts box
+| File | What's in it |
+|---|---|
+| `../kit.js` | `Build` (b.box, cyl, bar, ball, round, slab, floor, raw, picture, text, glow, shade, solid, soft, height, at, grove), `parts` (vehicle, car, bench, sofa, chair, table, round, tent, stall, truck, barrier, cone, bin, lamp, steps, bleachers, ladder, firstAid, cabinet for an AED…), `trees`, `shrubs`, `water`, `foam` |
+| `../vehicles.js` | sedan, hatch, suv, van, taxi, bus, ambulance, truck: `parts.vehicle(b, kind, { color, lit })` |
+| `../nature.js` | `terrain`, `strip` (paths), `conifers`, `tallGrass` (grass, dry, reeds, wheat, snow), `ferns`, `fallen` (leaves, petals), `stones`, `farHills`, `snowCap`, `scatter` for anything repeated |
+| `parts-downtown.js` | `Dress` (materials, painted signs, soft shadows, `many` for repeats), `street` furniture, `streetTrees`, `block` (towers), `cnTower`, `litter`, `stain` |
+| `parts-street.js` | `shopfront`, `shopWindow`, `streetcar`, `foodTruck`, `mural`, `bill` |
+| `parts-halls.js` | `Shell` (indoor surfaces, lamps, signs, posters), `F` (station furniture), `moulding`, `chamfer` |
+
+## Rules a place has to keep
+- x and z are in metres. A spot is `[x, z, yaw, ground height]`: the head points to z-, and someone sitting faces z+, before turning by yaw. Always give the ground height if it isn't 0, and return `ground: (x, z) => height` if the land isn't flat.
+- At least five or six spots, with varied tags (see other data files), and at least one seat with its real shape. A 2 m circle round each spot has to be nearly clear, because a medic kneels on both sides and lays the person flat. `tools/check-places.mjs` checks this.
+- Everything big is `solid`. Nobody can walk through walls or off `bounds`.
+- Under about 230,000 triangles and 100 draw calls with the patient, in every view. Small things that repeat go through `many` or `scatter`. Keep materials few.
+- Dispose of any texture you make per visit: `material.addEventListener('dispose', () => t.dispose())`. Better, keep one copy for good.
+- No white light so strong, or coloured light so heavy, that paleness, blueness or flushing can't be read on skin. No music and no steady noise.
+- Outdoors, return `skyline: false` if you draw your own background.
+- Look at every spot from the way in, from beside the patient and from kneeling, in each time and a few weathers: `tools/look-places.mjs`.

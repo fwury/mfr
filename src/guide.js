@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { nextStep, PHASES } from './tutorial.js';
 import { aspirinOut, nitroOut } from './rights.js';
+import { start as startTag } from './mci.js';
 import { mark, CASES, isTrauma, lookAt, oriented } from './debrief.js';
 import { isLarge } from './treat.js';
 import { SPOTS, MIDDLE, areaKeys } from './regions.js';
@@ -13,13 +14,14 @@ const V3 = THREE.Vector3, $ = (id) => document.getElementById(id), { kbd, esc } 
 const LIMBS = { upperArm: 'upperArm', lowerArm: 'forearm', hand: 'hand', upperLeg: 'thigh', lowerLeg: 'shin', foot: 'foot' };
 
 export function createGuide(G) {
-  const { S } = G; let step = null, last = null, wait = 0, shown = '', ticked = 0;
+  const { S } = G; let seenAt = null, step = null, last = null, wait = 0, shown = '', ticked = 0;
   const on = () => S.set.guide && S.sit && !S.ended && !S.over && !S.handing && S.running;
   /** Everything the tutorial is allowed to look at. */
   function context() {
     const P = G.P, sit = S.sit, partner = G.partner, others = G.npcs.filter((n) => !n.partner), free = others.find((n) => !n.job) ?? others[0], hold = G.getHold, K = CASES[sit.condition], m = mark(G.markFor()), w = P.wound, d = w && P.dressings[w.region];
     const did = (...ids) => S.events.some((e) => ids.includes(e.id)), site = sit.mark?.region ?? w?.region ?? sit.injury?.region, felt = (r) => S.events.some((e) => /^(feel|look|expose|pressure)$/.test(e.id) && (e.region === r || e.regions?.includes(r)));
     const hurt = (x) => +[w?.region, sit.injury?.region, sit.mark?.region, ...(sit.also ?? []).map((y) => (y.wound ?? y.injury)?.region), ...Object.keys(S.splints)].some((r) => /Arm|arm|hand|shoulder/.test(r ?? '') && r.endsWith(x));
+    const M = G.mci?.on() ? G.mci : null; if (M && (seenAt?.at !== M.at || seenAt.sit !== M.list[M.at].sit)) seenAt = { at: M.at, sit: M.list[M.at].sit, t: S.t };
     const splint = Object.entries(S.splints).at(-1), job = partner?.job, a = S.aed;
     return {
       m, t: S.t, events: S.events, turns: S.turns, notes: S.notes, skipped: S.skipped, mfr: S.level === 'mfr', list: G.talkMode() === 'list', touch: S.touch, did, care: K.care, spine: !!K.spine,
@@ -29,10 +31,12 @@ export function createGuide(G) {
       splint: splint && { region: splint[0], ties: splint[1].ties }, splinted: !!splint, bag: S.bag, item: S.item, panel: S.panel, maskOn: !!S.maskOn,
       duty: S.duty, left: S.left, walked: S.walked, flat: G.flat(), onSide: /side|curled|recovery|prone|crumpled/.test(S.pose), hazards: G.world.hazards.filter((h) => h.on && h.kind !== 'blaze' && (h.kind !== 'fire' || h.control)), lanes: G.world.lanes.length > 0,
       call: S.call, calling: G.npcs.some((n) => n.job?.type === 'call' || n.job?.task === 'radio' || n.queue?.some((j) => j.task === 'radio')), aed: a && { on: a.on, state: a.state, pads: S.pads.length },
-      head: !!hold('head'), looking: /head|face/.test(hold('look')?.region ?? '') || hold('look')?.what === 'mouth', mask: !!hold('mask'), cpr: hold('cpr') && { n: hold('cpr').total }, blow: hold('blow') && { how: hold('blow').tech === 'blows' ? 'back' : hold('blow').tech, n: hold('blow').n }, bagging: !!(hold('mask') || hold('bvm')),
+      head: !!hold('head'), looking: /head|face/.test(hold('look')?.region ?? '') || hold('look')?.what === 'mouth', lookingAt: hold('look')?.region, mask: !!hold('mask'), cpr: hold('cpr') && { n: hold('cpr').total }, blow: hold('blow') && { how: hold('blow').tech === 'blows' ? 'back' : hold('blow').tech, n: hold('blow').n }, bagging: !!(hold('mask') || hold('bvm')),
       angry: S.angry && !S.angry.over && { id: S.angry.n.id, name: G.nName(S.angry.n), hostile: S.angry.temper === 'hostile', backed: S.angry.backed, police: S.angry.police }, lash: S.lash && !S.lash.done && { calm: S.lash.calm, hands: S.holds.some((h) => h.hands) },
       trauma: isTrauma(sit), look: lookAt(sit), oriented: oriented(S.events), out: { aspirin: aspirinOut(sit), nitro: nitroOut(sit) }, standing: S.pose === 'stand', lungs: G.lungsOn?.() && S.level === 'mfr', sized: S.sized === 'opa', capped: !!hold('cap')?.pressed && !hold('cap').down,
       wrist: ['L', 'R'].sort((a, b) => hurt(a) - hurt(b) || (G.player.x >= 0 ? 1 : -1) * (a === 'L' ? -1 : 1))[0], nitroWait: sit.before?.n && !did('nitro') ? 300 - sit.before.ago * 60 - (S.t - (S.events.find((e) => e.id === 'arrived')?.t ?? S.t)) : 0,
+      puffer: hold('puffer') && { steps: hold('puffer').steps, pressed: !!hold('puffer').pressed, n: hold('puffer').n }, also: (sit.also ?? []).map((x) => { const r = (x.wound ?? x.injury).region, D = P.dressings[r]; return { wound: x.wound && { rate: x.wound.rate }, kind: x.injury?.kind, region: r, pad: !!D?.pad, wrap: !!D?.wrap, found: G.bare(r) || felt(r), pressed: S.events.some((e) => /^(pressure|dressing)$/.test(e.id) && e.region === r), held: !!(S.splints[r] || S.slings[r.at(-1)] || S.events.some((e) => e.id === 'pad' && e.region === r)) }; }),
+      mci: M && { at: M.at, since: seenAt.t, right: startTag(P, { walks: sit.walks }), list: M.list.map((x) => ({ tag: x.tag, gathered: !!(x.gathered || x.goal), d: Math.hypot(x.h.pos.x - G.player.x, x.h.pos.z - G.player.z) })) },
       saidNo: G.refusing(), quit: S.events.some((e) => e.id === 'refused' && e.later), refusedAt: S.events.find((e) => e.id === 'refused')?.t, soft: S.sit.refuses === 'soft', witness: (() => { const n = others.find((x) => !x.job && !S.signed?.by.includes(x.id)) ?? (partner && !S.signed?.by.includes(partner.id) ? partner : null); return n && { id: n.id, name: G.nName(n) }; })(), blaze: G.world.blaze && { clear: G.world.blaze.clear }, holding: S.holds.map((h) => h.id), bareFoot: { L: G.bare('footL'), R: G.bare('footR') }, tying: !!hold('tie'), pressing: !!hold('pressure'), feeling: hold('skin')?.secs ?? 0, tank: S.tank,
       nameOf: (r) => REGION_NAME[r] ?? r, unstable: S.events.some((e) => e.s && (e.s.loc !== 'A' || e.s.shock > 0.3 || e.s.o2 < 90)),
     };
@@ -47,7 +51,7 @@ export function createGuide(G) {
       const key = what === 'area' ? areaKeys(id)[0] : id, [, k, s] = SPOTS[key] ? [0, key] : /^(.*)([LR])$/.exec(key) ?? [0, key], m = MIDDLE[k]; if (m) return G.patient.chartWorld([m[0] * (s === 'R' ? -1 : 1), m[1], m[2]]);
       return SPOTS[k] ? G.regionPos(LIMBS[k] + s) : null;
     }
-    if (what === 'who') return head(G.npcs.find((n) => n.id === id)); if (what === 'mark') return G.patient.mark(id).clone();
+    if (what === 'cas') return G.mci.list[+id]?.h.worldOf('chest'); if (what === 'who') return head(G.npcs.find((n) => n.id === id)); if (what === 'mark') return G.patient.mark(id).clone();
     { const w = [G.P.wound, ...(G.P.cuts ?? [])].find((q) => q?.region === what && q.pt); if (w && /^(bleed|pad|wrap)$/.test(step?.id)) return G.patient.surfaceWorld(w.pt); } // the wound itself, not the middle of the arm
     if (what === 'artery') return near([G.patient.mark('carotidL').clone(), G.patient.mark('carotidR').clone()]);
     if (what === 'eyes') return G.patient.mark('eyes'); return G.regionPos(REGION_NAME[what] ? what : what + (G.player.x >= 0 ? 'L' : 'R'));
@@ -69,7 +73,7 @@ export function createGuide(G) {
   function highlight() {
     const scope = ui.active?.el; document.querySelectorAll('.guided').forEach((b) => b.classList.remove('guided')); if (!step || !scope) return;
     const all = [...scope.querySelectorAll('button[data-i]')], text = (b) => (b.querySelector('span')?.textContent || b.textContent).trim().replace(/^“/, '');
-    for (const re of [step.find ?? []].flat()) { const b = all.find((x) => re.test(text(x)) && !/\b(on|off)\b/.test(x.className)); if (b) return b.classList.add('guided'); }
+    for (const re of [step.find ?? []].flat()) { const b = all.find((x) => re.test(text(x)) && !x.matches('.on, .off, :disabled')); if (b) return b.classList.add('guided'); }
   }
   const p2 = new V3();
   function ring() {
@@ -88,6 +92,6 @@ export function createGuide(G) {
       } ring();
     },
     skip() { if (!step || !on()) return false; S.skipped.add(step.id); last = null; step = null; wait = 0; return true; },
-    reset() { S.skipped = new Set(); step = last = null; wait = 0; },
+    reset() { S.skipped = new Set(); step = last = seenAt = null; wait = 0; },
   };
 }

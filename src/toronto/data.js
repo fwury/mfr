@@ -4,6 +4,14 @@ import { place as nathanrink } from './nathanrink.data.js';
 import { place as harbour } from './harbour.data.js';
 import { place as site } from './site.data.js';
 import { place as subway } from './subway.data.js';
+import { place as queenwest } from './queenwest.data.js';
+import { place as greathall } from './greathall.data.js';
+import { place as kensington } from './kensington.data.js';
+import { place as bluffs } from './bluffs.data.js';
+import { place as condo } from './condo.data.js';
+import { place as rouge } from './rouge.data.js';
+import { place as gym } from './gym.data.js';
+import { place as climbing } from './climbing.data.js';
 
 export const TORONTO = {
   nathan,
@@ -11,4 +19,12 @@ export const TORONTO = {
   harbour,
   site,
   subway,
+  queenwest,
+  greathall,
+  kensington,
+  bluffs,
+  condo,
+  rouge,
+  gym,
+  climbing,
 };
