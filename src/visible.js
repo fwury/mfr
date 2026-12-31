@@ -2,6 +2,7 @@
 // A mark: { kind, at: [x, y, z] on the body chart, r: size in metres, k: strength 0 to 1, to?: where a streak runs to }
 // The rest: { marks, jvd, distend, flail, wet, eyes: {L, R}, mouth: {broken, bitten, soot}, tag, limbs: { handL: { weak, numb } }, noise, suck }
 import { maker } from './situations.js';
+import { HAIR, PATCH, DEVICE } from './chest.js';
 
 /** Kinds of mark, in the order the shader knows them (1 upward). */
 export const MARKS = ['fresh', 'bruise', 'yellow', 'graze', 'puncture', 'burn', 'cut', 'hives', 'needle', 'patch', 'scar', 'clear', 'pink', 'blood', 'soot', 'hole', 'bone'];
@@ -55,6 +56,8 @@ export function seenFor(s, { injury = null, wound = null, volume = 5000, rest = 
   // Who they are
   const said = `${s.facts?.history ?? ''} ${s.facts?.medications ?? ''} ${s.facts?.allergies ?? ''}`, tag = /diabet|insulin/i.test(said) ? 'DIABETES' : /epilep/i.test(said) ? 'EPILEPSY' : /blood thinner/i.test(said) ? 'BLOOD THINNER' : /angina|heart/i.test(said) ? 'HEART CONDITION' : /peanut|nuts/i.test(said) ? 'NUT ALLERGY' : /penicillin/i.test(said) ? 'PENICILLIN ALLERGY' : /aspirin\./i.test(said) ? 'ASPIRIN ALLERGY' : null;
   if (tag && yes(/ALLERGY/.test(tag) ? 0.25 : 0.55)) v.tag = tag;
+  // What matters under an AED pad
+  { const c = s.chest ?? {}; if (c.hair) v.marks.unshift({ kind: 'hair', at: HAIR, r: 0.13, k: 1 }); if (c.patch) add({ kind: 'patch', at: PATCH, r: 0.02, k: 1 }); if (c.device) add({ kind: 'device', at: DEVICE[c.device], r: 0.026, k: 1 }); }
   // Things that mean nothing
   if (yes(0.16)) add(mark('scar', yes(0.5) ? 'forearm' : 'shin', other(L), 0.03, 0.8)); if (yes(0.12)) add(mark('yellow', yes(0.5) ? 'shin' : 'arm', L, 0.022, 0.8));
   if (!v.jvd && yes(0.25)) v.jvd = 0.28; if (!v.eyes && yes(0.06)) v.eyes = { slight: L };

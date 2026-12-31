@@ -67,6 +67,10 @@ Anyone under 18, and anyone whose age isn't known, stays fully clothed. The rule
 ## Drawing several people at once
 Everyone gets a simpler mesh further off: patients beyond about 4 m and again beyond 10 m, bystanders beyond about 2.5 m and 8 m. A patient's findings are drawn at every distance. This happens by itself in `Human.update`, as long as the world's `tick` is given the camera.
 
+## Necklace and wheelchair
+- **Necklace** (`src/jewellery.js`): `patient.addNecklace({ metal: 'gold' | 'silver' })` hangs a chain and plain round pendant over the breastbone, under any clothes. `patient.moveNecklace('aside' | 'on' | 'off')` lays it over the shoulder, puts it back or takes it away, and answers whether there was one to move. `patient.jewel?.inTheWay` says if it is still where a pad or hands would go. Nobody under 18 gets one. Say nothing about it to the player.
+- **Wheelchair** (`src/wheelchair.js`): `createWheelchair({ color, low })` fits an adult in the `sit` or `slump` pose with the same position and `around(yaw)`. `brake` and `plates` (`'up'`, `'down'`) can be set. `solids` is what it blocks, and `behind` is how far the back sticks out, for a rescuer reaching round the chest. About 15,000 triangles, fewer with `low`.
+
 ## Marks, eyes and limbs
 Everything here goes in `P.seen` and is drawn by `patient.setSeen(P.seen, MARKS)`. Nothing is ever named to the player.
 
