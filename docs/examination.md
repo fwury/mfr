@@ -1,6 +1,8 @@
-# Hands-on examination: open design discussion
+# Hands-on examination: agreed design
 
-Nothing in the proposal below is agreed yet, and only the H "hands-on" sweep is built. `docs/mechanics.md` describes what exists today.
+Only what is listed under "Agreed" is settled. `docs/mechanics.md` describes what exists today.
+
+**Built so far:** step 1, the controls (item 1 below, and the CSM lines in Talk). **Not built:** the 36 regions and the close-up, the new findings, and the MFR parts.
 
 ## What the player asked for (their words)
 
@@ -12,67 +14,141 @@ Nothing in the proposal below is agreed yet, and only the H "hands-on" sweep is 
 >
 > Also consider all the possible findings (DCAP-BTLS and other signs) and how they will show up in the game.
 
-## Proposal so far
+## Agreed
 
-I'd use two kinds of touch: **a click carefully palpates one spot, and a quick sweep does the rapid survey**. The sweep is built and tested (key H). Click-to-palpate, the smaller regions and most of the findings below are not.
+1. **Controls:** a click palpates one small region, H sweeps the hands over large areas for the rapid body survey, and keys do everything else. This replaces the menu that opens on a click today.
+   - A dot in the centre of the screen marks the target. Esc is the only way to go back or let go.
+   - **The on-screen list is always beside the dot and identical for every body part.** It replaces the tailored lists on the practice-ground branch (commit 7f4ac2c), where a click opens a list and hands and feet offer CSM.
 
-### Which controls work best
-| Option | Verdict |
-|---|---|
-| Sweeping only | Fast and natural, but the game can't tell a deliberate check from a passing mouse. |
-| A key for everything, click does nothing | An extra key on every palpation tests your memory of the keyboard, not first aid. |
-| **Click palpates, keys do the rest** | Best for head-to-toe: deliberate, quick, and clear about what you skipped. |
+   | Input | Action | Covers |
+   |---|---|---|
+   | Click | Palpate | The 36 regions, with the close-up |
+   | 1 | Look closely | Skin, pupils, inside the mouth, nose and ears |
+   | 2 | Move clothing | Lifting, rolling up, covering again |
+   | 3 | Cut clothing | The whole garment |
+   | 4 | Slide a hand underneath | The back of the neck, or blood under a limb |
+   | 5 | Rest your fingers here | Pulses, skin temperature |
+   | 6 | Press firmly and hold | Direct pressure, or blanching a nail for cap refill |
+   | 7 | Use an item | Whatever is held, or opens the bag |
+   | 8 | Techniques | Head hold, head tilt, jaw thrust, tapping the shoulder, compressions and so on |
 
-- **Rapid survey:** press H and sweep over large areas, such as the whole face. You'd catch blood, major deformity, severe pain and obvious instability. Subtle findings would be missed, and the game won't say so.
-- **Head-to-toe:** click each small region.
+   - "Rest your fingers here" works anywhere, but a pulse is felt only over an artery.
+   - The CSM questions move to the general Talk list.
+   - Techniques lists everything, in the same order, wherever it's opened.
+   - Options shown during a head hold stay as they are, because they depend on what the hands are doing.
+   - G lifts the hands to check the palms for blood.
+2. **Regions:** 36 clicks for a full head-to-toe.
 
-### Proposed keys
-The same list shows for every body part, so it never hints. Right-click opens the same list for mouse use.
+   | Area | Regions | Clicks |
+   |---|---|---|
+   | Head and face | Top of head, back of head, temples, forehead, orbits, nasal bones, cheekbones, upper jaw, lower jaw, behind the ears | 10 |
+   | Neck | C-spine, trachea | 2 |
+   | Upper torso | Collarbones, shoulders, scapulas, breastbone, ribs | 5 |
+   | Abdomen | Four quadrants, one click each | 4 |
+   | Pelvis | Down from the front, then in from the sides | 2 |
+   | Back | Rest of the spine | 1 |
+   | Arms, each side | Upper arm, lower arm, wrist and hand | 6 |
+   | Legs, each side | Upper leg, lower leg, ankle and foot | 6 |
 
-| Input | Action |
-|---|---|
-| Click | Palpate |
-| Hold click | Keep your hand there: direct pressure, a pulse, or blanching a nail |
-| E | Look closely, including inside the nostrils, mouth and ears |
-| R | Move clothing aside |
-| V | Cut clothing with the shears |
-| Z | Slide a hand underneath |
-| G | Lift your hands and check your palms for blood |
+   - Elbows and knees have no click of their own. *Detail to confirm:* the joint counts as part of both neighbouring regions, so an elbow or knee injury can be found from either one.
+   - Paired areas (face, collarbones, shoulders, scapulas, ribs) are felt with both hands in one click. With one hand busy, only the clicked side is felt.
+3. **Access:** not every region can be reached in every position. If the patient is on their back with C-spine concerns, they must be log rolled before the scapulas and spine can be palpated, and that log roll is **MFR only**.
+4. **Helpers:** a partner (MFR) or bystander (SFA) can take over jobs such as pressure on a wound or holding C-spine, which frees your hands. A partner can do a jaw thrust; a bystander can't.
 
-- **CSM:** "Which finger am I touching?", "Wiggle your fingers" and "Squeeze my hands" move to the general Talk list. The hand menu currently offers some of these, which is a prompt.
-- **Auscultation:** take out the stethoscope, then click where to listen.
+5. **Close-up:** every click-palpation shows a small close-up of the tissue under your fingers, with sound, whether or not anything is wrong. It has no words or highlighting.
+   - Paired areas show left and right side by side.
+   - It shows only what fingers would feel. Bruises, wounds and bleeding have to be spotted on the body itself.
+   - Pain shows in the patient's face, movement and voice, not in the close-up.
+   - H sweeps don't show it, so they miss subtle findings.
 
-### Regions
-I'd use your list, with paired facial spots felt with both hands in one click. The pelvis is pressed down from the front, then inward from the sides.
+6. **Felt findings**, as shown in the close-up:
 
-I'd add the back of the head, trachea, rest of the spine, hands and feet. That makes about 36 clicks.
+   | Finding | Close-up | Sound |
+   |---|---|---|
+   | Normal | Skin dips evenly and springs back; bone is smooth and still | Soft rustle |
+   | Swelling | Raised, slower to dip than the other side | As normal |
+   | Deformity | A step, dent or bump in the line of the bone | As normal |
+   | Crepitus | Rough bone ends catch as you press | Coarse grating |
+   | Instability | A piece of bone shifts when it should stay still | Soft clunk, or none |
+   | Subcutaneous emphysema | Tiny bubbles move away under the skin; bone is normal | Fine crackling |
+   | Tracheal deviation | Windpipe to one side of the notch above the breastbone | As normal |
+   | Flail chest | One section of ribs sinks as the rest rises | Sometimes grating |
+   | Firm abdomen | Barely dents, and stays that way | As normal |
+   | Guarding | Soft at first, then tightens as you press | The patient may gasp |
 
-### How findings would appear
-You can't feel through a screen, so each palpation would show a **close-up of the tissue under your fingers**, with sound. Normal tissue gets one too, so the close-up is never a clue.
+   - Severity varies, and not every injury shows every sign.
+   - Tenderness never appears in the close-up. An unresponsive patient may not react at all.
+   - Thick clothing muffles findings: major deformity gets through, but crackling or a small step doesn't. A thin shirt makes little difference.
+   - Repeatedly pressing a broken bone causes more pain each time.
 
-| Finding | What you'd notice |
-|---|---|
-| Deformity, swelling | Uneven shape compared with the other side |
-| Contusions, abrasions, punctures, burns, lacerations | Visible on skin, often only after exposing it |
-| Tenderness | A wince, pulling away or a groan; nothing if unresponsive |
-| Crepitus, instability | Grating, and bone that shifts under your hand |
-| Subcutaneous emphysema | Skin that crackles and shifts in tiny bubbles |
-| Tracheal deviation | Windpipe off the midline, by eye or touch |
-| JVD | Bulging neck veins; some healthy people lying flat will show mild ones |
-| Sucking chest wound | Bubbling, and a sucking sound with each breath |
-| Flail chest | One section moving opposite to the rest |
-| Abdomen | Distension is visible; a firm belly barely dents; guarding tightens as you press |
-| Open fracture | A wound over the deformity, sometimes with bone visible |
-| Basilar skull fracture | Clear or pink fluid from the nose or ear; Battle's sign and periorbital bruising only if hours have passed |
+7. **Seen and heard findings** appear on the patient's body, never in the close-up. "Look closely" only moves the view nearer.
 
-I'd also add:
-- **Mouth and nose:** broken teeth, vomit, a bitten tongue, soot
-- **Skin:** hives, needle marks, medication patches
-- **Other:** unequal pupils, medical ID, incontinence, loss of movement or feeling
+   | Where | Finding | What you'd notice |
+   |---|---|---|
+   | Skin | Contusions, abrasions, punctures, burns, lacerations, swelling | Each has its own look, usually hidden until clothing is moved |
+   | Skin | Hives, needle marks, medication patches | Small, easy to miss from a distance |
+   | Bleeding | External bleeding | Spreading stain, a pool, or blood on your gloves |
+   | Head | Possible basilar skull fracture | Clear or pink fluid from the nose or ear |
+   | Head | Unequal pupils | One larger than the other, with the eyelids open |
+   | Mouth and nose | Broken teeth, vomit, bitten tongue, soot | Seen only by looking inside |
+   | Neck | JVD | Bulging neck veins, once the neck is uncovered |
+   | Chest | Flail chest | One section moves opposite to the rest |
+   | Chest | Sucking chest wound | Bubbling, and a sucking sound on each breath in |
+   | Abdomen | Distension | A rounder, tighter-looking belly |
+   | Limbs | Open fracture | A wound over the deformity, sometimes with bone visible |
+   | Limbs | Loss of movement or feeling | A weak or missing response to CSM checks |
+   | Other | Medical ID | A bracelet or necklace you have to look at to read |
+   | Other | Incontinence | Wet clothing |
 
-### Scope points to settle
-- **Lung sounds** are excluded from both levels in our scope document. I'd add them later as an optional MFR extra.
-- **NPA:** the scope only rules it out for facial trauma. I'd add suspected basilar skull fracture.
-- **Pelvis:** some protocols advise against pressing it, or against repeating it once it's unstable. Please check what your St. John manual says.
+   - Signs depend on time: fresh contusions are faint redness; Battle's sign and periorbital bruising need hours.
+   - Some findings are normal: mild neck vein filling lying flat, slightly unequal pupils, old scars and bruises.
+   - Fluid can be ambiguous: CSF mixed with blood looks like thin blood, and a runny nose is also clear.
+   - Quiet sounds need you close, and wind or a crowd can cover them.
+   - Underwear always stays on, and no important finding is hidden under it.
 
-**Waiting on the player:** whether to build the click-to-palpate and quick-sweep controls.
+8. **SFA and MFR:** the same findings appear at both levels. Only what the player is marked on changes.
+
+   | Expected at both levels | Expected at MFR only |
+   |---|---|
+   | DCAP-BTLS, including swelling and open fractures | Tracheal deviation |
+   | External bleeding, and checking gloves for blood | JVD |
+   | Crepitus or instability noticed while palpating | Subcutaneous emphysema |
+   | Firm, distended or guarded abdomen | Recognizing a flail chest |
+   | Bubbling or sucking chest wound | Pupil size in mm and reactivity, with a penlight |
+   | Fluid from the nose or ear | The back, by log roll, with C-spine concerns |
+   | Unequal pupils, without a penlight | |
+   | Inside the mouth, nose and ears | |
+   | Hives, needle marks, patches, medical ID | |
+   | CSM and incontinence | |
+
+   - **SFA:** describe what was noticed; the medical term isn't needed. Missing an MFR-only finding costs nothing, and reporting one earns credit.
+   - **MFR:** recognize it, act within scope, and include it in the handover.
+   - Treatment scope doesn't change: a sucking chest wound is spotted and reported at SFA, but cared for at MFR only.
+
+9. **Lung sounds:** an optional MFR extra, off by default, added after the rest of the examination works.
+   - Take out the stethoscope, then hold a click on the chest or back to listen there. The back follows the same access rules as palpation.
+   - It needs bare skin; clothing muffles and scratches, and a noisy scene makes it harder. No label says what is being heard.
+   - Sounds: normal, wheezes, crackles, rhonchi, stridor, and reduced or absent on one or both sides. Use real recordings with a licence that allows it.
+   - Never marked when off. When on, they support the handover but unlock no treatment outside MFR scope.
+   - Stridor, audible wheezing, gurgling and snoring don't need a stethoscope, so they are in the main game at both levels.
+
+10. **NPA:** ruled out by a suspected basilar skull fracture as well as by signs of facial trauma.
+    - Suspect it with clear or pink fluid from the nose or ear after a head injury, bleeding from the ear after a significant blow to the head, or Battle's sign or periorbital bruising hours later. A blow to the head alone doesn't rule out an NPA.
+    - Alternatives: jaw thrust with C-spine held, an OPA if there's no gag reflex, suction in the mouth only, and BVM ventilation if breathing is ineffective.
+    - Inserting one anyway: exam mode allows it without warning and it loses marks as harmful treatment, but it isn't an automatic fail. Teaching mode flags it at once with the reason.
+
+11. **Pelvis:** pressed gently, once.
+    - Look and ask first. Press down from the front, then inward from the sides only if the first press was stable and painless.
+    - Stop at any instability or pain, and don't press again. Pressing on causes more pain and internal bleeding, and loses marks.
+    - Skipping the press costs nothing if a fracture is already suspected, reported and treated as one.
+    - Likely fracture: SFA reports it and keeps the patient still; MFR also uses padding or a pelvic binder.
+    - Exam mode gives no warning. Teaching mode flags pressing again after instability or pain.
+
+**To confirm:** `docs/scope.md` allows a log roll into the recovery position at both levels. The assumption is that this stays, and only log rolling to examine the back is MFR only.
+
+## Still open
+
+- **Check against the St. John manuals:** the NPA rule and pressing the pelvis. If the manual says never to press the pelvis, that wins, and it becomes look-and-ask only.
+- **Real lung sound recordings** with a suitable licence, when that extra is built.
+
+Every topic has been discussed. The player asked for step 1 to be built; each later step starts once they've tried the one before.
