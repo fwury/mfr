@@ -51,6 +51,7 @@ Anyone under 18, and anyone whose age isn't known, stays fully clothed. The rule
 - **Clothes come from a short list** that is checked against the meshes: tops with sleeves, long trousers, and no skirts, shorts or tank tops. Building a child in anything else stops with an error. Add a garment to the list in `src/minors.js` only when the coverage test passes.
 - **Findings on the trunk** have to be shown over the clothes: chest rise, a hand on the belly, blood soaking through. Dressings, bands and AED pads go on top of the clothes.
 - **Lighter bodies too.** Bystanders swap to shorter triangle lists further away, and shadows use another. `lighten` passes each list through the same filter (`userData.trim`). Any new list must go through it.
+- **Infants** are `makePerson({ age: 0.25 to 0.99 })`, in a one-piece sleeper with bare feet. Poses: `infant` (on the back) and `infantBlows` (face down for back blows). Compressions, back blows and AED pads all go over the sleeper.
 - Never build, show or photograph a child without clothes, including in tests.
 
 ## What the simulation provides
@@ -95,6 +96,8 @@ Everything here goes in `P.seen` and is drawn by `patient.setSeen(P.seen, MARKS)
 **Limbs**, from `src/limbs.js`: `seen.joints: ['shoulderL', 'elbowR', 'fingerL', 'kneecapR']` for dislocations, `seen.lost: ['handL', 'footR', 'shinL']` for a hand, foot or lower leg that is gone, `seen.partly: ['handR', 'footL']` for one partly severed, `seen.eyeOut: 'L'` for an eye out of its socket, `seen.cramp` from 0 to 1 for cramped hands (wrists and knuckles bent, fingers straight). These are never drawn on anyone under 18. A bleeding wound at the end of a limb is still `P.wound`.
 
 **Chest and ankles**, both allowed at any age: `seen.still: 'L'` for a side of the chest that hardly rises, `seen.ankles` from 0 to 1 for swelling on both sides.
+
+**Face:** `seen.face: ['jawL', 'cheekR', 'noseL']` breaks bones of the face: an uneven outline with a step and swelling. Add a `fresh` or `deep` mark for the colour, and `mouth: { broken: 1 }` with a jaw. Never drawn on anyone under 18.
 
 ## Who owns what
 - **Graphics chat:** `src/body.js`, `src/models.js`, `src/world.js`, `src/places.js`, `src/toronto/`, `src/render.js`, the viewers and `assets/`.

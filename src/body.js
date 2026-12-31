@@ -459,6 +459,9 @@ export const POSES = {
 };
 /** Seats are made for grown-ups. A child sits on the same bench with their feet off the ground. */
 const SEATED = new Set([POSES.sit, POSES.sitLean, POSES.tripod, POSES.slump]), SEAT = 0.4;
+/** An infant on their back, arms and knees bent up; and face down along a rescuer's forearm or lap, head lower than the chest, for back blows. */
+POSES.infant = { q: LIE, side: true, b: { ...pair('upperArm', -0.35, 0, -0.75), ...pair('forearm', -1.35, 0, 0.35), ...pair('thigh', -0.62, 0, 0.24), ...pair('shin', 0.95, 0, 0), ...pair('foot', 0.2, 0.2, 0), head: [0.02, 0, 0] } };
+POSES.infantBlows = { q: LIE.clone().multiply(E(0, Math.PI, 0)).premultiply(E(0.3, 0, 0)), side: true, b: { ...pair('upperArm', -0.7, 0, -0.3), ...pair('forearm', -0.7, 0, 0.1), ...pair('thigh', -0.3, 0, 0.18), ...pair('shin', 0.55, 0, 0), neck: [-0.05, 0.25, 0], head: [-0.05, 0.3, 0] } };
 /** On the side, facing the rescuer. dir = +1 faces +x (left side down), -1 faces -x. */
 export function sidePose(dir, straight) {
   const top = dir > 0 ? 'R' : 'L', low = dir > 0 ? 'L' : 'R', m = flip[top];
@@ -688,7 +691,7 @@ export class Human {
     if (this.patch) this.patches();
     if (this.lite) { const d = EYE.distanceTo(this.pos), t = this.tier; this.setTier(d < (t === 0 ? 2.6 : 2.2) ? 0 : d < (t === 2 ? 7.5 : 8.5) ? 1 : 2); } else { const d = EYE.distanceTo(this.pos), t = this.tier; this.setTier(d < (t === 0 ? 4.6 : 4) ? 0 : d < (t === 2 ? 9.5 : 10.5) ? 1 : 2); } // a patient keeps every finding at any distance, and only the mesh gets simpler
     const mt = Math.max(this.mouthOpen, this.talk > 0 ? 0.16 + 0.16 * Math.sin(this.time * 13) + 0.08 * Math.sin(this.time * 29) : 0, this.fl ? 0.45 * this.fl.s : 0);
-    u.uMouth.value += (mt - u.uMouth.value) * Math.min(1, dt * 12); this.teeth.visible = u.uMouth.value > 0.015 && !(this.tier === 2); u.uWince.value += ((this.fl ? 1.2 * Math.min(1, this.fl.s * 2) : this.pain ?? 0) - u.uWince.value) * Math.min(1, dt * 9);
+    u.uMouth.value += (mt - u.uMouth.value) * Math.min(1, dt * 12); this.teeth.visible = u.uMouth.value > 0.015 && !(this.person.age < 0.75) && !(this.tier === 2); u.uWince.value += ((this.fl ? 1.2 * Math.min(1, this.fl.s * 2) : this.pain ?? 0) - u.uWince.value) * Math.min(1, dt * 9);
     const pr = (v) => 0.018 + 0.052 * v; u.uPupil.value.set(pr(this.pupilL ?? this.pupil), pr(this.pupilR ?? this.pupil));
     const shut = Math.max(this.lidTarget, this.fl ? 0.8 : 0), awake = this.lidTarget === 0 && !this.fits && this.time > (this.nap ?? 0); if (shut > 0.5) this.nap = this.time + 15; if (this.time > this.blinkAt + 0.14) this.blinkAt = this.time + 1.8 + rand() * 4.4; const blink = shut < 0.5 && this.time > this.blinkAt ? 1 : shut;
     this.lids += (blink - this.lids) * Math.min(1, dt * 22); u.uShut.value = this.lids * 1.04;
@@ -892,6 +895,16 @@ export class Human {
       const back = J('neck_01').add(V3(0, 0.015, -0.055)), loop = solid(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([ow, ow.clone().add(V3(0.005 * m, 0.02, -0.04)), back, op.clone().add(V3(-0.005 * m, 0.02, -0.04)), op]), 24, 0.011, 8), '#e9dfc4'); chest.add(loop);
       this.put(key, [sheet, loop]);
     } });
+  }
+  /** Move the surface of the face, with everything on it (brows, lashes, teeth, beard, glasses), and light it to match. push(place on the chart) gives metres; null puts it back. */
+  reface(push) {
+    this.faceBroken = !!push; const { rv, tri } = getBin('base');
+    for (const m of this.group.children) {
+      const g = m.geometry, A = g?.attributes; if (!m.isSkinnedMesh || !A?.aRest || !(m === this.skin || A.aBlink) || m === this.eyes || this.hair.includes(m)) continue;
+      const was = (g.userData.was ??= { p: A.position.array.slice(), n: A.normal.array.slice() }), p = A.position.array, R = A.aRest; p.set(was.p); A.normal.array.set(was.n); A.position.needsUpdate = A.normal.needsUpdate = true; if (!push) continue;
+      for (let i = 0; i < R.count; i++) { if (R.getY(i) < 1.39 || R.getZ(i) < 0.02) continue; const d = push([R.getX(i), R.getY(i), R.getZ(i)]); for (let j = 0; j < 3; j++) p[i * 3 + j] += d[j] * this.faceSize; }
+      if (m === this.skin) { const P = new Float32Array(13380 * 3); for (let i = rv.length - 1; i >= 0; i--) for (let j = 0; j < 3; j++) P[rv[i] * 3 + j] = p[i * 3 + j]; const N = normals(P, Uint32Array.from(tri, (i) => rv[i])); for (let i = 0; i < rv.length; i++) if (R.getY(i) > 1.38) for (let j = 0; j < 3; j++) A.normal.array[i * 3 + j] = N[rv[i] * 3 + j]; }
+    }
   }
   onHead(rest) { this.group.updateMatrixWorld(true); const v = this.vert(rest), p = this.skin.geometry.attributes.position; return V3(p.getX(v), p.getY(v), p.getZ(v)).sub(this.J[this.id.head]); }
   addMask(size = 1) {

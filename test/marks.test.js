@@ -23,3 +23,8 @@ test('patients get a simpler mesh far off, but dressings are always cut from the
   h.addPad('p', h.surface('forearmL'), { radius: 0.04 }); assert.equal(n(), full); EYE.set(0, 1.6, 0); h.dispose();
 });
 test('none of that is ever drawn on a child', async () => { for (const age of [3, 9, 17]) { const h = await build(age), was = h.bone('upperarm_l').position.toArray().join(); h.setSeen({ marks: [], joints: ['shoulderL'], lost: ['handL', 'footR'], eyeOut: 'R' }, MARKS); assert.equal(h.bone('upperarm_l').position.toArray().join(), was); assert.equal(h.u.uLost.value.lengthSq(), 0); assert.ok(!h.vis.stump && !h.vis.eyeOut); h.dispose(); } });
+test('broken bones of the face make it uneven, go back, and never happen to a child', async () => {
+  const at = (h) => h.skin.geometry.attributes.position.array.slice(), far = (a, b) => a.reduce((m, v, i) => Math.max(m, Math.abs(v - b[i])), 0);
+  for (const kind of ['jawL', 'cheekR', 'noseL']) { const h = await build(40), was = at(h); h.setSeen({ marks: [], face: [kind] }, MARKS); const now = at(h); assert.ok(far(was, now) > 0.005 && far(was, now) < 0.02, kind); assert.ok(now.every(Number.isFinite)); h.setSeen({ marks: [] }, MARKS); assert.equal(far(was, at(h)), 0); h.dispose(); }
+  const k = await build(9), was = at(k); k.setSeen({ marks: [], face: ['jawL', 'cheekR', 'noseL'] }, MARKS); assert.equal(far(was, at(k)), 0); k.dispose();
+});
