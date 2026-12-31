@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import { manifest, getBin, getTex, lightTri } from './assets.js';
 
 import { PALLOR, SWEAT } from './pallor.js';
+import { reshape, LOST_LOOK } from './limbs.js';
+import { LOOK, HELP, EYE_LOOK, markNumber } from './marks.js';
 import { isMinor, mayShow, fullyDressed, allowed, drawnSkin, childGarment, growth, headShare } from './minors.js';
 import { REGIONS, R, regionOf, SH, EL, WR, D1, D2, DE, dot3 } from './chart.js';
 export { REGIONS, R, regionOf };
@@ -146,7 +148,7 @@ function fitted(id, P, push = 0, k = 1) {
 const VERT_HEAD = `
 attribute vec3 aRest, aBlink, aJaw, aWince; attribute vec3 aCover; attribute float aPart;
 varying vec3 vRest, vCover; varying float vPart;
-uniform float uSize, uBreath, uPress, uMouth, uShut, uWince, uBelly; uniform vec4 uInj, uFlail; uniform vec3 uInjDir, uInjAx; uniform float uExposed[23];
+uniform vec2 uKnee; uniform float uSize, uBreath, uPress, uMouth, uShut, uWince, uBelly; uniform vec4 uInj, uFlail; uniform vec3 uInjDir, uInjAx; uniform float uExposed[23];
 ${GLSL_REGION}
 uniform float uCutTop, uCutBottom;
 // Is this layer out of the way here? 0 shirt, 1 trousers or skirt, 2 shoes. A shirt lifts without the waistband.
@@ -166,6 +168,7 @@ vRest = aRest; vCover = aCover; vPart = aPart;
   transformed += vec3(0.0, 0.22, 1.0) * uBreath * front * (0.013 * c + 0.016 * a);
   transformed -= vec3(0.0, 0.22, 1.0) * uBreath * 0.024 * uFlail.w * (1.0 - smoothstep(0.035, 0.085, distance(aRest, uFlail.xyz))); // a loose section moves the other way
   transformed.z += uBelly * 0.05 * exp(-(pow(aRest.x / 0.125, 2.0) + pow((aRest.y - 1.03) / 0.085, 2.0))) * smoothstep(0.02, 0.09, aRest.z);
+  { float k = aRest.x > 0.0 ? uKnee.x : uKnee.y; if (k > 0.0) { vec3 q = vec3(abs(aRest.x), aRest.yz) - vec3(0.150, 0.452, 0.09), o = q - vec3(0.044, 0.004, -0.022); transformed += objectNormal * k * (0.040 * exp(-dot(o, o) / 0.00085) - 0.024 * exp(-dot(q, q) / 0.00085)); } } // a kneecap that has slid to the outside
   float s = exp(-(aRest.x * aRest.x / 0.004 + pow(aRest.y - 1.19, 2.0) / 0.006));
   transformed.z -= uPress * front * (s + 0.25 * c);
   if (uInj.w > 0.0) { // swelling, and the bend of a broken bone
@@ -195,7 +198,8 @@ float h31(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x *
 float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f);
   return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),
              mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z); }
-float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }${HELP}
+uniform vec4 uEyeA, uEyeB; uniform vec3 uEyeC; uniform vec4 uLost;
 ${GLSL_REGION}
 uniform float uCutTop, uCutBottom;
 // Is this layer out of the way here? 0 shirt, 1 trousers or skirt, 2 shoes. A shirt lifts without the waistband.
@@ -267,7 +271,7 @@ ${PALLOR}${SWEAT}
           vec2 g = vec2(dot(q, T), dot(q, B)) / 0.0036 + floor(uTime * 5.0) * vec2(3.0, 7.0), id = floor(g); float z = h31(vec3(id, 3.0)), b = length(fract(g) - 0.5), foam = step(0.42, z) * (1.0 - smoothstep(0.62, 0.8, d / r)) * uFoam; float ring = foam * smoothstep(0.26, 0.38, b) * (1.0 - smoothstep(0.42, 0.5, b)), fill_ = foam * (1.0 - smoothstep(0.4, 0.46, b));
           c = mix(c, vec3(0.55, 0.16, 0.15), 0.6 * fill_); c = mix(c, vec3(0.85, 0.55, 0.52), 0.8 * ring); gH += 0.0025 * fill_; gWet = max(gWet, 1.0 - smoothstep(0.8, 1.0, w)); }
         else if (t == 17) { // bone through the skin
-          c = mix(c, vec3(0.24, 0.008, 0.01) * (0.8 + 0.5 * n), 1.0 - smoothstep(0.85, 1.05, w + 0.25 * (n3(p * 210.0) - 0.5))); vec3 A = normalize(uInjAx - N * dot(uInjAx, N)); float u = dot(q, A), v = length(q - A * u), e = length(vec2(u / 0.0125, v / 0.0052)) + 0.3 * (n3(p * 330.0) - 0.5); float o = 1.0 - smoothstep(0.85, 1.0, e); c = mix(c, vec3(0.03, 0.0, 0.0), 1.0 - smoothstep(1.0, 1.35, e)); c = mix(c, mix(vec3(0.78, 0.68, 0.5), vec3(0.6, 0.22, 0.16), 0.45 * smoothstep(0.35, 0.95, e)), o); gH += 0.007 * o * (1.0 - 0.4 * e); gWet = max(gWet, 1.0 - smoothstep(0.85, 1.05, w)); }
+          c = mix(c, vec3(0.24, 0.008, 0.01) * (0.8 + 0.5 * n), 1.0 - smoothstep(0.85, 1.05, w + 0.25 * (n3(p * 210.0) - 0.5))); vec3 A = normalize(uInjAx - N * dot(uInjAx, N)); float u = dot(q, A), v = length(q - A * u), e = length(vec2(u / 0.0125, v / 0.0052)) + 0.3 * (n3(p * 330.0) - 0.5); float o = 1.0 - smoothstep(0.85, 1.0, e); c = mix(c, vec3(0.03, 0.0, 0.0), 1.0 - smoothstep(1.0, 1.35, e)); c = mix(c, mix(vec3(0.78, 0.68, 0.5), vec3(0.6, 0.22, 0.16), 0.45 * smoothstep(0.35, 0.95, e)), o); gH += 0.007 * o * (1.0 - 0.4 * e); gWet = max(gWet, 1.0 - smoothstep(0.85, 1.05, w)); }${LOOK}
       }
       if (uVein > 0.01 && p.y > 1.355 && p.y < 1.48 && ax > 0.018) { vec3 v0 = vec3(0.044, 1.474, 0.05), e = vec3(0.043, 1.366, 0.062) - v0, q = vec3(ax, p.yz) - v0; float u = clamp(dot(q, e) / dot(e, e), -0.1, 1.0), d; vec3 f = q - e * u - vec3(0.0, 0.0, 0.0025 * sin(u * 8.0)); vec3 Na = vec3(0.6, 0.0, 0.8); f -= Na * clamp(dot(f, Na), -0.03, 0.03); d = length(f); float v = (1.0 - smoothstep(0.0016, 0.0068, d)) * smoothstep(1.478, 1.455, p.y) * smoothstep(1.356, 1.372, p.y); c = mix(c, c * vec3(0.66, 0.74, 0.96), 0.6 * v * uVein); gH += 0.0038 * v * uVein; }
     }
@@ -294,7 +298,7 @@ ${PALLOR}${SWEAT}
     diffuseColor.rgb = c;
   }`,
   hair: `{ float k = luma(diffuseColor.rgb) / max(0.004, luma(uMeanA)); diffuseColor.rgb = mix(uHair, vec3(luma(uHair)) * 0.8 + vec3(0.27, 0.265, 0.255), uGrey * (0.55 + 0.45 * n3(vRest * vec3(500.0, 60.0, 400.0)))) * clamp(k, 0.15, 2.6); }`,
-  eye: `diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.0, 0.86, 0.84), 0.35); { vec2 e = vec2((abs(vRest.x) - 0.031) / 0.0165, (vRest.y - 1.5455) / 0.0075); diffuseColor.rgb *= mix(0.42, 1.0, smoothstep(1.25, 0.35, length(e * vec2(1.0, 0.8)))) * mix(1.0, 0.6, smoothstep(0.25, 1.0, e.y)); }`, // the lids shade the white of the eye
+  eye: `diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.98, 0.95, 0.92), 0.35); { vec2 e = vec2((abs(vRest.x) - 0.031) / 0.0165, (vRest.y - 1.5455) / 0.0075); diffuseColor.rgb *= mix(0.42, 1.0, smoothstep(1.25, 0.35, length(e * vec2(1.0, 0.8)))) * mix(1.0, 0.6, smoothstep(0.25, 1.0, e.y)); }${EYE_LOOK}`, // the lids shade the white of the eye
   teeth: `{ vec3 c = diffuseColor.rgb; float white = smoothstep(0.62, 0.8, min(c.g, c.b) / max(0.01, c.r)), f = n3(vRest * 420.0);
     if (uMouthK.x > 0.5 && white > 0.5 && vRest.x > -0.003 && vRest.x < 0.0125 && vRest.z > 0.1 && fract(vRest.x * 110.0) + 0.5 * f > 0.42) discard;
     c = mix(c, vec3(0.3, 0.01, 0.012), uMouthK.x * 0.75 * (1.0 - smoothstep(0.012, 0.03, abs(vRest.x - 0.005))) * smoothstep(0.3, 0.55, f + 0.3 * (1.0 - white)));
@@ -363,7 +367,7 @@ function material(kind, { lite = false, ...params }, uniforms) {
     if (LIGHT[kind]) fs = fs.replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + LIGHT[kind]);
     if (kind === 'cloth' || kind === 'hair') fs = fs.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + FUZZ(kind === 'cloth' ? 0.7 : 0.4));
     s.fragmentShader = FRAG_HEAD + fs
-      .replace('#include <color_fragment>', '#include <color_fragment>\n' + ((lite && LITE[kind]) || FRAG[kind]))
+      .replace('#include <color_fragment>', '#include <color_fragment>\n' + (!lite && (kind === 'skin' || kind === 'cloth') ? LOST_LOOK : '') + ((lite && LITE[kind]) || FRAG[kind]))
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + (kind === 'skin' ? '{ vec3 o = vRest; float up = step(1.43, o.y) * smoothstep(0.09, 0.13, o.z); roughnessFactor -= up * (0.07 * exp(-pow(o.x / 0.03, 2.0)) + 0.17 * exp(-pow(pow(o.x / 0.025, 2.0) + pow((o.y - 1.4825) / 0.0092, 2.0), 1.6))); } roughnessFactor = mix(roughnessFactor + 0.12 * (n3(vRest * 500.0) - 0.5), mix(0.30, 0.05, smoothstep(0.62, 0.74, n3(vRest * 300.0))), uWet); if (uWoundR > 0.0 && distance(vRest, uWound) < uWoundR * 0.9) roughnessFactor = 0.22; { vec3 q = abs(vRest); if (q.x < 0.23 && ((vRest.y > 0.70 && vRest.y < 0.955) || (uBra > 0.5 && ((q.x < 0.17 && vRest.y > 1.105 && vRest.y < 1.262) || (q.x > 0.064 && q.x < 0.082 && vRest.y >= 1.262 && vRest.y < 1.40))))) roughnessFactor = 0.95; } roughnessFactor = mix(roughnessFactor, 0.07, gWet);' : kind === 'cloth' ? 'roughnessFactor = mix(roughnessFactor, 0.38, gWet);' : ''))
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (lite && kind === 'skin' ? '' : (lite || simple) && kind === 'cloth' ? LITE_FOLDS : kind === 'skin' ? RAISED + (simple ? '' : PORES) : kind === 'cloth' ? FOLDS : kind === 'hair' ? STRAND : ''))
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + (kind === 'skin' ? SKIN_SOFT : '') + (kind === 'skin' || kind === 'cloth' ? FRAG_GLOW : ''));
@@ -433,7 +437,7 @@ export class Human {
     this.u = {
       uSize: { value: k }, uBreath: { value: 0 }, uPress: { value: 0 }, uSpot: { value: new THREE.Vector4(0, 0, 0, 0) }, uSpotSide: { value: 0 }, uHover: { value: -1 }, uSel: { value: -1 }, uPale: { value: 0 }, uCyan: { value: 0 }, uFlush: { value: 0 }, uWet: { value: 0 },
       uCutTop: minor ? NEVER : { value: 0 }, uCutBottom: minor ? NEVER : { value: 0 }, uBra: { value: !minor && this.person.sex === 'female' ? 1 : 0 }, uWound: { value: V3(0, 9, 0) }, uWoundR: { value: 0 }, uSoak: { value: 0 }, uBand: { value: new THREE.Vector4(0, 0, 0, 0) }, uPad: { value: new THREE.Vector4(0, 0, 0, 0) }, uBO: { value: V3(0, 0, 0) }, uBD: { value: V3(0, 1, 0) }, uBN: { value: V3(0, 0, 1) },
-      uExposed: { value: new Array(23).fill(0) }, uMouth: { value: 0 }, uShut: { value: 0 }, uWince: { value: 0 }, uBruise: { value: new THREE.Vector4(0, 0, 0, 0) }, uMark: { value: new THREE.Vector4(0, 0, 0, 0) }, uMarkK: { value: 0 }, uInj: { value: new THREE.Vector4(0, 0, 0, 0) }, uInjDir: { value: V3(0, 0, 0) }, uInjAx: { value: V3(0, 1, 0) }, uFlail: { value: new THREE.Vector4(0, 0, 0, 0) }, uBelly: { value: 0 }, uVein: { value: 0 }, uTime: { value: 0 }, uFoam: { value: 0 }, uSoiled: { value: 0 }, uMouthK: { value: V3(0, 0, 0) },
+      uExposed: { value: new Array(23).fill(0) }, uMouth: { value: 0 }, uShut: { value: 0 }, uWince: { value: 0 }, uBruise: { value: new THREE.Vector4(0, 0, 0, 0) }, uMark: { value: new THREE.Vector4(0, 0, 0, 0) }, uMarkK: { value: 0 }, uInj: { value: new THREE.Vector4(0, 0, 0, 0) }, uInjDir: { value: V3(0, 0, 0) }, uInjAx: { value: V3(0, 1, 0) }, uFlail: { value: new THREE.Vector4(0, 0, 0, 0) }, uBelly: { value: 0 }, uVein: { value: 0 }, uTime: { value: 0 }, uFoam: { value: 0 }, uSoiled: { value: 0 }, uMouthK: { value: V3(0, 0, 0) }, uEyeA: { value: new THREE.Vector4(0, 0, 0, 0) }, uEyeB: { value: new THREE.Vector4(0, 0, 0, 0) }, uEyeC: { value: V3(0, 0, 0) }, uKnee: { value: new THREE.Vector2() }, uLost: { value: new THREE.Vector4(0, 0, 0, 0) },
       uMk: { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }, uMt: { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }, uMe: { value: Array.from({ length: 12 }, () => V3(0, 0, 0)) },
       uHair: { value: col(l.hairColor) }, uScalp: { value: l.bald ? 0 : 1 }, uGrey: { value: l.grey ?? 0 }, uPupil: { value: new THREE.Vector2(0.036, 0.036) }, uAnkle: { value: 0 }, uGaze: { value: new THREE.Vector2() }, uLip: { value: V3(0, 0, 0) },
       uMeanA: { value: V3(0.2, 0.2, 0.2) }, uMeanB: { value: V3(0.2, 0.2, 0.2) }, uTintA: { value: V3(-1, 0, 0) }, uTintB: { value: V3(-1, 0, 0) },
@@ -510,7 +514,7 @@ export class Human {
   local(i, p, out) {
     const n = this.names[i], o = OLD[n]; let r = (o && (this.over[o] ?? this.stance?.[o] ?? this.fall?.get(p)?.[o] ?? p.b[o])) ?? null, e; const m = o && this.idle[o]; if (m) r = r ? [r[0] + m[0], r[1] + m[1], r[2] + m[2]] : m;
     if (o?.startsWith('fingers')) { const c = r ? r[2] + 0.28 * flip[o.at(-1)] : 0; e = E(0, 0, c * 0.78); } else if (n.startsWith('thumb') && this.over['fingers' + (n.endsWith('l') ? 'L' : 'R')]) { const k = n.endsWith('l') ? 'L' : 'R'; e = E(0, 0, (this.over['fingers' + k][2] + 0.28 * flip[k]) * 0.25); } else e = r ? (o === 'spine' ? E(r[0] / 2, r[1] / 2, r[2] / 2) : E(...r)) : null;
-    const par = this.par[i]; out.copy(par >= 0 ? this.fix[par] : this.fix[i]).invert(); if (par < 0) out.identity(); if (e) out.multiply(e); return out.multiply(this.fix[i]);
+    const par = this.par[i]; out.copy(par >= 0 ? this.fix[par] : this.fix[i]).invert(); if (par < 0) out.identity(); if (e) out.multiply(e); if (this.twist?.[n]) out.multiply(this.twist[n]); return out.multiply(this.fix[i]);
   }
   add(geo, mat) {
     const m = new THREE.SkinnedMesh(geo, mat); m.bind(this.skeleton, TMP.identity()); m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true; this.group.add(m); return m;
@@ -686,9 +690,10 @@ export class Human {
   }
   /** Everything there is to see on them: marks, veins, belly, a loose chest wall, mouth, wet clothes and a medical ID. Kinds of mark are numbered by the caller. */
   setSeen(v, kinds) {
-    const u = this.u; u.uMt.value.forEach((t, i) => { const m = v.marks[i]; if (!m) return t.set(0, 0, 0, 0); const on = (p) => { const { C } = chart(), n = nearest(p) * 3; return [C[n], C[n + 1], C[n + 2]]; }; t.set(kinds.indexOf(m.kind) + 1, m.k, i * 7.3 + 1, m.to ? 1 : 0); u.uMk.value[i].set(...on(m.at), m.r); if (m.to) u.uMe.value[i].set(...on(m.to)); });
+    const u = this.u; u.uMt.value.forEach((t, i) => { const m = v.marks[i]; if (!m) return t.set(0, 0, 0, 0); const on = (p) => { const { C } = chart(), n = nearest(p) * 3; return [C[n], C[n + 1], C[n + 2]]; }; t.set(markNumber(m.kind, kinds), m.k, i * 7.3 + 1, m.to ? 1 : 0); u.uMk.value[i].set(...on(m.at), m.r); if (m.to) u.uMe.value[i].set(...on(m.to)); });
+    for (const [e, k] of [['L', 'uEyeA'], ['R', 'uEyeB']]) { const y = v.eyeMarks?.[e] ?? {}; u[k].value.set(y.red ?? 0, y.blood ?? 0, y.pool ?? 0, y.speck ?? 0); u.uEyeC.value[e === 'L' ? 'x' : 'y'] = y.cut ?? 0; }
     u.uBelly.value = v.distend ?? 0; u.uSoiled.value = v.wet ?? 0; u.uMouthK.value.set(v.mouth?.broken ?? 0, v.mouth?.bitten ?? 0, v.mouth?.soot ?? 0); if (v.flail) u.uFlail.value.set(v.flail === 'L' ? 0.095 : -0.095, 1.225, 0.115, 1); else u.uFlail.value.w = 0;
-    this.remove('tag'); this.plate = null; if (v.tag) this.addTag(v.tag);
+    reshape(this, v); this.remove('tag'); this.plate = null; if (v.tag) this.addTag(v.tag);
   }
   /** A steel bracelet on the left wrist, with an engraved plate. */
   addTag(text) {

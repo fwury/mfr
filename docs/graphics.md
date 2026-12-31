@@ -39,6 +39,33 @@ Anyone under 18, and anyone whose age isn't known, stays fully clothed. The rule
 | `P.beat` | Goes up by 1 with every heartbeat, and stops in cardiac arrest |
 | `P.shockLevel` | 0 to 1. `signs(P)` turns it into `pale`, `wet`, `cyan`, `flush`, `cool` |
 
+## Marks, eyes and limbs
+Everything here goes in `P.seen` and is drawn by `patient.setSeen(P.seen, MARKS)`. Nothing is ever named to the player.
+
+**Marks**, `{ kind, at, r, k, to? }`: `at` is a place on the chart, `r` a size in metres, `k` a strength from 0 to 1. They work on any part. Besides those in `src/visible.js`, `src/marks.js` adds these, with a sensible `r` for each in `SIZE`:
+
+| Kind | Shows |
+|---|---|
+| `deep` | Deep bruise: swollen, dark in the middle, red at the edge |
+| `laceration` | Ragged tear, deep and wet |
+| `flap` | Skin torn and folded back, as on the scalp |
+| `blast` | Many small wounds |
+| `bite` | Two arcs of tooth marks |
+| `sunburn`, `blisters` | Red skin; red skin with clear blisters |
+| `corrosive` | Pale and brown dead skin, as around the mouth |
+| `frostnip`, `frostbite` | Pale patch; white, waxy and hard with a dusky edge |
+| `trench` | Pale, wrinkled, blotched wet foot |
+| `sting`, `stinger` | Welt; the same with the stinger still in |
+| `tick`, `leech` | The animal, attached |
+| `snakebite` | Two punctures with swelling and bruising |
+| `fern` | Branching red lines from lightning |
+| `splinter` | Dark sliver under the skin, one end showing |
+| `whip`, `ivy` | Jellyfish lines; a blistered streak. Both run from `at` to `to` |
+
+**Eyes**, `seen.eyeMarks: { L: { red, blood, pool, speck, cut }, R: … }`, each 0 to 1: bloodshot, blood in the white, blood lying in the front of the eye, a speck, a cut. For watering, add a `clear` mark from the eye down the cheek.
+
+**Limbs**, from `src/limbs.js`: `seen.joints: ['shoulderL', 'elbowR', 'fingerL', 'kneecapR']` for dislocations, `seen.lost: ['handL', 'footR']` for a missing hand or foot, `seen.eyeOut: 'L'` for an eye out of its socket. These are never drawn on anyone under 18.
+
 ## Who owns what
 - **Graphics chat:** `src/body.js`, `src/models.js`, `src/world.js`, `src/places.js`, `src/toronto/`, `src/render.js`, the viewers and `assets/`.
 - **Main chat:** everything else, including `src/sim.js`, `src/game.js`, the marking, the tutorial and the live link.

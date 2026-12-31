@@ -1,0 +1,17 @@
+import { test, before } from 'node:test'; import assert from 'node:assert/strict'; import { readFile } from 'node:fs/promises'; import * as THREE from 'three';
+import { MORE, FIRST, SIZE, LOOK, markNumber } from '../src/marks.js'; import { MARKS } from '../src/visible.js'; import { JOINTS, LOST } from '../src/limbs.js';
+globalThis.fetch = async (u) => new Response(await readFile(new URL(`../${u}`, import.meta.url))); THREE.TextureLoader.prototype.loadAsync = async () => new THREE.Texture();
+const { Human, loadLibrary, loadLook } = await import('../src/body.js'), { makePerson } = await import('../src/people.js'); before(() => loadLibrary('assets/people/'));
+const build = async (age) => { const p = makePerson({ age }); await loadLook(p.look); return new Human({ person: p }); };
+
+test('every mark has its own number, a size and a look', () => {
+  const all = [...MARKS.slice(0, FIRST - 1), ...MORE], n = all.map((k) => markNumber(k, MARKS)); assert.equal(new Set(n).size, all.length); assert.ok(n.every((x) => x > 0)); assert.equal(markNumber('nonsense', MARKS), 0); assert.equal(markNumber('bone', MARKS), 17);
+  for (const k of MORE) { assert.ok(SIZE[k] > 0, k); assert.ok(LOOK.includes(`t == ${markNumber(k, MARKS)}`), k); }
+});
+test('a healthy person has nothing wrong with them, before and after they are looked over', async () => { for (const age of [8, 40]) { const h = await build(age), ok = () => { for (const k of ['uLost', 'uKnee', 'uEyeA', 'uEyeB', 'uEyeC', 'uInj', 'uBruise', 'uMark', 'uFlail']) assert.deepEqual(h.u[k].value.toArray().map(Math.abs), h.u[k].value.toArray().map(() => 0), k); assert.ok(h.u.uMt.value.every((t) => Math.round(t.x) === 0)); }; ok(); h.setSeen({ marks: [] }, MARKS); h.u.uFlail.value.w || ok(); h.dispose(); } });
+test('dislocated and missing limbs change the body, and go back when they are taken away', async () => {
+  const h = await build(30), at = (n) => h.bone(n).position.toArray().join(), was = ['upperarm_l', 'lowerarm_r', 'middle_02_l'].map(at);
+  h.setSeen({ marks: [], joints: JOINTS.map((j, i) => j + 'LR'[i % 2]), lost: LOST.map((l) => l + 'R'), eyeOut: 'L' }, MARKS); assert.notEqual(at('upperarm_l'), was[0]); assert.notEqual(at('lowerarm_r'), was[1]); assert.deepEqual(h.u.uLost.value.toArray(), [0, 1, 0, 1]); assert.ok(h.vis.stump && h.vis.eyeOut); assert.equal(h.u.uKnee.value.y, 1);
+  h.setSeen({ marks: [] }, MARKS); assert.deepEqual(['upperarm_l', 'lowerarm_r', 'middle_02_l'].map(at), was); assert.equal(h.u.uLost.value.lengthSq() + h.u.uKnee.value.lengthSq() + h.u.uEyeC.value.lengthSq(), 0); assert.ok(!h.vis.stump && !h.vis.eyeOut); assert.equal(h.bone('hand_r').scale.x, 1); h.dispose();
+});
+test('none of that is ever drawn on a child', async () => { for (const age of [3, 9, 17]) { const h = await build(age), was = h.bone('upperarm_l').position.toArray().join(); h.setSeen({ marks: [], joints: ['shoulderL'], lost: ['handL', 'footR'], eyeOut: 'R' }, MARKS); assert.equal(h.bone('upperarm_l').position.toArray().join(), was); assert.equal(h.u.uLost.value.lengthSq(), 0); assert.ok(!h.vis.stump && !h.vis.eyeOut); h.dispose(); } });
