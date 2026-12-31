@@ -23,6 +23,8 @@ Then open http://localhost:5173. `npm test` runs the tests for the patient model
 
 - `src/sim.js`: the patient model and the checks for each survey, with no graphics
 - `src/game.js`, `src/ui.js`, `src/data.js`: the game, its panels, and its words and equipment
+- `src/ui.js`, `src/panels.js`, `src/icons.js`: prompts and popups on the screen, what each popup looks like, and the icons
+- `src/viewer-items.js`, `tools/pictures.mjs`: make the item pictures in `assets/ui/items` (`VIEW=items OUT=/tmp/items node build.js`, then `node tools/pictures.mjs /tmp/items`)
 - `src/exam.js`: the list of actions offered on every body part
 - `src/talk.js`, `src/voice.js`: talking out loud: what Claude is told and how its answers are read, then the microphone and voices (only on the published page; the lists are used elsewhere)
 - `src/body.js`, `src/people.js`, `src/assets.js`: the 3D bodies, who they are, and loading

@@ -64,7 +64,7 @@ export class Build {
 const signs = new Map();
 function sign(t, ratio, { bg = '#24473b', fg = '#f6f4ec', font = 600 } = {}) {
   const key = [t, ratio.toFixed(2), bg, fg].join(); if (signs.has(key)) return signs.get(key);
-  const h = 128, w = Math.min(1024, Math.round(h * ratio)), s = canvasTex(w, h, (c) => { c.fillStyle = bg; c.fillRect(0, 0, w, h); c.fillStyle = fg; const L = t.split('\n'); let z = (h * 0.62) / L.length; c.font = `${font} ${z}px Barlow, Arial, sans-serif`; const m = Math.max(...L.map((x) => c.measureText(x).width)); if (m > w * 0.9) z *= (w * 0.9) / m; c.font = `${font} ${z}px Barlow, Arial, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; L.forEach((x, i) => c.fillText(x, w / 2, h / 2 + (i - (L.length - 1) / 2) * z * 1.2 + z * 0.06)); });
+  const h = 128, w = Math.min(1024, Math.round(h * ratio)), s = canvasTex(w, h, (c) => { c.fillStyle = bg; c.fillRect(0, 0, w, h); c.fillStyle = fg; const L = t.split('\n'); let z = (h * 0.62) / L.length; c.font = `${font} ${z}px Archivo, Arial, sans-serif`; const m = Math.max(...L.map((x) => c.measureText(x).width)); if (m > w * 0.9) z *= (w * 0.9) / m; c.font = `${font} ${z}px Archivo, Arial, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; L.forEach((x, i) => c.fillText(x, w / 2, h / 2 + (i - (L.length - 1) / 2) * z * 1.2 + z * 0.06)); });
   s.wrapS = s.wrapT = THREE.ClampToEdgeWrapping; signs.set(key, s); return s;
 }
 const pick = (b, a) => a[Math.floor(b.rnd() * a.length)];

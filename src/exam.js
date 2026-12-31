@@ -3,9 +3,9 @@
 /** Offered beside the dot in this order for every body part, so the list itself never hints. Click palpates. */
 export const ACTIONS = [
   ['look', 'Look closely'], ['expose', 'Move clothing'], ['cut', 'Cut clothing off'], ['under', 'Slide a hand underneath'],
-  ['rest', 'Rest your fingers here'], ['press', 'Press firmly and hold'], ['item', 'Use an item'], ['tech', 'Techniques…'],
+  ['rest', 'Rest your fingers here'], ['press', 'Press firmly and hold'], ['item', 'Use an item'], ['tech', 'Techniques and positions'],
 ];
-/** Also the same wherever it's opened. */
+/** Shown on the map of the body, which is the same wherever it's opened. */
 export const TECHNIQUES = [
   ['hold', 'Hold the head still'], ['tilt', 'Tilt the head, lift the chin'], ['jaw', 'Jaw thrust'], ['tap', 'Tap the shoulder and call out'],
   ['pinch', 'Pinch the shoulder muscle'], ['watch', 'Watch the chest'], ['cpr', 'Start compressions'],

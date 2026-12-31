@@ -190,7 +190,7 @@ function hall() {
   for (const x of [-5.4, -3.2, 3.2, 5.4]) { add(new THREE.BoxGeometry(1.5, 1.5, 0.1), white, x, 1.75, 3.5); for (const d of [-0.34, 0.34]) add(new THREE.BoxGeometry(0.6, 1.34, 0.1), glass, x + d, 1.75, 3.53); add(new THREE.BoxGeometry(1.7, 0.09, 0.25), std('#b9b5aa'), x, 0.96, 3.58); }
   add(new THREE.BoxGeometry(2.3, 2.45, 0.12), white, -1, 1.22, 3.5); for (const d of [-0.52, 0.52]) { add(new THREE.BoxGeometry(0.9, 2.15, 0.1), glass, -1 + d, 1.14, 3.54); add(new THREE.BoxGeometry(0.04, 0.5, 0.06), std('#c9ccca', { metalness: 0.9, roughness: 0.3 }), -1 + d * 0.22, 1.1, 3.63); }
   add(new THREE.BoxGeometry(3.4, 0.14, 1.5), white, -1, 2.72, 4.2); for (const d of [-1.55, 1.55]) add(new THREE.CylinderGeometry(0.06, 0.06, 2.7, 10), white, -1 + d, 1.35, 4.8);
-  const sign = canvasTex(512, 96, (c, w, h) => { c.fillStyle = '#24473b'; c.fillRect(0, 0, w, h); c.fillStyle = '#f4f2ea'; c.font = '600 56px Barlow, Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Community Hall', w / 2, h / 2 + 3); });
+  const sign = canvasTex(512, 96, (c, w, h) => { c.fillStyle = '#24473b'; c.fillRect(0, 0, w, h); c.fillStyle = '#f4f2ea'; c.font = '600 56px Archivo, Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Community Hall', w / 2, h / 2 + 3); });
   add(new THREE.PlaneGeometry(2.9, 0.54), std('#ffffff', { map: sign, roughness: 0.6 }), -1, 2.98, 4.97);
   const aed = canvasTex(128, 160, (c, w, h) => { c.fillStyle = '#0d7a43'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = '700 48px Arial, sans-serif'; c.textAlign = 'center'; c.fillText('AED', w / 2, 144); c.beginPath(); c.moveTo(64, 92); c.bezierCurveTo(10, 55, 24, 14, 64, 38); c.bezierCurveTo(104, 14, 118, 55, 64, 92); c.fill(); });
   add(new THREE.PlaneGeometry(0.42, 0.52), std('#ffffff', { map: aed, roughness: 0.5 }), 0.85, 1.85, 3.57);
@@ -288,7 +288,7 @@ export function bottle() {
   const pet = new THREE.MeshPhysicalMaterial({ color: '#dcedf2', roughness: 0.05, transparent: true, opacity: 0.3, clearcoat: 1, side: THREE.DoubleSide, envMapIntensity: 1.8, depthWrite: false });
   const water = new THREE.MeshPhysicalMaterial({ color: '#a9cfda', roughness: 0.02, transparent: true, opacity: 0.38, envMapIntensity: 1.4 });
   g.add(mesh(new THREE.LatheGeometry(P.filter((p) => p[1] < 0.165).map(([x, y]) => new THREE.Vector2(Math.max(0, x - 0.0012), y)).concat(new THREE.Vector2(0, 0.158)), 40), water), mesh(new THREE.LatheGeometry(P.map(([x, y]) => new THREE.Vector2(x, y)), 40), pet));
-  const lab = canvasTex(512, 128, (c, w, h) => { const r = c.createLinearGradient(0, 0, 0, h); r.addColorStop(0, '#2c7fb0'); r.addColorStop(1, '#17557f'); c.fillStyle = r; c.fillRect(0, 0, w, h); c.fillStyle = '#e8f4f8'; c.beginPath(); c.moveTo(0, 100); for (let x = 0; x <= w; x += 8) c.lineTo(x, 98 + 8 * Math.sin(x / 26)); c.lineTo(w, h); c.lineTo(0, h); c.fill(); c.font = '600 44px Barlow, Arial, sans-serif'; c.fillText('spring water', 20, 62); c.fillText('spring water', 276, 62); });
+  const lab = canvasTex(512, 128, (c, w, h) => { const r = c.createLinearGradient(0, 0, 0, h); r.addColorStop(0, '#2c7fb0'); r.addColorStop(1, '#17557f'); c.fillStyle = r; c.fillRect(0, 0, w, h); c.fillStyle = '#e8f4f8'; c.beginPath(); c.moveTo(0, 100); for (let x = 0; x <= w; x += 8) c.lineTo(x, 98 + 8 * Math.sin(x / 26)); c.lineTo(w, h); c.lineTo(0, h); c.fill(); c.font = '600 44px Archivo, Arial, sans-serif'; c.fillText('spring water', 20, 62); c.fillText('spring water', 276, 62); });
   g.add(mesh(new THREE.CylinderGeometry(0.0342, 0.0342, 0.052, 40, 1, true), std('#ffffff', { map: lab, roughness: 0.4 }), 0, 0.078, 0), mesh(new THREE.CylinderGeometry(0.0155, 0.0158, 0.016, 36), plastic('#f1f3f2'), 0, 0.21, 0), mesh(new THREE.TorusGeometry(0.0152, 0.0013, 8, 30).rotateX(Math.PI / 2), plastic('#f1f3f2'), 0, 0.2, 0));
   return g;
 }
@@ -305,7 +305,7 @@ export function trolleyBag() {
   g.add(mesh(box(0.506, 0.026, 0.266, 0.004), shine, 0, 0.222, 0), mesh(box(0.34, 0.02, 0.004, 0.001), shine, 0, 0.075, 0.1648));
   for (const x of [-0.19, 0.19]) g.add(fabricBox(0.036, 0.314, 0.268, 0.006, web, x, 0.16, 0));
   g.add(tube([new V3(-0.09, 0.31, 0), new V3(-0.07, 0.345, 0), new V3(0, 0.358, 0), new V3(0.07, 0.345, 0), new V3(0.09, 0.31, 0)], 0.011, web, false, 30));
-  const st = canvasTex(256, 64, (c, w, h) => { c.fillStyle = '#a3231b'; c.fillRect(0, 0, w, h); c.fillStyle = '#f5f4ee'; c.font = '700 40px Barlow, Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('PARAMEDIC', w / 2, h / 2 + 2); }); g.add(mesh(new THREE.PlaneGeometry(0.2, 0.05), std('#ffffff', { map: st, roughness: 0.55 }), 0, 0.132, 0.1655));
+  const st = canvasTex(256, 64, (c, w, h) => { c.fillStyle = '#a3231b'; c.fillRect(0, 0, w, h); c.fillStyle = '#f5f4ee'; c.font = '700 40px Archivo, Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('PARAMEDIC', w / 2, h / 2 + 2); }); g.add(mesh(new THREE.PlaneGeometry(0.2, 0.05), std('#ffffff', { map: st, roughness: 0.55 }), 0, 0.132, 0.1655));
   return g;
 }
 export { mesh, std, box, foliage, canvasTex, metres, model, wind };
