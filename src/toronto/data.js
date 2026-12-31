@@ -20,6 +20,7 @@ import { place as distillery } from './distillery.data.js';
 import { place as exhibition } from './exhibition.data.js';
 import { place as ferry } from './ferry.data.js';
 import { place as gurdwara } from './gurdwara.data.js';
+import { place as concerthall } from './concerthall.data.js';
 import { place as highpark } from './highpark.data.js';
 import { place as library } from './library.data.js';
 import { place as ruralroad } from './ruralroad.data.js';
@@ -50,6 +51,7 @@ export const TORONTO = {
   exhibition,
   ferry,
   gurdwara,
+  concerthall,
   highpark,
   library,
   ruralroad,
