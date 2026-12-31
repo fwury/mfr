@@ -69,7 +69,7 @@ These time limits are agreed with the user. They count from reaching the patient
 | Calling 911 when needed | 3 minutes (90 seconds in cardiac arrest) | Not called at all |
 | Holding the head, if the spine may be injured | 90 seconds | Moving them without the head held |
 
-Consent refused or withdrawn, and abandoning the patient, can't happen in the game yet, so they aren't marked.
+Consent withdrawn later, and abandoning the patient, can't happen in the game yet, so they aren't marked.
 
 **Patients who change** (`src/course.js`)
 - Every condition has its own possible course, rolled when the call is made. The same condition often does nothing at all, so a quiet patient proves nothing.
@@ -107,7 +107,7 @@ Consent refused or withdrawn, and abandoning the patient, can't happen in the ga
 - There are no glucose tablets, because they aren't in the kit list. Sugar comes from the juice box.
 - A partner can't be told to give back blows or medicines from the patient's own bag.
 - Only the player can be hurt so far, not a partner or bystander.
-- MFR equipment is limited to the four bags below. Collars, boards, stretcher, OPA and NPA, suction, tourniquet, binder and carried medications aren't built, and there's no optional third rescuer.
+- There's no optional third rescuer.
 - The walk from the post is 7 to 60 metres, about 3 to 25 seconds. That's shorter than the 20 to 40 seconds suggested.
 - An event's own first aiders can't take over yet.
 - Drowning patients wear ordinary wet clothes. There is no swimwear.
