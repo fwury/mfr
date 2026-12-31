@@ -1,0 +1,78 @@
+# Hands-on examination: open design discussion
+
+Nothing in the proposal below is agreed yet, and only the H "hands-on" sweep is built. `docs/mechanics.md` describes what exists today.
+
+## What the player asked for (their words)
+
+> For palpation in the rapid-body-survey/head-to-toe: I was thinking instead of manually clicking everywhere you palpate, you click to palpate one region of the body (for example, the top of the head would be one region, and the left upper leg would be another region. I'm thinking the regions would be: top of the head, temples, forehead, orbits, nasal bones, cheekbones, upper jaw, lower jaw, behind the ear, C-spine, collarbones, shoulders, scapulas (if accessible), breastbone, ribs, each quadrant of the abdomen, pelvis (one palpation down, then one palpation from the sides), each upper leg, each lower leg, each upper arm, each lower arm). There also have to be options to look inside the nostrils, mouth, and ears, and eventually to auscultate (with actual sounds). And to check CSM (cap refill on the fingers, which finger am i pressing?, can you wiggle your fingers? can you squeeze my hands?), which shouldn't be automatically prompted. There are also other possible findings that should be findable by the player reasonably upon inspection: things like DCAP-BTLS, non-midline trachea, JVD, subcutaneous emphysema, sucking chest wounds, instability/crepitus, bleeding, firmness/distention/guarding in the abdomen, open fractures, signs of a basilar skull fracture (a contraindication for NPAs, CSF otorrhea/rhinorrhea; things like periorbital contusions and Battle's sign are less likely in a first aid scenario since they take hours to show up). And whatever else I can't remember in the moment. And most of this is at MFR scope
+>
+> And there's another key press to check gloves for blood, which will cause you to lift your hands up so you can check the palms. But the sections of the body will be separate, for example you have to palpate each quadrant of the abdomen separately. 
+>
+> Also make sure you have the option to shear things. Maybe click is automatically to palpate, and there are keybinds to things like using trauma shears, etc. Or maybe, discuss whether it'd be better for clicking to not do anything at all, and for all possible actions relating to the hovered body part to require a specific key since there are multiple possible actions for each. I don't know how it works. Or maybe would your hands-on mode be better? I don't know, discuss what's better for training purposes and the useability of the game. 
+>
+> Also consider all the possible findings (DCAP-BTLS and other signs) and how they will show up in the game.
+
+## Proposal so far
+
+I'd use two kinds of touch: **a click carefully palpates one spot, and a quick sweep does the rapid survey**. The sweep is built and tested (key H). Click-to-palpate, the smaller regions and most of the findings below are not.
+
+### Which controls work best
+| Option | Verdict |
+|---|---|
+| Sweeping only | Fast and natural, but the game can't tell a deliberate check from a passing mouse. |
+| A key for everything, click does nothing | An extra key on every palpation tests your memory of the keyboard, not first aid. |
+| **Click palpates, keys do the rest** | Best for head-to-toe: deliberate, quick, and clear about what you skipped. |
+
+- **Rapid survey:** press H and sweep over large areas, such as the whole face. You'd catch blood, major deformity, severe pain and obvious instability. Subtle findings would be missed, and the game won't say so.
+- **Head-to-toe:** click each small region.
+
+### Proposed keys
+The same list shows for every body part, so it never hints. Right-click opens the same list for mouse use.
+
+| Input | Action |
+|---|---|
+| Click | Palpate |
+| Hold click | Keep your hand there: direct pressure, a pulse, or blanching a nail |
+| E | Look closely, including inside the nostrils, mouth and ears |
+| R | Move clothing aside |
+| V | Cut clothing with the shears |
+| Z | Slide a hand underneath |
+| G | Lift your hands and check your palms for blood |
+
+- **CSM:** "Which finger am I touching?", "Wiggle your fingers" and "Squeeze my hands" move to the general Talk list. The hand menu currently offers some of these, which is a prompt.
+- **Auscultation:** take out the stethoscope, then click where to listen.
+
+### Regions
+I'd use your list, with paired facial spots felt with both hands in one click. The pelvis is pressed down from the front, then inward from the sides.
+
+I'd add the back of the head, trachea, rest of the spine, hands and feet. That makes about 36 clicks.
+
+### How findings would appear
+You can't feel through a screen, so each palpation would show a **close-up of the tissue under your fingers**, with sound. Normal tissue gets one too, so the close-up is never a clue.
+
+| Finding | What you'd notice |
+|---|---|
+| Deformity, swelling | Uneven shape compared with the other side |
+| Contusions, abrasions, punctures, burns, lacerations | Visible on skin, often only after exposing it |
+| Tenderness | A wince, pulling away or a groan; nothing if unresponsive |
+| Crepitus, instability | Grating, and bone that shifts under your hand |
+| Subcutaneous emphysema | Skin that crackles and shifts in tiny bubbles |
+| Tracheal deviation | Windpipe off the midline, by eye or touch |
+| JVD | Bulging neck veins; some healthy people lying flat will show mild ones |
+| Sucking chest wound | Bubbling, and a sucking sound with each breath |
+| Flail chest | One section moving opposite to the rest |
+| Abdomen | Distension is visible; a firm belly barely dents; guarding tightens as you press |
+| Open fracture | A wound over the deformity, sometimes with bone visible |
+| Basilar skull fracture | Clear or pink fluid from the nose or ear; Battle's sign and periorbital bruising only if hours have passed |
+
+I'd also add:
+- **Mouth and nose:** broken teeth, vomit, a bitten tongue, soot
+- **Skin:** hives, needle marks, medication patches
+- **Other:** unequal pupils, medical ID, incontinence, loss of movement or feeling
+
+### Scope points to settle
+- **Lung sounds** are excluded from both levels in our scope document. I'd add them later as an optional MFR extra.
+- **NPA:** the scope only rules it out for facial trauma. I'd add suspected basilar skull fracture.
+- **Pelvis:** some protocols advise against pressing it, or against repeating it once it's unstable. Please check what your St. John manual says.
+
+**Waiting on the player:** whether to build the click-to-palpate and quick-sweep controls.

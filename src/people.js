@@ -1,0 +1,90 @@
+// Makes up people: name, age, build, face, hair and clothes. No two should look alike.
+import { loadLibrary, loadLook } from './assets.js';
+
+const rnd = Math.random, pick = (a) => a[Math.floor(rnd() * a.length)], between = (a, b) => a + rnd() * (b - a);
+const bell = (m, s) => m + s * (rnd() + rnd() + rnd() + rnd() - 2) * 1.75;
+const weighted = (o) => { let t = rnd() * Object.values(o).reduce((a, b) => a + b, 0); for (const k in o) if ((t -= o[k]) <= 0) return k; return Object.keys(o)[0]; };
+
+// First and last names are drawn from the same list most of the time, and mixed the rest, as in any Ontario town.
+const NAMES = {
+  european: { female: ['Claire', 'Hannah', 'Megan', 'Sofia', 'Katarzyna', 'Isla', 'Elena', 'Margaret', 'Joanne', 'Ingrid', 'Bronwyn', 'Chloé', 'Oksana', 'Ruth', 'Paige', 'Beatrice', 'Nora', 'Diane'], male: ['Tom', 'Lucas', 'Étienne', 'Pavel', 'Graham', 'Marco', 'Declan', 'Walter', 'Ryan', 'Anders', 'Nikolai', 'Hugh', 'Mathieu', 'Peter', 'Colin', 'Stefan', 'Gord', 'Owen'], last: ['Whitfield', 'Kowalski', 'Tremblay', 'MacLeod', 'Rossi', 'Van Dijk', 'Petrenko', 'O’Neill', 'Lindqvist', 'Dubois', 'Schmidt', 'Papadakis', 'Fraser', 'Novak', 'Costa', 'Bergeron', 'Hughes', 'Wiebe'] },
+  african: { female: ['Amara', 'Zainab', 'Shanice', 'Abena', 'Fatou', 'Keisha', 'Ngozi', 'Simone', 'Hodan', 'Tamika'], male: ['Kwame', 'Marcus', 'Chidi', 'Andre', 'Abdi', 'Tendai', 'Jerome', 'Emeka', 'Malik', 'Desmond'], last: ['Okafor', 'Mensah', 'Campbell', 'Diallo', 'Bell', 'Warsame', 'Nkosi', 'Baptiste', 'Adeyemi', 'Clarke'] },
+  asian: { female: ['Mei', 'Yuna', 'Linh', 'Grace', 'Sakura', 'Maricel', 'Xiu', 'Joy', 'Hana', 'Althea'], male: ['Kenji', 'Wei', 'Minh', 'Jun', 'Daniel', 'Rafael', 'Hiro', 'Seung', 'Vincent', 'Tuan'], last: ['Chen', 'Sato', 'Nguyen', 'Kim', 'Santos', 'Wong', 'Tran', 'Park', 'Reyes', 'Lam'] },
+  southasian: { female: ['Harpreet', 'Priya', 'Anjali', 'Ayesha', 'Nimrat', 'Dilani', 'Kavita', 'Sana'], male: ['Dev', 'Arjun', 'Gurpreet', 'Imran', 'Ravi', 'Nuwan', 'Faisal', 'Vikram'], last: ['Gill', 'Patel', 'Sharma', 'Khan', 'Perera', 'Singh', 'Iyer', 'Chowdhury'] },
+  mideast: { female: ['Layla', 'Shirin', 'Noor', 'Yasmin', 'Rana', 'Parisa'], male: ['Omar', 'Reza', 'Karim', 'Elias', 'Yusuf', 'Darius'], last: ['Haddad', 'Karimi', 'Nasser', 'Aziz', 'Khoury', 'Tehrani'] },
+  latin: { female: ['Lucía', 'Camila', 'Valentina', 'Rosa', 'Gabriela', 'Inés'], male: ['Mateo', 'Diego', 'Andrés', 'Javier', 'Luis', 'Tomás'], last: ['Morales', 'Rivera', 'Castillo', 'Fuentes', 'Herrera', 'Vargas'] },
+  firstnations: { female: ['Kayla', 'Dawn', 'Winona', 'Sage', 'Cheryl'], male: ['Trevor', 'Wayne', 'Dakota', 'Leonard', 'Jesse'], last: ['Whiteduck', 'Beardy', 'Commanda', 'Hill', 'Shawanda', 'Moonias'] },
+};
+const MIX = { european: { caucasian: 1 }, african: { african: 1 }, asian: { asian: 1 }, southasian: { caucasian: 0.7, african: 0.12, asian: 0.18 }, mideast: { caucasian: 0.9, african: 0.1 }, latin: { caucasian: 0.6, asian: 0.3, african: 0.1 }, firstnations: { asian: 0.62, caucasian: 0.38 } };
+const COMMON = { european: 36, african: 15, asian: 16, southasian: 14, mideast: 7, latin: 7, firstnations: 5 };
+const SKIN = { european: 'c', african: 'a', asian: 's', southasian: 'c', mideast: 'c', latin: 'c', firstnations: 's' };
+const TINT = { european: ['#ffffff', '#fff4ec', '#f6e6d8', '#ffeee4'], african: ['#ffffff', '#e2d6cf', '#ffe9d8', '#c9bbb4'], asian: ['#ffffff', '#fff2e4', '#efd9c4', '#f7e6d6'], southasian: ['#d3b49c', '#b99a82', '#dcc0aa', '#a1836c'], mideast: ['#e8d2c0', '#d6bda8', '#efdccd'], latin: ['#dfc5b0', '#ccae97', '#ebd5c4'], firstnations: ['#e6c3a4', '#d6ae8c', '#efd2b8'] };
+const DARKHAIR = ['#0b0807', '#15100d', '#1d1512', '#241812'], LIGHTHAIR = ['#0f0b09', '#2b1a10', '#3f2716', '#5a3a1f', '#7a5228', '#a67c45', '#c39a5e', '#6b2c14', '#8a3f1c'];
+
+const SHIRT = ['#1f3f66', '#7d1f24', '#2f5b3c', '#d9d4c8', '#26282c', '#c98a2b', '#5b3b6e', '#6f7f8a', '#a8493a', '#3b7f86', '#e6e2da', '#8a6f52', '#b7597a', '#48583a', '#9db3c4', '#d8b14a', '#334a8a', '#57302c'];
+const DENIM = ['#2e4766', '#1f2c40', '#4d6a8c', '#17191d', '#5f6468', '#73604a', '#8a9db0'], TROUSER = ['#2c2e31', '#5b5344', '#8b7a5c', '#22304a', '#3f4a3a', '#6d6a66', '#46302a'];
+const c = (id, top, bottom) => ({ id, top, bottom });
+const OUTFIT = {
+  male: [
+    () => [c('tee_jeans', pick(SHIRT), pick(DENIM))], () => [c('white_tee_jeans', rnd() < 0.5 ? null : pick(SHIRT), pick(DENIM))], () => [c('longsleeve_jeans', pick(SHIRT), pick(DENIM))],
+    () => [c('denim_shirt_jeans', pick(SHIRT), pick(DENIM))], () => [c('striped_shirt_jeans', null, pick(DENIM))], () => [c('field_jacket_jeans', null, pick(DENIM))],
+    () => [c('business_suit', null, null)], () => [c('overalls', null, rnd() < 0.5 ? null : pick(['#3c4a5c', '#6a4b2f', '#2f4a3a']))],
+    () => [c('polo', pick(SHIRT)), c(pick(['wool_pants', 'cargo_pants']), null, pick(TROUSER))], () => [c('sweater', pick(SHIRT)), c(pick(['wool_pants', 'cargo_pants']), null, pick(TROUSER))],
+    () => [c('plain_tee', pick(SHIRT)), c('cargo_pants', null, pick(TROUSER))],
+  ],
+  female: [
+    () => [c('w_tee_jeans', pick(SHIRT), pick(DENIM))], () => [c('w_tee_shorts', pick(SHIRT), pick(DENIM))], () => [c('sweater', pick(SHIRT)), c('cargo_pants', null, pick(TROUSER))],
+    () => [c('sweater', pick(SHIRT)), c(pick(['wool_pants', 'loose_pants']), null, pick(TROUSER))], () => [c('plain_tee', pick(SHIRT)), c(pick(['wool_pants', 'loose_pants', 'cargo_pants']), null, pick(TROUSER))],
+    () => [c('polo', pick(SHIRT)), c('wool_pants', null, pick(TROUSER))], () => [c('camisole', pick(SHIRT)), c(pick(['wool_pants', 'loose_pants']), null, pick(TROUSER))], 
+  ],
+};
+const SKIRTS = [() => [c('blouse_skirt', null, null)], () => [c('sweater', pick(SHIRT)), c('long_skirt', null, pick(TROUSER))], () => [c('plain_tee', pick(SHIRT)), c('knee_skirt', null, pick(TROUSER))]]; // for people who stay on their feet
+const FEET = { male: ['brown_shoes', 'worn_shoes', 'loafers', 'runners', 'runners', 'ankle_boots'], female: ['runners', 'runners', 'flats', 'worn_shoes', 'ankle_boots'] };
+const FACE = ['nose/nose-hump', 'nose/nose-scale-vert', 'nose/nose-scale-horiz', 'nose/nose-width1', 'nose/nose-width2', 'nose/nose-width3', 'nose/nose-volume', 'nose/nose-scale-depth', 'nose/nose-nostrils-width', 'chin/chin-width', 'chin/chin-height', 'chin/chin-prominent', 'chin/chin-jaw-drop', 'mouth/mouth-scale-horiz', 'mouth/mouth-lowerlip-volume', 'mouth/mouth-upperlip-volume', 'mouth/mouth-lowerlip-height', 'forehead/forehead-scale-vert', 'forehead/forehead-nubian', 'head/head-scale-horiz', 'head/head-scale-vert', 'cheek/l-cheek-volume', 'cheek/l-cheek-bones', 'cheek/l-cheek-inner', 'eyes/l-eye-scale', 'eyes/l-eye-height2', 'eyes/l-eye-bag', 'ears/l-ear-scale', 'ears/l-ear-lobe', 'ears/l-ear-flap', 'neck/neck-scale-horiz', 'neck/neck-double'];
+const SHAPE = ['head/head-oval', 'head/head-round', 'head/head-rectangular', 'head/head-square', 'head/head-triangular', 'head/head-invertedtriangular', 'head/head-diamond'];
+const ENDS = [['decr', 'incr'], ['in', 'out'], ['down', 'up'], ['backward', 'forward']];
+
+// How you'd point someone out before you know their name: "Red sweater, could you call 911?"
+const HUES = { '#1f3f66': 'Navy', '#7d1f24': 'Dark red', '#2f5b3c': 'Green', '#d9d4c8': 'Cream', '#26282c': 'Black', '#c98a2b': 'Mustard', '#5b3b6e': 'Purple', '#6f7f8a': 'Grey', '#a8493a': 'Rust', '#3b7f86': 'Teal', '#e6e2da': 'White', '#8a6f52': 'Brown', '#b7597a': 'Pink', '#48583a': 'Olive', '#9db3c4': 'Pale blue', '#d8b14a': 'Yellow', '#334a8a': 'Blue', '#57302c': 'Maroon' };
+const WORN = { tee_jeans: 'T-shirt', white_tee_jeans: 'T-shirt', longsleeve_jeans: 'top', denim_shirt_jeans: 'shirt', w_tee_jeans: 'T-shirt', w_tee_shorts: 'T-shirt', polo: 'polo shirt', sweater: 'sweater', plain_tee: 'T-shirt', camisole: 'tank top' };
+const PLAIN = { striped_shirt_jeans: 'Striped shirt', field_jacket_jeans: 'Green jacket', business_suit: 'Dark suit', overalls: 'Overalls', blouse_skirt: 'Striped blouse', white_tee_jeans: 'White T-shirt' };
+const describe = (x) => (x.top ? `${HUES[x.top] ?? 'Dark'} ${WORN[x.id] ?? 'top'}` : PLAIN[x.id] ?? 'Bystander');
+
+let last = {};
+export function makePerson(o = {}) {
+  const role = o.role ?? 'patient', sex = o.sex ?? pick(['female', 'male']); let kin = o.kin ?? weighted(COMMON); if (!o.kin && kin === last.kin && rnd() < 0.5) kin = weighted(COMMON);
+  const age = o.age ?? Math.round(role === 'medic' ? between(24, 52) : weighted({ young: 40, mid: 30, old: 30 }) === 'old' ? between(62, 88) : between(18, 62));
+  const from = NAMES[kin], other = NAMES[rnd() < 0.14 ? pick(Object.keys(NAMES)) : kin], name = o.name ?? `${pick(from[sex])} ${pick(other.last)}`;
+  const S = SKIN[kin] + (sex === 'female' ? 'f' : 'm') + '_', band = age < 38 ? 'y' : age < 60 ? 'm' : 'o'; let skin = S + band;
+  if (kin === 'european' && sex === 'female' && age < 40 && rnd() < 0.35) skin = 'cf_f'; if (kin === 'european' && sex === 'male' && age > 34 && age < 62 && rnd() < 0.4) skin = 'cm_s';
+  if (kin === 'southasian' && sex === 'female' && age < 45 && rnd() < 0.6) skin = 'if_y'; if (/latin|mideast/.test(kin) && sex === 'male' && age < 45 && rnd() < 0.5) skin = 'im_b';
+  const tint = /if_y|im_b/.test(skin) ? pick(['#ffffff', '#f0dccb', '#e2c6ae']) : pick(TINT[kin]);
+  const race = Object.fromEntries(['caucasian', 'african', 'asian'].map((k) => [k, Math.max(0, (MIX[kin][k] ?? 0) + between(-0.12, 0.12))])), sum = race.caucasian + race.african + race.asian; for (const k in race) race[k] /= sum;
+  const face = []; for (const k of FACE) { if (rnd() < 0.35) continue; const w = between(-0.6, 0.6); for (const n of k.includes('/l-') ? [k, k.replace('/l-', '/r-')] : [k]) for (const e of ENDS) face.push([`${n}-${e[w > 0 ? 1 : 0]}`, Math.abs(w)]); }
+  if (rnd() < 0.75) face.push([pick(SHAPE), between(0.25, 0.8)]);
+  const greying = Math.max(0, Math.min(1, (age - between(38, 62)) / 28)), eyes = kin === 'european' ? weighted({ brown: 30, brownlight: 18, blue: 22, grey: 12, green: 10, lightblue: 8 }) : weighted({ brown: 80, brownlight: 20 });
+  const bald = sex === 'male' && rnd() < (age > 50 ? 0.32 : 0.04), curly = kin === 'african';
+  const hair = bald ? null : sex === 'female' ? (curly ? weighted({ afro01: 40, braid01: 18, short01: 12, ponytail01: 14, buzz: 6, bob02: 10 }) : age > 65 ? pick(['bob01', 'bob02', 'short01', 'inverted_bob', 'short03']) : pick(['bob01', 'bob02', 'braid01', 'long01', 'long01', 'ponytail01', 'ponytail01', 'blunt_bob_with_bangs', 'inverted_bob', 'straight_bangs', 'short_messy_hair'])) : curly ? weighted({ buzz: 45, afro01: 22, short04: 18, short01: 15 }) : pick(['short01', 'short02', 'short03', 'short04', 'short02', 'short_messy_hair', 'buzz']);
+  const beard = role !== 'medic' && sex === 'male' && age > 21 && rnd() < 0.26 ? pick(['beard_viking', 'moustache_viking']) : null;
+  const hairColor = pick(kin === 'european' ? LIGHTHAIR : DARKHAIR), feet = pick(FEET[sex]);
+  let clothes = role === 'medic' ? [c('polo', '#141d33'), c('cargo_pants', null, '#12161f'), c('black_shoes')] : pick(role === 'bystander' && sex === 'female' && rnd() < 0.4 ? SKIRTS : OUTFIT[sex])();
+  if (role !== 'medic') clothes.push(clothes[0].id === 'business_suit' ? c('black_shoes') : c(feet, feet === 'flats' && rnd() < 0.5 ? pick(TROUSER) : null));
+  const look = {
+    skin, tint, race, face, muscle: Math.max(0.12, Math.min(0.95, bell(age > 65 ? 0.4 : sex === 'male' ? 0.58 : 0.45, 0.17))), weight: Math.max(0.18, Math.min(1, bell(0.5, 0.2))),
+    tall: between(-0.55, 0.55), height: bell(sex === 'male' ? 1.76 : 1.625, 0.055) - Math.max(0, age - 60) * 0.0012,
+    hair: hair === 'buzz' ? null : hair, bald, hairColor, grey: greying, beard, brow: pick(['eyebrow001', 'eyebrow003', 'eyebrow005', 'eyebrow008', 'eyebrow009', 'eyebrow012']), eyes, glasses: rnd() < (age > 45 ? 0.35 : 0.14) ? 'frame_glasses' : null, glassesColor: pick(['#161514', '#4b2f1e', '#5a5e63', '#5b1f24', '#1d2b45']), clothes,
+  };
+  last = { kin }; return { name, sex, age, short: describe(clothes[0]), ...o, look: { ...look, ...o.look } };
+}
+
+/* People are prepared ahead of time, so a new one can step in at once. */
+const ready = { patient: [], bystander: [], medic: [] }, want = { patient: 2, bystander: 2, medic: 2 };
+async function prepare(role) { const p = makePerson({ role }); await loadLook(p.look); ready[role].push(p); }
+function refill() { for (const k in want) for (let i = ready[k].length; i < want[k]; i++) prepare(k).catch(() => {}); }
+export async function loadPeople(url, onProgress = () => {}) {
+  await loadLibrary(url, (p) => onProgress(p * 0.7)); let n = 0; const all = Object.entries(want).flatMap(([k, c]) => Array.from({ length: c }, () => k));
+  await Promise.all(all.map((k) => prepare(k).then(() => onProgress(0.7 + (0.3 * ++n) / all.length)))); if (!ready.patient.length) throw new Error('nobody loaded');
+}
+const used = {};
+/** Someone who is already loaded. */
+export function nextPerson(role = 'patient') { const p = ready[role].shift() ?? used[role]; used[role] = p; setTimeout(refill, 50); return p; }

@@ -2,7 +2,7 @@
 
 Companion to `scope.md`, which defines what is correct. This file defines how it plays.
 
-**Design rule:** the game shows you what a rescuer would see, hear and feel. It never shows what it means, what you missed, or what comes next.
+**Design rule:** the game shows you what a rescuer would see, hear and feel. It never says what you found, what it means, what you missed, or what comes next. Spotting it is your job.
 
 ---
 
@@ -21,21 +21,45 @@ Target length: 5–10 minutes of play.
 - The clock runs in real time. Every action takes a realistic amount of time, and the patient keeps changing while you work.
 - Long tasks are shortened on screen but cost full time on the game clock. A femur splint might take 25 seconds to play and 4 minutes on the clock.
 - **Watch and wait** fast-forwards. It stops when something visible changes, someone speaks or you cancel. It does not stop because vitals are due.
-- EMS arrival is random within the setting's range and starts only when 911 is called. A long wait makes the 5- and 15-minute vitals intervals matter.
+- **When paramedics arrive** is a setting:
+  - *Timed:* a set number of minutes after 911 is called. A long wait makes the 5- and 15-minute vitals intervals matter.
+  - *After the full sequence:* only once 911 has been called and you've done the scene survey, primary survey and secondary survey, and started ongoing care. In a cardiac arrest, CPR and the AED count instead.
 - Pausing: always allowed in teaching mode. In exam mode, pausing hides the scene.
 
 ## 3. Controls
 
 ### Screen
+- Laptop only, in 3D from the rescuer's own eyes
+- Every action has a key shown on screen, and can also be clicked
 - **Centre:** the scene or patient
 - **Edges:** bag, phone, notebook, wristwatch, and the people present
 - No health bar, objective list, or highlighted "next" item
 
 ### Working on the body
-Select a body region, then **Look**, **Feel**, **Move/position** or **Use item**.
+Click a body part to look closely, feel it, move clothing or use an item. For a survey, use **hands-on mode** (H).
 - Clothing hides findings until you move or cut it. Exposure affects warmth and privacy.
 - You get only what that action would reveal. Looking at a leg shows swelling; it doesn't reveal a missing pulse.
-- Findings are described plainly: "The skin is cool and damp", never "signs of shock".
+- Findings are never written out. They are drawn on the body, heard, or felt through your hands, and you have to recognize them.
+- The only text is what people say, the AED's voice, and messages about the controls, such as "Your hands are full".
+
+### Hands-on mode
+There is no button that does a survey. You run your hands over each part yourself.
+- Your hands follow the pointer. Click to press firmly; U slides them underneath, to reach the back or the back of the neck.
+- You can only touch what is within arm's reach, so you have to move along the body.
+- Move off the body and your hands lift, palms toward you, to check for blood.
+- Nothing shows which parts you've done or missed. The debrief will.
+
+| Finding | How it appears |
+|---|---|
+| Bleeding | Blood on your gloves, a soaked sleeve, a pool on the ground |
+| Fracture | Swelling, a bend, bruising, a grating sound when touched |
+| Pain | A wince, a flinch, "Ow!" or a groan, depending on their response level. No reaction gets no comment |
+| Skin temperature | A soft warm or cool colour under your fingers, on bare skin only |
+| Damp skin | A sheen |
+| Weak grip or foot push | A smaller movement |
+| Blocked airway | The chest barely rises with a breath |
+
+**Rapid body survey:** done only when you have felt the head, neck, chest, abdomen, pelvis, both arms and both legs. **Head-to-toe:** a separate second pass, by looking or feeling, that adds the face and shoulders.
 
 ### Talking
 Select a person, then a topic, then a line. The same full set of lines appears in every call, in the same order, including poor choices such as "You'll be fine". Its presence is therefore never a clue.
@@ -53,9 +77,9 @@ Nothing is measured for you if you would do it yourself in real life.
 |---|---|
 | Pulse | Feel a beat (visual and sound) and count it against your watch. You decide when to stop and do the multiplication |
 | Respirations | Watch the chest rise. Rhythm and depth are visible |
-| Skin | Colour is seen; temperature and moisture need touch |
+| Skin | Colour and sheen are seen; temperature needs touch on bare skin |
 | Cap refill | Press, release and judge the time |
-| CSM | Ask, touch and compare both sides |
+| CSM | Ask, touch, watch the movement and compare both sides |
 | Pupils | Compare size; at MFR level, swing the penlight and use the gauge |
 | Blood pressure (MFR) | Inflate, deflate, and read the needle as sounds start and stop; palpation uses the returning pulse |
 | SpO2 (MFR) | A reading after a delay. Unreliable with cold hands or poor circulation |
@@ -173,7 +197,7 @@ A **seed code** recreates a call exactly, given the same actions.
 
 ## 9. 911, notes and handover
 
-- **911:** you choose who calls and what they say. Leaving out the location or the patient's condition delays help. Update them if things change.
+- **911:** you choose who calls. You build each report yourself: response, breathing, pulse, skin, or an injury and where it is. Every option is always listed, right or wrong. The dispatcher takes it down without saying whether it's correct, and the debrief compares it with the truth. Update them if things change.
 - **Notebook:** you decide what to record. Choose from your own actions and findings, or type freely, then enter the time from your watch. Nothing is logged for you.
 - **Handover:** build ATMIST from your notes and memory. The paramedic may ask a follow-up question. Wrong statements count more heavily than an honest "I didn't check".
 
@@ -204,7 +228,7 @@ Each call builds its own marking sheet from `scope.md` and the hidden condition.
 - Working outside scope in a way that causes harm
 - Abandoning the patient
 
-**Pass:** at least 80% with no critical errors. The pass mark can be changed.
+**Pass:** at least 80% with no critical errors.
 
 ### Debrief
 1. What was wrong, in two sentences
@@ -243,6 +267,8 @@ Teaching mode flags only real errors, not a different but valid order.
 4. **Extras:** shift mode, casebook, daily call, childbirth and other optional skills.
 
 ### Technical shape
+- 3D in a laptop browser. Phones and tablets aren't supported.
+- Recorded voices, free conversation with AI, and fuller sound may come later. The first version uses written lines and simple sound effects.
 - Runs entirely in the browser, with no account; progress is stored on the device.
 - Clinical rules live in data files, separate from the code, so corrections don't need programming.
 - The simulation runs without graphics, so automated tests can play thousands of generated calls and check that signs and scoring make sense.

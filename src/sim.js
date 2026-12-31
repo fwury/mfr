@@ -1,0 +1,142 @@
+// The patient and the assessment sequence. No graphics, so it can be tested on its own.
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const LOC = ['A', 'V', 'P', 'U'];
+
+export function createPatient(o = {}) {
+  return {
+    base: { hr: 76, rr: 15, loc: 'A', ...o.base },
+    hr: o.base?.hr ?? 76, rr: o.base?.rr ?? 15, depth: 1, loc: o.base?.loc ?? 'A',
+    volume: 5000, o2: 98, arrest: false, shocks: 0, perfusion: 1, tense: 0,
+    wound: null, injury: null, dressings: {}, irregular: false,
+  };
+}
+
+/** How well a dressing holds back bleeding, and how much it chokes the limb. */
+export function dressingEffect(d) {
+  if (!d) return { control: 0, choke: 0 };
+  if (!d.wrap) return { control: d.pad ? 0.12 : 0, choke: 0 };
+  const t = d.tension, hold = t < 0.35 ? 0.45 * (t / 0.35) : 0.93;
+  return { control: d.pad ? hold : hold * 0.55, choke: clamp((t - 0.78) / 0.15) };
+}
+
+const LIMB = ['shoulder', 'upperArm', 'forearm', 'hand'], LEG = ['thigh', 'knee', 'shin', 'foot'];
+/** Dressings above a hand or foot that restrict its circulation. */
+export function chokeAt(p, region) {
+  const side = region.at(-1), chain = region.startsWith('hand') ? LIMB : region.startsWith('foot') ? LEG : [];
+  return Math.max(0, ...chain.map((c) => dressingEffect(p.dressings[c + side]).choke));
+}
+
+/**
+ * Advance the patient. env.pressure: 0–1 direct pressure on the wound.
+ * env.cpr: 0–1 compression quality right now. env.breaths: effective breaths given since the last step.
+ */
+export function step(p, dt, env = {}) {
+  if (p.wound) {
+    const w = p.wound, c = Math.max(env.pressure ?? 0, dressingEffect(p.dressings[w.region]).control);
+    w.flow = w.rate * (1 - c) * (p.arrest ? 0.1 : clamp(p.volume / 5000, 0.4));
+    p.volume = Math.max(1500, p.volume - (w.flow * dt) / 60);
+    w.spread = Math.min(1, (w.spread ?? 0.15) + (w.flow * dt) / 9000);
+  }
+  const s = clamp((5000 - p.volume) / 2000);
+  p.shockLevel = s;
+  const ease = 1 - Math.exp(-dt / 12);
+
+  if (p.arrest) {
+    p.hr = 0; p.rr = 0;
+    p.perfusion += ((env.cpr ?? 0) * 0.35 - p.perfusion) * (1 - Math.exp(-dt / 2));
+    p.o2 = clamp(p.o2 - dt * 0.09 + (env.breaths ?? 0) * 1.6, 40, 98);
+    p.loc = 'U';
+    return p;
+  }
+  const breathing = p.base.rr > 0 && p.o2 > 45;
+  const hr = p.base.hr + 62 * s + (p.o2 < 88 ? 14 : 0), rr = breathing ? p.base.rr + 15 * s : 0;
+  p.hr += (hr - p.hr) * ease;
+  p.rr = rr === 0 ? 0 : (p.rr || rr) + (rr - (p.rr || rr)) * ease;
+  p.depth += (1 - 0.45 * s - p.depth) * ease;
+  p.perfusion += (1 - 0.8 * s - p.perfusion) * ease;
+  p.o2 = clamp(p.o2 + (p.rr > 7 ? dt * 0.4 : -dt * 0.22) + (env.breaths ?? 0) * 2.2, 30, 98);
+  const drop = Math.max(s > 0.85 ? 3 : s > 0.7 ? 2 : s > 0.5 ? 1 : 0, p.o2 < 60 ? 3 : p.o2 < 78 ? 1 : 0);
+  p.loc = LOC[Math.max(LOC.indexOf(p.base.loc), drop)];
+  if (p.o2 < 42 || s >= 1) p.arrest = true;
+  return p;
+}
+
+export function shock(p) {
+  p.shocks++;
+  if (p.arrest && p.shocks >= 2 && p.perfusion > 0.1) {
+    p.arrest = false; p.hr = 96; p.base.hr = 92; p.base.rr = 12; p.rr = 10; p.o2 = Math.max(p.o2, 86); p.base.loc = 'P';
+    return true;
+  }
+  return false;
+}
+
+/** What can be seen and felt. Everything here is derived, never set directly. */
+export function signs(p) {
+  const s = p.arrest ? 1 : p.shockLevel ?? 0;
+  return {
+    pale: clamp(s * 1.4), wet: p.arrest ? 0.2 : clamp(s * 1.7), cyan: clamp((90 - p.o2) / 25),
+    cool: s > 0.28, radial: !p.arrest && s < 0.72, carotid: !p.arrest,
+    strength: p.arrest ? 0 : clamp(1 - s * 0.85, 0.15),
+    capRefill: p.arrest ? 6 : 1.2 + 3.4 * s,
+    pupils: p.o2 < 60 || p.arrest ? 0.9 : 0.4,
+  };
+}
+export const isUnstable = (p) => p.arrest || p.loc !== 'A' || (p.shockLevel ?? 0) > 0.3 || p.o2 < 90;
+
+/* ---------- the full sequence: scene, primary, secondary, ongoing ---------- */
+const both = (k) => [k + 'L', k + 'R'];
+export const RAPID = ['head', 'neck', 'chest', 'abdomen', 'pelvis', ...['upperArm', 'forearm', 'thigh', 'shin'].flatMap(both)];
+export const HEAD_TO_TOE = [...RAPID, 'face', ...both('shoulder')];
+/** How many of these parts were checked after a given time, and when the last one was. */
+function pass(events, ids, parts, after = -Infinity) {
+  const at = parts.map((r) => events.find((e) => ids.includes(e.id) && e.region === r && e.t > after)?.t ?? Infinity);
+  return { n: at.filter(Number.isFinite).length, of: parts.length, end: Math.max(...at) };
+}
+export function sequence(events, { alert = true } = {}) {
+  const rapid = pass(events, ['feel'], RAPID), count = (p) => (p.n && p.n < p.of ? ` (${p.n} of ${p.of})` : '');
+  const has = (...ids) => events.some((e) => ids.includes(e.id));
+  const first = (id, min = 0, after = -Infinity) => events.find((e) => e.id === id && (e.secs ?? 0) >= min && e.t > after);
+  const stage = (name, list) => ({ name, items: list.map(([label, done]) => ({ label, done: !!done })), done: list.every((i) => i[1]) });
+  const scene = stage('Scene survey', [
+    ['Look around for hazards', has('scan')],
+    ['Gloves on', has('gloves')],
+    ['Say who you are', has('identify')],
+    ['Check responsiveness', has('voice', 'tap', 'pinch')],
+    ['Ask for consent', !alert || has('consent')],
+    ['Ask what happened', has('moi')],
+    ['911 called', has('911')],
+  ]);
+  const primary = stage('Primary survey', [
+    ['Airway', has('airway', 'mouth') || (alert && has('answered'))],
+    ['Breathing, about 10 seconds', first('breathing', 8)],
+    ['Pulse, about 10 seconds', first('pulse', 8)],
+    ['Skin', has('skin')],
+    ['Rapid body survey: each part felt' + count(rapid), rapid.end < Infinity],
+  ]);
+  const pt = primary.done ? Math.max(first('breathing', 8).t, first('pulse', 8).t) : Infinity;
+  const toe = pass(events, ['look', 'feel'], HEAD_TO_TOE, rapid.end);
+  const sample = ['S', 'A', 'M', 'P', 'L', 'E'].filter((l) => has('sample' + l));
+  const rr2 = first('breathing', 25, pt), hr2 = first('pulse', 25, pt);
+  const secondary = stage('Secondary survey', [
+    ['SAMPLE' + (sample.length && sample.length < 6 ? ` (${sample.join('')})` : ''), sample.length === 6],
+    ['Breathing, about 30 seconds', rr2],
+    ['Pulse, about 30 seconds', hr2],
+    ['Pupils', has('pupils')],
+    ['Head to toe: a second, full pass' + count(toe), toe.end < Infinity],
+    ['CSM in hands and feet', ['hand', 'foot'].every((x) => events.some((e) => e.id === 'csm' && e.region.startsWith(x)))],
+  ]);
+  const st = Math.max(rr2?.t ?? Infinity, hr2?.t ?? Infinity) + 1;
+  const ongoing = stage('Ongoing care', [
+    ['Vitals repeated', first('breathing', 8, st) && first('pulse', 8, st)],
+  ]);
+  return [scene, primary, secondary, ongoing];
+}
+/** In "after the full sequence" mode, when may paramedics arrive? Arrest calls use CPR and AED instead. */
+export function readyForEMS(events, { alert, arrest }) {
+  if (!events.some((e) => e.id === '911')) return false;
+  if (arrest) {
+    const comps = events.filter((e) => e.id === 'compressions').reduce((s, e) => s + e.count, 0);
+    return comps >= 150 && events.some((e) => e.id === 'aedAnalyse');
+  }
+  return sequence(events, { alert }).every((s) => s.done);
+}

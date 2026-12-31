@@ -1,0 +1,75 @@
+// Content lists. The same items and lines appear in every call, in the same order.
+export const ITEMS = [
+  { id: 'gloves', name: 'Gloves', qty: 4, unit: 'pair' },
+  { id: 'mask', name: 'CPR mask', qty: 1 },
+  { id: 'gauzeS', name: 'Small gauze pad', qty: 10 },
+  { id: 'gauzeL', name: 'Large gauze pad', qty: 4 },
+  { id: 'dressing', name: 'Large dressing', qty: 2 },
+  { id: 'wipe', name: 'Antiseptic wipe', qty: 10 },
+  { id: 'roller', name: 'Roller bandage', qty: 4 },
+  { id: 'triangular', name: 'Triangular bandage', qty: 7 },
+  { id: 'sam', name: 'SAM splint', qty: 1 },
+  { id: 'shears', name: 'Trauma shears', qty: 1, reusable: true },
+  { id: 'blanket', name: 'Thermal blanket', qty: 1 },
+];
+export const ITEM_NAME = { ...Object.fromEntries(ITEMS.map((i) => [i.id, i.name])), jacket: 'Folded jacket', bottle: 'Water bottle', boards: 'Wooden board', pads: 'AED pads' };
+
+const side = (n) => ({ [n + 'L']: 1, [n + 'R']: 1 });
+export const REGION_NAME = {
+  head: 'Head', face: 'Face and mouth', neck: 'Neck', chest: 'Chest', abdomen: 'Abdomen', pelvis: 'Pelvis', back: 'Back',
+  ...Object.fromEntries([['shoulder', 'shoulder'], ['upperArm', 'upper arm'], ['forearm', 'forearm'], ['hand', 'wrist and hand'], ['thigh', 'thigh'], ['knee', 'knee'], ['shin', 'lower leg'], ['foot', 'ankle and foot']]
+    .flatMap(([k, n]) => Object.keys(side(k)).map((r) => [r, (r.endsWith('L') ? 'Left ' : 'Right ') + n]))),
+};
+
+// id: what the sequence tracker looks for. a: the reply if alert.
+export const TALK = [
+  { topic: 'Introduce and get consent', lines: [
+    { id: 'dontmove', t: 'Don’t move!', a: 'Okay. I’m staying still.' },
+    { id: 'identify', t: 'Hi, I’m a first aider with St. John Ambulance.', a: 'Oh, thank goodness. Hi.' },
+    { id: 'voice', t: 'Can you hear me? Open your eyes.', a: 'Yes, I can hear you.', v: 'Mmh… what?' },
+    { id: 'consent', t: 'Can I help you?', a: 'Yes, please.' },
+    { id: 'risks', t: 'Here’s what could happen if you refuse help. Can you repeat that back?', a: 'I understand. But I do want your help.' },
+    { id: 'explain', t: 'I’m going to check you over now. Tell me if anything hurts.', a: 'Okay, go ahead.' },
+  ] },
+  { topic: 'Alertness', lines: [
+    { id: 'orient', t: 'What’s your name?', key: 'name' },
+    { id: 'orient', t: 'Do you know where we are?', a: 'The park. By the community hall.', v: 'Home?' },
+    { id: 'orient', t: 'Do you know what day it is?', a: 'Saturday, I think. Yes, Saturday.', v: 'I don’t… no.' },
+    { id: 'orient', t: 'Do you remember what happened?', a: 'Yes, I remember all of it.', v: 'No…' },
+  ] },
+  { topic: 'What happened', lines: [
+    { id: 'moi', t: 'What happened?', key: 'story' },
+    { id: 'moi', t: 'Did you fall or hit your head?', a: 'No. I sat down, then lay down.' },
+    { id: 'lossC', t: 'Did you black out at any point?', a: 'No, I don’t think so.' },
+    { id: 'when', t: 'When did this start?', a: 'A few minutes ago.' },
+  ] },
+  { topic: 'SAMPLE history', lines: [
+    { id: 'sampleS', t: 'What are you feeling right now?', key: 'symptom' },
+    { id: 'sampleA', t: 'Do you have any allergies?', a: 'Penicillin. It gives me a rash.' },
+    { id: 'sampleM', t: 'Do you take any medications?', a: 'Just vitamin D. Nothing else.' },
+    { id: 'sampleP', t: 'Do you have any medical conditions?', a: 'No. I’m usually healthy.' },
+    { id: 'sampleL', t: 'When did you last eat or drink, and what was it?', a: 'A sandwich and a coffee, around noon.' },
+    { id: 'sampleE', t: 'What were you doing just before this?', a: 'Walking through the park on my way home.' },
+  ] },
+  { topic: 'Pain and breathing', lines: [
+    { id: 'pain', t: 'Where does it hurt?', key: 'pain' },
+    { id: 'pain', t: 'How bad is it, from zero to ten?', key: 'score' },
+    { id: 'pain', t: 'Does it hurt when I press here?', key: 'pain' },
+    { id: 'breathQ', t: 'Is it hard to breathe?', a: 'No, my breathing’s fine.' },
+    { id: 'breathQ', t: 'Does your chest hurt?', a: 'No.' },
+  ] },
+  { topic: 'Instructions', lines: [
+    { id: 'say', t: 'Stay still and keep your head where it is.', a: 'Okay.' },
+    { id: 'say', t: 'Take slow, deep breaths with me.', a: 'Okay… okay.' },
+    { id: 'say', t: 'Cough as hard as you can.', a: 'Hrrgh, hrrgh.' },
+    { id: 'fast', t: 'Smile for me.', a: 'Like this?' },
+    { id: 'fast', t: 'Hold both arms up and close your eyes.', a: 'Okay.' },
+    { id: 'fast', t: 'Repeat after me: “The sky is blue in Ottawa.”', a: 'The sky is blue in Ottawa.' },
+  ] },
+  { topic: 'Reassure and advise', lines: [
+    { id: 'reassure', t: 'Help is on the way. I’m staying with you.', a: 'Thank you.' },
+    { id: 'say', t: 'You’ll be totally fine.', a: 'How do you know?' },
+    { id: 'say', t: 'You really should have been more careful.', a: 'That’s… not very helpful.' },
+    { id: 'advise', t: 'If this gets worse, see a doctor or call 911.', a: 'I will.' },
+  ] },
+];

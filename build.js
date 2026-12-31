@@ -1,0 +1,28 @@
+// Bundles the game into dist/: index.html, plus the art it loads (people/ and park/).
+//   node build.js            build once        OUT=dir  build somewhere else
+//   node build.js --serve    http://localhost:5173, rebuilt on every refresh
+import { build } from 'esbuild';
+import { readFile, writeFile, mkdir, cp } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { join, normalize, extname } from 'node:path';
+
+const OUT = process.env.OUT ?? 'dist', ENTRY = process.env.VIEW ? 'src/viewer.js' : 'src/game.js';
+async function make() {
+  const js = await build({ entryPoints: [ENTRY], bundle: true, minify: !process.env.VIEW, format: 'iife', target: 'es2022', write: false });
+  const [html, css] = await Promise.all(['src/index.html', 'src/style.css'].map((f) => readFile(f, 'utf8')));
+  const code = js.outputFiles[0].text.replaceAll('</script', '<\\/script');
+  const page = process.env.VIEW ? `<!doctype html><canvas></canvas><script>${code}</script>` : html.replace('/*CSS*/', () => css).replace('/*JS*/', () => code);
+  await mkdir(OUT, { recursive: true });
+  await writeFile(`${OUT}/index.html`, page);
+}
+await Promise.all([make(), cp('assets', `${OUT}/assets`, { recursive: true })]);
+if (process.argv.includes('--serve')) {
+  const TYPES = { '.html': 'text/html; charset=utf-8', '.json': 'application/json', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.png': 'image/png' };
+  createServer(async (q, res) => {
+    const p = normalize(decodeURIComponent(q.url.split(/[?#]/)[0])).replace(/^(\.\.[/\\])+/, '');
+    try {
+      if (p === '/' || p === '/index.html') await make();
+      const b = await readFile(join(OUT, p === '/' ? 'index.html' : p)); res.setHeader('content-type', TYPES[extname(p)] ?? 'application/octet-stream'); res.end(b);
+    } catch (e) { res.statusCode = e.code === 'ENOENT' ? 404 : 500; res.end(String(e.message)); }
+  }).listen(5173, () => console.log('Open http://localhost:5173 (rebuilds on every refresh)'));
+} else console.log(`Built ${OUT}/index.html`);
