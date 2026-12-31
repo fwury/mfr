@@ -390,3 +390,25 @@ The driver is belted into a crumpled car on the rural road. Everything on the ca
 Someone breathing, with nothing threatening them, should stay in the seat with their head held still. Taking them out anyway is marked as harm. Danger or a need for CPR are the reasons to move them. About a third of these calls have a fire under the hood. It spreads more slowly than the other fires, because there's more to do first.
 
 In cardiac arrest, the time limits for CPR start once they're out of the car, or 75 seconds after you could have started, whichever comes first.
+
+## Children and infants
+
+- A parent or guardian decides for a child who's too young to. If none is there, consent is implied. From about 14, they can decide for themselves.
+- The parent also knows what a small child can't tell you: allergies, medicines, past illness and the last meal.
+- Children's clothes stay on. You can roll up a sleeve or a pant leg, or take off a shoe, and AED pads go on without the chest being shown.
+- Child pads go where their picture shows. With only adult pads, one goes on the front and one on the back. From 8 years old, adult pads are used.
+- With two rescuers, children get 15 compressions and 2 breaths.
+
+## A birth (optional pack)
+
+- **L** on the belly or legs puts you at their feet, with a sheet over them. Nothing under it is shown: you check by asking, listening and feeling.
+- Contractions are shortened to 20 seconds, 40 seconds apart. A coached birth takes about 2 to 3 minutes.
+- The choices are always the same, whatever is happening, and they include the harmful ones.
+- The newborn is only ever shown wrapped.
+
+## Listening (optional pack)
+
+- A "Listening" list, or your own words, with lines that help mixed in with lines that don't.
+- They start guarded, and open up as you notice, ask, listen and stay. Being brushed off closes them down again.
+- Asking directly about suicide is part of the marking, and so is connecting them with 9-8-8 or 911 and staying.
+

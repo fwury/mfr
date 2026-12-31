@@ -1,4 +1,5 @@
 // Content lists. The same items and lines appear in every call, in the same order.
+import { LISTENING } from './mind.js';
 export const ITEMS = [
   { id: 'gloves', name: 'Gloves', qty: 4, unit: 'pair' },
   { id: 'mask', name: 'CPR mask', qty: 1 },
@@ -89,6 +90,7 @@ export const TALK = [
     { id: 'pregPush', t: 'Do you feel like you have to push?', key: 'urge' },
     { id: 'privacy', t: 'I’ll keep you covered, and keep people back.', a: 'Thank you.' },
   ] },
+  LISTENING,
   { topic: 'Pain and breathing', lines: [
     { id: 'pain', t: 'Where does it hurt?', key: 'pain' },
     { id: 'painO', t: 'Did the pain come on suddenly?', key: 'onset', mfr: true },
