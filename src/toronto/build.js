@@ -19,12 +19,14 @@ import * as airport from './airport.js';
 import * as aquarium from './aquarium.js';
 import * as backyard from './backyard.js';
 import * as ballpark from './ballpark.js';
+import * as bigonbloor from './bigonbloor.js';
 import * as carnival from './carnival.js';
 import * as cathedral from './cathedral.js';
 import * as chinatown from './chinatown.js';
 import * as concerthall from './concerthall.js';
 import * as cottage from './cottage.js';
 import * as distillery from './distillery.js';
+import * as dowest from './dowest.js';
 import * as exhibition from './exhibition.js';
 import * as ferry from './ferry.js';
 import * as gurdwara from './gurdwara.js';
@@ -65,12 +67,14 @@ const ALL = {
   aquarium,
   backyard,
   ballpark,
+  bigonbloor,
   carnival,
   cathedral,
   chinatown,
   concerthall,
   cottage,
   distillery,
+  dowest,
   exhibition,
   ferry,
   gurdwara,
