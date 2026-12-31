@@ -107,7 +107,9 @@ class Log {
     // A firm refusal: nothing hands-on is expected until they can't decide any more, and then the clock starts from there.
     if (c.sit.refuses === 'firm') { this.came = this.t0; const at = lost(this.ev, c.turns, this.t0); if (at !== null && this.end - at > 45) this.t0 = this.lostAt = at; else this.refused = true; }
     // Withdrawn partway: what was due before still counts, and what wasn't due yet no longer does.
-    const q = c.sit.refuses === 'later' && this.first('refused', (e) => e.later); if (q) { this.quit = q.t; const at = lost(this.ev, c.turns, q.t); if (at !== null && this.end - at > 45) this.back = at; } }
+    const q = c.sit.refuses === 'later' && this.first('refused', (e) => e.later); if (q) { this.quit = q.t; const at = lost(this.ev, c.turns, q.t); if (at !== null && this.end - at > 45) this.back = at; }
+    // Pulling them out of danger comes before everything else, so the clock for the rest starts once they're clear.
+    this.blaze = !!c.hazards?.some((h) => h.kind === 'blaze'); const out = this.blaze && this.first('drag', (e) => e.clear); this.came ??= this.t0; if (out && out.t > this.t0) this.t0 = Math.min(out.t, this.t0 + 120); }
   first(id, f = () => true) { return this.ev.find((e) => [id].flat().includes(e.id) && f(e)); }
   all(id, f = () => true) { return this.ev.filter((e) => [id].flat().includes(e.id) && f(e)); }
   /** They still refuse at the end, whether from the start or after care began. */
@@ -251,6 +253,7 @@ export function mark(c) {
   /* scene */
   const saidNo = l.first('refused')?.t ?? l.came ?? l.t0;
   add('scene', 'Looked around before going in', 'Hazards are easier to see from outside.', 3, l.first('scan'), 45, 2);
+  { const pull = l.first('drag'); if (l.blaze) add('scene', 'Got them away from the fire', 'It was spreading, and nothing nearby could stop it. Danger is the one good reason to move someone first.', 3, l.first('drag', (e) => e.clear), 80, 6, l.came); else if (pull && !dead) { const it = add('treatment', 'Dragged them when nothing was threatening them', 'Moving someone can make an injury worse. Only danger makes it worth it.', 3, null, 9999, K.spine ? 5 : 3); it.harm = true; it.at = pull.t; } }
   for (const h of l.hazards ?? []) { const e = h.control ? l.first('control', (x) => x.text.toLowerCase().includes(h.control.toLowerCase())) : /traffic|sleds/.test(h.kind) ? l.first('guard') : 'skip'; add('scene', HAZARD_DONE[h.kind] ?? 'Made the hazard safe', 'You can’t help if you’re hurt, and it still threatened everyone there.', 3, e, 90, 4); }
   const orderly = (label, why, src, e, w) => { const it = add('scene', label, why, src, before(e, touch), 9999, w); if (it && e && touch && e.t > touch.t + 1) it.state = 'late'; };
   orderly('Put on gloves before touching them', 'It protects both of you.', 3, l.first('gloves'), 2); orderly('Said who you are', 'People need to know who’s helping them.', 3, l.first('identify'), 1);
@@ -324,7 +327,7 @@ export function mark(c) {
   if (c.handover) { const h = c.handover, it = add('communication', `Handover to paramedics (${h.right} of ${h.of} right${h.wrong ? `, ${h.wrong} wrong` : ''})`, 'A wrong fact does more harm than “I didn’t check”.', 6, h.score >= 0.8 || null, 9999, 6); it.part = h.score; }
 
   /* critical errors */
-  const hurt = l.first('hurt'); if (hurt) crit.push({ label: 'Walked into danger', why: hurt.text, at: hurt.t });
+  const hurt = l.first('hurt'); if (hurt) crit.push({ label: /patient/.test(hurt.text) ? 'Left them in danger' : 'Walked into danger', why: hurt.text, at: hurt.t });
   const need = (k) => items.find((i) => i.label === CARE[k][0]), slow = (k, secs) => { const i = need(k); return i && (i.state === 'missed' || i.secs > secs); };
   if (forced.serious) crit.push({ label: 'Treated someone who had refused', why: 'They were alert and able to decide. Without consent, it’s assault.', at: forced.serious.t });
   if (!hurt) {
@@ -332,7 +335,7 @@ export function mark(c) {
     if (!dead && s0.rr <= 6 && l.end - l.t0 > 180 && care.includes('breaths') && slow('breaths', 180)) crit.push({ label: 'No breaths for someone who wasn’t breathing properly', why: CARE.breaths[1] });
     if ((l.sit.wound?.rate ?? 0) >= 150 && l.end - l.t0 > 180 && care.includes('bleed') && slow('bleed', 180)) crit.push({ label: 'Severe bleeding left for more than 3 minutes', why: CARE.bleed[1] });
     if ((K.call === true || l.stands) && !nine && l.end - l.t0 > 180) crit.push({ label: 'Didn’t call 911', why: 'This needed paramedics.' });
-    const mv = l.first('move'), held = mv?.s?.head; if (K.spine && s0.loc === 'A' && mv && !held && !dead) crit.push({ label: 'Moved a possible spinal injury without holding the head', why: 'There was no danger that made it necessary.', at: mv.t });
+    const mv = l.first('move'), held = mv?.s?.head; if (K.spine && s0.loc === 'A' && mv && !held && !dead && !l.blaze) crit.push({ label: 'Moved a possible spinal injury without holding the head', why: 'There was no danger that made it necessary.', at: mv.t });
     const dr = l.first('drink'); if (dr && dr.s && (dr.s.loc !== 'A' || dr.s.blocked)) crit.push({ label: 'Gave a drink to someone who couldn’t swallow safely', why: 'It can go into the lungs.', at: dr.t });
   }
 

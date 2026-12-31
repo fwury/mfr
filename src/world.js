@@ -5,6 +5,7 @@ import * as OWN from './places.js';
 import { TORONTO_BUILD, TORONTO_NEEDS } from './toronto/build.js';
 import { Human, POSES } from './body.js';
 import { maker, PLACES } from './situations.js';
+import { blazeLook, reach, START, SAFE } from './extricate.js';
 
 const V3 = THREE.Vector3, PI = Math.PI, BUILD = { ...OWN.BUILD, ...TORONTO_BUILD }, NEEDS = { ...OWN.NEEDS, ...TORONTO_NEEDS };
 export const setPlaces = setBase;
@@ -87,7 +88,7 @@ class Crowd {
 
 /* ---------- hazards you can see and hear ---------- */
 const HAZARD = { traffic: null, sleds: null, fumes: 'gas', chlorine: 'gas', stove: 'fire', fire: 'fire', machine: 'machine', electric: 'electric' };
-export const HURT = { car: 'A car hit you.', sled: 'A sled hit you.', fire: 'You were burned.', electric: 'You were electrocuted.', machine: 'You were caught in the machine.', gas: 'You were overcome by fumes.' };
+export const HURT = { car: 'A car hit you.', sled: 'A sled hit you.', fire: 'You were burned.', electric: 'You were electrocuted.', machine: 'You were caught in the machine.', gas: 'You were overcome by fumes.', blaze: 'The fire caught up with you.', reached: 'The fire reached the patient.' };
 function flame(k = 1) { const g = new THREE.Group(); for (let i = 0; i < 5; i++) { const m = new THREE.Mesh(new THREE.ConeGeometry(0.09 * k, 0.5 * k, 7), new THREE.MeshBasicMaterial({ color: new THREE.Color(['#ff7a1f', '#ffb03a', '#ff5a10', '#ffd060', '#ff8a2a'][i]).multiplyScalar(1.8), transparent: true, opacity: 0.8 })); m.position.set(Math.cos(i * 1.26) * 0.08 * k, 0.2 * k, Math.sin(i * 1.26) * 0.08 * k); g.add(m); } for (let i = 0; i < 6; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot(), color: '#3a3836', transparent: true, opacity: 0.35, depthWrite: false })); s.userData.p = i / 6; g.add(s); } g.userData.tick = (t) => g.children.forEach((m, i) => { if (m.isSprite) { const p = (t * 0.35 + m.userData.p) % 1; m.position.set(Math.sin(p * 5 + i) * 0.12, 0.4 + p * 1.2, 0); m.scale.setScalar(0.25 + p * 0.8); m.material.opacity = 0.4 * (1 - p); } else { m.scale.y = 0.8 + 0.45 * Math.sin(t * 9 + i * 2); m.rotation.z = 0.15 * Math.sin(t * 7 + i); } }); return g; }
 function hazardLook(kind, h, group) {
   const o = new THREE.Group(); o.position.set(h.x, 0, h.z); group.add(o);
@@ -199,9 +200,15 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
   flood = null; // the crowd is standing in some of those places now
   W.sounds = { ...d.sound, engine: sit.hazards.includes('machine') ? 1 : 0, alarm: W.hazards.some((h) => h.alarm) };
 
+  /** A fire near the patient that keeps spreading. It only exists if there's room to pull them clear. */
+  if (sit.trap?.kind === 'blaze' && [0.6, 1.2, 1.8, 2.4].every((k) => W.bed(0, -k))) {
+    const at = [[0.5, 2.5], [-0.5, 2.5], [1.1, 2.3], [-1.1, 2.3], [0, 2.7], [1.8, 1.8], [-1.8, 1.8]].map(([x, z]) => [x * sit.trap.side, z]).find(([x, z]) => W.free(x, z, 0.3));
+    if (at) { const q = into(...at), look = blazeLook(); look.position.set(q.x, sy + W.height(...at), q.z); group.add(look); W.hazards.push((W.blaze = { kind: 'blaze', x: q.x, z: q.z, r: START, slow: 1.2, on: true, in: 0, look, t: 0, away: () => Math.hypot(q.x - into(W.shift.x, W.shift.z).x, q.z - into(W.shift.x, W.shift.z).z), get clear() { return this.away() > SAFE; } })); W.sounds.fire = 1; }
+  }
   W.tick = (t, dt = 0, me = null, cam = null) => { // me: the player, once they are in the scene
     W.loudest = 0; W.native?.tick(t); if (W.sky) W.sky.material.uniforms.uT.value = t; if (cam) { if (W.sky) W.sky.position.copy(cam); W.falling?.userData.tick(t, dt, cam); }
     d.tick?.(t); for (const m of d.moving ?? []) m.userData.tick?.(t); const p = me ? into(me.x + W.shift.x, me.z + W.shift.z) : { x: 999, z: 999 }; for (const L of lanes) drive(L, dt, p);
+    if (W.blaze?.going && dt) { const h = W.blaze; h.t += dt; h.r = reach(h.t); h.look.userData.size(h.r); if (h.away() < h.r + 0.55) { h.near = (h.near ?? 0) + dt; if (h.near > 3) { h.near = 0; W.hit?.('reached'); } } }
     for (const h of W.hazards) { h.look.userData.tick?.(t); if (!me) continue; h.in = h.on && Math.hypot(p.x - h.x, p.z - h.z) < h.r ? h.in + dt : Math.max(0, h.in - dt); if (h.in > h.slow) { h.in = 0; W.hit?.(h.kind); } }
     if (!crowd && atlas && gang.length) crowd = new Crowd(group, gang, tint); if (crowd && cam) crowd.tick(t, dt, into(cam.x + W.shift.x, cam.z + W.shift.z));
   };

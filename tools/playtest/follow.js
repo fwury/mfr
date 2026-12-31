@@ -1,8 +1,8 @@
 // Plays a call by doing only what the tutorial card says: its keys, its marked choices and its place. Returns the marking, and any step it got stuck on.
-window.playGuide = async ({ cond, level, seed, sit: given }) => {
+window.playGuide = async ({ cond, level, seed, firm, sit: given }) => {
   const O = window.__on, S = O.S, G = O.guide, sleep = (ms) => new Promise((r) => window.__st(r, ms)), notes = [], trail = [];
   Object.assign(S.set, { level, talk: 'list', ems: 'timed', eta: 99, guide: true });
-  const sit = given ?? O.roll({ seed, level, want: { condition: cond } }); await O.stage(sit); S.running = true; O.draw();
+  const sit = given ?? O.roll({ seed, level, want: { condition: cond, ...(firm === 'fire' ? { trap: { kind: 'blaze', what: 'a grill', side: 1 }, place: 'park' } : firm && { refuses: firm === 'later' ? 'later' : 'firm', response: 'A' }) } }); await O.stage(sit); S.running = true; O.draw();
   const R = (s) => O.run(s), F = (s) => { const t = S.t; S.fast = true; let n = 0; while (S.t - t < s && n++ < 300) O.run(0.2); S.fast = false; }, free = () => { let n = 0; while ((S.task || O.walking) && n++ < 90) O.run(0.2); };
   const esc = () => O.escape('key'), rowsAt = (r) => O.ui.keyed(O.bodyRows(r)), find = (l, re) => l.find((x) => re.test(x[0])), T = O.player;
   const aim = (p) => { dispatchEvent(new PointerEvent('pointermove', { clientX: 683, clientY: 384 })); const e = O.camera.position, dx = p.x - e.x, dy = p.y - e.y, dz = p.z - e.z; T.yaw = Math.atan2(-dx, -dz); T.pitch = Math.atan2(dy, Math.hypot(dx, dz)); };
@@ -27,6 +27,7 @@ window.playGuide = async ({ cond, level, seed, sit: given }) => {
       const c = O.hold('cpr'); if (c) { for (let i = 0; i < 30; i++) c.push(); c.gaps = Array(12).fill(0.545); c.rate = 110; c.q = 1; R(3); return 'push'; }
       if (press('Space', true)) { R(1); press('Space', false); R(0.6); free(); return 'space'; }
     }
+    const pull = O.hold('drag'); if (pull && s.id === 'drag') { for (let i = 0; i < 20; i++) { pull.go(-1, 0, 0.1); O.run(0.1); } return 'pull'; }
     for (const [k, t, re] of s.how) {
       if (k === 'Mouse') { for (let i = 0; i < 24; i++) { T.yaw += 0.3; R(0.04); } return 'look'; }
       if (k === 'W A S D') { T.x = T.x < 0 ? -0.95 : 0.95; T.z = 0.3; R(1.5); if (!S.walked) { T.x *= -1; R(1.5); } T.kneel = true; R(0.3); return 'walk'; }
