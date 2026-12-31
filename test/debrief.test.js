@@ -69,3 +69,7 @@ test('aspirin is only expected for a heart attack patient who is alert long enou
   const has = (response) => { const x = ideal(roll({ seed: 3, level: 'mfr', want: { condition: 'mi', response } })); x.sit.facts = { ...x.sit.facts, allergies: 'None.' }; return mark(x).items.some((i) => /^Gave aspirin: 2/.test(i.label)); };
   assert.equal(has('A'), true); assert.equal(has('V'), false);
 });
+test('log rolling someone who vomits clears their airway', () => {
+  const x = ideal(roll({ seed: 2, want: { condition: 'opioid', response: 'U' } })), done = (text) => mark({ ...x, end: 1700, events: [...x.events, { id: 'move', t: 1510, text, roll: true, s: x.now }], turns: [{ t: 1500, kind: 'vomit', choking: true, s: x.now }] }).items.find((i) => /vomited/.test(i.label)).state;
+  assert.equal(done('Log rolled the patient'), 'done'); assert.notEqual(done('Rolled the patient flat again'), 'done');
+});

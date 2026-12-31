@@ -2,7 +2,7 @@
 
 Only what is listed under "Agreed" is settled. `docs/mechanics.md` describes what exists today.
 
-**Built so far:** step 1, the controls; step 2, the 36 regions and the close-up; step 3, the felt findings (item 6); step 4, the seen and heard findings (item 7), including breathing you can hear without a stethoscope. **Not built:** limiting the log roll that examines the back to MFR, and lung sounds through the stethoscope. A sucking chest wound, soot, and a windpipe off the midline are only in practice patients, because no call has a cause for them yet.
+**Built:** step 1, the controls; step 2, the 36 regions and the close-up; step 3, the felt findings (item 6); step 4, the seen and heard findings (item 7), including breathing you can hear without a stethoscope; step 5, the responder log roll (item 3) and lung sounds (item 9). A windpipe off the midline is only in practice patients, because no call has a cause for it yet.
 
 **Changed since it was agreed, and built:** techniques have their own letter keys, listed first on the body part they belong to, and options that can't work there are left out. So the list is no longer identical everywhere. CSM is still never listed.
 
@@ -132,11 +132,15 @@ Only what is listed under "Agreed" is settled. `docs/mechanics.md` describes wha
     - Likely fracture: SFA reports it and keeps the patient still; MFR also uses padding or a pelvic binder.
     - Exam mode gives no warning. Teaching mode flags pressing again after instability or pain.
 
+**How the log roll was built:** M, “Log roll, to look at the back”, at MFR only, or ask the partner out loud. A free partner, or else a bystander, kneels on the far side, rolls the patient towards themselves and holds them there, so the back faces the player and both hands are free. Laying them flat, or telling the helper to stop, ends it. Nothing in the game mentions the head; the debrief marks it if it wasn’t held. At SFA, rolling someone alert with a possible spinal injury onto their side loses marks.
+
+**How lung sounds were built:** `src/lungs.js` decides what each side sounds like, from the condition and the signs already shown. Recordings and credits are in `assets/sounds/`. In the handover, lung sounds only count if the extra is on and the player mentions them.
+
 **To confirm:** `docs/scope.md` allows a log roll into the recovery position at both levels. The assumption is that this stays, and only log rolling to examine the back is MFR only.
 
 ## Still open
 
 - **Check against the St. John manuals:** the NPA rule and pressing the pelvis. If the manual says never to press the pelvis, that wins, and it becomes look-and-ask only.
-- **Real lung sound recordings** with a suitable licence, when that extra is built.
+- **Lung recordings:** chosen by their labels and the shape of the sound, not by ear. Someone trained should listen to all five kinds.
 
 Every topic has been discussed. The player asked for step 1 to be built; each later step starts once they've tried the one before.

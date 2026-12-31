@@ -202,7 +202,8 @@ Short interactions, used only where technique is part of the knowledge.
 - **Slings:** choose the type, the tie side and the supporting broad bandage.
 - **Auto-injector / inhaler / naloxone:** check the medication, then do the steps in order.
 - **Oxygen, OPA/NPA, suction, tourniquet, binder, collar, traction splint (MFR):** size, position, setting and order are all your choice.
-- **Log roll:** assign positions, then give the count.
+- **Log roll (MFR):** a partner or bystander rolls the patient towards themselves on your count and holds them, so you can see and feel the back. Have someone hold the head first.
+- **Lung sounds (MFR, optional):** with the stethoscope in hand, hold a click on the chest or back. Clothing muffles it. Off by default in Settings.
 
 ## 7. The patient simulation
 
