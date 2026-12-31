@@ -118,6 +118,7 @@ Letting go has consequences: bleeding resumes, or the neck moves.
 - Ask the AED runner to come back and tell you. Otherwise you won't know whether they found one.
 
 ### Partner (MFR)
+Built, with the first aid post and four equipment bags. See `environments.md` for what they can do so far.
 - Give a task, and optionally a detail such as "non-rebreather, 15 litres".
 - The partner repeats it back, does it at realistic speed, and reports the result.
 - They follow unclear or wrong orders literally, with one exception: they refuse anything dangerous or out of scope.

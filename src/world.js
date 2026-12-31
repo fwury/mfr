@@ -141,6 +141,19 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
   { // where the player walks in from: a clear line, as far off as the place allows, preferably from the first aid post
     const pa = Math.atan2(W.post.x, W.post.z); let best = null; for (let i = 0; i < 36; i++) { const a = (i / 36) * PI * 2; let r = 1.5; while (r < (d.indoor ? 13 : 20) && free(Math.sin(a) * (r + 0.4), Math.cos(a) * (r + 0.4), 0.3)) r += 0.4; while (r > 2 && !free(Math.sin(a) * r, Math.cos(a) * r, 0.75)) r -= 0.4; const k = Math.cos(a - pa) * 4 + (sit.pose.startsWith('sit') || /tripod|slump/.test(sit.pose) ? Math.cos(a) * 3 : 0), inLane = d.lanes?.some((L) => L.kind === 'car' && Math.abs(into(Math.sin(a) * r, Math.cos(a) * r).z - L.a[1]) < 2.4); if (inLane) continue; if (!best || r + k > best.v) best = { v: r + k, r, a }; } W.start = { x: Math.sin(best.a) * best.r, z: Math.cos(best.a) * best.r, yaw: best.a };
   }
+  /* Ways to walk: a flood from the patient outwards, so every place knows its next step back. */
+  const g = 0.4; let flood = null; const cell = (i, j) => (i + 1024) * 4096 + j + 1024;
+  const spread = () => { if (flood) return flood; const seen = new Map([[cell(0, 0), { l: 0, i: 0, j: 0, from: null }]]), q = [seen.get(cell(0, 0))]; for (let n = 0; n < q.length && n < 60000; n++) { const c = q[n]; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const i = c.i + a, j = c.j + b, k = cell(i, j); if (seen.has(k)) continue; if (Math.hypot(i, j) * g > 1 && !free(i * g, j * g, 0.26)) continue; const o = { l: c.l + 1, i, j, from: c }; seen.set(k, o); q.push(o); } } return (flood = seen); };
+  const nearest = (x, z) => { const f = spread(), i = Math.round((x + W.shift.x) / g), j = Math.round((z + W.shift.z) / g); for (let R = 0; R < 9; R++) for (let a = -R; a <= R; a++) for (let b = -R; b <= R; b++) if (Math.max(Math.abs(a), Math.abs(b)) === R) { const c = f.get(cell(i + a, j + b)); if (c) return c; } return null; };
+  /** How far it is to walk to the patient from here, round everything in the way, or null if there's no way through. */
+  W.route = (x, z) => { const c = nearest(x, z); return c ? c.l * g : null; };
+  /** The way from here to the patient, as points to pass. */
+  W.trail = (x, z) => { const out = []; for (let c = nearest(x, z); c; c = c.from) out.push(new V3(c.i * g - W.shift.x, 0, c.j * g - W.shift.z)); return out; };
+  /** The closest place to p that can really be walked to. */
+  W.reach = (p) => { const c = free(p.x + W.shift.x, p.z + W.shift.z, 0.24) && nearest(p.x, p.z) ? null : nearest(p.x, p.z); return c ? new V3(c.i * g - W.shift.x, 0, c.j * g - W.shift.z) : p; };
+  const atPost = () => { if (sit.level !== 'mfr') return; const pack = d.indoor ? 1 : 1.4; for (let R = 0; R < 9; R += 0.5) for (let i = 0; i < 12; i++) { const a = i * 0.5236, x = W.post.x + Math.cos(a) * R, z = W.post.z + Math.sin(a) * R; if (Math.hypot(x, z) < 6 || !free(x, z, 0.55) || d.lanes?.some((L) => L.kind === 'car' && Math.abs(into(x, z).z - L.a[1]) < 2.4) || W.route(x, z) === null) continue; const t = Math.atan2(x, z), side = [1, -1].find((k) => free(x + Math.cos(t) * k * pack, z - Math.sin(t) * k * pack, 0.4)) ?? 1; W.start = { x, z, yaw: t }; W.packs = { x: x + Math.cos(t) * side * pack, z: z - Math.sin(t) * side * pack, yaw: t }; return; } };
+
+  atPost();
 
   /* the crowd, leaving room round the patient and the way in */
   const gang = [], clearOf = (x, z, r) => { const p = out(x, z), l = Math.hypot(W.start.x, W.start.z), t = Math.max(0, Math.min(1, (p.x * W.start.x + p.z * W.start.z) / (l * l))); return Math.hypot(p.x, p.z) > r && Math.hypot(p.x - W.start.x * t, p.z - W.start.z * t) > 1.1; }, face = { 'z-': PI, 'z+': 0 };
@@ -172,6 +185,7 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
     const look = hazardLook(kind, h, group), z = { kind, x: h.x, z: h.z, r: h.r, slow: h.slow ?? 0.5, alarm: h.alarm, on: true, in: 0, look }; W.hazards.push(z);
     if (h.off) { const o = new THREE.Group(), red = new THREE.MeshStandardMaterial({ color: '#c4261d', roughness: 0.4 }), plate = new THREE.MeshStandardMaterial({ color: '#d9b63a', roughness: 0.6 }); if (/knob/.test(h.off[3])) o.add(new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.05, 14).rotateX(PI / 2), red)); else if (h.off[3] === 'Window') o.add(new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.06, 0.06), new THREE.MeshStandardMaterial({ color: '#d8d8d2' }))); else o.add(new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.26, 0.05), plate), new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.16, 0.12), red)); const p = out(h.off[0], h.off[1]); o.position.set(p.x, h.off[2] - sy, p.z); o.rotation.y = -yaw; W.controls.push({ name: h.off[3], group: o, off() { if (!z.on) return false; z.on = false; if (kind === 'machine') look.userData.tick = null; else look.visible = false; return true; } }); }
   }
+  flood = null; // the crowd is standing in some of those places now
   W.sounds = { ...d.sound, engine: sit.hazards.includes('machine') ? 1 : d.sound?.engine, alarm: W.hazards.some((h) => h.alarm), wind: Math.max(d.sound?.wind ?? 0, sit.weather === 'snow' ? 0.8 : 0), rain: sit.weather === 'rain' ? 1 : 0, music: d.music ?? 0 };
 
   W.tick = (t, dt = 0, me = null, cam = null) => { // me: the player, once they are in the scene

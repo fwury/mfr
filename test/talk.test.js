@@ -19,6 +19,12 @@ test('911 answers carry reports, and unknown labels are dropped', () => {
   const r = parse('911|Okay. Are they breathing?\nambulance; location; made_up; report(breathing: fast); report(bleeding, left forearm)');
   assert.deepEqual(r.tags, ['ambulance', 'location']); assert.deepEqual(r.reports, ['breathing: fast', 'bleeding, left forearm']);
 });
+test('a partner’s orders carry the oxygen device and flow', () => {
+  const r = parse('n9|Non-rebreather, 15 litres.\ngiveOxygen, order(non-rebreather, 15), doBP');
+  assert.equal(r.who, 'n9'); assert.deepEqual(r.tags, ['giveOxygen', 'doBP']); assert.deepEqual(r.order, ['non-rebreather', '15']);
+  const c = { patient: { name: 'A B', age: 40, sex: 'male', loc: 'U', facts: [] }, people: [], lookingAt: 'n9', hands: 'free', aed: 'none', chat: [], said: 'Hi' };
+  assert.match(scenePrompt({ ...c, partner: { id: 'n9', name: 'Vikram', doing: 'ready', bags: 'first aid bag' } }), /never say what a finding means/); assert.doesNotMatch(scenePrompt(c), /PARTNER|doBP/);
+});
 test('a malformed answer says nothing rather than something wrong', () => {
   assert.equal(parse('Sure! Here is the reply').who, null); assert.equal(parse('').say, '');
 });

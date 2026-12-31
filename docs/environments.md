@@ -43,9 +43,18 @@ Suggested alongside these, with no objection but not explicitly confirmed:
 | Chlorine gas | Pool | Fan switch, or keep out |
 | Carbon monoxide | Apartment (alarm sounds), arena (no alarm; others feel ill too) | Open the window in the apartment. Nothing to control in the arena yet |
 
+**First aid post and partner (MFR level)** (`src/partner.js`)
+- You start at the post with a radio call and four bags: first aid, oxygen, AED and vitals. You choose before knowing what's wrong. Each bag slows you by about 8%.
+- A bystander waves from the scene. There's always a clear way there, and helpers find their own way round obstacles.
+- You can tell your partner to: count the pulse or breathing, take a blood pressure or temperature, use the oximeter, check pupils, hold the head, press on a wound, do compressions, use the bag-valve-mask, give oxygen, put the AED on, radio for an ambulance, stop traffic, or go back for a bag.
+- They repeat the order back, take a realistic time, and report only what they measured or felt. They follow a wrong order literally, ask if an oxygen order is unclear, finish one check before the next, and take their hands off for the AED. Compressions weaken after about two minutes.
+- You can do the same checks yourself. The blood pressure cuff is read from the needle and the beats.
+- The partner’s white shirt and dark trousers are a guess at the uniform.
+
 **Not done yet**
 - Only the player can be hurt so far, not a partner or bystander.
-- MFR level changes the mix of events and the radio call only. The first aid post, choosing equipment, the partner and MFR equipment aren't built. The walk is about 5 to 10 seconds, not 20 to 40.
+- MFR equipment is limited to the four bags below. Collars, boards, stretcher, OPA and NPA, suction, tourniquet, binder and carried medications aren't built, and there's no optional third rescuer.
+- The walk from the post is 7 to 60 metres, about 3 to 25 seconds. That's shorter than the 20 to 40 seconds suggested.
 - An event's own first aiders can't take over yet.
 - These conditions are never drawn, because the body can't show them yet: burns, frostbite, embedded objects, evisceration, amputation, eye injuries, nosebleeds, knocked-out teeth and open chest wounds.
 - Some conditions can happen before their treatment exists, such as back blows for choking and an auto-injector for anaphylaxis.

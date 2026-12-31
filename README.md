@@ -26,6 +26,7 @@ Then open http://localhost:5173. `npm test` runs the tests for the patient model
 - `src/talk.js`, `src/voice.js`: talking out loud: what Claude is told and how its answers are read, then the microphone and voices (only on the published page; the lists are used elsewhere)
 - `src/body.js`, `src/people.js`, `src/assets.js`: the 3D bodies, who they are, and loading
 - `src/situations.js`: the places, conditions and positions, the random call generator, and what Claude is asked for
+- `src/partner.js`: the MFR equipment bags, and what your partner can do and say
 - `src/world.js`: puts a place together around the patient: light, weather, crowds, traffic, hazards and collisions
 - `src/places.js`, `src/kit.js`: the eleven places and the parts they share. `src/park.js`: the park and the props
 - `tools/`: scripts that made the files in `assets/` (credits in each folder's `CREDITS.md`)

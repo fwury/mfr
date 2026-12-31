@@ -4,7 +4,7 @@ const LOC = ['A', 'V', 'P', 'U'];
 
 export function createPatient(o = {}) {
   return {
-    base: { hr: 76, rr: 15, loc: 'A', ...o.base },
+    base: { hr: 76, rr: 15, loc: 'A', bp: 122, temp: 36.8, ...o.base }, oxygen: null, // oxygen: { device, flow }
     hr: o.base?.hr ?? 76, rr: o.base?.rr ?? 15, depth: 1, loc: o.base?.loc ?? 'A',
     volume: o.volume ?? 5000, o2: o.base?.o2 ?? 98, arrest: false, shocks: 0, perfusion: 1, tense: 0,
     wound: null, injury: null, dressings: {}, irregular: false, look: o.look ?? {}, // look: signs that belong to the condition itself
@@ -37,7 +37,7 @@ export function step(p, dt, env = {}) {
     p.volume = Math.max(1500, p.volume - (w.flow * dt) / 60);
     w.spread = Math.min(1, (w.spread ?? 0.15) + (w.flow * dt) / 9000);
   }
-  const s = clamp((5000 - p.volume) / 2000);
+  const s = clamp((5000 - p.volume) / 2000), most = Math.min(99, (p.base.o2 ?? 98) + oxygenGain(p.oxygen));
   p.shockLevel = s;
   const ease = 1 - Math.exp(-dt / 12);
 
@@ -54,12 +54,23 @@ export function step(p, dt, env = {}) {
   p.rr = rr === 0 ? 0 : (p.rr || rr) + (rr - (p.rr || rr)) * ease;
   p.depth += (1 - 0.45 * s - p.depth) * ease;
   p.perfusion += (1 - 0.8 * s - p.perfusion) * ease;
-  p.o2 = clamp(p.o2 + (p.rr > 7 ? dt * 0.4 : -dt * 0.22) + (env.breaths ?? 0) * 2.2, 30, Math.max(p.base.o2 ?? 98, env.breaths ? 98 : 0, p.o2 > (p.base.o2 ?? 98) ? p.o2 - dt * 0.05 : 0));
+  p.o2 = clamp(p.o2 + (p.rr > 7 ? dt * 0.4 : -dt * 0.22) + (env.breaths ?? 0) * 2.2, 30, Math.max(most, env.breaths ? 98 : 0, p.o2 > most ? p.o2 - dt * 0.05 : 0));
   const drop = Math.max(s > 0.85 ? 3 : s > 0.7 ? 2 : s > 0.5 ? 1 : 0, p.o2 < 60 ? 3 : p.o2 < 78 ? 1 : 0);
   p.loc = LOC[Math.max(LOC.indexOf(p.base.loc), drop)];
   if (p.o2 < 42 || s >= 1) p.arrest = true;
   return p;
 }
+
+/** Oxygen devices: the flow each needs, and how far it can raise a low reading. */
+export const OXYGEN = { cannula: { name: 'nasal cannula', flow: [1, 6], gain: 4 }, simple: { name: 'simple mask', flow: [6, 10], gain: 7 }, nonrebreather: { name: 'non-rebreather', flow: [10, 15], gain: 11 } };
+export const oxygenGain = (o) => (o && OXYGEN[o.device] ? OXYGEN[o.device].gain * clamp(o.flow / OXYGEN[o.device].flow[0]) : 0);
+/** Blood pressure right now, as [systolic, diastolic], or null without a pulse. */
+export function bloodPressure(p) {
+  if (p.arrest) return null; const s = p.shockLevel ?? 0, sys = Math.max(48, p.base.bp - 58 * s - (p.o2 < 60 ? 20 : 0)); return [Math.round(sys / 2) * 2, Math.round((sys * 0.6 + 7 + 6 * s) / 2) * 2];
+}
+/** An oximeter needs warm fingers and a decent pulse. */
+export const oximeter = (p) => (p.arrest || signs(p).cool || !signs(p).radial ? null : Math.round(p.o2));
+export const temperature = (p) => Math.round((p.base.temp - (p.shockLevel ?? 0) * 0.7) * 10) / 10;
 
 export function shock(p) {
   p.shocks++;
