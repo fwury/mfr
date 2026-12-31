@@ -47,7 +47,7 @@ export async function ask(prompt, onReply) {
   }
 }
 /** Ask Claude to write something longer, such as a new call. Gives up after ms. */
-export async function compose(prompt, ms) {
+export async function compose(prompt, ms) { // resolves with the text
   const stop = new AbortController(), t = setTimeout(() => stop.abort(), ms);
   try { return await Promise.race([voice.ai(prompt, { cache: false, effort: 'low', signal: stop.signal }).then((r) => (allow(), r.text)), new Promise((_, no) => setTimeout(() => no(new Error('slow')), ms + 200))]); }
   catch (e) { if (/not_granted|disabled|not_declared|removed/.test(e?.code)) voice.ai = null; throw e; } finally { clearTimeout(t); }

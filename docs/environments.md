@@ -51,6 +51,25 @@ Suggested alongside these, with no objection but not explicitly confirmed:
 - You can do the same checks yourself. The blood pressure cuff is read from the needle and the beats.
 - The partner’s white shirt and dark trousers are a guess at the uniform.
 
+**Handover and debrief** (`src/debrief.js`)
+- *Handover:* you tell the paramedic in your own words, spoken or typed, and they ask at most one question. From lists, or without Claude, it's a form that is the same in every call. Claude only writes down what you said; the game does the marking.
+- A wrong fact costs more than leaving it out, and leaving it out costs more than "I didn't check". Reporting a number nobody measured is marked "never checked".
+- *Debrief:* the result and critical errors, a marking sheet with the reason and scope section for each item, a timeline beside the patient's true condition, and your handover beside the truth. Then the next call, a similar one, or the same one again.
+- Marking uses the weights in `mechanics.md`. Each condition has its own list of what it needs. A category with nothing in it passes its weight to the others. Treatments the game can't do yet are mentioned but never marked, and SFA players are never marked on MFR equipment.
+- *Ending without paramedics:* "End the call here" in the menu goes straight to the debrief.
+
+These time limits are the game's own and need the user's review. They count from reaching the patient:
+
+| Action | Full marks | Critical error |
+|---|---|---|
+| Compressions | 1 minute after the arrest | 2 minutes after the arrest |
+| Pressure on severe bleeding | 1 minute | 3 minutes |
+| Breaths for someone not breathing properly | 2 minutes | 3 minutes |
+| Calling 911 when needed | 3 minutes (90 seconds in cardiac arrest) | Not called at all |
+| Holding the head, if the spine may be injured | 90 seconds | Moving them without the head held |
+
+Consent refused or withdrawn, and abandoning the patient, can't happen in the game yet, so they aren't marked.
+
 **Not done yet**
 - Only the player can be hurt so far, not a partner or bystander.
 - MFR equipment is limited to the four bags below. Collars, boards, stretcher, OPA and NPA, suction, tourniquet, binder and carried medications aren't built, and there's no optional third rescuer.

@@ -239,6 +239,8 @@ A **seed code** recreates a call exactly, given the same actions.
 
 ## 10. Scoring
 
+Built, apart from the points listed in `environments.md`, which also has the time limits used.
+
 Each call builds its own marking sheet from `scope.md` and the hidden condition. Items have a time window and an order, not just done or not done.
 
 | Category | Weight |
