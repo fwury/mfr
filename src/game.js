@@ -981,7 +981,7 @@ function drink(what) {
 function giveTo(id, r) {
   if (!S.sit) return; const face = kind(r) === 'face' || kind(r) === 'head';
   if (id === 'epi') {
-    if (face) return no('That can’t go there.'); return startHold({ id: 'inject', hands: 1, short: 'holding the auto-injector', label: `Auto-injector on the ${REGION_NAME[r].toLowerCase()}`, region: r, secs: 0, down: false, fired: false, keys: [['Space', 'Push it in and hold']], endLabel: 'Take it away', place: () => [{ p: regionPos(r) }],
+    if (face) return no('That can’t go there.'); if (S.holds.some((h) => h.id === 'inject')) return no('You’re already holding one against them.'); return startHold({ id: 'inject', hands: 1, short: 'holding the auto-injector', label: `Auto-injector on the ${REGION_NAME[r].toLowerCase()}`, region: r, secs: 0, down: false, fired: false, keys: [['Space', 'Push it in and hold']], endLabel: 'Take it away', place: () => [{ p: regionPos(r) }],
       key(d) { this.down = d; if (d && !this.fired) { this.fired = true; sfx.click(); patient.flinch(r); if (alert()) patientSays('Ow!'); } else if (!d && this.fired) endHold(this); }, update(dt) { if (this.down) this.secs += dt; },
       end() { if (!this.fired) return; const site = kind(r) === 'thigh', good = site && this.secs >= 2; usedUp('epi'); giveMed(P, 'epi', { good: site ? (good ? 1 : 0.6) : 0.35 }); log('epi', `Used their epinephrine auto-injector on the ${REGION_NAME[r].toLowerCase()} for ${Math.max(1, Math.round(this.secs))} seconds`, { good: site, region: r }); } });
   }
@@ -1737,8 +1737,8 @@ function simulate(gdt, dt) {
   if (S.sit && S.walked && gdt) noises(gdt);
   const s = signs(P); patient.setSigns({ pale: s.pale, cyan: s.cyan, wet: s.wet, flush: s.flush });
   if (P.wound) {
-    const w = P.wound, d = P.dressings[w.region]; patient.woundR = (0.018 + 0.036 * w.spread) * (w.at ? 0.5 : 1); if (d?.pad) patient.soak = Math.min(0.075, (patient.soak || 0.004) + (w.flow * gdt) / 400000);
-    w.pooled += Math.max(0, w.flow * gdt) / 60;
+    const w = P.wound, d = P.dressings[w.region]; patient.woundR = (0.018 + 0.036 * w.spread) * (w.at ? 0.5 : 1); if (d?.pad) patient.soak = Math.min(0.075, (patient.soak || 0.004) + (w.flow * gdt || 0) / 400000);
+    w.pooled += Math.max(0, w.flow * gdt || 0) / 60;
   }
   blood.update(P, patient, world, { gdt, dt }); // it follows the flow, so pressure, dressings and tourniquets show at once
   { const w = P.cuts?.[0]; for (const c of P.cuts ?? []) c.pooled += Math.max(0, c.flow * gdt || 0) / 60; const k = w ? 0.013 * Math.sqrt(Math.max(0, w.pooled - 25)) : 0; pool2.visible = k > 0.01; if (k > 0.01) { if (S.pool2For !== w) { S.pool2For = w; const at = patient.surfaceWorld(w.pt); pool2.position.set(at.x, 0.0055, at.z); } pool2.scale.set(k, 1, k); } }
