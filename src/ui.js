@@ -54,12 +54,14 @@ export const ui = {
   },
 
   /* ---------- prompts in the scene ---------- */
-  /** Everything you can do right now, beside the dot. rows: [label, run, on, icon], with the key for each in keyed. keys: [key, what it does]. */
+  /** Give every row a key: its own, or the next number. */
+  keyed(rows) { let n = 0; return rows.map((r) => (r[4] ? r : [r[0], r[1], r[2], r[3], KEYS[n++]])); },
+  /** Everything you can do right now, beside the dot. rows: [label, run, on, icon]. keys: [key, what it does]. */
   options(o, at) {
     const t = $('opts'); if (!o) { if (t.dataset.k) { t.hidden = true; t.dataset.k = ''; } return; }
     const key = o.key + (o.rows.map((r) => (r[2] ? 1 : 0)).join('')); if (t.dataset.k !== key) {
       const fresh = t.dataset.k.split('|')[0] !== o.key.split('|')[0]; t.dataset.k = key; t.hidden = false; const n = o.rows.length;
-      t.innerHTML = `<div class="t"><b>${esc(o.title)}</b>${(o.keys ?? []).map(([k, l]) => `<span>${kbd(k)}${esc(l)}</span>`).join('')}</div>` + o.rows.map(([l, , on, ic], i) => `<button data-n="${i}" class="${on ? 'on' : ''} ${i && /\d/.test(o.keyed[i]) && !/\d/.test(o.keyed[i - 1]) ? 'gap' : ''}" style="--in:${n > 4 ? Math.round(26 * (1 - Math.cos(((i - (n - 1) / 2) / ((n - 1) / 2)) * 1.05))) : 0}px;--d:${i * 14}ms">${kbd(o.keyed[i])}${ic ? icon(ic) : ''}<span>${esc(l)}</span></button>`).join('');
+      t.innerHTML = `<div class="t"><b>${esc(o.title)}</b>${(o.keys ?? []).map(([k, l]) => `<span>${kbd(k)}${esc(l)}</span>`).join('')}</div>` + ui.keyed(o.rows).map(([l, , on, ic, k], i) => `<button data-n="${i}" class="${on ? 'on' : ''} ${/\d/.test(k) ? '' : 'tech'}" style="--in:${n > 4 ? Math.round(26 * (1 - Math.cos(((i - (n - 1) / 2) / ((n - 1) / 2)) * 1.05))) : 0}px;--d:${i * 14}ms">${kbd(k)}${ic ? icon(ic) : ''}<span>${esc(l)}</span></button>`).join('');
       t.classList.toggle('fresh', fresh);
     }
     const h = t.offsetHeight, w = t.offsetWidth, far = o.far ? innerWidth : 104, // out of the way when you look closely

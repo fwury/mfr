@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ACTIONS, TECHNIQUES, techniquesAt, nearest, whichDigit } from '../src/exam.js';
+import { ACTIONS, TECHNIQUES, techniquesFor, nearest, whichDigit } from '../src/exam.js';
 import { TALK } from '../src/data.js';
 import { scenePrompt } from '../src/talk.js';
 
@@ -25,9 +25,4 @@ test('“which finger” is answered from what is really being touched', () => {
 test('Claude is told what the patient can feel, and nothing when there is nothing', () => {
   const c = { patient: { name: 'A B', age: 40, sex: 'male', loc: 'A', facts: [] }, people: [], lookingAt: 'patient', hands: 'free', aed: 'none', chat: [], said: 'Which finger?' };
   assert.match(scenePrompt({ ...c, touch: 'their left thumb' }), /touching: their left thumb/); assert.match(scenePrompt(c), /touching: nothing/);
-});
-
-test('techniques sit on Q, E and R, only on their own part', () => {
-  const at = (r) => techniquesAt(r).map((t) => t[2]).join(''); assert.equal(at('face'), 'QER'); assert.equal(at('neck'), 'QER'); assert.equal(at('shoulderL'), 'QE'); assert.equal(at('chest'), 'QE'); assert.equal(at('thighR'), '');
-  assert.equal(new Set(ACTIONS.map((a) => a[2])).size, ACTIONS.length);
 });

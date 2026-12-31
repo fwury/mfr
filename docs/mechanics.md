@@ -63,14 +63,6 @@ Look at a body part. Its options appear beside the dot. A number always means th
 | 6 | Move clothing | Lift, roll up, take off a shoe, or cover again |
 | 7 | Cut clothing off | The whole piece |
 
-**Techniques** come first in that list, on the keys beside W A S D, and only for the part you're looking at. The list never depends on the patient's condition, so it doesn't hint at what's right. CSM is never listed.
-
-| Part | Q | E | R |
-|---|---|---|---|
-| Head, face, neck | Hold the head still | Tilt the head, lift the chin | Jaw thrust |
-| Shoulder | Tap and call out | Pinch the muscle | |
-| Chest | Watch the chest | Start compressions | |
-
 **The close-up** appears on every palpation, normal or not, with no words. Paired regions use both hands and show a slice for each; with one hand busy you feel one side. Sweeping with H never shows it. For now it shows normal tissue, plus swelling or a shifted bone for the practice injuries.
 
 **G** lifts your hands, palms toward you, to check for blood. CSM questions are ordinary lines in Talk: the patient names the finger or toe you're really touching. For a survey, use **hands-on mode** (H).
@@ -249,6 +241,8 @@ A **seed code** recreates a call exactly, given the same actions.
 - **Handover:** build ATMIST from your notes and memory. The paramedic may ask a follow-up question. Wrong statements count more heavily than an honest "I didn't check".
 
 ## 10. Scoring
+
+Built, apart from the points listed in `environments.md`, which also has the time limits used.
 
 Each call builds its own marking sheet from `scope.md` and the hidden condition. Items have a time window and an order, not just done or not done.
 
