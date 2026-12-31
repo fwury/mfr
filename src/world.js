@@ -185,8 +185,8 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
     /** Moving the patient off a seat: the whole place slides, so that they stay at the centre. */
     slide(dx, dz) { W.shift.x += dx; W.shift.z += dz; group.position.x -= dx; group.position.z -= dz; W.bake = true; },
   });
-  /** Open the driver's door. It's in the way from then on. */
-  W.openDoor = (k) => { const d = car.doors.FL, was = d.solid; d.open = k; W.bake = true; if (d.solid && !was) { const q = d.solid; solids.push({ x: q.x - car.seat.FL.x, z: q.z, hw: q.hw, hd: q.hd, c: Math.cos(q.yaw), s: Math.sin(q.yaw) }); flood = null; } };
+  /** Open the driver's door, or shut it with 0. It's in the way while it's open. */
+  W.openDoor = (k) => { const d = car.doors.FL, was = d.solid; d.open = k; W.bake = true; if (d.solid && !was) { const q = d.solid; solids.push((W.door = { x: q.x - car.seat.FL.x, z: q.z, hw: q.hw, hd: q.hd, c: Math.cos(q.yaw), s: Math.sin(q.yaw) })); flood = null; } else if (!d.solid && W.door) { solids.splice(solids.indexOf(W.door), 1); W.door = null; flood = null; } };
   const far = (p) => { const q = out(...p); return new V3(q.x, 0, q.z); }; W.post = far(d.post); W.entryAt = () => far(d.entry).sub(W.shift); W.aedAt = () => { const p = far(d.aed).sub(W.shift); return p; };
   if (/^(stand|tent|crash)$/.test(sit.mciId ?? '')) { // several casualties: what hurt them stands off to one side
     for (const k of sit.mciId === 'crash' ? [1] : [1, 0.8, 0.62]) { const w = wreckOf(sit.mciId, { seed: sit.seed, low }), at = placeWreck({ hw: w.size.hw * k, hd: w.size.hd * k }, free, [[W.post.x, W.post.z]]); if (!at) { w.group.traverse((o) => { o.geometry?.dispose(); o.material?.dispose?.(); }); continue; }

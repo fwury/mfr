@@ -370,6 +370,15 @@ Off by default. Turn it on from the start screen: **Tutorial: show me each step*
 - Alone in a cardiac arrest, it always follows 30 compressions with 2 breaths
 - If an alert adult refuses care, it switches to explaining the risk, checking they understand, and staying nearby
 
+## Carrying someone out to the paramedics
+On some responder calls the ambulance can't reach you (`src/evac.js` for the rules, `src/evacplay.js` for the doing, `src/evacgear.js` for the models). After the 911 call your partner passes on the message, and the stretcher waits 9 to 19 metres back the way you came.
+- **Fetching:** the KED, the long board and the stair chair are at the first aid post. They aren't in the kit you carry. Tell your partner which one to get: choosing is part of the test
+- **Long board**, for a possible spinal injury: collar on with the head held, circulation and movement checked, log roll, click the board to slide it in, straps in any order you like, then check again. The body is strapped before the head (Canadian Red Cross skills checklist)
+- **KED**, for someone in a car seat: middle, bottom, legs, head, top (the maker's manual). Then out onto the long board, because a KED isn't for carrying
+- **Stair chair**, for someone alert who shouldn't walk and has no spinal injury: heart attack, angina, asthma, COPD, broken lower leg
+- **Lifting** takes four people for the board and two for the chair, you included. Anyone still busy can't help. **W A S D** walks the team, **Esc** sets them down
+- If they get worse before they're packaged, none of this is marked: care comes first. If their heart stops, the paramedics come to you on foot
+
 ## Getting someone out of danger
 Some calls have a fire near the patient that keeps spreading and can't be switched off (`src/extricate.js`).
 - **M, Drag them clear:** hands under the shoulders, with the head held between your forearms. **S** walks backwards, **A** and **D** steer, **Esc** lowers them

@@ -20,6 +20,7 @@ window.playGuide = async ({ cond, level, seed, firm, diff, sit: given }) => {
       const b = document.querySelector('.guided'); if (b) { popup = 0; const t = b.textContent.trim().slice(0, 40); b.click(); await sleep(170); R(0.3); await sleep(20); free(); return `“${t}”`; }
       if (S.panel === 'END') return 'end'; if (popup++ > 0) notes.push(`${s.id}: nothing marked in ${S.panel}: ${[...O.ui.active.el.querySelectorAll('button[data-i]')].slice(0, 14).map((b) => b.textContent.trim().slice(0, 28)).join(' | ')}`); O.ui.active?.close?.(); O.ui.active && esc(); R(0.3); return 'closed';
     } popup = 0;
+    if (s.id === 'carry') { const h = O.hold('carry'); for (let i = 0; i < 60 && O.hold('carry'); i++) { const w = O.evac.view().next; if (!w) { notes.push('carry: no way on'); break; } const l = Math.hypot(w.dx, w.dz) || 1; T.yaw = Math.atan2(-w.dx / l, -w.dz / l); h.go(1, 0, 0.1); O.run(0.1); } return 'carry'; }
     if (s.id === 'kit') { for (const k of ['bag', 'oxygen', 'aed']) S.kit.has(k) || O.toggleKit(k); O.setOff(); return 'kits'; }
     if (s.how[0][0] === 'Esc' && s.how.length > 1) { esc(); R(0.4); return 'esc'; }
     const own = O.ui.keyed(O.nextOptions?.() ?? []), hands = S.holds.length;

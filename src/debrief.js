@@ -1,5 +1,6 @@
 // Marking a call: what was wrong, what was done and when, and whether the handover was true. No graphics, so it can be tested on its own.
 // Every rule here comes from docs/scope.md; the number after § is its section. Time limits are this game's own.
+import { markEvac } from './evac.js';
 import { STUCK } from './birth.js';
 import { MARKS, ACCUSED, NOTE as WORRY_NOTE } from './worry.js';
 import { normal, isBaby, ageText, isKid, decides, smallChest, padsFit } from './kids.js';
@@ -344,7 +345,7 @@ export function mark(c) {
   const inCar = l.sit.trap?.kind === 'car';
   if (inCar) {
     const out = l.first('move', (e) => e.car); add('scene', 'Turned the engine off', 'A running engine can start a fire, or move the car while you’re leaning into it.', 3, l.first('ignition'), 120, 3, l.came);
-    if (dead) add('primary', 'Got them out of the car', 'CPR only works on a flat, firm surface.', 3, out, 100, 7, l.came); else if (out && !l.blaze) { const it = add('treatment', 'Took them out of the car when nothing was threatening them', 'With a possible spinal injury, they stay where they are, with the head held still, until paramedics come. Only danger, or a need for CPR, makes it worth moving them.', 3, null, 9999, 5); it.harm = true; it.at = out.t; }
+    if (dead) add('primary', 'Got them out of the car', 'CPR only works on a flat, firm surface.', 3, out, 100, 7, l.came); else if (out && !l.blaze && !(l.turn('evac')[0]?.t < out.t)) { const it = add('treatment', 'Took them out of the car when nothing was threatening them', 'With a possible spinal injury, they stay where they are, with the head held still, until paramedics come. Only danger, or a need for CPR, makes it worth moving them.', 3, null, 9999, 5); it.harm = true; it.at = out.t; }
   }
   { const pull = l.first('drag'); if (l.blaze) add('scene', 'Got them away from the fire', 'It was spreading, and nothing nearby could stop it. Danger is the one good reason to move someone first.', 3, l.first(['drag', 'move'], (e) => e.clear), inCar ? 110 : 80, 6, l.came); else if (pull && !dead) { const it = add('treatment', 'Dragged them when nothing was threatening them', 'Moving someone can make an injury worse. Only danger makes it worth it.', 3, null, 9999, K.spine ? 5 : 3); it.harm = true; it.at = pull.t; } }
   for (const h of l.hazards ?? []) { let e = h.control ? l.first('control', (x) => x.text.toLowerCase().includes(h.control.toLowerCase())) : /traffic|sleds/.test(h.kind) ? l.first('guard') : 'skip'; if (h.kind === 'leak') e ??= l.first('drag', (x) => x.dist > 3); add('scene', HAZARD_DONE[h.kind] ?? 'Made the hazard safe', 'You can’t help if you’re hurt, and it still threatened everyone there.', 3, e, 90, 4, h.from); }
@@ -440,6 +441,7 @@ export function mark(c) {
   if (l.mfr) for (const [label, why, src, find, w] of MISUSE) { const e = find(l); if (e) { const it = add('treatment', label, why, src, null, 9999, w); it.harm = true; it.at = e.t; } }
   for (const k of K.avoid ?? []) { const [label, why, src, find] = HARM[k], e = find(l); if (e) { const it = add('treatment', label, why, src, null, 9999, 3); it.harm = true; it.at = e.t; } }
 
+  markEvac(l, add);
   /* secondary: not expected while someone is in cardiac arrest */
   const mins = (l.end - l.t0) / 60;
   if (!dead && !breathing && !choked && !l.refused) {
