@@ -11,15 +11,14 @@ export function start() {
     setTimeout(bird, 2500);
   } catch { ctx = null; }
 }
-/* What a place sounds like. Only sounds that mean something: a car coming, a machine running, an alarm, music, a few birds. There is no steady background noise. */
-let amb = { birds: 1 }, around, layers = [], beat, beeps;
+/* What a place sounds like. Only sounds that mean something: a car coming, a machine running, an alarm, a few birds. There is no music and no steady background noise. */
+let amb = { birds: 1 }, around, layers = [], beeps;
 const LAYER = { traffic: [150, 0.5, 0.29, 0], engine: [95, 5, 0.34, 1] }; // [Hz, sharpness, volume, how loud it starts]
 export function ambience(spec = {}) {
-  amb = spec; if (!ctx) return; layers.forEach((l) => { l.n.stop(); l.g.disconnect(); }); layers = []; clearInterval(beat); clearInterval(beeps);
+  amb = spec; if (!ctx) return; layers.forEach((l) => { l.n.stop(); l.g.disconnect(); }); layers = []; clearInterval(beeps);
   for (const [k, [freq, q, gain, from]] of Object.entries(LAYER)) {
     const v = spec[k]; if (!v) continue; const n = noise(3), f = ctx.createBiquadFilter(), g = ctx.createGain(); n.loop = true; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q; g.gain.value = gain * v * from; n.connect(f).connect(g).connect(around); n.start(); layers.push({ k, g, n, v: gain * v });
   }
-  if (spec.music) { let i = 0; const m = spec.music; beat = setInterval(() => { if (document.hidden) return; tone(120, 42, 0.16, 0.34 * m, 'sine', 0, around); if (i % 2) hiss(0.05, 0.05 * m, 5200, 0.8, 0, 'bandpass', around); const b = [55, 55, 65.4, 49][Math.floor(i / 4) % 4]; tone(b, b, 0.3, 0.13 * m, 'triangle', 0.24, around); if (i % 8 === 6) tone(b * 6, b * 6, 0.4, 0.03 * m, 'sawtooth', 0, around); i++; }, 500); }
   if (spec.alarm) { const a = () => [0, 0.16, 0.32, 0.48].forEach((t) => tone(3100, 3100, 0.1, 0.035, 'square', t, around)); a(); beeps = setInterval(a, 5200); }
 }
 const level = (k, v) => { const l = layers.find((x) => x.k === k); if (l && ctx) l.g.gain.setTargetAtTime(l.v * v, ctx.currentTime, 0.12); };

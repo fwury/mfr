@@ -352,7 +352,7 @@ Teaching mode flags only real errors, not a different but valid order.
 ### Technical shape
 - 3D in a laptop browser. Phones and tablets aren't supported.
 - Talking uses Claude through the published page, on the player's own Claude usage. Run locally, the game uses the lists. Fuller sound may come later.
-- There is no steady background noise in any place, because it covers breathing and pulse sounds. Only sounds that mean something are left: cars, running machines, alarms, music and a few birds. They fade back while you feel a pulse, watch the chest or use the cuff.
+- There is no music and no steady background noise in any place, because it covers breathing and pulse sounds. Only sounds that mean something are left: cars, running machines, alarms and a few birds. They fade back while you feel a pulse, watch the chest or use the cuff.
 - Runs entirely in the browser, with no account; progress is stored on the device.
 - Clinical rules live in data files, separate from the code, so corrections don't need programming.
 - The simulation runs without graphics, so automated tests can play thousands of generated calls and check that signs and scoring make sense.

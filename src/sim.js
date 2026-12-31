@@ -36,11 +36,11 @@ export function chokeAt(p, region) {
 export function step(p, dt, env = {}) {
   if (p.wound) {
     const w = p.wound, c = Math.max(env.pressure ?? 0, dressingEffect(p.dressings[w.region]).control, bandControl(bandAbove(p.bands, w.region)));
-    w.flow = w.rate * (1 - c) * (p.arrest ? 0.1 : clamp(p.volume / 5000, 0.4));
+    w.held = c; w.flow = w.rate * (1 - c) * (p.arrest ? 0.1 : clamp(p.volume / 5000, 0.4));
     p.volume = Math.max(1500, p.volume - (w.flow * dt) / 60);
     w.spread = Math.min(1, (w.spread ?? 0.15) + (w.flow * dt) / 9000);
   }
-  tickRelief(p, dt); tickTemperature(p, dt);
+  tickRelief(p, dt); tickTemperature(p, dt); p.beat = (p.beat ?? 0) + (p.arrest ? 0 : (p.hr / 60) * dt); // one whole number for each heartbeat, so blood can spurt in time
   p.clock += dt; if (p.internal && !p.arrest) p.volume = Math.max(1500, p.volume - (p.internal * (1 - 0.7 * p.binder) * dt) / 60);
   if (env.drain) p.fluid = Math.max(0, p.fluid - dt * 0.12);
   { const t = p.base.temp, d = t > 38 ? -p.cooling : t < 36 ? p.warming : 0; p.base.temp = Math.round((t + (d * dt) / 60) * 1e4) / 1e4; }
@@ -69,6 +69,9 @@ export function step(p, dt, env = {}) {
   if (p.o2 < 42 || s >= 1) { p.arrest = true; p.lung = true; p.bled = s >= 1; p.pumped = p.filled = 0; }
   return p;
 }
+
+/** What a wound bleeds from: an artery spurts bright red, a vein flows dark and steadily, and small vessels ooze. */
+export const vesselOf = (rate) => (rate >= 170 ? 'artery' : rate >= 60 ? 'vein' : 'capillary');
 
 /** Oxygen devices: the flow each needs, and how far it can raise a low reading. A non-rebreather works properly only with a full bag. */
 export const OXYGEN = { cannula: { name: 'nasal cannula', flow: [1, 6], gain: 4 }, nrb: { name: 'non-rebreather', flow: [10, 15], gain: 11 }, bvm: { name: 'bag-valve-mask', flow: [10, 15], gain: 0 } };

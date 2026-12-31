@@ -1,0 +1,62 @@
+// Plays a call by doing only what the tutorial card says: its keys, its marked choices and its place. Returns the marking, and any step it got stuck on.
+window.playGuide = async ({ cond, level, seed, sit: given }) => {
+  const O = window.__on, S = O.S, G = O.guide, sleep = (ms) => new Promise((r) => window.__st(r, ms)), notes = [], trail = [];
+  Object.assign(S.set, { level, talk: 'list', ems: 'timed', eta: 99, guide: true });
+  const sit = given ?? O.roll({ seed, level, want: { condition: cond } }); await O.stage(sit); S.running = true; O.draw();
+  const R = (s) => O.run(s), F = (s) => { const t = S.t; S.fast = true; let n = 0; while (S.t - t < s && n++ < 300) O.run(0.2); S.fast = false; }, free = () => { let n = 0; while (S.task && n++ < 60) O.run(0.2); };
+  const esc = () => O.escape('key'), rowsAt = (r) => O.ui.keyed(O.bodyRows(r)), find = (l, re) => l.find((x) => re.test(x[0])), T = O.player;
+  const aim = (p) => { const e = O.camera.position, dx = p.x - e.x, dy = p.y - e.y, dz = p.z - e.z; T.yaw = Math.atan2(-dx, -dz); T.pitch = Math.atan2(dy, Math.hypot(dx, dz)); };
+  const at = async (r, fn, secs = 1.6) => { O.near(r, fn); let n = 0; do O.run(0.2); while ((n += 0.2) < secs || (S.task && n < 14)); await sleep(2); };
+  const press = (k, d) => { const h = S.holds.findLast((h) => h.key && h.keys?.some((x) => x[0] === k)); if (!h) return false; h.key(d, k); return true; };
+  const LIMB = { upperArm: 'upperArm', lowerArm: 'forearm', hand: 'hand', upperLeg: 'thigh', lowerLeg: 'shin', foot: 'foot' };
+  /** Which clickable part of the body the ring is on. */
+  const region = (s) => { const [w, id] = (s.at ?? '').split(':'); if (w === 'eyes') return 'face'; if (w !== 'spot' && w !== 'area') return O.S.exposed && /^(head|face|neck|chest|abdomen|pelvis|back)$|[LR]$/.test(w) ? w : w + (T.x >= 0 ? 'L' : 'R'); return id; };
+  let popup = 0;
+  const act = async (s) => {
+    const h = s.timer && O.hold(s.timer[0]); if (h) { if (h.secs >= s.timer[1]) { esc(); R(0.3); return 'let go'; } F(Math.min(12, s.timer[1] - h.secs + 0.5)); return 'count'; }
+    if (O.ui.active) {
+      const b = document.querySelector('.guided'); if (b) { popup = 0; const t = b.textContent.trim().slice(0, 40); b.click(); await sleep(170); R(0.3); await sleep(20); free(); return `“${t}”`; }
+      if (S.panel === 'END') return 'end'; if (popup++ > 0) notes.push(`${s.id}: nothing marked in ${S.panel}: ${[...O.ui.active.el.querySelectorAll('button[data-i]')].slice(0, 14).map((b) => b.textContent.trim().slice(0, 28)).join(' | ')}`); O.ui.active?.close?.(); O.ui.active && esc(); R(0.3); return 'closed';
+    } popup = 0;
+    if (s.id === 'kit') { for (const k of ['bag', 'oxygen', 'aed']) S.kit.has(k) || O.toggleKit(k); O.setOff(); return 'kits'; }
+    const own = O.ui.keyed(O.nextOptions?.() ?? []), hands = S.holds.length;
+    for (const [k, t, re] of s.how) { // an option for what the hands are doing now
+      const o = hands && re && find(own, re); if (o) { o[1](); R(0.6); free(); return `held ${o[0]}`; }
+    }
+    if (/^Space$/.test(s.how[0][0])) {
+      const c = O.hold('cpr'); if (c) { for (let i = 0; i < 30; i++) c.push(); c.gaps = Array(12).fill(0.545); c.rate = 110; c.q = 1; R(3); return 'push'; }
+      if (press('Space', true)) { R(1); press('Space', false); R(0.6); free(); return 'space'; }
+    }
+    for (const [k, t, re] of s.how) {
+      if (k === 'Mouse') { for (let i = 0; i < 24; i++) { T.yaw += 0.3; R(0.04); } return 'look'; }
+      if (k === 'W A S D') { T.x = T.x < 0 ? -0.95 : 0.95; T.z = 0.3; R(1.5); if (!S.walked) { T.x *= -1; R(1.5); } T.kneel = true; R(0.3); return 'walk'; }
+      if (k === 'F') { F(12); return 'wait'; } if (k === 'Esc') { esc(); R(0.4); return 'esc'; } if (k === 'Tab') { O.command('Tab'); return 'tab'; }
+      if (/^[TBMPN]$/.test(k)) {
+        if (k === 'N') { S.notes.push({ time: '14:1' + S.notes.length, text: 'vitals' }); return 'note'; } if (hands && /[BM]/.test(k)) { esc(); R(0.3); }
+        if (k === 'T') S.talkTo = s.at === 'partner' ? O.partner?.id : s.at === 'bystander' ? O.npcs.find((n) => !n.partner)?.id : 'patient'; O.command(k); R(0.1); if (k === 'P') { await sleep(150); R(0.2); } return 'open ' + k;
+      }
+      if (re) { const r = region(s), o = find(rowsAt(r), re); if (o) { await at(r, () => {}, 1.2); O.S.sel = r; const p = G.place(s.at); if (p) aim(p); R(0.3); find(rowsAt(r), re)?.[1](); R(1.2); free(); return `${o[4]} ${o[0]} on ${r}`; } continue; }
+      if (k === '5' && S.item) { const r = region(s); await at(r, () => O.useItem(S.item, r)); return 'use on ' + r; }
+      if (k === 'Click') {
+        const [w, id] = (s.at ?? '').split(':'), p = G.place(s.at);
+        if (w === 'control' || w === 'prop') { const q = O.props.find((x) => (w === 'prop' ? x.id === id : x.id === 'control' && x.name === id) && x.group.visible); if (!q) { notes.push(`${s.id}: no ${s.at} here`); return 'missing'; } O.interact({ type: 'prop', prop: q }); let n = 0; do O.run(0.2); while ((n += 0.2) < 8 && !O.ui.active && !S.task && !S.item); free(); return 'click ' + s.at; }
+        if (!p) continue; let hit = null; await at('chest', () => {}, 0.6); aim(p); R(0.2); const key = w === 'area' ? window.__areaKeys(id)[0] : w === 'spot' ? id : null, d = key ? await window.__spot(key, null, act.tries % 3) : null; if (key && !d) continue;
+        hit = d?.region ?? region(s); await at(hit, () => O.palpate(hit, d?.p ?? p), 2); return 'feel ' + (key ?? hit);
+      }
+    }
+    if (press('Space', true)) { R(1); press('Space', false); R(0.5); free(); return 'space'; }
+    if (hands) { esc(); R(0.4); return 'hands free'; } return null;
+  };
+  let same = 0, was = '', n = 0; act.tries = 0; const start = performance.now(), arrived = () => S.events.find((e) => e.id === 'arrived')?.t ?? S.t;
+  while (n++ < 420 && !S.over && !S.ended && S.t - arrived() < 45 * 60) {
+    R(0.35); let s = G.step; if (!s) { R(0.4); s = G.step; if (!s) { if (S.panel) { O.ui.active?.close?.(); esc(); } continue; } }
+    if (/^(wait|done)$/.test(s.id)) break; const sig = s.id + '|' + (s.n ?? '') + '|' + (s.spot ?? '') + '|' + s.do; if (sig === was) { same++; act.tries++; } else { same = 0; act.tries = 0; was = sig; }
+    let did; try { did = await act(s); } catch (e) { did = 'ERR ' + e.message; notes.push(`${s.id}: ${e.message}`); }
+    trail.push(`${s.id}→${did}`); R(0.2);
+    if (same > (s.timer ? 14 : 9)) { notes.push(`STUCK on “${s.do}” (${s.id}) after ${trail.slice(-5).join(', ')}`); if (!G.skip()) break; same = 0; }
+  }
+  const last = G.step?.id, end = S.t; if (S.ended) return { cond, level, seed, dead: 'ended early', notes }; O.ui.active?.close?.();
+  const now = window.__snap(O.P); O.openHandover(); await sleep(20); Object.assign(S.handing.f, window.__truth(sit).form(now, S.events)); O.finish(); await sleep(20);
+  const m = S.debrief?.m; S.set.guide = false; if (!m) return { cond, level, seed, dead: 'no debrief', notes };
+  return { cond, level, seed, last, place: sit.place + '/' + sit.spot, pose: sit.pose, loc: sit.base.loc, total: m.total, pass: m.pass && !notes.some((x) => /STUCK/.test(x)), crit: m.crit.map((c) => c.label), left: m.items.filter((i) => i.state !== 'done').map((i) => `${i.label}${i.state === 'late' ? ` (late ${Math.round(i.secs)}s)` : ''}`), notes, end: `${now.loc}`, mins: Math.round((end - arrived()) / 6) / 10, log: trail.join('; ') };
+};
