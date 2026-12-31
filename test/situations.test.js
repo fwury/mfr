@@ -13,7 +13,7 @@ test('every condition has a place, and every spot can be used', () => {
 test('situations make sense: no seat without a seat, nobody unresponsive upright', () => {
   for (const x of many(4000)) {
     const P = PLACES[x.place], sp = P.spots[x.spot], c = CONDITIONS[x.condition];
-    assert.ok(POSE[x.pose]); assert.ok(x.age >= 1 && x.age <= 90); assert.equal(!!x.kid, x.age < 18); assert.ok(c.at.some((t) => sp.tags.includes(t)));
+    assert.ok(POSE[x.pose]); assert.ok(x.age >= 0.25 && x.age <= 90); assert.equal(!!x.kid, x.age < 18); assert.ok(c.at.some((t) => sp.tags.includes(t)));
     if (SEATED.includes(x.pose) && !x.chair) assert.ok(sp.seat, `${x.condition} ${x.pose} at ${x.place}/${x.spot}`);
     if (/[PU]/.test(x.base.loc)) assert.ok(!UP.includes(x.pose) && !x.pose.startsWith('floor') && !/^(sit|sitLean|tripod)$/.test(x.pose), x.pose);
     for (const i of [x.wound, x.injury]) if (i) assert.ok(typeof i.region === 'string' && REGION_NAME[i.region], `${x.condition}: ${i.region}`); if (x.wound) assert.ok(x.wound.rate > 0);
@@ -44,4 +44,10 @@ test('the prompt never offers children, and offers only real spots', () => {
 test('choking comes with large people and people in wheelchairs, never on a seat that’s already there', () => {
   let large = 0, chair = 0; for (let seed = 0; seed < 300; seed++) { const s = roll({ seed, want: { condition: 'choking', adult: true } }); large += !!s.large; if (s.chair) { chair++; assert.equal(s.pose, 'sit'); assert.ok(!PLACES[s.place].spots[s.spot].seat); assert.equal(s.base.loc, 'A'); } } assert.ok(large > 30 && chair > 15, `${large} ${chair}`);
   assert.ok(roll({ seed: 1, want: { condition: 'mi' } }).large === undefined);
+});
+
+test('calls from an optional pack only come up when it’s on', () => {
+  const n = (packs) => { let k = 0; for (let i = 0; i < 1500; i++) if (CONDITIONS[roll({ seed: i * 37, level: i % 2 ? 'sfa' : 'mfr', packs }).condition].pack) k++; return k; };
+  assert.equal(n([]), 0); const on = n(['birth']) / 1500; assert.ok(on > 0.12 && on < 0.4, `${on}`);
+  for (let i = 0; i < 60; i++) { const x = roll({ seed: i, want: { condition: ['miscarriage', 'lateBleed', 'eclampsia', 'labour', 'birth'][i % 5], sex: 'male' } }); assert.equal(x.sex, 'female'); assert.ok(x.age >= 18 && x.weeks >= 7 && x.weeks <= 41); assert.equal(!!x.birth, x.condition === 'birth'); }
 });

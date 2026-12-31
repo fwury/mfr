@@ -89,6 +89,8 @@ export const sfx = {
   suckwound: (v) => { hiss(0.42, 0.2 * v, 1900, 3); hiss(0.3, 0.12 * v, 700, 2, 0.08); for (let i = 0; i < 6; i++) tone(240 + Math.random() * 260, 420 + Math.random() * 300, 0.045, 0.07 * v, 'sine', 0.5 + i * 0.07 + Math.random() * 0.04); },
   wheeze: (v) => { tone(610, 520, 1.0, 0.028 * v, 'sawtooth', 0.55); tone(880, 760, 0.9, 0.018 * v, 'triangle', 0.6); hiss(0.9, 0.05 * v, 1500, 2, 0.55); },
   stridor: (v) => { tone(430, 640, 0.75, 0.05 * v, 'sawtooth'); tone(870, 1180, 0.7, 0.025 * v, 'sawtooth', 0.03); hiss(0.75, 0.1 * v, 2300, 2.5); },
+  /** A fussy, tired cry: two short wails. */
+  wail: (v) => { for (const [d, f] of [[0, 430], [0.62, 400]]) { tone(f, f * 1.28, 0.16, 0.05 * v, 'sawtooth', d); tone(f * 1.28, f * 0.92, 0.32, 0.05 * v, 'sawtooth', d + 0.15); tone(f * 2.5, f * 1.9, 0.3, 0.014 * v, 'triangle', d + 0.12); } hiss(0.25, 0.04 * v, 1700, 1.5, 1.1); },
   gurgle: (v = 0.8) => { hiss(0.8, 0.05 * v, 500, 1.2); for (let i = 0; i < 12; i++) tone(130 + Math.random() * 170, 250 + Math.random() * 200, 0.05, 0.1 * v, 'sine', i * 0.07 + Math.random() * 0.04); },
   snore: (v) => { for (let i = 0; i < 20; i++) { tone(74 + 10 * Math.sin(i / 3), 58, 0.045, 0.16 * v * Math.sin((Math.PI * (i + 1)) / 21), 'sawtooth', i * 0.046); } hiss(0.95, 0.07 * v, 420, 1.4); },
   gasp: () => hiss(0.35, 0.09, 1500),

@@ -2,7 +2,7 @@
 window.playGuide = async ({ cond, level, seed, firm, diff, sit: given }) => {
   const O = window.__on, S = O.S, G = O.guide, sleep = (ms) => new Promise((r) => window.__st(r, ms)), notes = [], trail = [];
   Object.assign(S.set, { level, talk: 'list', ems: 'timed', eta: 99, guide: true });
-  const many = cond === 'mci' || undefined, sit = given ?? (many && O.incident({ seed })) ?? O.roll({ seed, level, difficulty: diff ?? 'standard', want: { condition: cond, ...(firm === 'fire' ? { trap: { kind: 'blaze', what: 'a grill', side: 1 } } : firm && { refuses: firm === 'later' ? 'later' : 'firm', response: 'A' }) } }); await O.stage(sit); S.running = true; O.draw();
+  const many = cond === 'mci' || undefined, sit = given ?? (many && O.incident({ seed })) ?? O.roll({ seed, level, difficulty: diff ?? 'standard', want: { condition: cond, ...(firm?.startsWith('birth-') ? { birth: firm.slice(6) } : firm === 'fire' ? { trap: { kind: 'blaze', what: 'a grill', side: 1 } } : firm && { refuses: firm === 'later' ? 'later' : 'firm', response: 'A' }) } }); await O.stage(sit); S.running = true; O.draw();
   const R = (s) => O.run(s), F = (s) => { const t = S.t; S.fast = true; let n = 0; while (S.t - t < s && n++ < 300) O.run(0.2); S.fast = false; }, free = () => { let n = 0; while ((S.task || O.walking) && n++ < 90) O.run(0.2); };
   const esc = () => O.escape('key'), rowsAt = (r) => O.ui.keyed(O.bodyRows(r)), find = (l, re) => l.find((x) => re.test(x[0])), T = window.__beside();
   const aim = (p) => { O.unfocus(); dispatchEvent(new PointerEvent('pointermove', { clientX: 683, clientY: 384 })); const e = O.camera.position, dx = p.x - e.x, dy = p.y - e.y, dz = p.z - e.z; T.yaw = Math.atan2(-dx, -dz); T.pitch = Math.atan2(dy, Math.hypot(dx, dz)); };
@@ -12,7 +12,7 @@ window.playGuide = async ({ cond, level, seed, firm, diff, sit: given }) => {
   const press = (k, d) => { const h = S.holds.findLast((h) => h.key && h.keys?.some((x) => x[0] === k)); if (!h) return false; h.key(d, k); return true; };
   const LIMB = { upperArm: 'upperArm', lowerArm: 'forearm', hand: 'hand', upperLeg: 'thigh', lowerLeg: 'shin', foot: 'foot' };
   /** Which clickable part of the body the ring is on. */
-  const region = (s) => { const [w, id] = (s.at ?? '').split(':'); if (w === 'eyes') return 'face'; if (w === 'artery') return 'neck'; if (w === 'mark') return (/toe/.test(id) ? 'foot' : 'hand') + id.at(-1); if (w !== 'spot' && w !== 'area') return O.S.exposed && /^(head|face|neck|chest|abdomen|pelvis|back)$|[LR]$/.test(w) ? w : w + (T.x >= 0 ? 'L' : 'R'); return id; };
+  const region = (s) => { const [w, id] = (s.at ?? '').split(':'); if (w === 'eyes') return 'face'; if (w === 'artery') return 'neck'; if (w === 'mark') return id === 'umbilicus' ? 'abdomen' : (/toe/.test(id) ? 'foot' : /brachial/.test(id) ? 'upperArm' : 'hand') + id.at(-1); if (w !== 'spot' && w !== 'area') return O.S.exposed && /^(head|face|neck|chest|abdomen|pelvis|back)$|[LR]$/.test(w) ? w : w + (T.x >= 0 ? 'L' : 'R'); return id; };
   let popup = 0;
   const act = async (s) => {
     const h = s.timer && O.hold(s.timer[0]); if (h) { if (h.secs >= s.timer[1]) { esc(); R(0.3); return 'let go'; } F(Math.min(12, s.timer[1] - h.secs + 0.5)); return 'count'; }
@@ -28,6 +28,7 @@ window.playGuide = async ({ cond, level, seed, firm, diff, sit: given }) => {
     }
     if (/^Space$/.test(s.how[0][0])) {
       const c = O.hold('cpr'); if (c) { for (let i = 0; i < 30; i++) c.push(); c.gaps = Array(12).fill(0.545); c.rate = 110; c.q = 1; R(3); return 'push'; }
+      if (s.id === 'babyCPR') { for (let i = 0; i < 10; i++) { press('Space', true); R(0.5); } return 'push the baby'; }
       if (s.id === 'cuffOn') { for (let i = 0; i < 4; i++) press('Space', true); R(0.4); return 'pump'; }
       if (press('Space', true)) { R(1); press('Space', false); R(0.6); free(); return 'space'; }
     }
@@ -42,6 +43,7 @@ window.playGuide = async ({ cond, level, seed, firm, diff, sit: given }) => {
         if (k === 'N') { S.notes.push({ time: '14:1' + S.notes.length, text: s.id === 'medNote' ? ['aspirin', 'nitro', 'epi', 'inhaler', 'naloxone'].filter((k) => S.events.some((e) => e.id === k)).join(', ') : 'vitals' }); return 'note'; } if (hands && /[BM]/.test(k)) { esc(); R(0.3); }
         if (k === 'T') S.talkTo = s.at === 'partner' ? O.partner?.id : s.at?.startsWith('who:') ? s.at.slice(4) : s.at === 'bystander' ? O.npcs.find((n) => !n.partner)?.id : 'patient'; O.command(k); R(0.1); if (k === 'P') { await sleep(150); R(0.2); } return 'open ' + k;
       }
+      if (k === 'R' && O.hold('newborn')) { press('R', true); R(0.8); return 'puff'; }
       if (O.hold('puffer') && /^(R|U|Enter)$/.test(k)) { press(k, true); R(1.2); return 'puffer ' + k; }
       if (k === 'R' && !re && O.hold('cpr')) { press('R', true); R(0.8); return 'breath'; }
       if (re) { let r = region(s); const near_ = /^mark:radial/.test(s.at ?? '') ? 0.07 : /^mark:/.test(s.at ?? '') ? 0.045 : 0, o = find(rowsAt(r), re); if (o) { await at(r, () => {}, 1.2); if (act.tries) { T.x = (act.tries % 2 ? 1 : -1) * Math.sign(T.x || 1) * (act.tries > 4 ? 0.95 : 0.6); T.z = [0, 0.4, -0.4][act.tries % 3]; } O.S.sel = r; let p = G.place(s.at); const sd = Math.sign(T.x || 1); // if something is in the way, move around them until it's in plain view

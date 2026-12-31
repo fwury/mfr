@@ -1,21 +1,33 @@
-import { test, before } from 'node:test'; import assert from 'node:assert/strict'; import { readFile } from 'node:fs/promises'; import * as THREE from 'three';
-globalThis.fetch = async (u) => new Response(await readFile(new URL(`../${u}`, import.meta.url))); THREE.TextureLoader.prototype.loadAsync = async () => new THREE.Texture();
-const { Human, POSES, loadLibrary, loadLook } = await import('../src/body.js'), { makePerson } = await import('../src/people.js'), { drapeSheet, createNewborn } = await import('../src/birth.js'); before(() => loadLibrary('assets/people/'));
-const build = async (look, age = 30, pose = 'stand', yaw = 0) => { const person = makePerson({ age, sex: 'female', look }); await loadLook(person.look); return new Human({ person, pose, yaw }); };
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { KINDS, STUCK, createBirth, tick, act, choices, revive, bleeding, pulsing, settled, pickKind } from '../src/birth.js';
+import { maker } from '../src/situations.js';
 
-test('pregnancy rounds the abdomen and carries marks and clothes with it, and never changes anyone under 18', async () => {
-  const a = await build({ pregnant: 0 }), look = a.person.look, on = async (k, age) => { const h = new Human({ person: { ...a.person, look: { ...look, pregnant: k } } }); return h; }, z = (h, m) => h.mark(m).z, half = await on(0.35), full = await on(1);
-  assert.ok(z(half, 'umbilicus') > z(a, 'umbilicus') + 0.02); assert.ok(z(full, 'umbilicus') > z(half, 'umbilicus') + 0.03); assert.ok(Math.abs(z(full, 'sternum') - z(a, 'sternum')) < 0.045); assert.ok(Math.abs(z(full, 'chin') - z(a, 'chin')) < 1e-6);
-  const front = (h) => { let m = -9; for (const c of h.cloth) { const p = c.geometry.attributes.position, r = c.geometry.attributes.aRest; for (let i = 0; i < p.count; i++) if (Math.abs(r.getX(i)) < 0.03 && Math.abs(r.getY(i) - 1.04) < 0.04) m = Math.max(m, p.getZ(i)); } return m; }; if (front(a) > 0) assert.ok(front(full) > front(a) + 0.05); [a, half, full].forEach((h) => h.dispose());
-  for (const age of [9, 17]) { const k = await build({}, age), was = k.skin.geometry.attributes.position.array, q = new Human({ person: { ...k.person, look: { ...k.person.look, pregnant: 1 } } }); assert.deepEqual(q.skin.geometry.attributes.position.array, was); k.dispose(); q.dispose(); }
+const run = (b, secs, f = () => {}) => { const seen = []; for (let t = 0; t < secs; t += 0.25) { for (const e of tick(b, 0.25)) seen.push([e, t]); f(b, t); } return seen; };
+const coach = (b) => { if (b.tight) b.voice = 'push'; if (b.stage === 'crown' && !b.hand) act(b, 'hand'); if (b.stage === 'head' && b.loop) act(b, 'slip'); };
+test('every kind turns up', () => { const r = maker(5), seen = new Set(Array.from({ length: 300 }, () => pickKind(r))); assert.equal(seen.size, Object.keys(KINDS).length); });
+test('a coached birth takes a few contractions, and an uncoached one longer', () => {
+  const a = run(createBirth(), 400, coach), at = (l, k) => l.find((e) => e[0] === k)?.[1]; for (const k of ['tight', 'show', 'head', 'born', 'cry', 'placenta']) assert.ok(at(a, k) > 0, k);
+  assert.ok(at(a, 'show') < at(a, 'head') && at(a, 'head') < at(a, 'born')); assert.ok(at(a, 'born') > 60 && at(a, 'born') < 200, `${at(a, 'born')}`); assert.ok(at(run(createBirth(), 400), 'born') > at(a, 'born'));
 });
-test('the sheet covers everything from the ribs down but the arms, whichever way they lie', async () => {
-  for (const [yaw, low] of [[0, false], [2.1, true]]) { const h = await build({ pregnant: 1 }, 30, 'birth', yaw); h.update(0.001); const s = drapeSheet(h, { low }), p = new THREE.Vector3(), rc = new THREE.Raycaster(), up = new THREE.Vector3(0, 1, 0); s.mesh.updateMatrixWorld(true); let seen = 0, n = 0;
-    for (const m of [h.skin, ...h.cloth]) { const r = m.geometry.attributes.aRest; for (let i = 0; i < r.count; i += 13) { if (r.getY(i) > 1.07 || (Math.abs(r.getX(i)) > 0.2 && r.getY(i) > 0.7)) continue; h.skinned(m, i, p); n++; rc.set(p, up); if (!rc.intersectObject(s.mesh).length) seen++; } }
-    assert.ok(n > 500); assert.equal(seen, 0, `${seen} of ${n} points show, turned ${yaw}`); s.dispose(); h.dispose(); }
+test('a hand on the head prevents tearing', () => { const b = createBirth(), c = createBirth(); run(b, 300, coach); run(c, 300); assert.equal(b.torn, false); assert.equal(c.torn, true); });
+test('a cord around the neck is found by feeling, and slipped off', () => {
+  const b = createBirth({ kind: 'cord' }); run(b, 300, (x) => { if (x.tight) x.voice = 'push'; if (x.stage === 'head' && !x.checked) { x.checked = true; assert.match(act(x, 'neck').text, /pulsing/); act(x, 'slip'); assert.match(act(x, 'neck').text, /smooth/); } });
+  assert.equal(b.stage, 'born'); assert.ok(!b.loop);
 });
-test('a newborn is a face in a closed bundle: there is no body in it', async () => {
-  const b = await createNewborn({ kin: 'african' }); let faces = 0; b.group.updateMatrixWorld(true);
-  b.group.traverse((o) => { assert.ok(!o.isSkinnedMesh); const r = o.geometry?.attributes.aRest; if (r) { faces++; for (let i = 0; i < r.count; i++) assert.ok(r.getY(i) > 1.42 && Math.abs(r.getX(i)) < 0.13, 'only the head'); } }); assert.ok(faces >= 2);
-  const size = new THREE.Box3().setFromObject(b.group).getSize(new THREE.Vector3()); assert.ok(size.y > 0.42 && size.y < 0.58, `${size.y}`); b.blue = 1; assert.equal(b.blue, 1); b.crying = true; for (let i = 0; i < 20; i++) b.tick(0.05); b.blue = 0; b.dispose(); assert.ok(POSES.birth);
+test('a cord or an arm coming first never delivers here, and meddling is harmful', () => {
+  for (const kind in STUCK) { const b = createBirth({ kind }); run(b, 500, coach); assert.equal(b.stage, 'crown'); assert.match(act(b, 'look').text, /No head/); for (const id of ['push', 'pull', 'back']) assert.ok(act(b, id).harm, id); act(b, 'pant'); assert.ok(settled(b)); }
+});
+test('a newborn that rubbing doesn’t wake needs CPR, and comes round', () => {
+  const b = createBirth({ kind: 'flat' }); run(b, 200, coach); for (let i = 0; i < 8; i++) act(b, 'dry'); assert.ok(!b.baby.cries); for (let i = 0; i < 60; i++) revive(b, 'push'); assert.ok(!b.baby.cries); for (let i = 0; i < 4; i++) revive(b, 'breath'); assert.ok(b.baby.cries);
+  const q = createBirth({ kind: 'breech' }); run(q, 200, coach); act(q, 'dry'); act(q, 'dry'); assert.ok(q.baby.cries);
+});
+test('heavy bleeding stops once the womb is firm', () => {
+  const b = createBirth({ kind: 'bleed' }); run(b, 220, coach); assert.ok(bleeding(b)); assert.ok(!act(b, 'tie').harm); act(b, 'rub'); assert.ok(bleeding(b)); act(b, 'rub'); assert.ok(!bleeding(b)); const was = b.blood; run(b, 60); assert.ok(b.blood - was < 40);
+  const n = createBirth(); run(n, 300, coach); assert.ok(n.blood < 500); assert.ok(act(n, 'tie').harm);
+});
+test('the cord pulses at first, and the choices are the same whatever the problem', () => {
+  const b = createBirth(); run(b, 60, coach); const l = (k) => { const x = createBirth({ kind: k }); return choices(x).map((c) => c[0]).join(); }; for (const k in KINDS) assert.equal(l(k), l('normal'));
+  let x = createBirth(); while (!x.baby) { tick(x, 0.25); coach(x); } assert.ok(pulsing(x)); run(x, 60); assert.ok(!pulsing(x));
+  for (const s of [createBirth(), x]) { const keys = choices(s).map((c) => c[2]).filter(Boolean); assert.equal(new Set(keys).size, keys.length); }
 });

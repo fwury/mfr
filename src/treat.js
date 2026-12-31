@@ -11,10 +11,10 @@ export const isLarge = (look) => (look?.weight ?? 0.5) > 0.86;
  * One back blow, abdominal thrust or chest thrust on someone who is upright, or one compression.
  * Rounds of five, changing over each time, do the most good. Returns true if it came out.
  */
-export function hit(p, kind, { large = false } = {}) {
+export function hit(p, kind, { large = false, baby = false } = {}) {
   const b = p.block; if (!b) return false;
   if (kind !== b.last) { b.last = kind; b.run = 0; } b.run++;
-  const good = { back: 1, belly: large ? 0 : 1, chest: large ? 1 : 0.5, cpr: 0.12 }[kind] ?? 0;
+  const good = { back: 1, belly: large || baby ? 0 : 1, chest: large || baby ? 1 : 0.5, cpr: 0.12 }[kind] ?? 0;
   b.got += kind === 'cpr' ? good : b.run <= 5 ? good : good * 0.2;
   if (b.got >= b.need) { if (kind === 'cpr') { b.loose = true; return false; } clearBlock(p); return true; }
   return false;

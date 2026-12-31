@@ -1,69 +1,72 @@
-// For the childbirth pack: a sheet that covers someone from the ribs to the floor, and a newborn who only ever exists wrapped in a blanket.
-// Nothing is modelled under the sheet, and the newborn is a face in a closed bundle: there is no body to unwrap.
-import * as THREE from 'three';
-import { Human, loadLook } from './body.js';
-import { makePerson } from './people.js';
+// Helping with a birth, from the SJA guide's chapter 15. Only in play when the pregnancy pack is on. No graphics: the patient is always covered, so everything here is felt, heard or asked.
+/** How a birth can go, and how often. */
+export const KINDS = { normal: 4, cord: 3, breech: 2, prolapse: 2, limb: 1, flat: 3, bleed: 3 };
+export const pickKind = (r) => { const all = Object.entries(KINDS), sum = all.reduce((t, [, w]) => t + w, 0); let n = r() * sum; return all.find(([, w]) => (n -= w) <= 0)?.[0] ?? 'normal'; };
+/** Nothing to deliver here: these need surgery, and only waiting without pushing helps. */
+export const STUCK = { prolapse: 'a loop of cord', limb: 'a tiny arm' };
+/** Shortened: contractions 40 seconds apart that last 20, a cord that pulses for 45, and a placenta after about 2 minutes. */
+export const EVERY = 40, LASTS = 20, PULSES = 45, PLACENTA = 110;
+const RATE = { push: 0.021, none: 0.011, pant: 0.003 };
 
-const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI, ease = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-
-/** A cotton sheet over a lying patient, from the ribs over the knees to the floor. Call it again after they move, and dispose of the old one. Add it to the scene as it is: it is in the scene's own coordinates.
- *  const sheet = drapeSheet(patient, { color });  scene.add(sheet.mesh);  sheet.dispose(); */
-export function drapeSheet(h, { color = '#b9cfd0', low = false } = {}) {
-  h.group.updateMatrixWorld(true); const p = V3(), turn = V3(Math.sin(h.yaw), 0, Math.cos(h.yaw)), side = V3(turn.z, 0, -turn.x), rib = h.chartWorld([0, 1.165, 0.12]), hip = h.chartWorld([0, 0.93, 0]);
-  const feet = Math.max(...['L', 'R'].map((s) => h.worldOf('foot' + s).sub(hip).dot(turn))), start = rib.clone().sub(hip).dot(turn), dir = start < feet ? 1 : -1, len = (feet - start) * dir + 0.42, wide = 1.34, nx = low ? 44 : 78, nz = low ? 52 : 96, W = nx + 1, N = W * (nz + 1), H = new Float32Array(N), floor = h.pos.y + 0.006;
-  const put = (x, z, y) => { const a = Math.round((x / wide + 0.5) * nx), b = Math.round((z / len) * nz); for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (a + i >= 0 && a + i <= nx && b + j >= 0 && b + j <= nz) H[(b + j) * W + a + i] = Math.max(H[(b + j) * W + a + i], y); };
-  for (const m of [h.skin, ...h.cloth.filter((c) => c.visible)]) { const c = m.geometry.attributes.aRest, n = c.count; for (let i = 0; i < n; i += m === h.skin ? 1 : 2) { if (Math.abs(c.getX(i)) > 0.2 && c.getY(i) > 0.86) continue; /* arms stay out */ h.skinned(m, i, p); p.y -= floor; const y = p.y; p.sub(hip); put(p.dot(side), (p.dot(turn) - start) * dir, y + 0.020); } }
-  const under = H.slice(); for (let i = 0; i < N; i++) H[i] = Math.max(0, H[i]);
-  // Hang it like cloth: bridge straight between the high points of every row, then of every column, let it fall steeply at the ends, and smooth it.
-  const span = (from, step, n, size, open) => { let a = -1, b = -1; for (let k = 0; k < n; k++) if (H[from + k * step] > 0.05) { if (a < 0) a = k; b = k; } if (a < 0) return; const y = (k) => H[from + k * step], hull = [];
-    for (let k = a; k <= b; k++) { while (hull.length > 1) { const [p0, p1] = hull.slice(-2); if ((y(p1) - y(p0)) * (k - p0) <= (y(k) - y(p0)) * (p1 - p0)) hull.pop(); else break; } hull.push(k); }
-    for (let q = 0; q + 1 < hull.length; q++) { const p0 = hull[q], p1 = hull[q + 1]; for (let k = p0 + 1; k < p1; k++) { const t = (k - p0) / (p1 - p0), sag = 0.22 * size * (p1 - p0) * t * (1 - t); out[from + k * step] = Math.max(out[from + k * step], y(p0) + (y(p1) - y(p0)) * t - sag); } }
-    for (const [e, d] of [[a, -1], [b, 1]]) if (d > 0 || !open) for (let k = e + d; k >= 0 && k < n; k += d) out[from + k * step] = Math.max(out[from + k * step], y(e) - 2.6 * size * Math.abs(k - e)); };
-  let out = H.slice(); for (let z = 0; z <= nz; z++) span(z * W, 1, W, wide / nx); H.set(out); for (let x = 0; x < W; x++) span(x, W, nz + 1, len / nz, true); H.set(out);
-  for (let k = 0; k < (low ? 12 : 30); k++) { out = H.slice(); for (let i = 0; i < N; i++) { const x = i % W, z = (i - x) / W, a = x ? out[i - 1] : 0, b = x < nx ? out[i + 1] : 0, c = z ? out[i - W] : out[i], d = z < nz ? out[i + W] : 0; H[i] = Math.max(under[i], (a + b + c + d) / 4, 0); } }
-  const g = new THREE.PlaneGeometry(1, 1, nx, nz), A = g.attributes.position; if (dir < 0) { const ix = g.index.array; for (let t = 0; t < ix.length; t += 3) [ix[t], ix[t + 1]] = [ix[t + 1], ix[t]]; }
-  for (let i = 0; i < N; i++) { const x = i % W, z = (i - x) / W, X = (x / nx - 0.5) * wide, Z = (z / nz) * len, on = ease(0.004, 0.05, H[i] - under[i]), fold = 0.007 * on * (Math.sin(Z * 13 + X * 6 + 1.5 * Math.sin(X * 5)) + 0.7 * Math.sin(X * 17 - Z * 7 + 2) + 0.4 * Math.sin(Z * 29 - X * 11)) + 0.0010 * Math.sin(X * 47 + Z * 38), hem = z === 0 ? -0.006 : z === 1 ? 0.004 : 0;
-    p.copy(hip).addScaledVector(side, X).addScaledVector(turn, start + Z * dir); A.setXYZ(i, p.x, floor + Math.max(0.002, H[i] + fold + hem), p.z); }
-  g.computeVertexNormals(); if (g.attributes.normal.getY(Math.floor(N / 2)) < 0) { const ix = g.index.array; for (let t = 0; t < ix.length; t += 3) [ix[t], ix[t + 1]] = [ix[t + 1], ix[t]]; g.computeVertexNormals(); }
-  const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, roughness: 0.92, side: THREE.DoubleSide })); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
-  return { mesh, dispose() { mesh.removeFromParent(); g.dispose(); mesh.material.dispose(); } };
+export function createBirth({ kind = 'normal', at = 0.1 } = {}) {
+  return { kind, p: at, t: 0, cycle: EVERY - 8, tight: false, voice: 'none', stage: 'labour', hand: false, held: 0, looked: false, loop: kind === 'cord', baby: null, blood: 0, rubbed: 0, nursed: false, pads: false, tied: false, placenta: null, cpr: { n: 0, breaths: 0 } };
 }
-
-/** A newborn in a blanket and a knit cap, eyes closed. The face points along +z, the crown along +y, and the middle of the bundle is at the origin. About 48 cm long.
- *  const baby = await createNewborn({ kin });  scene.add(baby.group);  baby.blue = 1 .. 0;  baby.crying = true;  baby.tick(dt);  baby.dispose(); */
-export async function createNewborn({ kin, blanket = '#e9e4d8', stripe = '#7fa6b8', cap = '#d9c7a0' } = {}) {
-  const person = makePerson({ age: 0.25, ...(kin && { kin }) }); await loadLook(person.look);
-  const h = new Human({ person, pose: 'infant' }), group = new THREE.Group(), inner = new THREE.Group(), own = []; group.add(inner); // h only drives the face: it is dressed, and is never put in a scene
-  const src = h.skin.geometry, rest = src.attributes.aRest, pos = src.attributes.position, ix = src.index.array, keep = (low) => { const o = []; for (let t = 0; t < ix.length; t += 3) if ([0, 1, 2].every((j) => rest.getY(ix[t + j]) > low && Math.abs(rest.getX(ix[t + j])) < 0.12)) o.push(ix[t], ix[t + 1], ix[t + 2]); return o; };
-  /** Only the points these triangles use, so nothing else of the body is even kept. */
-  const part = (g, tri) => { const map = new Map(), idx = tri.map((v) => { if (!map.has(v)) map.set(v, map.size); return map.get(v); }), o = new THREE.BufferGeometry(); for (const n in g.attributes) { if (/skin(Index|Weight)/.test(n)) continue; const a = g.attributes[n], b = new a.array.constructor(map.size * a.itemSize); for (const [v, i] of map) for (let k = 0; k < a.itemSize; k++) b[i * a.itemSize + k] = a.array[v * a.itemSize + k]; o.setAttribute(n, new THREE.BufferAttribute(b, a.itemSize, a.normalized)); } o.setIndex(idx); return o; };
-  const add = (g, m) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; own.push(o); inner.add(o); return o; };
-  const face = add(part(src, keep(1.425)), h.skinMat); for (const m of h.near_.concat(h.eyes)) if (m.geometry.attributes.aRest) add(part(m.geometry, [...m.geometry.index.array]), m.material).castShadow = false;
-  const at = (r) => { const v = h.vert(r); return V3(pos.getX(v), pos.getY(v), pos.getZ(v)); }, chin = at([0, 1.437, 0.143]), nape = at([0, 1.46, -0.02]); face.geometry.computeBoundingBox(); const top = face.geometry.boundingBox.max.y, tall = top - chin.y, u = tall / 0.13; // u: how big this head is beside a plain 13 cm one
-  { // the cap: the top of the head, a little bigger, cut along a line from the brow to the nape
-    const g = part(src, keep(1.45)), P = g.attributes.position, n = g.attributes.normal, c = g.attributes.aRest, cut = new Float32Array(P.count); for (let i = 0; i < P.count; i++) { const z = c.getZ(i); cut[i] = c.getY(i) - (1.584 - 0.40 * Math.max(0, 0.125 - z)); const f = 0.0036 * u; P.setXYZ(i, P.getX(i) + n.getX(i) * f, P.getY(i) + n.getY(i) * f + 0.004 * u * ease(0.02, 0.09, cut[i]), P.getZ(i) + n.getZ(i) * f); }
-    g.setAttribute('aCut', new THREE.BufferAttribute(cut, 1)); const m = new THREE.MeshStandardMaterial({ color: cap, roughness: 0.95, side: THREE.DoubleSide });
-    m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aCut; attribute vec3 aRest; varying float vCut; varying vec3 vR;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCut = aCut; vR = aRest; transformed += normal * 0.0022 * (1.0 - smoothstep(0.018, 0.022, aCut));');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vCut; varying vec3 vR;').replace('#include <color_fragment>', `#include <color_fragment>\n if (vCut < 0.0) discard; { float a = atan(vR.x, vR.z - 0.05) * 46.0, rib = 0.5 + 0.5 * sin(a), knit = 0.5 + 0.5 * sin(vR.y * 1500.0 + 1.6 * sin(a * 2.0)); diffuseColor.rgb *= mix(0.80 + 0.20 * knit * rib, 0.70 + 0.32 * rib, 1.0 - smoothstep(0.018, 0.022, vCut)) * smoothstep(-0.004, 0.004, vCut); }`); };
-    add(g, m); }
-  { // the blanket: a closed bundle from under the chin to past the feet, with one edge folded across
-    const na = 72, nl = 80, L = 0.355, P = [], C = [], idx = [], base = new THREE.Color(blanket), line = new THREE.Color(stripe), cy = chin.y + 0.012 * u, cz = (chin.z + nape.z) / 2 - 0.004;
-    for (let j = 0; j <= nl; j++) { const t = j / nl, s = Math.max(0, t * 1.06 - 0.06), turn = Math.min(1, t / 0.06) * PI, roll = Math.sin(turn), w = (0.050 * u + 0.036 * ease(0, 0.24, s)) * (1 - 0.40 * ease(0.35, 1, s)) * Math.sqrt(Math.max(0, 1 - ease(0.86, 1, s) ** 2)) - 0.0035 * (1 + Math.cos(turn)), d = w * (0.80 + 0.06 * ease(0.3, 0.9, s));
-      for (let i = 0; i < na; i++) { const a = (i / na) * 2 * PI, x = Math.sin(a), z = Math.cos(a), front = ease(-0.1, 0.5, z), over = x * w - (0.055 - s * 0.16), step = 0.0042 * front * ease(-0.003, 0.003, over) * (s < 0.93 ? 1 : 0), fold = 0.0018 * Math.sin(a * 5 + s * 13) * Math.sin(s * PI) + 0.0014 * Math.sin(a * 9 - s * 22) * ease(0.05, 0.3, s), r = 1 + (step + fold) / Math.max(0.02, w);
-        const y = cy - s * L + 0.006 * roll - 0.016 * front * (1 - ease(0, 0.10, s)) + 0.050 * u * ease(0.25, -0.75, z) * (1 - ease(0, 0.30, s)); P.push(x * w * r, y, cz + z * d * r);
-        C.push(front > 0.02 && s > 0.004 && s < 0.93 ? over : 9); } }
-    for (let j = 0; j < nl; j++) for (let i = 0; i < na; i++) { const a = j * na + i, b = j * na + ((i + 1) % na); idx.push(a, a + na, b, b, a + na, b + na); }
-    const lid = P.length / 3; P.push(0, cy - 0.045, cz); C.push(9); for (let i = 0; i < na; i++) idx.push(lid, i, (i + 1) % na); // closed at the neck too
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aOver', new THREE.Float32BufferAttribute(C, 1)); g.setIndex(idx); g.computeVertexNormals(); const m = new THREE.MeshStandardMaterial({ color: base, roughness: 0.95, side: THREE.DoubleSide });
-    m.onBeforeCompile = (q) => { q.uniforms.uLine = { value: line }; q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nattribute float aOver; varying float vOver; varying vec3 vR;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOver = aOver; vR = position;'); // the folded edge, two stripes beside it, and a fine weave
-      q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vOver; varying vec3 vR; uniform vec3 uLine; float bar(float a, float b) { return smoothstep(a - 0.0006, a + 0.0006, vOver) * (1.0 - smoothstep(b - 0.0006, b + 0.0006, vOver)); }').replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb, uLine, 0.75 * (bar(0.006, 0.010) + bar(0.014, 0.017))) * (1.0 - 0.38 * exp(-pow((vOver + 0.0012) / 0.0016, 2.0))) * (0.95 + 0.05 * sin(vR.x * 2600.0) * sin(vR.y * 2600.0));'); };
-    add(g, m);
-    inner.position.set(0, -(top + cy - L) / 2, -cz); }
-  let blue = 0, crying = false, time = 0; const tint = h.skinMat.color.clone(), cold = new THREE.Color(0.70, 0.76, 1.0);
-  h.setSigns({ pale: 0, cyan: 0, wet: 0, flush: 0 }); h.lids = h.lidTarget = 1; h.gaze = [0, 0, 1e9];
-  const api = { group, /** 1: blue all over the face, 0: pink. It changes at once, so move it slowly for a baby who is getting better. */ get blue() { return blue; }, set blue(v) { blue = Math.max(0, Math.min(1, v)); show(); }, get crying() { return crying; }, set crying(v) { crying = !!v; },
-    tick(dt) { time += dt; h.lidTarget = 1; const cry = crying ? Math.max(0, Math.sin(time * 3.4)) ** 0.5 : 0; h.mouthOpen = crying ? 0.25 + 0.6 * cry : 0.02; h.pain = crying ? 0.55 + 0.45 * cry : 0; h.update(dt); h.u.uShut.value = 1.04; inner.rotation.x = crying ? 0.012 * Math.sin(time * 21) * cry : 0; },
-    dispose() { group.removeFromParent(); own.forEach((o) => { o.geometry.dispose(); o.material.dispose(); }); h.dispose(); } };
-  function show() { h.skinMat.color.copy(tint).multiply(new THREE.Color(1, 1, 1).lerp(cold, blue)); for (const [n, k, v] of [['uCyan', 'cyan', blue], ['uFlush', 'flush', 0.22 * (1 - blue)], ['uPale', 'pale', 0]]) { h.signs[k] = v; h.u[n].value = v; } }
-  show(); for (let i = 0; i < 12; i++) api.tick(0.05); return api;
+/** Time passes. Returns what happens: tight, ease, show, head, born, cry, placenta, gush. */
+export function tick(b, dt) {
+  const out = [], was = b.stage; b.t += dt;
+  if (b.stage === 'labour' || b.stage === 'crown' || b.stage === 'head') {
+    b.cycle = (b.cycle + dt) % EVERY; const tight = b.cycle < LASTS; if (tight !== b.tight) { b.tight = tight; out.push(tight ? 'tight' : 'ease'); if (tight) b.voice = 'none'; }
+    if (tight && !STUCK[b.kind]) b.p += RATE[b.voice] * dt; else if (tight && b.voice !== 'pant') b.strain = (b.strain ?? 0) + dt;
+    if (STUCK[b.kind]) { if (b.p < 0.35 && b.t > 12) { b.p = 0.35; b.stage = 'crown'; } }
+    else {
+      if (b.stage === 'labour' && b.p >= 0.35) b.stage = 'crown'; if (b.stage === 'crown' && b.hand) b.held += dt;
+      if (b.stage === 'crown' && b.p >= 0.62) { b.stage = 'head'; b.torn = !b.hand; b.headAt = b.t; }
+      if (b.stage === 'head') { if (b.loop && b.p > 0.8 && b.t - b.headAt < 45) b.p = 0.8; if (b.p >= 1) born(b); }
+    }
+    if (b.stage !== was) out.push({ crown: 'show', head: 'head', born: 'born' }[b.stage]);
+  } else {
+    const n = b.baby; n.age += dt;
+    if (!n.cries && ((n.state === 'fine' && n.age > 14) || (n.state === 'quiet' && n.age > 75))) n.cries = true; if (n.cries && !n.told) { n.told = true; out.push('cry'); }
+    if (!b.placenta && n.age > (b.nursed || b.rubbed ? PLACENTA * 0.7 : PLACENTA)) { b.placenta = 'out'; out.push('placenta'); }
+    const heavy = bleeding(b), rate = heavy ? 9 : b.blood < 300 ? 3 : 0.2; if (heavy && !b.gushed) { b.gushed = true; out.push('gush'); } b.blood += rate * dt; b.lost = rate * dt;
+  }
+  return out;
 }
+function born(b) { b.stage = 'born'; b.tight = false; b.baby = { age: 0, state: b.kind === 'flat' ? 'flat' : b.loop || b.kind === 'cord' || b.kind === 'breech' ? 'quiet' : 'fine', cries: false, dried: 0, wrapped: false, chest: false }; }
+/** Bleeding from inside keeps coming until the womb tightens: rubbing the lower belly and nursing both help. */
+export const bleeding = (b) => b.kind === 'bleed' && b.baby?.age > 20 && !(b.rubbed >= 15 || (b.rubbed >= 8 && b.nursed));
+export const pulsing = (b) => b.baby && b.baby.age < PULSES && !b.tied;
+
+/** What can be done right now, the same for every kind of birth: [id, label, key]. Nothing here says which is right. Those without a key are numbered on screen. */
+export function choices(b) {
+  if (b.stage === 'born') { const n = b.baby; return [['dry', 'Dry them and rub their back', 'Q'], ['flick', 'Flick the soles of their feet', 'E'], ['listen', 'Look and listen for breathing', 'R'], ['cpr', 'Start compressions, with two fingers', 'Z'], [n.wrapped ? 'chest' : 'wrap', n.wrapped ? 'Lay them on their parent’s chest' : 'Wrap them in a dry towel', 'V'],
+    ['cord', 'Feel the cord'], ['tie', 'Tie the cord, 6 inches from the baby'], ['rub', 'Rub the lower belly firmly'], ['pads', 'Put pads against the outside'], ['nurse', 'Suggest nursing'], ['time', 'Write down the time of birth'], ['bag', 'Put the placenta in a bag']]; }
+  return [['push', '“Push, with this one!”', 'Q'], ['pant', '“Don’t push. Pant for me.”', 'E'], ['look', 'Lift the sheet and check', 'R'], ['hand', b.hand ? 'Take your hand away' : 'Rest your palm there, with light pressure', 'Z'], ['neck', 'Feel around the baby’s neck', 'V'], ['slip', 'Slip the cord over the head'], ['pull', 'Pull gently'], ['back', 'Ease it back inside']];
+}
+const LOOK = { labour: 'No sign of the baby yet.', crown: 'The top of the baby’s head is showing.', head: 'The head is out, and turning to one side.' };
+/** Do something. Returns { text, harm }: text is only what you'd see, feel or hear. */
+export function act(b, id) {
+  const n = b.baby, out = b.stage === 'crown' || b.stage === 'head';
+  if (id === 'push' || id === 'pant') { b.voice = id; return { harm: id === 'push' && !!STUCK[b.kind] && b.looked && 'strain', text: '' }; }
+  if (id === 'look') { b.looked = b.looked || out; return { text: b.stage === 'crown' && STUCK[b.kind] ? `Just ${STUCK[b.kind]} is showing. No head.` : b.kind === 'breech' && out ? (b.stage === 'crown' ? 'The baby’s bottom is showing, not the head.' : 'The legs and body are out. The head isn’t.') : LOOK[b.stage] }; }
+  if (id === 'hand') { if (!out) return { text: 'There’s nothing to support yet.' }; b.hand = !b.hand; return { harm: b.hand && STUCK[b.kind] && 'touch', text: b.hand ? (STUCK[b.kind] ? `Your palm is against ${STUCK[b.kind]}.` : 'You feel it press into your palm with each contraction.') : '' }; }
+  if (id === 'neck') { if (b.stage !== 'head' || b.kind === 'breech') return { text: 'You can’t reach the neck.' }; b.felt = true; return { text: b.loop ? 'Something soft, slippery and pulsing goes around the neck.' : 'Only smooth skin.' }; }
+  if (id === 'slip') { if (b.stage !== 'head' || !b.loop) return { text: 'There’s nothing there to slip.' }; b.loop = false; b.freed = true; return { text: 'It slides over the head.' }; }
+  if (id === 'pull') return out ? { harm: 'pull', text: 'It doesn’t give.' } : { text: 'There’s nothing to hold.' };
+  if (id === 'back') return out ? { harm: 'back', text: 'It won’t go, and they cry out.' } : { text: 'There’s nothing there.' };
+  if (!n) return { text: '' };
+  if (id === 'dry' || id === 'flick') { n.dried += id === 'dry' ? 6 : 3; if (id === 'dry') n.dry = true; if (n.state === 'fine' || (n.state === 'quiet' && n.dried >= 12)) n.cries = true; return { text: n.cries ? '' : 'They’re limp, and don’t make a sound.' }; }
+  if (id === 'listen') { n.checked = true; return { text: n.cries ? 'A strong cry, with pink lips and moving arms.' : 'No breath, no cry, and the lips are blue.' }; }
+  if (id === 'cpr') return { harm: n.cries && 'cpr', text: '' };
+  if (id === 'wrap') { n.wrapped = true; return { text: '' }; } if (id === 'chest') { n.chest = true; if (pulsing(b)) n.high = true; return { text: '' }; }
+  if (id === 'cord') b.cordAt = b.t; if (id === 'cord') return { text: pulsing(b) ? 'It’s pulsing under your fingers.' : 'It’s limp. No pulse in it.' };
+  if (id === 'tie') { const early = !bleeding(b); b.tied = true; return { harm: early && 'tie', text: '' }; }
+  if (id === 'rub') { b.rubbed += 8; return { text: b.rubbed >= 15 ? 'It’s firm now, like a grapefruit.' : 'It’s soft, and starting to tighten.' }; }
+  if (id === 'pads') { b.pads = true; return { text: '' }; } if (id === 'nurse') { b.nursed = !!n.cries; return { text: n.cries ? '' : 'The baby isn’t ready for that.' }; }
+  if (id === 'time') return { text: '' }; if (id === 'bag') { if (b.placenta !== 'out') return { text: b.placenta ? 'It’s in the bag already.' : 'It hasn’t come out yet.' }; b.placenta = 'kept'; return { text: '' }; }
+  return { text: '' };
+}
+/** One push on a newborn's chest, or one puff. They come round after about two rounds of 30 and 2. */
+export function revive(b, what) { const c = b.cpr, n = b.baby; if (what === 'breath') c.breaths++; else c.n++; if (n && !n.cries && c.n >= 55 && c.breaths >= 4) n.cries = true; return !!n?.cries; }
+/** Whether there's anything left to do here before paramedics take over. */
+export const settled = (b) => (STUCK[b.kind] ? b.looked && b.voice === 'pant' : !!b.baby?.cries && b.baby.wrapped && b.baby.chest && b.placenta === 'kept' && !bleeding(b));

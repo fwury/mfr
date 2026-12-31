@@ -3,6 +3,7 @@
 
 /* ---------- places ----------
    spot: d = how Claude sees it, tags = what can happen there, seat = something to sit on, do = what a person was doing there. */
+import { pickKind } from './birth.js';
 import { safety, aspirinOut } from './rights.js';
 import { painStory } from './pain.js';
 import { plan } from './course.js';
@@ -186,7 +187,7 @@ const fits = (c, sp) => c.at.some((t) => sp.tags.includes(t));
 const HOMES = new Map(); // worked out once: neither the places nor the conditions change while playing
 export function homes(id, { event } = {}) {
   const key = `${id} ${event}`; if (HOMES.has(key)) return HOMES.get(key); const c = CONDITIONS[id], out = [];
-  for (const [p, P] of Object.entries(PLACES)) if (event === undefined || (event ? P.event : P.daily)) for (const [k, sp] of Object.entries(P.spots)) if (fits(c, sp) && !(c.age?.[1] < 18 && !suits(p, sp)) && !(P.far && id === 'arrest') && !(c.weather && !P.weathers.includes(c.weather)) && !(c.warm && P.cold)) out.push({ place: p, spot: k, n: c.at.filter((t) => sp.tags.includes(t)).length });
+  for (const [p, P] of Object.entries(PLACES)) if (event === undefined || (event ? P.event : P.daily)) for (const [k, sp] of Object.entries(P.spots)) if (fits(c, sp) && !(c.age?.[1] < 18 && !suits(p, sp)) && !(c.infant && (sp.seat || P.cold)) && !(P.far && id === 'arrest') && !(c.weather && !P.weathers.includes(c.weather)) && !(c.warm && P.cold)) out.push({ place: p, spot: k, n: c.at.filter((t) => sp.tags.includes(t)).length });
   HOMES.set(key, out); return out;
 }
 /** A pose that suits both the state and the spot: seats need something to sit on, and nobody unresponsive is upright. */
@@ -202,14 +203,15 @@ export function fitPose(pose, spot, loc) {
  * A complete situation. Anything in `want` (condition, place, spot, pose, response, age, sex, time, weather, words…) is used when it makes sense and quietly replaced when it doesn't.
  * recent: situations played lately, so the next one is different.
  */
-export function roll({ seed = Math.floor(Math.random() * 2 ** 31), level = 'sfa', want = {}, recent = [], difficulty = 'standard' } = {}) {
+export function roll({ seed = Math.floor(Math.random() * 2 ** 31), level = 'sfa', want = {}, recent = [], difficulty = 'standard', packs = [] } = {}) {
   const r = maker(seed), old = (k) => recent.slice(-4).map((x) => x[k]);
   let event = level === 'mfr' ? r() < 0.93 : r() < 0.5;
   if (PLACES[want.place]) { const P = PLACES[want.place]; if (typeof want.event === 'boolean') event = want.event; if (event && !P.event) event = false; if (!event && !P.daily) event = true; }
   // What happened
   let id = CONDITIONS[want.condition] ? want.condition : null; const inPlace = (c) => homes(c, { event }).filter((h) => !PLACES[want.place] || h.place === want.place);
   if (id && !inPlace(id).length && PLACES[want.place] && !want.fixed) want = { ...want, place: null };
-  if (!id) id = weigh(r, Object.keys(CONDITIONS).filter((c) => inPlace(c).length && !(level === 'sfa' && CONDITIONS[c].mfr) && !old('condition').includes(c)), (c) => weightAt(c, CONDITIONS[c].w, difficulty));
+  const extra = !id && packs.length && maker(seed ^ 0x2f61)() < 0.12 + 0.12 * packs.length; // calls from the optional packs only come up when they're on
+  if (!id) id = weigh(r, Object.keys(CONDITIONS).filter((c) => (extra ? packs.includes(CONDITIONS[c].pack) : !CONDITIONS[c].pack) && inPlace(c).length && !(level === 'sfa' && CONDITIONS[c].mfr) && !old('condition').includes(c)), (c) => weightAt(c, CONDITIONS[c].w, difficulty));
   const c = CONDITIONS[id]; if (!inPlace(id).length) event = !event;
   // The place that suits it best: a close match, somewhere not seen lately
   const spots = inPlace(id), named = spots.find((h) => h.place === want.place && h.spot === want.spot);
@@ -227,7 +229,7 @@ export function roll({ seed = Math.floor(Math.random() * 2 ** 31), level = 'sfa'
   const byTag = (o) => o && (typeof o === 'object' && !Array.isArray(o) ? o[tag] ?? Object.values(o)[0] : o), burnt = k.mark ? { region: region(k.mark[0], want.injury), kind: k.mark[1] } : k.skin ? { region: region(k.skin[0], want.injury), kind: k.skin[1], skin: true } : null; if (burnt?.skin && k.skinSite) burnt.at = pointAt(k.skinSite, burnt.region);
   const part = partOf((injury ?? wound ?? burnt)?.region ?? 'head'), word = (t) => t && (typeof t === 'object' ? t[tag] ?? t[''] ?? Object.values(t)[0] : t).replaceAll('$part', part).replaceAll('$Part', cap(part)).replace(/^my /, 'My ');
   const said = (key, base) => (typeof want[key] === 'string' && want[key].trim() ? want[key].trim().slice(0, 160) : word(base));
-  const version = event ? P.event : P.daily, title = version.find((v) => v === want.occasion) ?? pick(r, version), sex = /^(female|male)$/.test(want.sex) ? want.sex : r() < 0.5 ? 'female' : 'male', young = KID[id] && (want.kid || suits(at.place, sp)) && !want.adult && (want.age < 18 || (want.kid ?? maker(seed ^ 0x6d2b)() < KID[id].p)), age = num(young ? KID[id].age : c.age, want.age), kid = age < 18;
+  const version = event ? P.event : P.daily, title = version.find((v) => v === want.occasion) ?? pick(r, version), sex = c.sex ? c.sex : /^(female|male)$/.test(want.sex) ? want.sex : r() < 0.5 ? 'female' : 'male', young = KID[id] && (want.kid || suits(at.place, sp)) && !want.adult && (want.age < 18 || (want.kid ?? maker(seed ^ 0x6d2b)() < KID[id].p)), age = c.infant ? num(c.age, want.age < 1 ? Math.round(want.age * 12) : NaN) / 12 : num(young ? KID[id].age : c.age, want.age), kid = age < 18;
   const time = P.times.includes(want.time) ? want.time : pick(r, P.times); let weather = P.weathers.includes(want.weather) ? want.weather : pick(r, P.weathers); if (c.weather) weather = c.weather; if (c.at.includes('heat') && tag === 'heat' && weather !== 'indoor' && P.weathers.includes('clear') && time !== 'night') weather = 'clear';
   const hazards = P.hazards.filter((h) => (h === 'traffic' ? !event : h === 'fumes' ? id === 'fumes' : h === 'chlorine' ? id === 'chlorine' : h === 'electric' ? sp.tags.includes('electric') : h === 'machine' ? sp.tags.includes('machine') && id !== 'fumes' : h === 'stove' ? at.spot === 'kitchen' && (r() < 0.6 || /^(burn|smoke)$/.test(id)) : h === 'sleds' ? at.spot === 'hill' : h === 'fire' ? at.spot === 'firepit' : true));
   const them = sex === 'female' ? 'woman' : 'man', here = near(sp.d), calls = level === 'mfr' ? [`Someone’s down ${here}. No other details.`, `Person unwell, ${here}. Can you take a look?`, `We’ve got a ${them} ${here}. The caller sounded worried.`] : [`Help! There’s someone ${here}!`, `Is anybody here a first aider? There’s a ${them} ${here}.`, `Excuse me, can you help? There’s someone ${here}, and they don’t look right.`];
@@ -248,6 +250,7 @@ export function roll({ seed = Math.floor(Math.random() * 2 ** 31), level = 'sfa'
     saw: vague ? 'I didn’t see it. They were already like this.' : said('saw', c.saw ?? 'I didn’t see it. They were like this when I got here.'), name: P.name, where: P.where, aed: P.aed, aedSay: P.aedSay, far: !!P.far,
   };
   Object.assign(out, safety(id, meds, maker(seed ^ 0x5a1f3), MORE[id]?.d.at(-1)?.unsafe), want.safety); if (k.arrest) { const g = maker(seed ^ 0x90a7)(); out.gasps = want.gasps ?? (g < 0.4 ? 60 + Math.round(g * 200) : 0); }
+  if (c.weeks) { const g = maker(seed ^ 0x6e21); out.weeks = Math.round(span(g, c.weeks)); out.first = g() < 0.4; if (c.deliver) out.birth = { kind: want.birth ?? pickKind(g), at: 0.05 }; }
   if (kid) asChild(Object.assign(out, { tag, near: here }), { story: want.story, saw: vague ? out.saw : want.saw, r: maker(seed ^ 0x35f1) });
   if (id === 'choking' && !kid) { // some need a different approach: chest thrusts for a large person, and from behind the chair for someone in a wheelchair
     const g = maker(seed ^ 0x19c7); if (want.large ?? g() < 0.22) out.large = true;
@@ -263,7 +266,7 @@ const near = (d) => d.replace(/^lying or sitting /, '').split(',')[0];
 /** Claude writes the situation. A short random list of conditions keeps it from always choosing the same few. */
 export function askPrompt({ level = 'sfa', recent = [], seed = 1, place, difficulty } = {}) {
   const r = maker(seed), event = level === 'mfr' ? true : r() < 0.5, seen = recent.slice(-6);
-  const able = Object.keys(CONDITIONS).filter((c) => !(CONDITIONS[c].age?.[1] < 18) && !(level === 'sfa' && CONDITIONS[c].mfr) && homes(c, { event }).some((h) => !place || h.place === place) && !seen.slice(-4).some((x) => x.condition === c)), short = []; while (short.length < Math.min(7, able.length)) { const c = weigh(r, able.filter((x) => !short.includes(x)), (x) => weightAt(x, CONDITIONS[x].w, difficulty)); short.push(c); }
+  const able = Object.keys(CONDITIONS).filter((c) => !CONDITIONS[c].pack && !(CONDITIONS[c].age?.[1] < 18) && !(level === 'sfa' && CONDITIONS[c].mfr) && homes(c, { event }).some((h) => !place || h.place === place) && !seen.slice(-4).some((x) => x.condition === c)), short = []; while (short.length < Math.min(7, able.length)) { const c = weigh(r, able.filter((x) => !short.includes(x)), (x) => weightAt(x, CONDITIONS[x].w, difficulty)); short.push(c); }
   const could = Object.entries(PLACES).filter(([p, P]) => (event ? P.event : P.daily) && (!place || p === place)), some = new Set(); // about ten places, with somewhere for every condition on the list
   for (const c of short) { const h = homes(c, { event }).filter((x) => (!place || x.place === place)); if (h.length && !h.some((x) => some.has(x.place))) some.add(pick(r, h).place); }
   while (some.size < Math.min(10, could.length)) some.add(pick(r, could)[0]); const maps = could.filter(([p]) => some.has(p));
@@ -293,7 +296,7 @@ Reply with only this JSON:
 export function readAnswer(text, o = {}) {
   const a = text.indexOf('{'), b = text.lastIndexOf('}'); if (a < 0 || b < a) return null;
   let w; try { w = JSON.parse(text.slice(a, b + 1)); } catch { return null; }
-  if (!CONDITIONS[w.condition] || CONDITIONS[w.condition].age?.[1] < 18) return null; // children's calls are never written by Claude
+  if (!CONDITIONS[w.condition] || CONDITIONS[w.condition].pack || CONDITIONS[w.condition].age?.[1] < 18) return null; // children's calls are never written by Claude
   const [p, q] = `${w.spot ?? ''}`.includes('/') ? w.spot.split('/') : [w.place, w.spot], P = PLACES[p];
   const naming = new RegExp(CONDITIONS[w.condition].name.split(' ').slice(-2).join(' '), 'i');
   for (const k of ['dispatch', 'saw', 'story', 'symptom']) if (naming.test(w[k] ?? '')) delete w[k];
