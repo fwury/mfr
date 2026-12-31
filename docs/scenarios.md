@@ -95,12 +95,15 @@ Heart attack, angina, cardiac arrest, electrocution, stroke, TIA, asthma, COPD, 
 ### Batch 6: cardiac arrest and choking, all the variations
 - ~~Agonal breathing~~ in the game, at the start, in roughly 4 witnessed arrests in 10 (marking and tutorial in the current work)
 - ~~Wet chest, hairy chest, medication patch, implanted device~~ in the game
-- Still to come for the AED: metal surface, jewellery, explosive gas nearby
-- Choking: large or pregnant person, in a wheelchair, found unresponsive, and the player choking alone
+- ~~A necklace where the pads go~~ in the game
+- Still to come for the AED: metal surface, explosive gas nearby
+- ~~Choking in a large person, in a wheelchair, or found unresponsive~~ in the game. Still to come: a pregnant person, and the player choking alone
 - ~~Pulse back, then lost again~~ in the game
 - Obvious death: frozen solid, or beyond any doubt. Neither level pronounces death
 
-### Batch 7: children and infants (needs the child bodies from the Graphics chat)
+### Batch 7: children and infants
+**Built** in `src/kids.js` and `src/more/kids.js`. About 1 call in 10 is for someone under 18, and 15 of the usual emergencies can also happen to them. Children stay fully clothed, whatever you do. Infants get back blows face down, chest thrusts, two-finger compressions and the pulse inside the upper arm. JumpSTART is in the mass-casualty mode. Still to come: swallowed medicine, and possible abuse with the duty to report.
+
 - CPR and AED for a child and an infant, with the right ratio for one or two rescuers
 - Choking child; choking infant
 - Fever, febrile seizure, absence seizure, croup
@@ -120,6 +123,13 @@ Built: the driver still in a crashed car (alert, drowsy or in cardiac arrest), a
 - An SFA player at the same crash: make it safe, hold the head, rapid drag only for danger or CPR
 
 ## Optional packs, off by default
+**Built.** Both are switched on in Settings. With one on, about a quarter of calls come from it. Claude never writes these calls.
+
+- Pregnancy (`src/birth.js`, `src/more/pregnancy.js`): miscarriage, bleeding late in pregnancy, a seizure late in pregnancy, early labour, and a birth that can go seven ways: normal, cord around the neck, breech, cord first, an arm first, a newborn who isn't breathing, and heavy bleeding afterwards. Stuck shoulders and twins aren't in: the guide has no steps for the first, and the second can come later.
+- Mental health (`src/mind.js`): emotional distress, an occupational stress injury, thoughts of suicide, and sudden confusion with a fever. Self-harm was left out on purpose, because a fresh injury can't be shown without showing how it happened.
+
+The plan they were built from:
+
 **Pregnancy and childbirth**: labour and a normal birth, cord around the neck, cord coming first, feet first, shoulders stuck, newborn not breathing, heavy bleeding afterwards, bleeding in pregnancy, miscarriage, seizure late in pregnancy. Shown without nudity: draping always covers the patient, and birth is played through hands, sound and words.
 
 **Mental health**: distress and crisis conversations using the guide's TEMA steps (take action, engage in conversation, make meaningful connections, access help), occupational stress injury, acute confusion or paranoia, self-harm, and someone having thoughts of suicide. Calls are about listening, asking directly, safety, staying with them and connecting them to help, including 9-8-8. No method is ever shown or described, no one dies, and a short note with 9-8-8 is on the screen where the pack is switched on. Panic attacks stay in the normal game.
