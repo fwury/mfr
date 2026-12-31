@@ -255,6 +255,7 @@ export function roll({ seed = Math.floor(Math.random() * 2 ** 31), level = 'sfa'
   if (kid) asChild(Object.assign(out, { tag, near: here }), { story: want.story, saw: vague ? out.saw : want.saw, r: maker(seed ^ 0x35f1) });
   if (id === 'choking' && !kid) { // some need a different approach: chest thrusts for a large person, and from behind the chair for someone in a wheelchair
     const g = maker(seed ^ 0x19c7); if (want.large ?? g() < 0.22) out.large = true;
+    const soon = out.sex === 'female' && out.age < 42; if (want.weeks ? soon : soon && packs?.includes('birth') && maker(seed ^ 0x5b13)() < 0.3) { out.weeks = want.weeks ?? 28 + (seed % 12); out.first = seed % 5 < 2; out.large = false; } // only with that pack on
     if (pose === 'choke' && !P.spots[at.spot].seat && (want.chair ?? g() < 0.25)) { out.chair = true; out.pose = 'sit'; }
   }
   out.chest = want.chest ?? chestFor(out, maker(seed ^ 0x2b7e1));

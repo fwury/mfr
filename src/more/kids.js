@@ -34,6 +34,11 @@ export const KIDS = {
     d: ['A fever in an infant. At 38 degrees or more, someone this young needs medical care, even if they look well.', 'illness', 'maybe', 'calmParent coolLight', {}], minor: true,
     plan: () => [], see: (v) => { v.noise = 'wail'; },
   },
+  childPills: {
+    c: ['Swallowed someone’s medicine', 'quiet home', [[3, 'A', 'floorSit sit'], [2, 'V', 'slump curled']], { w: 4, age: [2, 4], hr: [58, 70], rr: [11, 15], bp: [84, 94], look: { pale: 0.35 }, symptom: 'I’m sleepy.', pain: 'My tummy.', score: 'I don’t know.', story: 'I ate the candies.', hx: 'No.', meds: 'No, but Grandpa’s blood pressure pills were in that bag.', saw: 'I found the pill bottle open beside them. It was nearly full this morning. Maybe half an hour ago.' }],
+    d: ['They had swallowed someone else’s medicine. One or two adult pills can be dangerous for a small child, even if they look well at first. The bottle goes with them to the hospital.', 'poison', true, 'whatPoison nilByMouth breathCheck calm', { avoid: ['drink'] }], serious: true,
+    plan: (r, h) => [h.drift('hr', -1.5, 40), h.ev('worse', h.between(r, 140, 300)), ...h.maybe(r, 0.4, h.ev('vomit', h.between(r, 90, 240)))],
+  },
   battery: {
     c: ['Swallowed a button battery', 'quiet home', [[1, 'A', 'floorSit sit']], { w: 4, age: [3, 6], hr: [88, 104], rr: [16, 21], look: { pale: 0.15 }, symptom: 'It’s stuck. It hurts to swallow.', pain: 'Here, in my throat.', score: 'I don’t know.', story: 'I ate the shiny thing.', hx: 'No.', meds: 'No.', saw: 'They had the TV remote open, and the little round battery’s gone. They’re drooling.' }],
     d: ['They had swallowed a button battery. It can burn through the food pipe within about 2 hours, even when a child looks well, so it’s always an emergency.', 'poison', true, 'whatPoison nilByMouth calm', { avoid: ['drink'], look: 'neck' }], serious: true,

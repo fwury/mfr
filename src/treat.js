@@ -6,7 +6,7 @@ const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 /** need: how much good work it takes. Every body is different, so nobody can count on the first round working. */
 export const makeBlock = (need = 14, o = {}) => ({ need, got: 0, last: null, run: 0, mild: false, loose: false, ...o });
 /** People this size need chest thrusts, because hands can't go round the belly well enough. */
-export const isLarge = (look) => (look?.weight ?? 0.5) > 0.86;
+export const isLarge = (look) => (look?.weight ?? 0.5) > 0.86 || (look?.pregnant ?? 0) > 0.5;
 /**
  * One back blow, abdominal thrust or chest thrust on someone who is upright, or one compression.
  * Rounds of five, changing over each time, do the most good. Returns true if it came out.
