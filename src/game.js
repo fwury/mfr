@@ -1069,7 +1069,7 @@ function birthDo(id) {
   const b = S.birth, live = P, run = () => {
     if (P !== live || S.birth !== b) return; const r = BIRTH.act(b, id); log('birth', DID[id], { do: id, ...(r.harm && { harm: r.harm }), ...(id === 'hand' && { on: b.hand }) }); if (r.text) say(r.text);
     if (id === 'push') say('Push, with this one! Chin down, keep going!', 'You'); if (id === 'pant') { say('Don’t push. Pant for me, short breaths.', 'You'); setTimeout(() => P === live && patientSays('Hoo, hoo, hoo…'), 1200); } if (id === 'nurse') say('You can try nursing them, if you’d like.', 'You');
-    if (id === 'back' || (id === 'pull' && r.harm)) patientSays('Aah! Stop, stop!'); if (id === 'time') { sfx.write(); S.notes.push({ time: ui.time(S.t), text: 'Baby born', at: S.t }); } if (id === 'cpr') newbornCPR(); drawHolds();
+    if (id === 'back' || (id === 'pull' && r.harm)) patientSays('Aah! Stop, stop!'); if (id === 'time') { sfx.write(); S.notes.push({ time: ui.time(S.t), text: 'Baby born', at: S.t }); } if (id === 'cpr') newbornCPR(); if (id === 'chest') focus = () => patient.mark('sternum').clone(); drawHolds();
   };
   const t = TASKS_[id]; if (!t || (id === 'slip' && !(b.loop && b.stage === 'head')) || (id === 'bag' && b.placenta !== 'out')) return run(); if (S.task) return; S.task = { label: t[0], play: t[1], game: t[2], hands: 0, done: run, f: 0 }; sfx.cloth();
 }
@@ -1091,7 +1091,7 @@ function birthing(dt) {
 }
 let baby_ = null;
 /** Where the baby lies while you look after them: on the end of the sheet, or a little higher in your hands. */
-const cradle = () => new V3(0, getHold('birth') ? 0.2 : 0.1, Math.max(patient.worldOf('footL').z, patient.worldOf('footR').z) + 0.3);
+const cradle = () => new V3(0, getHold('birth') ? 0.2 : 0.1, Math.max(patient.worldOf('footL').z, patient.worldOf('footR').z) + 0.2);
 
 /* ---------- blows, thrusts and what's in the mouth ---------- */
 const BLOW = { back: ['blows', 'Back blows', 'back', 'back blow'], belly: ['belly', 'Abdominal thrusts', 'abdomen', 'abdominal thrust'], chest: ['thrust', 'Chest thrusts', 'chest', 'chest thrust'] };
