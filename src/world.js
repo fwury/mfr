@@ -9,6 +9,7 @@ import { maker, PLACES } from './situations.js';
 import { rain, snow, puddles } from './weather.js';
 import { blazeLook, reach, START, SAFE, HOOD } from './extricate.js';
 import { createCar } from './car.js';
+import { createWheelchair } from './wheelchair.js';
 
 const V3 = THREE.Vector3, PI = Math.PI, BUILD = { ...OWN.BUILD, ...TORONTO_BUILD }, NEEDS = { ...OWN.NEEDS, ...TORONTO_NEEDS };
 export const setPlaces = setBase;
@@ -116,7 +117,8 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
   let car = null; if (v.live) { // the driver's seat is where the patient is, so the car goes round them
     car = createCar({ color: '#4f6d86', damage: 0.7, low }); car.around('FL', 0); const q = into(car.group.position.x, car.group.position.z); car.group.position.set(q.x, sy, q.z); car.group.rotation.y = yaw; group.add(car.group); group.updateMatrixWorld(true);
   }
-  const W = { group, sit, car, sun: null, controls: [], hazards: [], hit: null, shift: new V3(), held: false };
+  let chair = null; if (sit.chair) { chair = createWheelchair({ color: ['#2b4c7e', '#7a2430', '#2f3338'][sit.seed % 3], low }).around(yaw); const q = into(0, 0); chair.group.position.set(q.x, sy, q.z); group.add(chair.group); }
+  const W = { group, sit, car, chair, sun: null, controls: [], hazards: [], hit: null, shift: new V3(), held: false };
 
   const roofed = () => (d.covers ?? []).slice(0, 8).map((q) => ({ ...q, ...out(q.x, q.z), c: Math.cos((q.yaw ?? 0) - yaw), s: Math.sin((q.yaw ?? 0) - yaw), y: (q.y ?? 3) - sy }));
   /* light */
@@ -142,6 +144,7 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
 
   /* what you can walk through, and on */
   const solids = b.solids.map((q) => ({ ...out(q.x, q.z), hw: q.hw, hd: q.hd, c: Math.cos(q.yaw - yaw), s: Math.sin(q.yaw - yaw) }));
+  if (chair) solids.push({ x: 0, z: 0.02, hw: 0.3, hd: 0.34, c: 1, s: 0 });
   if (car) solids.push({ x: -car.seat.FL.x, z: 0, hw: 0.9, hd: 2.33, c: 1, s: 0 });
   const level = (x, z) => { const p = into(x, z); return floorAt(d, b, p.x, p.z) - sy; };
   const push = (x, z, r) => { for (let n = 0; n < 2; n++) for (const q of solids) { const dx = x - q.x, dz = z - q.z, X = dx * q.c - dz * q.s, Z = dx * q.s + dz * q.c, ex = q.hw + r - Math.abs(X), ez = q.hd + r - Math.abs(Z); if (ex <= 0 || ez <= 0) continue; let nx = X, nz = Z; if (ex < ez) nx = Math.sign(X || 1) * (q.hw + r); else nz = Math.sign(Z || 1) * (q.hd + r); x = q.x + nx * q.c + nz * q.s; z = q.z - nx * q.s + nz * q.c; } return { x, z }; };

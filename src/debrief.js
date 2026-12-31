@@ -339,6 +339,7 @@ export function mark(c) {
       if (c.wet) add('treatment', 'Dried the chest for the AED pads', 'Water stops them sticking, and lets the shock run across the skin.', 7, ready('dry'), 300, 3, AREA);
       if (c.hair) add('treatment', 'Shaved the chest where the pads go', 'Pads have to lie flat on the skin.', 7, ready('shave'), 300, 3, AREA);
       if (c.patch && spots.includes('Upper right chest')) add('treatment', 'Took the medication patch off before the pads', 'With gloves on, then wipe the skin. It can block the shock and burn them.', 7, ready('peel'), 300, 3, AREA);
+      if (c.chain) add('treatment', 'Moved the necklace away from the pads', 'Metal under a pad can burn them and weaken the shock.', 7, ready('aside'), 300, 2, AREA);
       if (c.device) add('treatment', 'Kept the pads clear of the device under the skin', 'A lump and a scar on the chest can be a pacemaker. Stay about 2.5 cm away.', 7, onDevice(c, spots) ? null : pads[0], 9999, 3);
     }
   }

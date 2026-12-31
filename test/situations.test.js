@@ -14,7 +14,7 @@ test('situations make sense: no seat without a seat, nobody unresponsive upright
   for (const x of many(4000)) {
     const P = PLACES[x.place], sp = P.spots[x.spot], c = CONDITIONS[x.condition];
     assert.ok(POSE[x.pose]); assert.ok(x.age >= 18 && x.age <= 90); assert.ok(c.at.some((t) => sp.tags.includes(t)));
-    if (SEATED.includes(x.pose)) assert.ok(sp.seat, `${x.condition} ${x.pose} at ${x.place}/${x.spot}`);
+    if (SEATED.includes(x.pose) && !x.chair) assert.ok(sp.seat, `${x.condition} ${x.pose} at ${x.place}/${x.spot}`);
     if (/[PU]/.test(x.base.loc)) assert.ok(!UP.includes(x.pose) && !x.pose.startsWith('floor') && !/^(sit|sitLean|tripod)$/.test(x.pose), x.pose);
     for (const i of [x.wound, x.injury]) if (i) assert.ok(typeof i.region === 'string' && REGION_NAME[i.region], `${x.condition}: ${i.region}`); if (x.wound) assert.ok(x.wound.rate > 0);
     assert.ok((x.event ? P.event : P.daily).includes(x.occasion)); assert.ok(!(x.condition === 'arrest' && P.far));
@@ -40,4 +40,8 @@ test('Claude’s mistakes are repaired, and never change the clinical limits', (
 test('the prompt never offers children, and offers only real spots', () => {
   for (let i = 0; i < 40; i++) { const p = askPrompt({ seed: i, level: i % 2 ? 'mfr' : 'sfa', recent: many(5) }); assert.match(p, /Patients are adults/); assert.ok(p.length < 12000); assert.doesNotMatch(p, /undefined/); }
   assert.equal(answer(roll({ seed: 5, want: { condition: 'mi' } }), { t: 'Does your chest hurt?' }), CONDITIONS.mi.chest);
+});
+test('choking comes with large people and people in wheelchairs, never on a seat that’s already there', () => {
+  let large = 0, chair = 0; for (let seed = 0; seed < 300; seed++) { const s = roll({ seed, want: { condition: 'choking' } }); large += !!s.large; if (s.chair) { chair++; assert.equal(s.pose, 'sit'); assert.ok(!PLACES[s.place].spots[s.spot].seat); assert.equal(s.base.loc, 'A'); } } assert.ok(large > 30 && chair > 15, `${large} ${chair}`);
+  assert.ok(roll({ seed: 1, want: { condition: 'mi' } }).large === undefined);
 });

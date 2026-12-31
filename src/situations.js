@@ -247,6 +247,10 @@ export function roll({ seed = Math.floor(Math.random() * 2 ** 31), level = 'sfa'
     saw: vague ? 'I didn’t see it. They were already like this.' : said('saw', c.saw ?? 'I didn’t see it. They were like this when I got here.'), name: P.name, where: P.where, aed: P.aed, aedSay: P.aedSay, far: !!P.far,
   };
   Object.assign(out, safety(id, meds, maker(seed ^ 0x5a1f3), MORE[id]?.d.at(-1)?.unsafe), want.safety); if (k.arrest) { const g = maker(seed ^ 0x90a7)(); out.gasps = want.gasps ?? (g < 0.4 ? 60 + Math.round(g * 200) : 0); }
+  if (id === 'choking') { // some need a different approach: chest thrusts for a large person, and from behind the chair for someone in a wheelchair
+    const g = maker(seed ^ 0x19c7); if (want.large ?? g() < 0.22) out.large = true;
+    if (pose === 'choke' && !P.spots[at.spot].seat && (want.chair ?? g() < 0.25)) { out.chair = true; out.pose = 'sit'; }
+  }
   out.chest = want.chest ?? chestFor(out, maker(seed ^ 0x2b7e1));
   out.trap = want.trap !== undefined ? want.trap : (id === 'crash' ? carFor : trapFor)({ ...out, loc }, maker(seed ^ 0x77e13));
   out.trouble = trouble(out, maker(seed ^ 0x4c1d), { ...(/firm|later/.test(won) && { lash: false }), ...(out.trap && { angry: false, late: false }), ...want.trouble }); return out;
