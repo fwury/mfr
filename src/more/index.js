@@ -1,5 +1,5 @@
 // Conditions added from the scenario queue (docs/scenarios.md), one file for each batch. No graphics, so they can be tested in Node.
-// weather: it only happens in this. confused: they may lash out. tissue: what hands find with no injury. lungs: what a stethoscope hears.
+// weather: it only happens in this. warm: never at a winter place. confused: they may lash out. tissue: what hands find with no injury. lungs: what a stethoscope hears.
 // An entry holds everything about one condition, and the rest of the game picks it up from here:
 //   c: [name, spot tags, states, details], as in situations.js. More details than there: site (a point from POINTS), signs (what a hand finds), internal (bleeding inside, ml a minute), broke: 'open'
 //      skin: [parts, kind of mark] for something on the skin, woundSite: { limb: point } for a wound at one point, together: the wound is where the break is

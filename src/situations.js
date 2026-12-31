@@ -183,7 +183,7 @@ const fits = (c, sp) => c.at.some((t) => sp.tags.includes(t));
 const HOMES = new Map(); // worked out once: neither the places nor the conditions change while playing
 export function homes(id, { event } = {}) {
   const key = `${id} ${event}`; if (HOMES.has(key)) return HOMES.get(key); const c = CONDITIONS[id], out = [];
-  for (const [p, P] of Object.entries(PLACES)) if (event === undefined || (event ? P.event : P.daily)) for (const [k, sp] of Object.entries(P.spots)) if (fits(c, sp) && !(P.far && id === 'arrest') && !(c.weather && !P.weathers.includes(c.weather))) out.push({ place: p, spot: k, n: c.at.filter((t) => sp.tags.includes(t)).length });
+  for (const [p, P] of Object.entries(PLACES)) if (event === undefined || (event ? P.event : P.daily)) for (const [k, sp] of Object.entries(P.spots)) if (fits(c, sp) && !(P.far && id === 'arrest') && !(c.weather && !P.weathers.includes(c.weather)) && !(c.warm && P.cold)) out.push({ place: p, spot: k, n: c.at.filter((t) => sp.tags.includes(t)).length });
   HOMES.set(key, out); return out;
 }
 /** A pose that suits both the state and the spot: seats need something to sit on, and nobody unresponsive is upright. */
