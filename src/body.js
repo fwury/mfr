@@ -160,6 +160,12 @@ function hairShade(g, P) {
     const x = p.getX(i) - o[0], y = p.getY(i) - o[1], z = p.getZ(i) - o[2], [d, c] = cell(x, y, z), deep = head[c] ? (d - head[c]) / k : 0.03, inside = n.getX(i) * x + n.getY(i) * y + n.getZ(i) * z < 0, s = Math.max(0, Math.min(1, (deep + 0.004) / 0.03)), v = (0.6 + 0.44 * s * (2 - s)) * (inside ? 0.72 : 1) * (1 + 0.07 * wave(x / k, y / k, z / k)) * (y < -0.09 * k ? 1 - 0.18 * Math.max(0, 1 - Math.hypot(x, z) / (0.1 * k)) : 1);
     color.set([v, v, v, rim[id[i]] && deep < 0.014 && y > -0.13 * k ? 0.3 : 1], i * 4); const ax = Math.abs(rest.getX(i)), ry = rest.getY(i); part[i] = Math.max(0, Math.min(1, 0.35 + 5 * (ax - 0.045) - 4 * Math.max(0, ry - 1.63)));
   }
+  const way = new Float32Array(p.count * 3), uv = g.attributes.uv, sum = new Map(); // along the strands: the way the picture's height runs, always taken downward
+  for (let t = 0; t < ix.length; t += 3) {
+    const [a, b, c] = [ix[t], ix[t + 1], ix[t + 2]], u1 = uv.getX(b) - uv.getX(a), u2 = uv.getX(c) - uv.getX(a), d = [0, 1, 2].map((j) => (p.getComponent(c, j) - p.getComponent(a, j)) * u1 - (p.getComponent(b, j) - p.getComponent(a, j)) * u2), l = Math.hypot(...d); if (!l) continue;
+    const area = Math.hypot(...[0, 1, 2].map((j) => p.getComponent(b, j) - p.getComponent(a, j))) * 1e2, k = ((d[1] > 0 ? -1 : 1) * area) / l; for (const v of [a, b, c]) { const q = id[v]; let s = sum.get(q); if (!s) sum.set(q, (s = [0, 0, 0])); for (let j = 0; j < 3; j++) s[j] += d[j] * k; }
+  }
+  for (let i = 0; i < p.count; i++) { const s = sum.get(id[i]) ?? [0, -1, 0], l = Math.hypot(...s) || 1; for (let j = 0; j < 3; j++) way[i * 3 + j] = s[j] / l; } g.setAttribute('aCover', new THREE.BufferAttribute(way, 3));
   g.setAttribute('color', new THREE.BufferAttribute(color, 4)); g.setAttribute('aPart', new THREE.BufferAttribute(part, 1)); void C;
 }
 /** The tips of a short fringe stop above the eyes. */
@@ -199,6 +205,9 @@ const VERT_BODY = `
 vRest = aRest; vCover = aCover; vPart = aPart;
 {
   transformed += aBlink * uShut + aJaw * uMouth * 0.75 + aWince * uWince;
+  #ifdef HAIR // which way the strands run, smooth from triangle to triangle
+  vCover = normalMatrix * mat3(skinMatrix) * aCover;
+  #endif
   vec3 still = transformed; float front = smoothstep(0.03, 0.10, aRest.z) * smoothstep(0.17, 0.13, abs(aRest.x));
   float c = exp(-pow((aRest.y - 1.20) / 0.09, 2.0)), a = exp(-pow((aRest.y - 1.02) / 0.075, 2.0));
   float rise = 1.0 - 0.92 * (aRest.x > 0.0 ? uStill.x : uStill.y) * smoothstep(0.0, 0.03, abs(aRest.x)) * smoothstep(1.08, 1.14, aRest.y); // a side whose lung is down hardly moves
@@ -214,7 +223,9 @@ vRest = aRest; vCover = aCover; vPart = aPart;
     transformed += objectNormal * uInj.w * 0.0085 * exp(-d * d / 0.0016);
     float t = dot(q, uInjAx); transformed += uInjDir * exp(-t * t / 0.0012) * smoothstep(0.12, 0.08, d);
   }
+#ifndef HAIR
   if ((aCover.x > 0.5 && !openAt(aRest, 0)) || (aCover.y > 0.5 && !openAt(aRest, 1)) || (aCover.z > 0.5 && !openAt(aRest, 2))) transformed -= objectNormal * 0.007;
+#endif
   transformed = mix(still, transformed, uSize); // a child's chest rises less than a grown-up's
 }
 `;
@@ -385,7 +396,7 @@ const bumps = (h, size, far) => `if (vViewPosition.z < ${f(far)}) { vec3 q = vRe
   if (fade > 0.01) { float h0 = ${h('q')}, hx = ${h('(q + qx)')} - h0, hy = ${h('(q + qy)')} - h0; vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), a = cross(sy, normal), b = cross(normal, sx); float det = dot(sx, a); vec3 g = sign(det) * (hx * a + hy * b); normal = normalize(abs(det) * normal - fade * g); } }`;
 const PORES = bumps((q) => `(0.00016 * n3(${q} * 1500.0) + 0.00022 * n3(${q} * 620.0))`, 1100, 1.6);
 const FOLDS = bumps((q) => `(0.0042 * n3(${q} * vec3(17.0, 9.0, 17.0) + 3.0) + 0.0016 * n3(${q} * vec3(46.0, 22.0, 46.0)))`, 30, 14) + bumps((q) => `0.00022 * n3(${q} * vec3(900.0, 900.0, 900.0))`, 900, 1.8);
-const STRAND = `gStrand = normalize(dFdx(-vViewPosition) * dFdy(vMapUv.x) - dFdy(-vViewPosition) * dFdx(vMapUv.x) + vec3(0.0, 1e-5, 0.0)); { float k = luma(texture2D(map, vMapUv).rgb) / max(0.004, luma(uMeanA)); gShift = 0.16 * (k - 1.0); gGloss = clamp(k * k, 0.1, 2.0); }`;
+const STRAND = `gStrand = normalize(vCover + vec3(0.0, 1e-5, 0.0)); { float k = luma(texture2D(map, vMapUv).rgb) / max(0.004, luma(uMeanA)); gShift = 0.16 * (k - 1.0); gGloss = clamp(k * k, 0.1, 2.0); }`;
 // Soft fibres catch the light at the edges of cloth and hair.
 const FUZZ = (k) => `reflectedLight.indirectDiffuse *= 1.0 + ${f(k)} * pow(1.0 - saturate(dot(geometryNormal, geometryViewDir)), 3.0);`;
 // Bystanders have nothing to find on them, so theirs leaves out marks, wounds, sweat and the finest detail.
@@ -507,10 +518,13 @@ export class Human {
     this.cloth = [...l.clothes].sort((a, b) => order[M.items[a.id].kind] - order[M.items[b.id].kind]).map((c, i) => {
       const m = M.items[c.id], T = (x) => (x ? new THREE.Vector3(...col(x).toArray()) : V3(-1, 0, 0)), mean = (a) => new THREE.Vector3(...(a ? lin(a).toArray() : [0.2, 0.2, 0.2]));
       const mat = material('cloth', { lite, map: getTex(m.map), normalMap: m.normal ? getTex(m.normal) : null, bumpMap: m.bump ? getTex(m.bump) : null, bumpScale: 1.2, roughness: m.kind === 'shoes' ? 0.6 : 0.9, side: THREE.DoubleSide, alphaTest: 0.3, ...(/top|coat|vest/.test(m.kind) && { defines: { STANDARD: '', TOP_LAYER: l.clothes.some((x) => /skirt/.test(x.id)) ? (m.kind === 'coat' ? '0.12' : '0.09') : m.kind === 'coat' ? '0.05' : m.kind === 'vest' ? '0.04' : '0.022' } }), ...(m.kind === 'suit' && !/overalls|business_suit/.test(c.id) && { defines: { STANDARD: '', ONE_PIECE: '', TOP_LAYER: '0.02' } }), ...SURFACES[c.id.replace('_cracked', '')] }, { ...this.u, uLayer: { value: m.kind === 'shoes' ? 2 : /denim_shirt|overalls/.test(c.id) || /top|coat|vest/.test(m.kind) ? 1 : 0 }, uMeanA: { value: mean(m.mean[0]) }, uMeanB: { value: mean(m.mean[1]) }, uTintA: { value: T(c.top) }, uTintB: { value: T(second(c)) } });
-      const mesh = this.add(fitted(c.id, P, (m.kind === 'top' ? (coat ? -0.004 : 0.011) : m.kind === 'coat' ? 0.004 : /hat|scarf|gloves|vest/.test(m.kind) ? 0 : m.kind === 'bottom' ? 0.004 : m.kind === 'shoes' ? -0.001 : 0.0025) * k, 1, { drop: coat && /top|suit/.test(m.kind) ? (x, y, z) => y > 0.935 && !(y > collar(z) - 0.022 && Math.abs(x) < 0.095) : vest && /top|suit/.test(m.kind) ? (x, y, z) => { const a = Math.abs(x); return y > 0.955 && a < 0.135 && (z > 0.02 ? a > 0.03 + 0.36 * Math.max(0, y - 1.16) && y < 1.35 : y < 1.35); } : m.kind === 'bottom' && boots ? (x, y) => y < bootTop : m.kind === 'shoes' && !boots && trousers ? (x, y) => y > 0.105 : null, warp: m.kind === 'coat' && openNeck ? (pos, rest) => { for (let i = 0; i < pos.length; i += 3) { const d = (rest[i + 1] - collar(rest[i + 2])) * 0.88; if (d > 0 && Math.abs(rest[i]) < 0.12) { pos[i + 1] -= d; rest[i + 1] -= d; } } } : null }), mat); mesh.userData.kind = m.kind; Object.assign(mesh.userData, { tintA: T(c.top), tintB: T(second(c)), meanA: mean(m.mean[0]), meanB: mean(m.mean[1]) }); mesh.userData.id = c.id; mesh.userData.skirt = /skirt/.test(c.id); this.lighten(mesh, c.id); return mesh;
+      const mesh = this.add(fitted(c.id, P, (m.kind === 'top' ? (coat ? -0.004 : 0.011) : m.kind === 'coat' ? 0.004 : /hat|scarf|gloves|vest/.test(m.kind) ? 0 : m.kind === 'bottom' ? 0.004 : m.kind === 'shoes' ? -0.001 : 0.0025) * k, 1, { drop: coat && /top|suit/.test(m.kind) ? (x, y, z) => y > 0.935 && !(y > collar(z) - 0.022 && Math.abs(x) < 0.095) : vest && /top|suit/.test(m.kind) ? (x, y, z) => { const a = Math.abs(x); return y > 0.955 && a < 0.135 && (z > 0.02 ? a > 0.03 + 0.36 * Math.max(0, y - 1.16) && y < 1.35 : y < 1.35); } : m.kind === 'bottom' && boots ? (x, y) => y < bootTop : m.kind === 'coat' && openNeck ? (x, y, z) => y > collar(z) && Math.abs(x) < 0.098 : m.kind === 'shoes' && !boots && trousers ? (x, y) => y > 0.105 : null }), mat); mesh.userData.kind = m.kind; Object.assign(mesh.userData, { tintA: T(c.top), tintB: T(second(c)), meanA: mean(m.mean[0]), meanB: mean(m.mean[1]) }); mesh.userData.id = c.id; mesh.userData.skirt = /skirt/.test(c.id); this.lighten(mesh, c.id); return mesh;
     });
+    if (coat && openNeck) { // a low collar in place of the coat's own
+      const c = this.cloth.find((x) => x.userData.id === coat.id), d = c.userData, m = this.add(fitted('low_collar', P), material('cloth', { lite, map: getTex(M.items.low_collar.map), roughness: c.material.roughness, side: THREE.DoubleSide, alphaTest: 0.3 }, { ...this.u, uLayer: { value: 1 }, uMeanA: { value: V3(0.45, 0.45, 0.45) }, uMeanB: { value: d.meanB }, uTintA: { value: d.tintA }, uTintB: { value: d.tintB } })); Object.assign(m.userData, d, { id: 'low_collar' }); this.lighten(m, 'low_collar'); this.cloth.push(m);
+    }
     // Hair, brows, lashes, eyes, teeth
-    this.hair = []; const strands = (id, extra = {}, u = {}) => { const m = M.items[id]; const g = fitted(id, P, 0, kf, { warp: m.kind !== 'hair' ? null : hat && !HIDES_HAIR.test(hat.id) ? underHat(hat.id, P) : clearOfEyes(id, P) }), U = { ...this.u, uMeanA: { value: new THREE.Vector3(...lin(m.mean[0]).toArray()) }, ...u }, base = { map: getTex(m.map), side: THREE.DoubleSide, roughness: 0.74, ...extra }; if (/hair|beard/.test(m.kind)) { hairShade(g, P); base.vertexColors = true; }
+    this.hair = []; const strands = (id, extra = {}, u = {}) => { const m = M.items[id]; const g = fitted(id, P, 0, kf, { warp: m.kind !== 'hair' ? null : hat && !HIDES_HAIR.test(hat.id) ? underHat(hat.id, P) : clearOfEyes(id, P) }), U = { ...this.u, uMeanA: { value: new THREE.Vector3(...lin(m.mean[0]).toArray()) }, ...u }, base = { map: getTex(m.map), side: THREE.DoubleSide, roughness: 0.74, ...extra }; if (/hair|beard/.test(m.kind)) { hairShade(g, P); base.vertexColors = true; base.defines = { STANDARD: '', HAIR: '' }; }
       if (!extra.transparent) { const s = this.add(g, material('hair', { ...base, alphaTest: 0.6 }, U)); s.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: base.map, alphaTest: 0.5 }); } // solid strands, then their soft edges
       const e = this.add(g, material('hair', { ...base, alphaTest: 0.03, transparent: true, depthWrite: false }, U)); e.castShadow = false; if (m.kind === 'hair') this.hair = this.group.children.slice(-2); return e; };
     if (l.hair) strands(l.hair); if (l.beard) strands(l.beard);

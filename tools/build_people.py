@@ -240,6 +240,11 @@ def cloth(how, size=512):
     if how == 'quilt': d = np.abs(np.mgrid[0:size, 0:size][0] / size * 4 % 1 - .5) * 2; a *= 1.08 - .5 * np.clip((d - .8) / .2, 0, 1) ** 2 - .10 * np.clip((d - .4) / .6, 0, 1) + .05 * np.sin(x * 9 + 3 * np.sin(x * 4)) * np.clip((d - .55) / .45, 0, 1)
     return np.repeat(np.clip(a, 0, 255)[..., None], 3, 2)
 
+def strands(shape):
+    """Fine light and dark hairs running up the picture, for styles whose own picture has none."""
+    H, W = shape; g = np.random.default_rng(12); out_ = np.zeros(shape)
+    for n, k in ((420, .30), (150, .26), (48, .16)): z = g.normal(0, 1, (7, n)); out_ += k * np.asarray(Image.fromarray(z.astype(np.float32)).resize((W, H), Image.BICUBIC))
+    return np.exp(out_ * .36)
 def item(args):
     id, (path, kind, logos, *opt) = args; opt = opt[0] if opt else {}
     clo = [f for f in glob.glob(f'{path}/*.mhclo')][0]; head, binds, dele, mode, meta = '', [], [], None, {}
@@ -318,7 +323,7 @@ def item(args):
             e['mean'] = means
         else:
             if kind in ('hair', 'beard'):  # only light and dark strands are kept, evenly strong in every style: the colour is given in the game
-                a = np.asarray(im).astype(float); w = a[..., 3] / 255; l = a[..., :3] @ [.2126, .7152, .0722] + 4; m_ = (l * w).sum() / max(1, w.sum()); z = np.log(l / m_); sd = np.sqrt((z ** 2 * w).sum() / max(1, w.sum())); l = 112 * np.exp(np.clip(z * np.clip(.34 / max(sd, .02), .5, 4), -1.6, .75)); im = Image.fromarray(np.dstack([l, l, l, a[..., 3]]).clip(0, 255).astype('uint8'), 'RGBA'); S = min(S, 1024 if id in ('ponytail01',) else 512 if id in ('cornrows', 'puffs', 'braid_bun') else 640)
+                a = np.asarray(im).astype(float); w = a[..., 3] / 255; l = a[..., :3] @ [.2126, .7152, .0722] + 4; m_ = (l * w).sum() / max(1, w.sum()); z = np.log(l / m_); sd = np.sqrt((z ** 2 * w).sum() / max(1, w.sum())); l = 112 * np.exp(np.clip(z * np.clip(.34 / max(sd, .02), .5, 4), -1.6, .75)); l = np.clip(l * strands(l.shape), 0, 255) if id == 'tousled' else l; im = Image.fromarray(np.dstack([l, l, l, a[..., 3]]).clip(0, 255).astype('uint8'), 'RGBA'); S = min(S, 1024 if id in ('ponytail01',) else 512 if id in ('cornrows', 'puffs', 'braid_bun') else 640)
             a = np.asarray(im).astype(float); w = a[..., 3:] / 255; e['mean'] = [((a[..., :3] * w).sum((0, 1)) / max(1, w.sum())).round(1).tolist(), None]
         e['map'] = jpg(im, id, S, 80, alpha)
     n = m.get('normalmapTexture') or m.get('bumpmapTexture'); n = n and os.path.join(path, os.path.basename(n))
@@ -452,6 +457,13 @@ def helmet_cloth(how, size=512):
     if 'hockey' in how: b = np.abs(a); l = np.where(np.abs(b - 1.62) * n < .012, 60., l); [l := np.where((np.abs(b - c) * n < .075) & (np.abs(k - q) < .022), 24., l) for c, q in ((.35, .45), (.35, .62), (.95, .52), (2.3, .45), (2.3, .62), (2.85, .52))]; l = np.where(((b - 1.55) * n) ** 2 + ((k - .84) * 1.6) ** 2 < .0065, 20., l)
     if 'cracked' in how: d = np.abs(a - CRACK(k)) * n; e = np.abs(a - CRACK(k) - .55 * (k - .3)) * n; f = np.abs(a - CRACK(k) + .7 * (k - .38)) * n; top = k > .1; l = np.where((d < .10) & (d > .03) & (g > .9) & top, 235., l); l = np.where((d < .040 + .014 * np.sin(k * 47)) & top, 252., l); l = np.where((d < .022 + .012 * np.sin(k * 60)) & top, 12., l); l = np.where(((e < .009) & (k > .3)) | ((f < .009) & (k > .38)), 22., l)
     return np.repeat(np.clip(l, 0, 255)[..., None], 3, 2)
+def low_collar():
+    """A short padded collar for coats on people who are being examined: it leaves the whole neck in view."""
+    M = 65; P, W = np.zeros((15, M, 3)), np.zeros((15, M, 2))
+    for j in range(M):
+        a = (7 + 346 * j / (M - 1)) * deg; d = np.array([np.sin(a), 0, np.cos(a)]); f = max(0, np.cos(a)); y = 1.374 - .022 * f + .012 * max(0, -np.cos(a)) + .016 * np.sin(a) ** 2; R = min(.112, out(np.array([0, 1.405, .010]), d)) + .027 + .004 * f + .014 * np.sin(a) ** 4; o = np.array([0, y, .010]) + d * R; e = min(1, (j + 1) / 3, (M - j) / 3) ** .5
+        for i in range(15): b = 2 * np.pi * i / 14; t, h = .0085 * np.cos(b) * e, .021 * np.sin(b) * e; P[i, j] = o + d * (t - h * .42) + np.array([0, h * .9 + t * .3, 0]); W[i, j] = [j / (M - 1) * 2, i / 14 * .25]
+    return grid(P, W)
 def scarf_open():
     """The same scarf let down: resting on the shoulders and gathered behind the neck, open in front."""
     n, m = 17, 61; Q, X = np.zeros((n, m, 3)), np.zeros((n, m, 2))
@@ -500,7 +512,7 @@ def vest_cloth(lime, size=512):
     y, x = np.mgrid[0:size, 0:size] / size; h = .9 + (1 - y) * .55; ax = np.abs((x % .5) * 2 - .5) * .5; g = np.random.default_rng(4).normal(0, 3, (size, size, 1)); a = np.broadcast_to(np.array([206, 222, 44] if lime else [240, 98, 26]), (size, size, 3)) * (1 + .03 * np.sin(x * size * 1.6) * np.sin(y * size * 1.6))[..., None]
     edge = np.array([240, 98, 26] if lime else [224, 226, 60]); near = lambda d, w: np.abs(d) < w; band = near(h - 1.005, .026) | near(h - 1.125, .026); up = near(ax - .098, .024) & (h > 1.12); wide = near(h - 1.005, .038) | near(h - 1.125, .038) | (near(ax - .098, .036) & (h > 1.12))
     a = np.where(wide[..., None], edge * 1., a); a = np.where((band | up)[..., None], 205 + 12 * np.sin((x + y) * size * .8)[..., None], a); a = np.where((near(ax, .004) & (x < .5))[..., None], 60., a); return np.clip(a + g, 0, 255)
-MADE = {'bike_helmet': (bike, 'hat', 'bike'), 'bike_helmet_cracked': (lambda: bike(True), 'hat', 'bike_cracked'), 'open_helmet': (open_helmet, 'hat', 'smooth'), 'open_helmet_cracked': (lambda: open_helmet(True), 'hat', 'helmet_cracked'), 'hockey_helmet': (hockey, 'hat', 'helmet_hockey'), 'hockey_helmet_cracked': (lambda: hockey(True), 'hat', 'helmet_hockey_cracked'), 'full_helmet_cracked': (lambda: full('shell', True), 'hat', 'helmet_full_cracked'), 'full_helmet': (lambda: full('shell'), 'hat', 'smooth'), 'helmet_visor': (lambda: full('visor'), 'visor', 'smooth'), 'helmet_visor_up': (lambda: full('up'), 'visor', 'smooth'), 'headscarf_open': (scarf_open, 'scarf', 'weave'),
+MADE = {'bike_helmet': (bike, 'hat', 'bike'), 'bike_helmet_cracked': (lambda: bike(True), 'hat', 'bike_cracked'), 'open_helmet': (open_helmet, 'hat', 'smooth'), 'open_helmet_cracked': (lambda: open_helmet(True), 'hat', 'helmet_cracked'), 'hockey_helmet': (hockey, 'hat', 'helmet_hockey'), 'hockey_helmet_cracked': (lambda: hockey(True), 'hat', 'helmet_hockey_cracked'), 'full_helmet_cracked': (lambda: full('shell', True), 'hat', 'helmet_full_cracked'), 'full_helmet': (lambda: full('shell'), 'hat', 'smooth'), 'helmet_visor': (lambda: full('visor'), 'visor', 'smooth'), 'helmet_visor_up': (lambda: full('up'), 'visor', 'smooth'), 'low_collar': (low_collar, 'trim', 'smooth'), 'headscarf_open': (scarf_open, 'scarf', 'weave'),
         'vest_orange': (vest, 'coat', 'vest_orange'), 'vest_lime': (vest, 'coat', 'vest_lime'), 'headscarf': (headscarf, 'hat', 'weave'), 'kippah': (kippah, 'hat', 'weave'), 'turban': (turban, 'hat', 'weave'), 'hard_hat': (hard_hat, 'hat', 'smooth'), 'scarf': (scarf, 'scarf', 'knit')}
 
 def bind(V):
