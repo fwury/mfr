@@ -3,6 +3,7 @@ import { CLICKS, OPTIONAL } from './regions.js';
 import { airflow, baseline, tickRelief, tickTemperature } from './treat.js';
 import { bandAbove, bandControl } from './gear.js';
 import { wander, settle } from './vitals.js';
+import { wellFor } from './kids.js';
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const LOC = ['A', 'V', 'P', 'U'];
 
@@ -10,7 +11,7 @@ export function createPatient(o = {}) {
   return {
     base: { hr: 76, rr: 15, loc: 'A', bp: 122, temp: 36.8, ...o.base }, oxygen: null, // oxygen: { device, flow }
     hr: o.base?.hr ?? 76, rr: o.base?.rr ?? 15, depth: 1, loc: o.base?.loc ?? 'A',
-    volume: o.volume ?? 5000, o2: o.base?.o2 ?? 98, arrest: false, shocks: 0, perfusion: 1, tense: 0,
+    ...(o.age < 18 && { age: o.age, well: wellFor(o.age) }), volume: o.volume ?? 5000, o2: o.base?.o2 ?? 98, arrest: false, shocks: 0, perfusion: 1, tense: 0,
     wound: null, injury: null, tissue: {}, dressings: {}, irregular: false, look: o.look ?? {}, bands: {}, binder: 0, internal: o.internal ?? 0, fluid: o.fluid ?? 0, opioid: o.opioid ?? 0, naloxone: 0, clock: 0, cooling: 0, warming: 0, // bands: tourniquets. internal: bleeding inside, ml a minute. fluid: what's in the airway. opioid: doses of naloxone it will take. look: signs that belong to the condition itself
   };
 }
@@ -48,6 +49,7 @@ export function step(p, dt, env = {}) {
   { const t = p.base.temp, d = t > 38 ? -p.cooling : t < 36 ? p.warming : 0; p.base.temp = Math.round((t + (d * dt) / 60) * 1e4) / 1e4; }
   if (p.opioid && p.naloxone >= p.opioid && !p.arrest && p.clock - p.sprayedAt > 130) { const k = 1 - Math.exp(-dt / 45), b = p.base; b.rr += (13 - b.rr) * k; b.o2 = (b.o2 ?? 80) + (97 - (b.o2 ?? 80)) * k; if (b.rr > 9) b.loc = 'V'; if (b.rr > 10 && p.look.pin) p.look = { ...p.look, pin: false, cyan: 0 }; }
   const breaths = (env.breaths ?? 0) * (p.oxygen?.device === 'bvm' && p.oxygen.flow >= 8 ? 1.5 : 1);
+  if (p.breathless && !p.arrest) { p.given = (p.given ?? 0) + breaths; if (p.given >= 3.5) { p.breathless = false; p.base.rr = 20; } } // a child whose heart still beats can start again after 5 breaths
   const b = baseline(p), air = airflow(p), s = clamp((5000 - p.volume) / 2000), most = Math.min(99, (b.o2 ?? 98) + oxygenGain(p.oxygen)) + (p.arrest ? 0 : Math.min(1, wander(p).o2));
   p.shockLevel = s;
   const ease = 1 - Math.exp(-dt / 12);

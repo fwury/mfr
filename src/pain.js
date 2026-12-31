@@ -1,4 +1,5 @@
 // What someone says about their pain, for the questions a responder asks (OPQRST). Answers follow the condition, and never name it.
+import { MORE } from './more/index.js';
 const OWN = {
   mi: ['Pretty quickly. I was just sitting there.', 'Nothing helps. Resting doesn’t change it.', 'Like something heavy is sitting on my chest.', 'Into my left arm and my jaw.', 'About twenty minutes. It isn’t letting up.'],
   angina: ['It came on while I was hurrying.', 'It eases a bit when I sit still.', 'Tight. Like a belt.', 'A little, into my shoulder.', 'Ten minutes or so. It’s maybe easing a little.'],
@@ -22,11 +23,13 @@ const KIND = {
   burn: ['Yes, right away.', 'Anything touching it makes it worse. Water helps.', 'It burns.', 'No, just there.', 'Since it happened. It’s still burning.'],
   cut: ['Yes, right when it happened.', 'It’s worse when it’s touched.', 'It stings, and it throbs.', 'No, just there.', 'Since it happened. About the same.'],
   bruise: ['Yes, when it happened.', 'Moving it makes it worse.', 'It aches.', 'No, just around there.', 'Since it happened. It’s getting stiff.'],
+  dislocation: ['Yes, the moment it popped out.', 'Any movement is agony. Holding it still helps.', 'Sharp, and it’s stuck.', 'There’s some tingling further down.', 'Since it happened. It’s the same.'],
+  sprain: ['Yes, when it twisted.', 'Using it makes it worse. Resting it helps.', 'It aches, and it throbs.', 'No, just there.', 'Since it happened. It’s swelling more.'],
   other: ['Fairly quickly.', 'Not really.', 'It’s hard to describe. Sore.', 'No.', 'A little while. About the same.'],
 };
 const KEYS = ['onset', 'worse', 'quality', 'spread', 'lasted'];
 /** kind: what hurt them, for conditions with no answers of their own. */
 export function painStory(id, kind, score = '') {
-  if (/^zero/i.test(score)) return Object.fromEntries(KEYS.map((k) => [k, 'It doesn’t hurt.'])); const a = OWN[id] ?? KIND[kind] ?? KIND.other;
+  if (/^zero/i.test(score)) return Object.fromEntries(KEYS.map((k) => [k, 'It doesn’t hurt.'])); const a = OWN[id] ?? MORE[id]?.pain ?? KIND[kind] ?? KIND.other;
   return Object.fromEntries(KEYS.map((k, i) => [k, a[i]]));
 }

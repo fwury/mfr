@@ -7,7 +7,9 @@ import { Human, POSES, EYE, SHADE, setDetail } from './body.js';
 import { REACH } from './render.js';
 import { maker, PLACES } from './situations.js';
 import { rain, snow, puddles } from './weather.js';
-import { blazeLook, reach, START, SAFE } from './extricate.js';
+import { blazeLook, reach, START, SAFE, HOOD } from './extricate.js';
+import { createCar } from './car.js';
+import { createWheelchair } from './wheelchair.js';
 
 const V3 = THREE.Vector3, PI = Math.PI, BUILD = { ...OWN.BUILD, ...TORONTO_BUILD }, NEEDS = { ...OWN.NEEDS, ...TORONTO_NEEDS };
 export const setPlaces = setBase;
@@ -105,7 +107,7 @@ export const seasonOf = (sit) => (PLACES[sit.place].cold ? 'winter' : PLACES[sit
 export async function createWorld(scene, renderer, sit, { quality = 'high' } = {}) {
   setDetail(quality); await loadGround(NEEDS[sit.place]);
   const rnd = maker(sit.seed ^ 0x5f3759df), low = quality === 'low', dim = sit.time === 'night' || sit.time === 'evening', b = new Build({ low, rnd, wet: sit.weather === 'rain' });
-  const v = { event: sit.event, occasion: sit.occasion, time: sit.time, weather: sit.weather, crowd: sit.crowd, dim, season: (rnd(), seasonOf(sit)) }, d = BUILD[sit.place](b, v, scene, { quality });
+  const v = { event: sit.event, occasion: sit.occasion, time: sit.time, weather: sit.weather, crowd: sit.crowd, dim, season: (rnd(), seasonOf(sit)), live: sit.trap?.kind === 'car' }, d = BUILD[sit.place](b, v, scene, { quality });
   let [sx, sz, yaw, sy = 0] = d.spots[sit.spot]; const c = Math.cos(yaw), s = Math.sin(yaw);
   if (PLACES[sit.place].spots[sit.spot]?.seat && !/^(sit|tripod|slump)/.test(sit.pose)) { // not on the seat: on clear floor beside it
     const lying = !/^(stand|choke|floor)/.test(sit.pose), seat = { x: sx, z: sz, yaw, hw: lying ? 1.25 : 0.75, hd: 0.28 }, clear = (x, z) => (lying ? [-0.85, -0.4, 0, 0.4, 0.85] : [0]).every((k) => [seat, ...b.solids].every((q) => { const X = x + k * s - q.x, Z = z + k * c - q.z, C = Math.cos(q.yaw), S = Math.sin(q.yaw); return Math.abs(X * C - Z * S) > q.hw + 0.3 || Math.abs(X * S + Z * C) > q.hd + 0.3; }));
@@ -114,7 +116,11 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
   const group = new THREE.Group(), own = [];
   const out = (x, z) => ({ x: (x - sx) * c - (z - sz) * s, z: (x - sx) * s + (z - sz) * c }), into = (x, z) => ({ x: x * c + z * s + sx, z: -x * s + z * c + sz });
   group.add(b.finish()); group.rotation.y = -yaw; { const o = out(0, 0); group.position.set(o.x, -sy, o.z); } scene.add(group);
-  const W = { group, sit, sun: null, controls: [], hazards: [], hit: null, shift: new V3(), held: false };
+  let car = null; if (v.live) { // the driver's seat is where the patient is, so the car goes round them
+    car = createCar({ color: '#4f6d86', damage: 0.7, low }); car.around('FL', 0); const q = into(car.group.position.x, car.group.position.z); car.group.position.set(q.x, sy, q.z); car.group.rotation.y = yaw; group.add(car.group); group.updateMatrixWorld(true);
+  }
+  let chair = null; if (sit.chair) { chair = createWheelchair({ color: ['#2b4c7e', '#7a2430', '#2f3338'][sit.seed % 3], low }).around(yaw); const q = into(0, 0); chair.group.position.set(q.x, sy, q.z); group.add(chair.group); }
+  const W = { group, sit, car, chair, sun: null, controls: [], hazards: [], hit: null, shift: new V3(), held: false };
 
   const roofed = () => (d.covers ?? []).slice(0, 8).map((q) => ({ ...q, ...out(q.x, q.z), c: Math.cos((q.yaw ?? 0) - yaw), s: Math.sin((q.yaw ?? 0) - yaw), y: (q.y ?? 3) - sy }));
   /* light */
@@ -141,6 +147,8 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
 
   /* what you can walk through, and on */
   const solids = b.solids.map((q) => ({ ...out(q.x, q.z), hw: q.hw, hd: q.hd, c: Math.cos(q.yaw - yaw), s: Math.sin(q.yaw - yaw) }));
+  if (chair) solids.push({ x: 0, z: 0.02, hw: 0.3, hd: 0.34, c: 1, s: 0 });
+  if (car) solids.push({ x: -car.seat.FL.x, z: 0, hw: 0.9, hd: 2.33, c: 1, s: 0 });
   const level = (x, z) => { const p = into(x, z); return floorAt(d, b, p.x, p.z) - sy; };
   const push = (x, z, r) => { for (let n = 0; n < 2; n++) for (const q of solids) { const dx = x - q.x, dz = z - q.z, X = dx * q.c - dz * q.s, Z = dx * q.s + dz * q.c, ex = q.hw + r - Math.abs(X), ez = q.hd + r - Math.abs(Z); if (ex <= 0 || ez <= 0) continue; let nx = X, nz = Z; if (ex < ez) nx = Math.sign(X || 1) * (q.hw + r); else nz = Math.sign(Z || 1) * (q.hd + r); x = q.x + nx * q.c + nz * q.s; z = q.z - nx * q.s + nz * q.c; } return { x, z }; };
   if (sit.weather === 'rain' && !d.indoor) { // rings only where the ground is flat enough for them to lie on
@@ -158,6 +166,8 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
     /** Moving the patient off a seat: the whole place slides, so that they stay at the centre. */
     slide(dx, dz) { W.shift.x += dx; W.shift.z += dz; group.position.x -= dx; group.position.z -= dz; W.bake = true; },
   });
+  /** Open the driver's door. It's in the way from then on. */
+  W.openDoor = (k) => { const d = car.doors.FL, was = d.solid; d.open = k; W.bake = true; if (d.solid && !was) { const q = d.solid; solids.push({ x: q.x - car.seat.FL.x, z: q.z, hw: q.hw, hd: q.hd, c: Math.cos(q.yaw), s: Math.sin(q.yaw) }); flood = null; } };
   const far = (p) => { const q = out(...p); return new V3(q.x, 0, q.z); }; W.post = far(d.post); W.entryAt = () => far(d.entry).sub(W.shift); W.aedAt = () => { const p = far(d.aed).sub(W.shift); return p; };
   { // where the player walks in from: a clear line, as far off as the place allows, preferably from the first aid post
     const pa = Math.atan2(W.post.x, W.post.z); let best = null; for (let i = 0; i < 36; i++) { const a = (i / 36) * PI * 2; let r = 1.5; while (r < (d.indoor ? 13 : 20) && free(Math.sin(a) * (r + 0.4), Math.cos(a) * (r + 0.4), 0.3)) r += 0.4; while (r > 2 && !free(Math.sin(a) * r, Math.cos(a) * r, 0.75)) r -= 0.4; const k = Math.cos(a - pa) * 4 + (sit.pose.startsWith('sit') || /tripod|slump/.test(sit.pose) ? Math.cos(a) * 3 : 0), inLane = d.lanes?.some((L) => L.kind === 'car' && Math.abs(into(Math.sin(a) * r, Math.cos(a) * r).z - L.a[1]) < 2.4); if (inLane) continue; if (!best || r + k > best.v) best = { v: r + k, r, a }; } W.start = { x: Math.sin(best.a) * best.r, z: Math.cos(best.a) * best.r, yaw: best.a };
@@ -211,17 +221,21 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
     if (h.off) { const o = new THREE.Group(), red = new THREE.MeshStandardMaterial({ color: '#c4261d', roughness: 0.4 }), plate = new THREE.MeshStandardMaterial({ color: '#d9b63a', roughness: 0.6 }); if (/knob/.test(h.off[3])) o.add(new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.05, 14).rotateX(PI / 2), red)); else if (h.off[3] === 'Window') o.add(new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.06, 0.06), new THREE.MeshStandardMaterial({ color: '#d8d8d2' }))); else o.add(new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.26, 0.05), plate), new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.16, 0.12), red)); const p = out(h.off[0], h.off[1]); o.position.set(p.x, h.off[2] - sy, p.z); o.rotation.y = -yaw; z.control = h.off[3]; W.controls.push({ name: h.off[3], group: o, off() { if (!z.on) return false; z.on = false; if (kind === 'machine') look.userData.tick = null; else look.visible = false; return true; } }); }
   }
   flood = null; // the crowd is standing in some of those places now
-  W.sounds = { ...d.sound, engine: sit.hazards.includes('machine') ? 1 : 0, alarm: W.hazards.some((h) => h.alarm) };
+  W.sounds = { ...d.sound, engine: sit.hazards.includes('machine') ? 1 : car ? 0.35 : 0, alarm: W.hazards.some((h) => h.alarm) };
 
   /** A fire near the patient that keeps spreading. It only exists if there's room to pull them clear. */
   if (sit.trap?.kind === 'blaze' && [0.6, 1.2, 1.8, 2.4].every((k) => W.bed(0, -k))) {
     const at = [[0.5, 2.5], [-0.5, 2.5], [1.1, 2.3], [-1.1, 2.3], [0, 2.7], [1.8, 1.8], [-1.8, 1.8]].map(([x, z]) => [x * sit.trap.side, z]).find(([x, z]) => W.free(x, z, 0.3));
     if (at) { const q = into(...at), look = blazeLook(); look.position.set(q.x, sy + W.height(...at), q.z); group.add(look); W.hazards.push((W.blaze = { kind: 'blaze', x: q.x, z: q.z, r: START, slow: 1.2, on: true, in: 0, look, t: 0, away: () => Math.hypot(q.x - into(W.shift.x, W.shift.z).x, q.z - into(W.shift.x, W.shift.z).z), get clear() { return this.away() > SAFE; } })); W.sounds.fire = 1; }
   }
+  if (car && sit.trap.fire) { // under the crumpled hood
+    const at = [-car.seat.FL.x, 1.95], q = into(...at), look = blazeLook(); look.children[0].visible = false; look.position.set(q.x, sy + 0.72, q.z); group.add(look);
+    W.hazards.push((W.blaze = { kind: 'blaze', x: q.x, z: q.z, r: START, pace: HOOD, slow: 1.2, on: true, in: 0, look, t: 0, away: () => Math.hypot(q.x - into(W.shift.x, W.shift.z).x, q.z - into(W.shift.x, W.shift.z).z), get clear() { return this.away() > SAFE; } })); W.sounds.fire = 1;
+  }
   W.tick = (t, dt = 0, me = null, cam = null) => { // me: the player, once they are in the scene
-    if (cam) { EYE.copy(cam); W.torch?.position.set(cam.x, cam.y - 0.12, cam.z); } W.loudest = 0; W.native?.tick(t); if (W.sky) W.sky.material.uniforms.uT.value = t; if (cam) { if (W.sky) W.sky.position.copy(cam); W.falling?.userData.tick(t, dt, cam, W.shift); }
+    car?.tick(t); if (cam) { EYE.copy(cam); W.torch?.position.set(cam.x, cam.y - 0.12, cam.z); } W.loudest = 0; W.native?.tick(t); if (W.sky) W.sky.material.uniforms.uT.value = t; if (cam) { if (W.sky) W.sky.position.copy(cam); W.falling?.userData.tick(t, dt, cam, W.shift); }
     d.tick?.(t); for (const m of d.moving ?? []) m.userData.tick?.(t); const p = me ? into(me.x + W.shift.x, me.z + W.shift.z) : { x: 999, z: 999 }; for (const L of lanes) drive(L, dt, p);
-    if (W.blaze?.going && dt) { const h = W.blaze; h.t += dt; h.r = reach(h.t); h.look.userData.size(h.r); if (h.away() < h.r + 0.55) { h.near = (h.near ?? 0) + dt; if (h.near > 3) { h.near = 0; W.hit?.('reached'); } } }
+    if (W.blaze?.going && dt) { const h = W.blaze; h.t += dt * (h.pace ?? 1); h.r = reach(h.t); h.look.userData.size(h.r); if (h.away() < h.r + 0.55) { h.near = (h.near ?? 0) + dt; if (h.near > 3) { h.near = 0; W.hit?.('reached'); } } }
     for (const h of W.hazards) { h.look.userData.tick?.(t); if (!me) continue; h.in = h.on && Math.hypot(p.x - h.x, p.z - h.z) < h.r ? h.in + dt : Math.max(0, h.in - dt); if (h.in > h.slow) { h.in = 0; W.hit?.(h.kind); } }
     if (!crowd && atlas && gang.length) crowd = new Crowd(group, gang, tint); if (crowd && cam) crowd.tick(t, dt, into(cam.x + W.shift.x, cam.z + W.shift.z));
   };

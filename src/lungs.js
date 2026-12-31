@@ -1,5 +1,6 @@
 // What a stethoscope hears on each side of the chest. No graphics, and never put into words before the handover. The sounds are real recordings, played by audio.js.
 import { maker } from './situations.js';
+import { MORE } from './more/index.js';
 
 /** The recordings, and how many different breaths there are of each. */
 export const CLIPS = { normal: 3, wheeze: 3, crackles: 3, rhonchi: 2, stridor: 2 };
@@ -21,8 +22,9 @@ export function lungsFor(s, { seen = {}, tissue = {} } = {}) {
   if (id === 'smoke') v.kind = roll < 0.5 ? 'wheeze' : 'rhonchi';
   if (id === 'tension') v.air = 0.8;
   if (id === 'pesticide') v.kind = 'rhonchi';
+  if (MORE[id]?.lungs) Object.assign(v, MORE[id].lungs);
   const hole = (seen.marks ?? []).find((m) => m.kind === 'hole'); if (hole && seen.suck) v[hole.at[0] >= 0 ? 'L' : 'R'] = { air: 0.12 };
-  for (const q of ['L', 'R']) { const t = tissue['ribs' + q]; if (t?.air) v[q] = { air: tissue.trachea?.dev ? 0 : 0.25 }; else if (t?.flail) v[q] = { air: 0.4 }; }
+  for (const q of ['L', 'R']) { const t = tissue['ribs' + q]; if (t?.quiet) v[q] = { air: 0.2 }; else if (t?.air) v[q] = { air: tissue.trachea?.dev ? 0 : 0.25 }; else if (t?.flail) v[q] = { air: 0.4 }; }
   return { ...v, ...structuredClone(s?.lungs ?? {}) };
 }
 

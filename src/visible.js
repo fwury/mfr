@@ -2,6 +2,8 @@
 // A mark: { kind, at: [x, y, z] on the body chart, r: size in metres, k: strength 0 to 1, to?: where a streak runs to }
 // The rest: { marks, jvd, distend, flail, wet, eyes: {L, R}, mouth: {broken, bitten, soot}, tag, limbs: { handL: { weak, numb } }, noise, suck }
 import { maker } from './situations.js';
+import { MORE } from './more/index.js';
+import { SIZE } from './marks.js';
 import { HAIR, PATCH, DEVICE } from './chest.js';
 
 /** Kinds of mark, in the order the shader knows them (1 upward). */
@@ -16,6 +18,7 @@ const flip = (p) => [-p[0], p[1], p[2]], side = (name, s) => (s === 'R' ? flip(A
 export const mark = (kind, spot, s = 'L', r = 0.03, k = 1, to) => ({ kind, at: Array.isArray(spot) ? spot : side(spot, s), r, k, ...(to && { to: side(to, s) }) });
 /** The same leak, from the nose instead of the ear. */
 export const noseRun = (m) => { const s = m.at[0] < 0 ? 'R' : 'L'; return { at: side('nose', s), to: side('noseRun', s), r: 0.0055 }; };
+const NOWHERE = { pt: { rest: [0.1, 1.2, 0.12] } }; // for looking at a condition without a body
 const empty = () => ({ marks: [] });
 const other = (s) => (s === 'L' ? 'R' : 'L');
 /** Raised, itchy welts over several places. */
@@ -23,18 +26,18 @@ const hives = () => [mark('hives', 'upperChest', 'L', 0.075), mark('hives', 'nec
 const openBreak = (pt) => [{ kind: 'bone', at: pt, r: 0.026, k: 1 }];
 
 /** What a call's patient shows. The same call always gives the same signs. s: the situation; injury and wound with their chart points. */
-export function seenFor(s, { injury = null, wound = null, volume = 5000, rest = [] } = {}) {
+export function seenFor(s, { skin = null, injury = null, wound = null, volume = 5000, rest = [] } = {}) {
   const v = empty(); if (!s) return v; const r = maker((s.seed ^ 0x2c1b3c6d) >>> 0), yes = (p) => r() < p, id = s.condition, L = r() < 0.5 ? 'L' : 'R', add = (...m) => v.marks.push(...m), loc = s.base?.loc ?? 'A';
-  const hurt = injury?.region.replace(/[LR]$/, ''), crash = /^(height|struck|sled|stairs|crush)$/.test(id);
+  const hurt = injury?.region.replace(/[LR]$/, ''), crash = /^(height|struck|crash|sled|stairs|crush)$/.test(id);
   // The head
-  if (/^(height|struck|concussion|assault)$/.test(id)) {
+  if (/^(height|struck|crash|concussion|assault)$/.test(id)) {
     if (yes(0.55)) add(mark('graze', yes(0.5) ? 'forehead' : 'cheek', L, 0.024, 0.8));
     if (id !== 'assault' && yes(loc === 'A' ? 0.12 : 0.35)) add(yes(0.6) ? mark(yes(0.5) ? 'clear' : 'pink', 'ear', L, 0.006, 1, 'earRun') : mark(yes(0.5) ? 'clear' : 'pink', 'nose', L, 0.0055, 1, 'noseRun'));
     if (loc !== 'A' && yes(0.4)) v.eyes = { [L]: 1.1 };
     if (yes(id === 'assault' ? 0.35 : 0.15)) v.mouth = { broken: 1 };
   }
   if (/^(gunshot|stab)$/.test(id) && wound) v.marks.unshift(id === 'gunshot' ? { kind: 'puncture', at: wound.pt.rest, r: 0.012, k: 1 } : { kind: 'cut', at: wound.pt.rest, r: 0.02, k: 1 });
-  if (id === 'tension') v.jvd = 0.9;
+  if (id === 'tension') { v.jvd = 0.9; v.still = (s.tissue?.ribsL ? 'L' : 'R'); }
   for (const x of rest) v.marks.push(x.wound ? { kind: 'blood', at: x.pt.rest, r: 0.03, k: 1 } : { kind: 'fresh', at: x.pt.rest, r: 0.034, k: 0.9 }, ...(x.wound ? [{ kind: 'cut', at: x.pt.rest, r: 0.018, k: 1 }] : [])); // second and third injuries
   // Limbs
   if (injury?.kind === 'fracture' && /^(thigh|shin|forearm|upperArm)$/.test(hurt) && /^(height|struck|crush|leg|sled)$/.test(id) && yes(0.25)) add(...openBreak(injury.pt.rest));
@@ -44,6 +47,9 @@ export function seenFor(s, { injury = null, wound = null, volume = 5000, rest = 
   if (/^(dive|spine)$/.test(id)) { const n = id === 'dive' ? 0.9 : 0.4; v.limbs = { footL: { weak: n, numb: n }, footR: { weak: n, numb: n }, ...(id === 'spine' && { handL: { weak: 0.2, numb: 0.6 }, handR: { weak: 0.2, numb: 0.6 } }) }; }
   if (wound?.open) { v.marks.unshift({ kind: 'hole', at: wound.pt.rest, r: 0.018, k: 1 }); v.suck = 1; }
   if (s.mark?.kind === 'soot') v.mouth = { ...v.mouth, soot: 1 };
+  if (injury?.bone) add(...openBreak(injury.pt.rest));
+  if (s.mark?.skin && s.mark.kind && skin) add({ kind: s.mark.kind, at: skin.rest, r: SIZE[s.mark.kind] ?? 0.03, k: 1 });
+  MORE[id]?.see?.(v, { size: (k) => SIZE[k], skin: skin ?? NOWHERE.pt, AT, mark, L, other, yes, loc, wound: wound ?? NOWHERE, injury: injury ?? NOWHERE });
   // Illness
   if (id === 'anaphylaxis' ? yes(0.85) : id === 'allergy') add(...hives().slice(0, id === 'allergy' ? 4 : 6).filter((m) => id !== 'allergy' || m.at[0] > 0.3 || m.at[0] < -0.3));
   if (id === 'opioid') { if (yes(0.6)) add(mark('needle', 'elbowPit', L, 0.022)); if (yes(0.15)) add(mark('patch', 'shoulder', other(L), 0.02)); }
