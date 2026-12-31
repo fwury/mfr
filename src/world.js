@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Build, loadGround, setBase, skyline, parts, CARS, CANVAS } from './kit.js';
 import * as OWN from './places.js';
 import { TORONTO_BUILD, TORONTO_NEEDS } from './toronto/build.js';
-import { Human, POSES } from './body.js';
+import { Human, POSES, EYE, SHADE, setDetail } from './body.js';
 import { REACH } from './render.js';
 import { maker, PLACES } from './situations.js';
 import { blazeLook, reach, START, SAFE } from './extricate.js';
@@ -97,14 +97,14 @@ function hazardLook(kind, h, group) {
   const o = new THREE.Group(); o.position.set(h.x, 0, h.z); group.add(o);
   if (kind === 'fire' && h.flame) { const f = flame(); f.position.set(h.flame[0] - h.x, h.flame[1], h.flame[2] - h.z); o.add(f); o.userData.tick = f.userData.tick; }
   if (kind === 'electric') { const w = new THREE.Mesh(new THREE.CircleGeometry(0.75, 26).rotateX(-PI / 2).scale(1.2, 1, 0.8), new THREE.MeshStandardMaterial({ color: '#20262a', roughness: 0.04, metalness: 0.5, transparent: true, opacity: 0.75 })); w.position.y = 0.008; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot(), color: '#bfe3ff', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })), c = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.022, 6, 20, 4).rotateX(PI / 2), new THREE.MeshStandardMaterial({ color: '#1b1d1e' })); c.position.y = 0.03; s.position.set(0.28, 0.08, 0); o.add(w, s, c); o.userData.tick = (t) => { const on = Math.sin(t * 2.1) + Math.sin(t * 5.3) > 1.1 && Math.sin(t * 60) > -0.2; s.scale.setScalar(on ? 0.5 + 0.3 * Math.sin(t * 91) : 0.001); }; }
-  if (kind === 'machine') { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.3, 6).rotateZ(PI / 2), new THREE.MeshStandardMaterial({ color: '#d9b63a', roughness: 0.5 })), k = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.24, 0.05), new THREE.MeshStandardMaterial({ color: '#c4362b' })); m.add(k); m.position.set(-0.9, 0.62, 0.7); m.rotation.y = 0.9; o.add(m); o.userData.tick = (t) => { m.rotation.x = t * 14; }; }
+  if (kind === 'machine' && h.look !== false) { /* look: false when the place shows its own machine */ const m = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.3, 6).rotateZ(PI / 2), new THREE.MeshStandardMaterial({ color: '#d9b63a', roughness: 0.5 })), k = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.24, 0.05), new THREE.MeshStandardMaterial({ color: '#c4362b' })); m.add(k); m.position.set(-0.9, 0.62, 0.7); m.rotation.y = 0.9; o.add(m); o.userData.tick = (t) => { m.rotation.x = t * 14; }; }
   if (kind === 'gas' && h.cloud) { for (let i = 0; i < 12; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot(), color: '#d3dc8e', transparent: true, opacity: 0.2, depthWrite: false })); s.position.set((Math.random() - 0.3) * 2.6, 0.2 + Math.random() * 1, (Math.random() - 0.5) * 2.6); s.scale.setScalar(1.6 + Math.random()); s.userData.y = s.position.y; o.add(s); } o.userData.tick = (t) => o.children.forEach((s, i) => { s.position.y = s.userData.y + 0.12 * Math.sin(t * 0.5 + i); }); }
   return o;
 }
 
 /* ---------- the world ---------- */
 export async function createWorld(scene, renderer, sit, { quality = 'high' } = {}) {
-  await loadGround(NEEDS[sit.place]);
+  setDetail(quality); await loadGround(NEEDS[sit.place]);
   const rnd = maker(sit.seed ^ 0x5f3759df), low = quality === 'low', dim = sit.time === 'night' || sit.time === 'evening', b = new Build({ low, rnd, wet: sit.weather === 'rain' });
   const v = { event: sit.event, occasion: sit.occasion, time: sit.time, weather: sit.weather, crowd: sit.crowd, dim, season: PLACES[sit.place].cold ? 'winter' : rnd() < 0.25 ? 'autumn' : 'summer' }, d = BUILD[sit.place](b, v, scene, { quality });
   let [sx, sz, yaw, sy = 0] = d.spots[sit.spot]; const c = Math.cos(yaw), s = Math.sin(yaw);
@@ -127,12 +127,12 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
     W.sun = new THREE.DirectionalLight(d.indoor.warm ? '#ffeacb' : '#f7fbff', d.indoor.key); W.sun.position.set(2.5, 12, 3); own.push(W.sun); W.grade = { exposure: 1.1, shade: [0.99, 1, 1.02], light: d.indoor.warm ? [1.01, 1, 0.98] : [1, 1, 1] };
   } else {
     const k = sky(sit.time, sit.weather, rnd() * PI * 2); env = surround(renderer, k); scene.environment = env.texture; scene.environmentIntensity = k.fill; W.grade = { ...MOOD[sit.time] ?? MOOD.day, exposure: k.exposure }; const m = dome(k, 0); own.push(m); W.sky = m; scene.fog = new THREE.FogExp2(k.hor.clone().multiplyScalar(k.night ? 0.7 : 0.95), k.fog);
-    W.sun = new THREE.DirectionalLight(k.key, k.power); W.sun.position.copy(k.dir).multiplyScalar(16); own.push(W.sun); const far = skyline(d.skyline ?? 'trees', new THREE.Color(PLACES[sit.place].cold ? '#8d99a0' : d.skyline ? '#7d8890' : '#55694a').multiplyScalar(k.night ? 0.35 : 1)); far.position.x = -group.position.x * 0; group.add(far);
+    W.sun = new THREE.DirectionalLight(k.key, k.power); W.sun.position.copy(k.dir).multiplyScalar(16); own.push(W.sun); if (d.skyline !== false) { const far = skyline(d.skyline ?? 'trees', new THREE.Color(PLACES[sit.place].cold ? '#8d99a0' : d.skyline ? '#7d8890' : '#55694a').multiplyScalar(k.night ? 0.35 : 1)); group.add(far); } /* skyline: false when a place draws its own background */
     if (sit.weather === 'rain' || sit.weather === 'snow') { const f = falling(sit.weather); own.push(f); W.falling = f; }
   }
   { // Two shadow maps for the one sun: people and cars, and everything that stands still, which is drawn only once (see render.js).
     const dir = W.sun.position.clone().normalize(), wide = d.indoor ? 15 : REACH.still, fit = (l, r, back) => { l.position.copy(dir).multiplyScalar(back); Object.assign(l.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 1, far: back * 2 + 10 }); l.shadow.camera.updateProjectionMatrix(); l.shadow.bias = -0.0004; l.shadow.normalBias = 0.025; };
-    W.still = new THREE.DirectionalLight('#000000', 1); fit(W.sun, REACH.live, 26); fit(W.still, wide, 64); W.still.shadow.camera.layers.set(1); W.sun.castShadow = W.still.castShadow = !low; own.push(W.still);
+    W.still = new THREE.DirectionalLight('#000000', 1); fit(W.sun, REACH.live, 26); W.sun.shadow.camera.layers.enable(SHADE); fit(W.still, wide, 64); W.still.shadow.camera.layers.set(1); W.sun.castShadow = W.still.castShadow = !low; own.push(W.still);
     const fixed = []; group.traverse((o) => { if (o.castShadow) { fixed.push(o); o.castShadow = false; o.layers.enable(1); } }); W.fixed = () => fixed; W.bake = true;
   }
   if (dim) for (const [x, y, z, col, k = 22] of (d.lights ?? []).slice(0, 3)) { const l = new THREE.PointLight(col, k, 26, 1.7); l.position.set(x, y, z); group.add(l); }
@@ -213,7 +213,7 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
     if (at) { const q = into(...at), look = blazeLook(); look.position.set(q.x, sy + W.height(...at), q.z); group.add(look); W.hazards.push((W.blaze = { kind: 'blaze', x: q.x, z: q.z, r: START, slow: 1.2, on: true, in: 0, look, t: 0, away: () => Math.hypot(q.x - into(W.shift.x, W.shift.z).x, q.z - into(W.shift.x, W.shift.z).z), get clear() { return this.away() > SAFE; } })); W.sounds.fire = 1; }
   }
   W.tick = (t, dt = 0, me = null, cam = null) => { // me: the player, once they are in the scene
-    W.loudest = 0; W.native?.tick(t); if (W.sky) W.sky.material.uniforms.uT.value = t; if (cam) { if (W.sky) W.sky.position.copy(cam); W.falling?.userData.tick(t, dt, cam); }
+    if (cam) EYE.copy(cam);     W.loudest = 0; W.native?.tick(t); if (W.sky) W.sky.material.uniforms.uT.value = t; if (cam) { if (W.sky) W.sky.position.copy(cam); W.falling?.userData.tick(t, dt, cam); }
     d.tick?.(t); for (const m of d.moving ?? []) m.userData.tick?.(t); const p = me ? into(me.x + W.shift.x, me.z + W.shift.z) : { x: 999, z: 999 }; for (const L of lanes) drive(L, dt, p);
     if (W.blaze?.going && dt) { const h = W.blaze; h.t += dt; h.r = reach(h.t); h.look.userData.size(h.r); if (h.away() < h.r + 0.55) { h.near = (h.near ?? 0) + dt; if (h.near > 3) { h.near = 0; W.hit?.('reached'); } } }
     for (const h of W.hazards) { h.look.userData.tick?.(t); if (!me) continue; h.in = h.on && Math.hypot(p.x - h.x, p.z - h.z) < h.r ? h.in + dt : Math.max(0, h.in - dt); if (h.in > h.slow) { h.in = 0; W.hit?.(h.kind); } }

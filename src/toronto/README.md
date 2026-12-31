@@ -17,3 +17,10 @@ Optional fields of `place`:
 | `group: 'Toronto'` | Set for you: the heading it's listed under |
 
 Real shops, brands, team names and transit logos are left out or made up. Buildings and public squares are recognizable by their shape.
+
+`build` can also return:
+
+| Field | Meaning |
+|---|---|
+| `skyline: false` | Leave out the painted skyline, because the place draws its own background |
+| `hazards: [{ kind: 'machine', look: false, … }]` | Leave out the spinning yellow shaft, because the place shows its own machine |
