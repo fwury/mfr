@@ -1,5 +1,10 @@
 // Batch 7: illness that mostly happens to children. Everyone here is under 18, so src/kids.js turns the numbers below into their age's.
 export const KIDS = {
+  doubtful: { // what's out of place is in src/worry.js. Rare on purpose
+    c: ['Broken forearm, and a story that keeps changing', 'quiet home', [[1, 'A', 'floorHold floorSit']], { w: 1.6, worry: true, age: [4, 8], hr: [92, 106], rr: [18, 23], injury: [['forearmL', 'forearmR'], 'fracture'], symptom: 'My arm hurts.', pain: '$Part.', score: 'I don’t know.', story: 'I fell.', out: 'No.', hx: 'I broke my other arm.', meds: 'I don’t know.', saw: 'They fell off the couch at home.' }],
+    d: ['A broken forearm, and a story that kept changing. You don’t have to be sure that someone hurt them, and it isn’t yours to work out. You treat the injury, make no accusations, and pass on what you saw and heard.', 'fall', true, 'splint sling csm coldPack calm', {}],
+    plan: () => [],
+  },
   febrile: {
     c: ['Seizure with a fever', 'quiet home crowd food walk', [[4, 'V', 'supine curled'], [2, 'P', 'supine']], { w: 6, age: [1, 5], hr: [100, 116], rr: [16, 22], temp: [39.4, 40.6], look: { flush: 0.8, wet: 0.2 }, mute: true, hx: 'No.', meds: 'Children’s Tylenol, this morning.', saw: 'They’ve had a fever all day. They went stiff and shook all over, for a minute or two.' }],
     d: ['A seizure brought on by a high fever. It’s common under the age of 6 and usually stops by itself. They’re kept safe, never held down, and seen by a doctor.', 'illness', true, 'recovery nilByMouth calm', { avoid: ['drink'] }],

@@ -117,7 +117,7 @@ Why oxygen is here and blood pressure comes later: the [Ontario BLS standards](h
 - Timed notes of findings and interventions
 - Handover to paramedics. At MFR: ATMIST, plus allergies, medications and history
 - If no ambulance is coming: when to get medical help
-- Recognize suspected abuse or neglect, and the duty to report
+- Recognize suspected abuse or neglect, and the duty to report. In the game: one rare case, with a child
 
 ---
 
