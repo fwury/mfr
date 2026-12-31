@@ -8,6 +8,7 @@ import { plan } from './course.js';
 import { refusal } from './refuse.js';
 import { plan as trouble } from './trouble.js';
 import { moreInjuries, pace, weightAt, levelOf } from './hard.js';
+import { trapFor } from './extricate.js';
 import { belongings } from './treat.js';
 import { TORONTO } from './toronto/data.js';
 const s = (d, tags, act, seat) => ({ d, tags: tags.split(' '), act, seat });
@@ -237,7 +238,8 @@ export function roll({ seed = Math.floor(Math.random() * 2 ** 31), level = 'sfa'
     facts: { ...painStory(id, burnt && /burn|scald|chem/i.test(burnt.kind) || /urn/.test(id) ? 'burn' : injury?.kind ?? (wound ? 'cut' : 'other'), c.score), place: `${cap(title)}. We’re ${P.where}.`, story: said('story', c.story ?? 'I don’t really know.'), symptom: said('symptom', c.symptom ?? 'Not great.'), pain: said('pain', c.pain ?? 'Nowhere, really.') + told, score: said('score', c.score ?? 'Three.'), when: said('when', pick(r, ['About five minutes ago.', 'Ten minutes, maybe.', 'Just now.'])), allergies: said('allergies', noAspirin ? 'Aspirin. My face swells up.' : c.allergy ?? pick(r, ['Penicillin. It gives me a rash.', 'None that I know of.', 'None.'])), medications: (own ? (_, b) => word(b) : said)('medications', c.meds ?? pick(r, ['Nothing.', 'Just vitamin D.', 'The odd Advil.'])), history: said('history', c.hx ?? pick(r, ['No. I’m usually healthy.', 'Nothing much.'])), lastMeal: said('lastMeal', c.meal ?? pick(r, ['A sandwich, about two hours ago.', 'Breakfast, around eight.', 'Some water just now, and toast this morning.'])), doing: said('doing', sp.act), hit: fell ? 'Yes. I hit the ground pretty hard when I went down.' : word(c.hit) ?? 'No.', out: word(c.out) ?? 'No, I don’t think so.', breath: word(c.breath) ?? 'No, my breathing’s fine.', chest: word(c.chest) ?? 'No.', fast: c.fast ?? null, ed: edDrug ? 'Uh… yes. Last night.' : sex === 'male' ? 'No.' : 'No, nothing like that.' },
     saw: vague ? 'I didn’t see it. They were already like this.' : said('saw', c.saw ?? 'I didn’t see it. They were like this when I got here.'), name: P.name, where: P.where, aed: P.aed, aedSay: P.aedSay, far: !!P.far,
   };
-  out.trouble = trouble(out, maker(seed ^ 0x4c1d), { ...(/firm|later/.test(won) && { lash: false }), ...want.trouble }); return out;
+  out.trap = want.trap !== undefined ? want.trap : trapFor({ ...out, loc }, maker(seed ^ 0x77e13));
+  out.trouble = trouble(out, maker(seed ^ 0x4c1d), { ...(/firm|later/.test(won) && { lash: false }), ...(out.trap && { angry: false, late: false }), ...want.trouble }); return out;
 }
 const near = (d) => d.replace(/^lying or sitting /, '').split(',')[0];
 

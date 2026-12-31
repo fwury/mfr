@@ -54,6 +54,7 @@ const PIC = {
   arm: fig('45 70 210 210', '<path class="fig" d="M224 176l8 46-104-8 2-22 72 2z"/><path class="cl" d="M136 92l14 8 88 126-112-8-10-34zM136 92l-20 92"/>'),
   tubular: fig('45 70 210 210', '<path class="fig" d="M224 176l8 46-120-68 12-20 74 46z"/><path class="cl" d="M100 124l14-14 126 104-16 20z"/>'),
   ...Object.fromEntries([['high', 158], ['crest', 188], ['hip', 218]].map(([k, y]) => [`bind:${k}`, fig('62 128 176 160', `<path class="band" d="M108 ${y}h84v20h-84z"/>`)])),
+  drag: '<svg viewBox="0 0 160 120" aria-hidden="true"><path class="fig" d="M20 92h66c6 0 10 4 10 8v4H20zM112 84a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM128 34a10 10 0 1 1 20 0 10 10 0 0 1-20 0zM132 48h14l6 34v26h-9V84l-6-14-5 38h-9l5-42-18 20-7-6z"/><path class="fig" d="M66 62H30l10-10-5-5-19 19 19 19 5-5-10-10h36z" opacity=".55"/></svg>',
   pad: '<svg viewBox="0 0 120 120" aria-hidden="true"><path class="cl" d="M22 42l70-10 8 52-70 10zM30 94l70-10v8l-69 11zM30 103l70-11v8l-69 11z"/></svg>',
 };
 /** Ways to use one item, as pictures. */

@@ -6,7 +6,7 @@ import { start, TAG, ORDER, markMCI } from './mci.js';
 import { box, std, mesh, canvasTex } from './park.js';
 
 const V3 = THREE.Vector3, COLOR = { green: '#1f8a3f', yellow: '#e2b21c', red: '#c8261c', black: '#17191b' };
-const KEEP = ['pose', 'exposed', 'splints', 'slings', 'maskOn', 'covered', 'pads', 'rolled', 'opa', 'npa', 'collar', 'binderAt', 'bandTimes', 'face', 'fluidKind', 'poolFor', 'pool2For', 'mouthUntil', 'touch', 'touchSet'];
+const KEEP = ['pose', 'exposed', 'splints', 'slings', 'maskOn', 'covered', 'pads', 'rolled', 'opa', 'npa', 'collar', 'binderAt', 'bandTimes', 'face', 'fluidKind', 'pool2For', 'mouthUntil', 'touch', 'touchSet'];
 /** A card on a loop of string. */
 function card(tag) {
   const t = canvasTex(128, 192, (g, w, h) => { g.fillStyle = '#f4f1e6'; g.fillRect(0, 0, w, h); g.fillStyle = COLOR[tag]; g.fillRect(0, h * 0.42, w, h * 0.58); g.fillStyle = tag === 'yellow' ? '#1b1b1b' : '#fff'; g.font = '700 25px Arial'; g.textAlign = 'center'; g.fillText(TAG[tag][0].toUpperCase().slice(0, 9), w / 2, h * 0.76); g.fillStyle = '#17191b'; g.font = '700 26px Arial'; g.fillText('TRIAGE', w / 2, h * 0.27); });
@@ -16,17 +16,17 @@ const CRIES = ['Help! Somebody help me!', 'Over here! Please!', 'It hurts! Oh Go
 const cries = (c) => c.P.loc === 'A' && !c.P.arrest && c.P.o2 > 80 && c.sit.cat !== 'red';
 
 export function createMCI(G) {
-  const S = G.S; let list = [], at = 0, calls = 0, spoke = 0;
+  const S = G.S; let list = [], at = 0, calls = 0, spoke = 0, mine = null;
   const on = () => list.length > 0, cur = () => list[at], who = (c) => `the person in the ${c.h.person.short.toLowerCase()}`;
   const save = (c) => { for (const k of KEEP) c.keep[k] = S[k]; c.blanket = G.blanket; };
   const load = (c) => { for (const k of KEEP) S[k] = c.keep[k]; G.blanket = c.blanket ?? null; };
 
   /** Put everyone in place. The first is already there as the ordinary patient. */
   async function begin(sit) {
-    end(); const all = sit.casualties; list = [{ sit: { ...all[0], casualties: undefined }, h: G.patient, P: G.P, keep: {} }]; firstTouches(list[0]); save(list[0]);
+    end(); const all = sit.casualties; list = [{ sit: { ...all[0], casualties: undefined }, h: G.patient, P: G.P, keep: {} }]; list[0].blood = mine = G.blood; firstTouches(list[0]); save(list[0]);
     const spots = places(all.length - 1);
-    for (let i = 1; i < all.length; i++) { const s = all[i], person = await G.dressed(s); S.sit = s; G.build({ ...s, person }); const c = { sit: s, h: G.patient, P: G.P, keep: {} }; firstTouches(c); save(c); const p = spots[i - 1]; c.h.pos.set(p.x, G.world.height(p.x, p.z), p.z); c.h.yaw = ((i * 2.4) % 1.3) - 0.65; c.h.update(0.01); list.push(c); }
-    at = 0; G.use(list[0].h, list[0].P); S.sit = list[0].sit; load(list[0]); G.redraw();
+    for (let i = 1; i < all.length; i++) { const s = all[i], person = await G.dressed(s); S.sit = s; G.build({ ...s, person }); const c = { sit: s, h: G.patient, P: G.P, keep: {} }; c.blood = s.wound ? G.newBlood() : null; if (c.blood) G.blood = c.blood; firstTouches(c); save(c); const p = spots[i - 1]; c.h.pos.set(p.x, G.world.height(p.x, p.z), p.z); c.h.yaw = ((i * 2.4) % 1.3) - 0.65; c.h.update(0.01); list.push(c); }
+    at = 0; G.blood = mine; G.use(list[0].h, list[0].P); S.sit = list[0].sit; load(list[0]); G.redraw();
   }
   function firstTouches(c) { if (c.sit.tongue) c.P.tongue = true; c.P.plan = []; c.beat = Math.random() * 3; c.h.setSigns(signs(c.P)); }
   /** Clear ground around the first casualty, close enough to see and far enough to have to walk to. */
@@ -37,16 +37,20 @@ export function createMCI(G) {
   }
   /** Make casualty i the one your hands are on. */
   function go(i) {
-    if (i === at || !list[i]) return; const c = list[at], d = list[i]; G.letGo(); save(c); c.h.setSpotGlow(null); c.h.setRegionGlow(null, null); if (G.pool.visible) { c.stain?.removeFromParent(); c.stain = G.pool.clone(); G.scene.add(c.stain); } G.pool.visible = G.pool2.visible = false; c.h.over ??= {};
-    const { x, z } = d.h.pos; G.slide(x, z, d.h); for (const o of list) { if (o !== d) { o.h.pos.x -= x; o.h.pos.z -= z; } for (const m of [o.blanket, o.stain]) if (m) { m.position.x -= x; m.position.z -= z; } if (o.goal) { o.goal.x -= x; o.goal.z -= z; o.trip = null; } }
-    d.h.pos.x = d.h.pos.z = 0; d.h.pos.y = 0; at = i; G.use(d.h, d.P); S.sit = d.sit; load(d); if (d.stain) { d.stain.removeFromParent(); d.stain = null; } S.poolFor = null; d.reached ??= S.t; G.bagsHere();
+    if (i === at || !list[i]) return; const c = list[at], d = list[i]; G.letGo(); save(c); c.h.setSpotGlow(null); c.h.setRegionGlow(null, null); G.pool2.visible = false; c.h.over ??= {};
+    const { x, z } = d.h.pos; at = i; G.slide(x, z);
+    d.h.pos.set(0, 0, 0); G.use(d.h, d.P); if (d.blood) G.blood = d.blood; S.sit = d.sit; load(d); S.pool2For = null; d.reached ??= S.t; G.bagsHere();
+  }
+  /** The place has moved under the person you're with, so everyone else goes along with it. */
+  function slid(x, z) {
+    for (const o of list) if (o !== cur()) { for (const q of [o.h.pos, o.goal, o.blanket?.position]) if (q) { q.x -= x; q.z -= z; } o.trip = null; }
   }
   /** One casualty nobody is looking at. */
   function idle(c, i, gdt, dt) {
     const P = c.P, held = G.npcs.some((n) => n.job?.type === 'press' && n.job.cas === i && n.at) ? 0.85 : 0; tongue(c, i, gdt);
     for (let left = gdt; left > 0; left -= 1) step(P, Math.min(1, left), { pressure: held }); const s = signs(P); c.h.setSigns({ pale: s.pale, cyan: s.cyan, wet: s.wet, flush: s.flush });
     c.beat += (Math.max(0, P.rr) / 60) * gdt; const k = c.beat % 1; c.h.breath = P.rr > 0.5 ? Math.sin(Math.PI * Math.min(1, k / 0.8)) ** 1.3 * P.depth : 0; c.h.lidTarget = P.loc === 'A' && !P.arrest ? 0 : P.loc === 'V' ? 0.8 : 1; c.h.mouthOpen = 0; c.h.press = 0; c.h.woundR = P.wound ? 0.018 + 0.036 * P.wound.spread : 0;
-    if (c.goal) stroll(c, dt); c.h.update(dt);
+    if (c.goal) stroll(c, dt); c.h.update(dt); c.blood?.update(P, c.h, G.world, { gdt, dt });
   }
   /** A tongue that has fallen back blocks the airway until someone opens it, and falls back again if they're left lying flat. */
   function tongue(c, i, gdt) {
@@ -83,6 +87,6 @@ export function createMCI(G) {
   function marks(first = []) {
     return markMCI({ name: S.incident.name, arrived: S.events.find((e) => e.id === 'arrived')?.t ?? 0, end: S.t, events: S.events, first, cas: list.map((c) => { const w = c.P.wound; return { name: who(c), cat: c.sit.cat, tag: c.tag, at: c.tagAt, truth: c.truth, now: start(c.P, { walks: c.sit.walks }), needs: { ...(c.sit.tongue && { airway: c.opened ?? null }), ...(c.sit.mci === 'bleed' && { bleed: w?.held > 0.5 ? c.bled ?? null : null }) } }; }) });
   }
-  function end() { for (const c of list) { if (c.h !== G.patient) c.h.dispose(); c.stain?.removeFromParent(); if (c.blanket && c.blanket !== G.blanket) c.blanket.removeFromParent(); } list = []; at = 0; }
-  return { begin, tick, go, putTag, callWalkers, hits, walkTo, numbers, sayNumbers, marks, describe, end, on, who, get list() { return list; }, get at() { return at; } };
+  function end() { if (mine) G.blood = mine; for (const c of list) { if (c.h !== G.patient) c.h.dispose(); if (c.blood && c.blood !== mine) c.blood.dispose(); if (c.blanket && c.blanket !== G.blanket) c.blanket.removeFromParent(); } list = []; at = 0; }
+  return { begin, slid, tick, go, putTag, callWalkers, hits, walkTo, numbers, sayNumbers, marks, describe, end, on, who, get list() { return list; }, get at() { return at; } };
 }

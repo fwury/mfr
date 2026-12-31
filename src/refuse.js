@@ -12,8 +12,8 @@ export const refusal = (id, soft, r, crowd = true) => { const n = r(); return id
 /** What they say when they've had enough. */
 export const QUIT = ['Stop. Please stop. I’ve changed my mind. I just want to go home.', 'Okay, that’s enough. I don’t want any more of this.', 'No, stop. I don’t want you to do any more. Leave me be.'];
 
-const TREAT = new Set(['dressing', 'bandage', 'eyepad', 'splint', 'sling', 'pad', 'clean', 'rinse', 'eyewash', 'warm', 'cold', 'heat', 'oxygen', 'epi', 'inhaler', 'nitro', 'aspirin', 'naloxone', 'pills', 'drink', 'move', 'pressure', 'collar', 'binder', 'tourniquetOn', 'expose', 'blows', 'compressions', 'opa', 'npa', 'suction', 'pinchNose', 'jewel', 'bp', 'spo2', 'pads', 'handHead', 'cspine', 'airway', 'breath', 'pinch']);
-const HANDS = new Set(['feel', 'pulse', 'under', 'touch', 'temp', 'csm', 'sweep', 'listen', 'roll']);
+const TREAT = new Set(['dressing', 'bandage', 'eyepad', 'splint', 'sling', 'pad', 'clean', 'rinse', 'eyewash', 'warm', 'cold', 'heat', 'oxygen', 'epi', 'inhaler', 'nitro', 'aspirin', 'naloxone', 'pills', 'drink', 'move', 'pressure', 'collar', 'binder', 'tourniquetOn', 'expose', 'blows', 'compressions', 'opa', 'npa', 'suction', 'pinchNose', 'jewel', 'bp', 'spo2', 'drag', 'pads', 'handHead', 'cspine', 'airway', 'breath', 'pinch']);
+const HANDS = new Set(['feel', 'pulse', 'skin', 'under', 'touch', 'temp', 'csm', 'sweep', 'listen', 'roll']);
 /** Laying hands on someone. CSM questions asked out loud don't count. */
 export const isHands = (e) => TREAT.has(e.id) || (HANDS.has(e.id) && !/^Said/.test(e.text ?? ''));
 /** What was done to them against their word. Every entry made while a refusal stood carries s.no. */

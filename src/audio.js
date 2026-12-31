@@ -13,7 +13,7 @@ export function start() {
 }
 /* What a place sounds like. Only sounds that mean something: a car coming, a machine running, an alarm, a few birds. There is no music and no steady background noise. */
 let amb = { birds: 1 }, around, layers = [], beeps;
-const LAYER = { traffic: [150, 0.5, 0.29, 0], engine: [95, 5, 0.34, 1] }; // [Hz, sharpness, volume, how loud it starts]
+const LAYER = { traffic: [150, 0.5, 0.29, 0], engine: [95, 5, 0.34, 1], fire: [420, 0.7, 0.16, 1] }; // [Hz, sharpness, volume, how loud it starts]
 export function ambience(spec = {}) {
   amb = spec; if (!ctx) return; layers.forEach((l) => { l.n.stop(); l.g.disconnect(); }); layers = []; clearInterval(beeps);
   for (const [k, [freq, q, gain, from]] of Object.entries(LAYER)) {
