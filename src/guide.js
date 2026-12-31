@@ -1,0 +1,78 @@
+// The tutorial on screen: a card with the next step and its keys, a ring around the place it means, and a mark on the right choice in a list.
+// What the next step is comes from tutorial.js.
+import * as THREE from 'three';
+import { nextStep, PHASES } from './tutorial.js';
+import { mark, CASES } from './debrief.js';
+import { isLarge } from './treat.js';
+import { SPOTS, REGION_NAME } from './regions.js';
+import { ui } from './ui.js';
+const V3 = THREE.Vector3, $ = (id) => document.getElementById(id), { kbd, esc } = ui;
+
+export function createGuide(G) {
+  const { S } = G; let step = null, last = null, wait = 0, shown = '', ticked = 0;
+  const on = () => S.set.guide && S.sit && !S.ended && !S.over && !S.handing && S.running;
+  /** Everything the tutorial is allowed to look at. */
+  function context() {
+    const P = G.P, sit = S.sit, partner = G.partner, others = G.npcs.filter((n) => !n.partner), free = others.find((n) => !n.job) ?? others[0], hold = G.getHold, K = CASES[sit.condition], m = mark(G.markFor()), w = P.wound, d = w && P.dressings[w.region];
+    const did = (...ids) => S.events.some((e) => ids.includes(e.id)), site = sit.mark?.region ?? w?.region ?? sit.injury?.region, felt = (r) => S.events.some((e) => /^(feel|look|expose|pressure)$/.test(e.id) && (e.region === r || e.regions?.includes(r)));
+    const splint = Object.entries(S.splints).at(-1), job = partner?.job, a = S.aed;
+    return {
+      m, t: S.t, events: S.events, turns: S.turns, notes: S.notes, skipped: S.skipped, mfr: S.level === 'mfr', list: G.talkMode() === 'list', did, care: K.care, spine: !!K.spine,
+      names: { partner: partner && G.nName(partner), bystander: free && G.nName(free) }, helper: !!free && !free.job, partner: partner?.at ? job?.task : null, partnerBusy: !partner || !!job,
+      loc: P.arrest ? 'U' : P.loc, lay: P.arrest || /[PU]/.test(P.loc), arrest: P.arrest, arrestAt: S.events.find((e) => e.s?.arrest)?.t, fit: P.fit > 0, block: P.block, large: isLarge(G.patient.person.look), rr: P.arrest ? 0 : P.rr, fluid: P.fluid ?? 0,
+      wound: w && { rate: w.rate, region: w.region, object: w.object, at: w.at, pad: !!d?.pad, wrap: !!d?.wrap, found: G.bare(w.region) || felt(w.region) }, site, injury: sit.injury?.region ?? site, bareSite: !!site && G.bare(site), bareChest: G.bare('chest'),
+      splint: splint && { region: splint[0], ties: splint[1].ties }, splinted: !!splint, bag: S.bag, item: S.item, panel: S.panel, maskOn: !!S.maskOn,
+      duty: S.duty, left: S.left, walked: S.walked, flat: G.flat(), hazards: G.world.hazards.filter((h) => h.on && (h.kind !== 'fire' || h.control)), lanes: G.world.lanes.length > 0,
+      call: S.call, calling: G.npcs.some((n) => n.job?.type === 'call' || n.job?.task === 'radio' || n.queue?.some((j) => j.task === 'radio')), aed: a && { on: a.on, state: a.state, pads: S.pads.length },
+      head: !!hold('head'), mask: !!hold('mask'), cpr: hold('cpr') && { n: hold('cpr').total }, blow: hold('blow') && { how: hold('blow').tech === 'blows' ? 'back' : hold('blow').tech, n: hold('blow').n }, bagging: !!(hold('mask') || hold('bvm')),
+      nameOf: (r) => REGION_NAME[r] ?? r, unstable: S.events.some((e) => e.s && (e.s.loc !== 'A' || e.s.shock > 0.3 || e.s.o2 < 90)),
+    };
+  }
+  /** Where a step happens, in the scene. */
+  function place(at) {
+    if (!at) return null; const [what, id] = at.split(':'), near = (l) => l.sort((a, b) => a.distanceTo(G.camera.position) - b.distanceTo(G.camera.position))[0], head = (n) => n && n.h.pos.clone().add(new V3(0, 1.5, 0));
+    if (what === 'partner') return head(G.partner); if (what === 'bystander') return head(G.npcs.find((n) => !n.partner && !n.job) ?? G.npcs.find((n) => !n.partner)); if (what === 'patient') return G.regionPos('chest').clone();
+    const props = (f) => near(G.props.filter((p) => f(p) && p.group.visible).map((p) => p.group.getWorldPosition(new V3()).add(new V3(0, 0.12, 0)))); if (what === 'bag') return S.walked && !S.item ? props((p) => p.id === step?.kit) ?? props((p) => p.id === 'bag') : null;
+    if (what === 'prop') return props((p) => p.id === id); if (what === 'control') return props((p) => p.id === 'control' && p.name === id);
+    if (what === 'spot') { const [, k, s] = /^(.*?)([LR])?$/.exec(id), q = SPOTS[k] ? [k, s] : [id]; const sp = SPOTS[q[0]]; if (sp?.at) return G.patient.chartWorld([sp.at[0] * (q[1] === 'R' ? -1 : 1), ...sp.at.slice(1)]); return sp?.region ? G.regionPos(sp.region + (sp.limb ? q[1] : '')) : null; }
+    if (what === 'eyes') return G.patient.mark('eyes'); return G.regionPos(REGION_NAME[what] ? what : what + (G.player.x >= 0 ? 'L' : 'R'));
+  }
+  /** The keys, as they are at this moment: an option on screen shows its own key. */
+  function keys(s) {
+    const opts = ui.active ? [] : ui.keyed(G.opt?.rows ?? []), h = s.timer && G.getHold(s.timer[0]);
+    if (h) { const n = Math.min(s.timer[1], Math.floor(h.secs)); return n >= s.timer[1] ? [['Esc', 'That’s long enough: let go', true]] : [[null, `${n} of ${s.timer[1]} seconds`, true], ['F', 'Hold to speed up time']]; }
+    return s.how.map(([k, t, re]) => { const o = re && opts.find((r) => re.test(r[0])); return [o ? o[4] : k, t, !!o]; });
+  }
+  function draw() {
+    const el = $('guide'); if (!step) { el.hidden = true; shown = ''; return; }
+    const small = !!ui.active || !$('paper').hidden, side = !$('paper').hidden || $('pop').classList.contains('side') && !!ui.active, k = keys(step);
+    const html = `<ol>${PHASES.map((p, i) => `<li class="${i < step.phase ? 'past' : i === step.phase ? 'now' : ''}">${i === step.phase ? p : ''}</li>`).join('')}</ol>${last && S.t - ticked < 6 && !small ? `<s>${esc(last)}</s>` : ''}<h2>${esc(step.do)}${step.n ? `<em>${esc(step.n)}</em>` : ''}</h2>`
+      + `<div class="ks">${k.map(([key, t, live]) => `<p class="${live ? 'live' : ''}">${key ? key.split(/(?<=[A-Z]) (?=[A-Z])/).map(kbd).join('') : ''}<span>${esc(t)}</span></p>`).join('')}</div>${small ? '' : `${step.why ? `<p class="why">${esc(step.why)}</p>` : ''}${step.careful ? `<p class="why care">${esc(step.careful)}</p>` : ''}<button data-skip>${kbd('J')} Skip this step</button>`}`;
+    if (html !== shown) { el.innerHTML = shown = html; } el.hidden = false; el.classList.toggle('small', small); el.classList.toggle('beside', side);
+  }
+  /** The choice to press, in whatever list is open. The first pattern that fits wins. */
+  function highlight() {
+    const scope = ui.active?.el; document.querySelectorAll('.guided').forEach((b) => b.classList.remove('guided')); if (!step || !scope) return;
+    const all = [...scope.querySelectorAll('button[data-i]')], text = (b) => (b.querySelector('span')?.textContent || b.textContent).trim().replace(/^“/, '');
+    for (const re of [step.find ?? []].flat()) { const b = all.find((x) => re.test(text(x)) && !x.classList.contains('on')); if (b) return b.classList.add('guided'); }
+  }
+  const p2 = new V3();
+  function ring() {
+    const el = $('ring'), p = step && !ui.active && !S.task && !S.feel ? place(step.at) : null; if (!p) return void (el.hidden = true);
+    const far = p.distanceTo(G.camera.position); p2.copy(p).project(G.camera); const behind = p2.z > 1; let x = p2.x, y = p2.y; if (behind) { x = -x; y = -1; }
+    const out = behind || Math.abs(x) > 0.86 || Math.abs(y) > 0.8; if (out) { const k = Math.max(Math.abs(x) / 0.86, Math.abs(y) / 0.8, 0.001); x /= k; y /= k; }
+    el.hidden = false; el.classList.toggle('out', out); el.style.translate = `${Math.round((x + 1) / 2 * innerWidth)}px ${Math.round((1 - y) / 2 * innerHeight)}px`; el.style.setProperty('--r', `${Math.round(Math.max(26, Math.min(64, 58 / Math.max(0.6, far))))}px`); el.style.setProperty('--a', `${Math.atan2(-y, x)}rad`);
+  }
+  return {
+    get step() { return step; }, context,
+    tick(dt) {
+      if (!on()) { if (step || shown) { step = null; last = null; draw(); $('ring').hidden = true; highlight(); } return; }
+      wait -= dt; if (wait <= 0) {
+        wait = 0.3; if (!S.task) { const was = step; step = nextStep(context()); if (was && step?.id !== was.id && !S.skipped.has(was.id)) { last = was.do; ticked = S.t; } }
+        draw(); highlight();
+      } ring();
+    },
+    skip() { if (!step || !on()) return false; S.skipped.add(step.id); last = null; step = null; wait = 0; return true; },
+    reset() { S.skipped = new Set(); step = last = null; wait = 0; },
+  };
+}

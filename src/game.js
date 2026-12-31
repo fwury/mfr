@@ -74,7 +74,7 @@ async function stage(sit) {
   S.level = sit?.level ?? S.set.level; S.duty = sit?.level === 'mfr' && !!world.packs; S.kit = new Set(S.duty ? [] : S.level === 'mfr' ? KIT.map((k) => k.id) : ['bag']); S.left = !S.duty; partner = null;
   S.t = { morning: 9, evening: 19, night: 21 }[at.time] ? { morning: 9, evening: 19, night: 21 }[at.time] * 3600 + Math.floor((at.seed % 3000) + 120) : sit ? START + (at.seed % 5400) : START;
   if (patient) { resetPatient(sit ? { ...sit, person } : { person }); } else { patient = new Human({ person, pose: 'supine' }); scene.add(patient.group); }
-  const spots = [[-2.0, 0.9], [-1.5, -2.3]].slice(0, sit?.place === 'home' ? 1 : 2);
+  const spots = [[-2.0, 0.9], [-1.5, -2.3]].slice(0, PLACES[sit?.place]?.helpers ?? 2);
   npcs = spots.map(([x, z], i) => { const h0 = world.near(x, z, 0.3, 1.5), p = nextPerson('bystander'), yaw = Math.atan2(-h0.x, -h0.z), h = new Human({ person: p, pos: [h0.x, world.height(h0.x, h0.z), h0.z], yaw }); scene.add(h.group); return { id: 'n' + (i + 1), pitch: i ? 0.8 : 1.2, short: p.short, real: p.name.split(' ')[0], h, home: h0, homeYaw: yaw, job: null, known: false, walkT: 0 }; });
   if (npcs[1]?.home.distanceTo(npcs[0].home) < 0.8) { npcs[1].home = world.near(1.9, -1.6, 0.3, 1.5); npcs[1].h.pos.copy(npcs[1].home); npcs[1].homeYaw = npcs[1].h.yaw = Math.atan2(-npcs[1].home.x, -npcs[1].home.z); }
   if (S.duty) await joinPartner(); if (sit) theirThings(sit);
@@ -87,7 +87,7 @@ async function stage(sit) {
 }
 /** Someone of the right age, dressed for the weather. */
 async function dressed(sit) {
-  const cold = sit.place === 'winter', swim = /drowning|dive/.test(sit.condition), ok = (p) => { const a = p.look.clothes.map((c) => c.id).join(' '); return cold ? /sweater|field_jacket|longsleeve|denim_shirt/.test(a) && !/shorts/.test(a) : !swim || !/suit|jacket|sweater|overalls/.test(a); };
+  const cold = PLACES[sit.place].cold, swim = /drowning|dive/.test(sit.condition), ok = (p) => { const a = p.look.clothes.map((c) => c.id).join(' '); return cold ? /sweater|field_jacket|longsleeve|denim_shirt/.test(a) && !/shorts/.test(a) : !swim || !/suit|jacket|sweater|overalls/.test(a); };
   let p; for (let i = 0; i < 40; i++) { p = makePerson({ sex: sit.sex, age: sit.age }); if (ok(p)) break; } await loadLook(p.look); return p;
 }
 /** On the practice ground, everything your level carries is already laid out. */
@@ -1346,7 +1346,7 @@ async function sendHandover() {
 
 /* ================= debrief ================= */
 function finish(why) {
-  const h = S.handing, c = { sit: S.sit, events: S.events, notes: S.notes, end: S.t, kit: [...S.kit], turns: S.turns, lungs: lungsOn() ? lungTruth(P.lungs ?? lungsFor(null), { eased: P.eased, fluid: P.fluid }) : null, hazards: [...world.hazards.filter((z) => z.kind !== 'fire' || z.control).map((z) => ({ kind: z.kind, control: z.control })), ...(world.lanes.length && /^(road|hill)$/.test(S.sit.spot) ? [{ kind: S.sit.place === 'street' ? 'traffic' : 'sleds' }] : [])] };
+  const h = S.handing, c = { sit: S.sit, events: S.events, notes: S.notes, end: S.t, kit: [...S.kit], turns: S.turns, lungs: lungsOn() ? lungTruth(P.lungs ?? lungsFor(null), { eased: P.eased, fluid: P.fluid }) : null, hazards: [...world.hazards.filter((z) => z.kind !== 'fire' || z.control).map((z) => ({ kind: z.kind, control: z.control })), ...(world.lanes.length && PLACES[S.sit.place].lanes?.spots.includes(S.sit.spot) ? [{ kind: PLACES[S.sit.place].lanes.hazard }] : [])] };
   if (h) c.handover = gradeHandover(h.f, c, snapshot(P)); S.ended = true; S.handing = h ?? { over: true }; S.debrief = { m: mark(c), c, tab: 'result' }; drawDebrief();
 }
 function drawDebrief() {

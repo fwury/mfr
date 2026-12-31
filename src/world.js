@@ -1,11 +1,12 @@
 // Puts a place together around the patient. The rest of the game expects the patient at the centre of the world, so the place is moved and turned until the chosen spot is there.
 import * as THREE from 'three';
 import { Build, loadGround, setBase, skyline, parts, CARS, CANVAS } from './kit.js';
-import { BUILD, NEEDS } from './places.js';
+import * as OWN from './places.js';
+import { TORONTO_BUILD, TORONTO_NEEDS } from './toronto/build.js';
 import { Human, POSES } from './body.js';
 import { maker, PLACES } from './situations.js';
 
-const V3 = THREE.Vector3, PI = Math.PI;
+const V3 = THREE.Vector3, PI = Math.PI, BUILD = { ...OWN.BUILD, ...TORONTO_BUILD }, NEEDS = { ...OWN.NEEDS, ...TORONTO_NEEDS };
 export const setPlaces = setBase;
 
 /* ---------- sky, light and weather ---------- */
@@ -101,7 +102,7 @@ function hazardLook(kind, h, group) {
 export async function createWorld(scene, renderer, sit, { quality = 'high' } = {}) {
   await loadGround(NEEDS[sit.place]);
   const rnd = maker(sit.seed ^ 0x5f3759df), low = quality === 'low', dim = sit.time === 'night' || sit.time === 'evening', b = new Build({ low, rnd, wet: sit.weather === 'rain' });
-  const v = { event: sit.event, occasion: sit.occasion, time: sit.time, weather: sit.weather, crowd: sit.crowd, dim, season: sit.place === 'winter' ? 'winter' : rnd() < 0.25 ? 'autumn' : 'summer' }, d = BUILD[sit.place](b, v, scene, { quality });
+  const v = { event: sit.event, occasion: sit.occasion, time: sit.time, weather: sit.weather, crowd: sit.crowd, dim, season: PLACES[sit.place].cold ? 'winter' : rnd() < 0.25 ? 'autumn' : 'summer' }, d = BUILD[sit.place](b, v, scene, { quality });
   let [sx, sz, yaw, sy = 0] = d.spots[sit.spot]; const c = Math.cos(yaw), s = Math.sin(yaw);
   if (PLACES[sit.place].spots[sit.spot]?.seat && !/^(sit|tripod|slump)/.test(sit.pose)) { // not on the seat: on clear floor beside it
     const lying = !/^(stand|choke|floor)/.test(sit.pose), seat = { x: sx, z: sz, yaw, hw: lying ? 1.25 : 0.75, hd: 0.28 }, clear = (x, z) => (lying ? [-0.85, -0.4, 0, 0.4, 0.85] : [0]).every((k) => [seat, ...b.solids].every((q) => { const X = x + k * s - q.x, Z = z + k * c - q.z, C = Math.cos(q.yaw), S = Math.sin(q.yaw); return Math.abs(X * C - Z * S) > q.hw + 0.3 || Math.abs(X * S + Z * C) > q.hd + 0.3; }));
@@ -122,7 +123,7 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
     W.sun = new THREE.DirectionalLight(d.indoor.warm ? '#ffeacb' : '#f7fbff', d.indoor.key); W.sun.position.set(2.5, 12, 3); own.push(W.sun);
   } else {
     const k = sky(sit.time, sit.weather, rnd() * PI * 2); env = surround(renderer, k); scene.environment = env.texture; scene.environmentIntensity = k.night ? 2.2 : sit.time === 'evening' ? 1.25 : 1.1; const m = dome(k, 0); own.push(m); W.sky = m; scene.fog = new THREE.FogExp2(k.hor.clone().multiplyScalar(k.night ? 0.7 : 0.95), k.fog);
-    W.sun = new THREE.DirectionalLight(k.key, k.power); W.sun.position.copy(k.dir).multiplyScalar(16); own.push(W.sun); const far = skyline(d.skyline ?? 'trees', new THREE.Color(sit.place === 'winter' ? '#8d99a0' : d.skyline ? '#7d8890' : '#55694a').multiplyScalar(k.night ? 0.35 : 1)); far.position.x = -group.position.x * 0; group.add(far);
+    W.sun = new THREE.DirectionalLight(k.key, k.power); W.sun.position.copy(k.dir).multiplyScalar(16); own.push(W.sun); const far = skyline(d.skyline ?? 'trees', new THREE.Color(PLACES[sit.place].cold ? '#8d99a0' : d.skyline ? '#7d8890' : '#55694a').multiplyScalar(k.night ? 0.35 : 1)); far.position.x = -group.position.x * 0; group.add(far);
     if (sit.weather === 'rain' || sit.weather === 'snow') { const f = falling(sit.weather); own.push(f); W.falling = f; }
   }
   W.sun.castShadow = !low; Object.assign(W.sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: 0.5, far: 34 }); W.sun.shadow.mapSize.setScalar(low ? 1024 : 2048); W.sun.shadow.bias = -0.0004; W.sun.shadow.normalBias = 0.03; W.sun.shadow.radius = 3;
@@ -173,7 +174,7 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
   const tint = new THREE.Color().setScalar(d.indoor ? 0.95 : sit.time === 'night' ? 0.3 : sit.time === 'evening' ? 0.72 : sit.weather === 'clear' ? 1.05 : 0.8); let crowd = null; W.people = gang.length;
 
   /* traffic and sleds */
-  const lanes = (d.lanes ?? []).filter(() => sit.hazards.includes(sit.place === 'street' ? 'traffic' : 'sleds')).map((L) => { const len = Math.hypot(L.b[0] - L.a[0], L.b[1] - L.a[1]), dir = [(L.b[0] - L.a[0]) / len, (L.b[1] - L.a[1]) / len], n = L.kind === 'car' ? 5 : 1, list = Array.from({ length: n }, (_, i) => { const q = new Build({ low: true, rnd, wet: 0 }); q.at(0, 0, Math.atan2(-dir[1], dir[0]), () => (L.kind === 'car' ? parts.car(q, CARS[Math.floor(rnd() * CARS.length)], { solid: false }) : parts.sleigh(q, CANVAS[Math.floor(rnd() * 6)]))); const o = q.finish(); group.add(o); return { o, s: L.kind === 'car' ? -i * (18 + rnd() * 26) - 4 : -99, v: L.speed, wait: 2 + rnd() * 6, seen: 0 }; }); return { ...L, len, dir, list }; });
+  const lanes = (d.lanes ?? []).filter(() => sit.hazards.includes(PLACES[sit.place].lanes?.hazard)).map((L) => { const len = Math.hypot(L.b[0] - L.a[0], L.b[1] - L.a[1]), dir = [(L.b[0] - L.a[0]) / len, (L.b[1] - L.a[1]) / len], n = L.kind === 'car' ? 5 : 1, list = Array.from({ length: n }, (_, i) => { const q = new Build({ low: true, rnd, wet: 0 }); q.at(0, 0, Math.atan2(-dir[1], dir[0]), () => (L.kind === 'car' ? parts.car(q, CARS[Math.floor(rnd() * CARS.length)], { solid: false }) : parts.sleigh(q, CANVAS[Math.floor(rnd() * 6)]))); const o = q.finish(); group.add(o); return { o, s: L.kind === 'car' ? -i * (18 + rnd() * 26) - 4 : -99, v: L.speed, wait: 2 + rnd() * 6, seen: 0 }; }); return { ...L, len, dir, list }; });
   W.lanes = lanes; W.stopAt = lanes.length ? () => { const p = far(lanes[lanes.length > 1 ? 1 : 0].stop); return p.sub(W.shift); } : null;
   function drive(L, dt, me) {
     const mx = (me.x - L.a[0]) * L.dir[0] + (me.z - L.a[1]) * L.dir[1], side = Math.abs(-(me.x - L.a[0]) * L.dir[1] + (me.z - L.a[1]) * L.dir[0]), car = L.kind === 'car', half = car ? 2.3 : 0.7, reach = car ? 1.2 : 0.6, line = (L.stop[0] - L.a[0]) * L.dir[0] + (L.stop[1] - L.a[1]) * L.dir[1] - (car ? 5 : 0); const by = [...L.list].sort((p, q) => q.s - p.s);
@@ -191,7 +192,7 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
 
   /* fixed hazards, each with a way to make it safe */
   for (const h of d.hazards ?? []) {
-    const kind = h.kind, on = sit.hazards.some((q) => HAZARD[q] === kind) && (kind !== 'fire' || h.flame || sit.place === 'winter'); if (!on || kind === 'water' || !h.r) continue;
+    const kind = h.kind, on = sit.hazards.some((q) => HAZARD[q] === kind) && (kind !== 'fire' || h.flame || PLACES[sit.place].cold); if (!on || kind === 'water' || !h.r) continue;
     const look = hazardLook(kind, h, group), z = { kind, x: h.x, z: h.z, r: h.r, slow: h.slow ?? 0.5, alarm: h.alarm, on: true, in: 0, look }; W.hazards.push(z);
     if (h.off) { const o = new THREE.Group(), red = new THREE.MeshStandardMaterial({ color: '#c4261d', roughness: 0.4 }), plate = new THREE.MeshStandardMaterial({ color: '#d9b63a', roughness: 0.6 }); if (/knob/.test(h.off[3])) o.add(new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.05, 14).rotateX(PI / 2), red)); else if (h.off[3] === 'Window') o.add(new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.06, 0.06), new THREE.MeshStandardMaterial({ color: '#d8d8d2' }))); else o.add(new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.26, 0.05), plate), new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.16, 0.12), red)); const p = out(h.off[0], h.off[1]); o.position.set(p.x, h.off[2] - sy, p.z); o.rotation.y = -yaw; z.control = h.off[3]; W.controls.push({ name: h.off[3], group: o, off() { if (!z.on) return false; z.on = false; if (kind === 'machine') look.userData.tick = null; else look.visible = false; return true; } }); }
   }

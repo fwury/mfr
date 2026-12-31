@@ -5,9 +5,11 @@
    spot: d = how Claude sees it, tags = what can happen there, seat = something to sit on, do = what a person was doing there. */
 import { plan } from './course.js';
 import { belongings } from './treat.js';
+import { TORONTO } from './toronto/data.js';
 const s = (d, tags, act, seat) => ({ d, tags: tags.split(' '), act, seat });
 export const PLACES = {
-  street: { name: 'Main street', event: ['a charity road race'], daily: ['an ordinary day downtown'], where: 'on Main Street, outside the bakery', aed: 'there is one in the pharmacy across the street', aedSay: 'The pharmacy has one. I’ll run.', times: ['morning', 'day', 'evening'], weathers: ['clear', 'cloudy', 'rain'], hazards: ['traffic'], spots: {
+  // cold: people dress for winter. helpers: how many bystanders there's room for. lanes: which danger moves there, and at which spots.
+  street: { name: 'Main street', lanes: { hazard: 'traffic', spots: ['road'] }, event: ['a charity road race'], daily: ['an ordinary day downtown'], where: 'on Main Street, outside the bakery', aed: 'there is one in the pharmacy across the street', aedSay: 'The pharmacy has one. I’ll run.', times: ['morning', 'day', 'evening'], weathers: ['clear', 'cloudy', 'rain'], hazards: ['traffic'], spots: {
     road: s('lying or sitting on the road in the near lane, behind a stopped car', 'road', 'I was crossing the street.'),
     sidewalk: s('on the sidewalk by the shops', 'walk fall food dog', 'I was walking past the shops.'),
     shelter: s('on the bench in the bus shelter', 'quiet walk', 'I was waiting for the bus.', 'bench'),
@@ -39,7 +41,7 @@ export const PLACES = {
     bench: s('on the players’ bench', 'quiet sport skate fumes', 'I’d just come off the ice.', 'bench'),
     stairs: s('at the foot of the stairs of the stands', 'stairs fall crowd height', 'I was coming down the stairs.'),
     lobby: s('on the lobby floor by the snack counter', 'food walk fumes', 'I was getting a coffee.') } },
-  winter: { name: 'Winter festival', event: ['a winter festival'], daily: ['a snowy day at the toboggan hill'], where: 'at the toboggan hill in the park', aed: 'there is one in the warming tent', aedSay: 'The warming tent has one. I’ll go.', times: ['morning', 'day', 'evening'], weathers: ['cloudy', 'snow', 'clear'], hazards: ['sleds', 'fire'], spots: {
+  winter: { name: 'Winter festival', cold: true, lanes: { hazard: 'sleds', spots: ['hill'] }, event: ['a winter festival'], daily: ['a snowy day at the toboggan hill'], where: 'at the toboggan hill in the park', aed: 'there is one in the warming tent', aedSay: 'The warming tent has one. I’ll go.', times: ['morning', 'day', 'evening'], weathers: ['cloudy', 'snow', 'clear'], hazards: ['sleds', 'fire'], spots: {
     hill: s('in the snow at the bottom of the toboggan hill, beside a sled', 'sled fall cold sport snow', 'I was going down the hill.'),
     rink: s('on the outdoor rink', 'ice skate fall cold snow', 'I was skating.'),
     firepit: s('on a bench by the fire pit', 'fire quiet cold food snow', 'I was warming up.', 'bench'),
@@ -60,7 +62,7 @@ export const PLACES = {
     board: s('on the deck by the starting blocks', 'dive sport drown fall', 'I was warming up for my race.'),
     bench: s('on a bench at the side', 'quiet heat crowd water', 'I was watching the swimmers.', 'bench'),
     pump: s('on the floor outside the pump room', 'chemical walk', 'I was moving some pool chemicals.') } },
-  home: { name: 'Apartment', event: null, daily: ['a visit to a neighbour’s apartment'], where: 'at 40 King Street, apartment 302, third floor', aed: 'there is one in the building lobby', aedSay: 'There’s one down in the lobby. I’ll be quick.', times: ['indoor'], weathers: ['indoor'], hazards: ['stove', 'fumes'], spots: {
+  home: { name: 'Apartment', helpers: 1, event: null, daily: ['a visit to a neighbour’s apartment'], where: 'at 40 King Street, apartment 302, third floor', aed: 'there is one in the building lobby', aedSay: 'There’s one down in the lobby. I’ll be quick.', times: ['indoor'], weathers: ['indoor'], hazards: ['stove', 'fumes'], spots: {
     living: s('on the living room floor', 'home quiet fall drugs fumes', 'I was watching TV.'),
     sofa: s('on the sofa', 'home quiet drugs fumes', 'I was watching TV.', 'sofa'),
     kitchen: s('on the kitchen floor', 'kitchen home food glass fire', 'I was making something to eat.'),
@@ -71,6 +73,7 @@ export const PLACES = {
     path: s('on the trail', 'nature walk sport fall sting heat dog', 'I was hiking.'),
     creek: s('on stones beside the creek', 'nature water fall cold', 'I was crossing the creek.'),
     log: s('on a log bench beside the trail', 'nature quiet sport sting', 'I’d stopped for a rest.', 'bench') } },
+  ...Object.fromEntries(Object.entries(TORONTO).map(([id, p]) => [id, { ...p, group: 'Toronto' }])),
 };
 
 /* ---------- how a patient can be found ---------- */
