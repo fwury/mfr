@@ -166,7 +166,7 @@ const CARE = {
   jewel: ['Took off rings and watch', 'Swelling can turn a ring into a tourniquet.', 9, (l) => (/hand|forearm/.test(l.site ?? '') ? l.first('jewel') : 'skip'), 420, 2],
   coolBurn: ['Cooled the burn with water', 'As soon as possible, and for several minutes.', 9, (l) => l.first('rinse', (e) => e.region === l.site), 120, 5],
   flush: ['Rinsed the chemical off with plenty of water', 'It keeps doing harm until it’s gone.', 9, (l) => l.all('rinse', (e) => e.region === l.site)[1] ?? null, 300, 5],
-  undress: ['Moved contaminated clothing out of the way', 'It holds the chemical against the skin.', 9, (l) => (/hand|face/.test(l.site ?? '') ? 'skip' : l.first('expose', (e) => e.region === l.site || e.regions?.includes(l.site))), 180, 2],
+  undress: ['Moved contaminated clothing out of the way', 'It holds the chemical against the skin.', 9, (l) => (/hand|face/.test(l.site ?? '') ? 'skip' : l.first('expose', (e) => e.region === l.site || e.regions?.includes(l.site)) ?? (l.first('rinse', (e) => e.region === l.site) ? 'skip' : null)), 180, 2], // water only goes on bare skin, so there was nothing in the way
   burnCover: ['Covered it with a loose, dry dressing', 'It protects the skin without sticking or squeezing.', 9, (l) => l.first('dressing', (e) => e.region === l.site), 900, 3],
   leaveIn: ['Left the object where it was', 'Pulling it out can start heavy bleeding.', 9, (l) => !l.first('pull') || null, 9999, 3],
   around: ['Built up dressings around the object', 'It steadies the object and presses beside the wound.', 9, (l) => l.first('dressing', (e) => e.around), 420, 4],
@@ -181,7 +181,7 @@ const CARE = {
   earLoose: ['Didn’t block the ear', 'Let it drain into a loose dressing.', 9, (l) => !l.first('pressure', (e) => /head/.test(e.region) && l.sit.wound?.at === 'ear') || null, 9999, 2],
   advise: ['Advised them to see a doctor', 'Bites need checking for infection and rabies.', 6, (l) => l.first('advise') ?? l.first('911'), 9999, 3],
   air: ['Let in fresh air', 'The gas was still there.', 3, (l) => (l.hazards?.some((h) => h.kind === 'gas' && h.control) ? l.first('control') : 'skip'), 180, 4],
-  aspirin: ['Gave aspirin: 2 × 80 mg, chewed', 'It slows the clot that’s blocking the artery.', 13, (l) => (l.mfr && !allergicTo(l.sit.facts, 'aspirin|asa\\b') ? l.first('aspirin', (e) => e.right) : 'skip'), 480, 4],
+  aspirin: ['Gave aspirin: 2 × 80 mg, chewed', 'It slows the clot that’s blocking the artery.', 13, (l) => (l.mfr && !allergicTo(l.sit.facts, 'aspirin|asa\\b') && l.awake > 120 ? l.first('aspirin', (e) => e.right) : 'skip'), 480, 4],
   naloxone: ['Gave naloxone into a nostril', 'It reverses the opioid. Breaths keep them alive until it works.', 13, (l) => (l.mfr ? l.first('naloxone', (e) => e.ok) : 'skip'), 240, 4],
   clearAir: ['Cleared the mouth', 'Anything in the mouth can be breathed into the lungs.', 7, (l) => l.first('suction', (e) => e.fluid > 0.1) ?? position(l, 'recovery', 'side'), 180, 3],
   binder: ['Put a pelvic binder on, level with the hips', 'It holds a broken pelvis together and slows the bleeding inside.', 10, (l) => l.first('binder', (e) => e.right), 600, 3],
@@ -227,7 +227,7 @@ export const CATEGORY = { scene: 'Scene safety and consent', primary: 'Primary s
 
 /** The marking sheet for one call. c: { sit, events, notes, end, kit, hazards, handover, turns } */
 export function mark(c) {
-  const l = new Log(c), K = l.case, items = [], crit = [], s0 = l.sit.base, dead = l.arrestAt !== null, early = dead && l.arrestAt - l.t0 < 90;
+  const l = new Log(c), K = l.case, items = [], crit = [], s0 = l.sit.base, dead = l.arrestAt !== null && (!!l.sit.arrest || l.end - l.arrestAt > 45) /* no time to act on one in the last moments */, early = dead && l.arrestAt - l.t0 < 90;
   /** Alone with someone who needs a breath every 5 seconds, there's no time for anything else. */
   const breathing = !l.mfr && !dead && K.care.includes('breaths') && s0.rr < 10;
   /** found: the event, true, null (missed) or 'skip' (doesn't apply). late: seconds allowed. */
@@ -246,7 +246,8 @@ export function mark(c) {
   add('primary', 'Checked if they respond', 'It decides everything that follows.', 3, l.first(['voice', 'tap', 'pinch', 'answered', 'consent']), 45, 2);
   if (l.lay) add('primary', 'Opened or checked the airway', 'It can block without a sound.', 4, dead && early ? l.first(['airway', 'mouth', 'breath', 'compressions', 'partnerCPR']) : l.first(['airway', 'mouth', 'breath']), 90, 2);
   if (!dead || !early) {
-    add('primary', 'Checked breathing for about 10 seconds', 'Rate, rhythm and depth.', 4, l.check('breathing', 8), 120, 3); add('primary', 'Checked the pulse for about 10 seconds', 'Rate, rhythm and strength.', 4, l.check('pulse', 8), 150, 3);
+    const wash = K.care.some((k) => /^(eyeRinse|coolBurn|flush)$/.test(k)) ? 90 * l.all('eyewash').filter((e) => e.t - l.t0 < 90).length + 60 * l.all('rinse').filter((e) => e.t - l.t0 < 180).length : 0; // water first is right for these, so checks can wait for it
+    add('primary', 'Checked breathing for about 10 seconds', 'Rate, rhythm and depth.', 4, l.check('breathing', 8), 120 + wash, 3); add('primary', 'Checked the pulse for about 10 seconds', 'Rate, rhythm and strength.', 4, l.check('pulse', 8), 150 + wash, 3);
     add('primary', 'Checked the skin', 'Colour, temperature and moisture show how the blood is flowing.', 4, l.first(['skin']) ?? l.first(['pulse', 'touch', 'feel'], (e) => /hand|face|neck|head/.test(e.region ?? '')), 240, 1);
     if (!breathing) { const at = RAPID.map((r) => l.first(['feel', 'look'], (e) => e.region === r)), n = at.filter(Boolean).length, it = add('primary', `Rapid body survey${n && n < RAPID.length ? ` (${n} of ${RAPID.length} parts)` : ''}`, 'It finds bleeding and injuries nobody has mentioned.', 4, n === RAPID.length ? { t: Math.max(...at.map((e) => e.t)) } : null, 300, 3); it.part = n / RAPID.length; }
   } else add('primary', 'Recognized that they weren’t breathing normally', 'No longer than 10 seconds before starting CPR.', 4, l.check('breathing') ?? l.first(['compressions', 'cprStart', 'partnerCPR']), 60, 3);

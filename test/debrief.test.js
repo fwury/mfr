@@ -61,3 +61,11 @@ test('a spoken handover is read safely', () => {
   assert.match(handoverPrompt({ said: 'x' }), /Never guess/); assert.match(handoverPrompt({ said: 'x', asked: true }), /no question/);
 });
 test('the timeline notices when the patient changes', () => { const a = snapshot(createPatient()); assert.equal(turning(a, { ...a }), null); assert.match(turning(a, { ...a, arrest: true, loc: 'U' }), /heart stopped/); assert.match(turning(a, { ...a, loc: 'V' }), /voice/); });
+test('a heart that stops in the last moments of a call isn’t held against you, but one with time to act on is', () => {
+  const x = ideal(roll({ seed: 1, want: { condition: 'hip' } })), end = x.end ?? 1700, run = (before) => mark({ ...x, end, events: [...x.events.filter((e) => !/^(compressions|shock|aed|clear)/.test(e.id)), { id: 'answered', t: end - before, s: { ...x.now, arrest: true, loc: 'U' } }].sort((a, b) => a.t - b.t) }).items.find((i) => /Started compressions/.test(i.label));
+  assert.equal(run(20), undefined); assert.equal(run(200).state, 'missed');
+});
+test('aspirin is only expected for a heart attack patient who is alert long enough to chew it', () => {
+  const has = (response) => { const x = ideal(roll({ seed: 3, level: 'mfr', want: { condition: 'mi', response } })); x.sit.facts = { ...x.sit.facts, allergies: 'None.' }; return mark(x).items.some((i) => /^Gave aspirin: 2/.test(i.label)); };
+  assert.equal(has('A'), true); assert.equal(has('V'), false);
+});

@@ -147,5 +147,6 @@ window.playCall = async ({ cond, level, seed }) => {
     if (limb(j) || limb(w) || has('csm')) await talk('patient', /Arm|arm|hand/.test(`${j}${w}`) ? 'Wiggle your fingers' : 'Wiggle your toes'), R(3);
     await talk('patient', 'Take slow', true);
   }
+  await react();
   return end();
 };
