@@ -74,7 +74,7 @@ HP = f'{SRC}/packs/hair01_cc0/hair'
 for h in ['afro01', 'long01', 'ponytail01', 'short01', 'short02', 'short04']: ITEMS[h] = (f'{SYS}/hair/{h}', 'hair', [])
 for h in ['toigo_blunt_bob_with_bangs', 'toigo_inverted_bob']: ITEMS[h.split('_', 1)[1]] = (f'{HP}/{h}', 'hair', [])
 H2, H3 = f'{P_}/hair02_ccby/hair', f'{P_}/hair03_ccby/hair'
-for n, d, q in [('center_long', H2 + '/elvs_hazel_hair', 0), ('puffs', H2 + '/elvs_micky_afro', 0), ('updo', H2 + '/elvs_50s_updo', 0), ('layered_bob', H2 + '/elvs_short_daisy_hair', 0), ('spiky', H2 + '/elvs_maxwell_hair', 0), ('tousled', HP + '/culturalibre_hair_05', 0), ('half_up_long', H2 + '/elvs_keylth_hair', 0),
+for n, d, q in [('puffs', H2 + '/elvs_micky_afro', 0), ('updo', H2 + '/elvs_50s_updo', 0), ('layered_bob', H2 + '/elvs_short_daisy_hair', 0), ('spiky', H2 + '/elvs_maxwell_hair', 0), ('tousled', HP + '/culturalibre_hair_05', 0), ('half_up_long', H2 + '/elvs_keylth_hair', 0),
                 ('blunt_bob', HP + '/toigo_blunt_bob', 0), ('curled_bob', HP + '/toigo_curled_under_bob', 0), ('braid_bun', H2 + '/elvs_braid_bun', 5000), ('swept_back', H2 + '/elvs_grump_hair', 5000), ('cornrows', H2 + '/elvs_braided_rows', 7000), ('loose_long', H2 + '/elvs_that_80s_babe_hair', 0)]: ITEMS[n] = (d, 'hair', [], {'tris': q} if q else {})  # none of these covers an eye: pupils have to be seen
 for b in ['rehmanpolanski_beard_viking', 'rehmanpolanski_moustache_viking']: ITEMS[b.split('_', 1)[1]] = (f'{SRC}/packs/bodyparts05_cc0/clothes/{b}', 'beard', [], {'tris': 3600})
 for i in ['001', '003', '005', '008', '009', '012']: ITEMS['eyebrow' + i] = (f'{SYS}/eyebrows/eyebrow{i}', 'brow', [])
