@@ -94,3 +94,25 @@ export function drawCloseup(g, o) {
   g.restore();
 }
 export const SIZE = [W, H];
+
+/** What your fingers and eyes tell you about the skin: its colour, any sweat on it and on your fingers, and how warm it is against your hand. Never put into words.
+ *  o: { skin, glove, wet, warmth (-1 cold to 1 burning), time (seconds since you touched it), mark (their own usual colour, for the edge) } */
+export function drawSkin(g, o) {
+  const t = o.time, on = smooth(t / 0.5), wet = o.wet, rnd = (i, k) => { const x = Math.sin(i * 91.7 + k * 47.3) * 43758.5453; return x - Math.floor(x); };
+  g.clearRect(0, 0, W, H); g.fillStyle = o.skin; g.fillRect(0, 0, W, H);
+  { const s = g.createRadialGradient(W * 0.35, H * 0.2, 8, W * 0.5, H * 0.5, W * 0.8); s.addColorStop(0, `rgba(255,255,255,${0.1 + 0.3 * wet})`); s.addColorStop(0.5, 'rgba(255,255,255,0)'); s.addColorStop(1, 'rgba(60,20,10,.2)'); g.fillStyle = s; g.fillRect(0, 0, W, H); }
+  g.fillStyle = 'rgba(70,30,20,.13)'; for (let i = 0; i < 260; i++) { g.beginPath(); g.arc(rnd(i, 1) * W, rnd(i, 2) * H, 0.45 + 0.5 * rnd(i, 3), 0, 7); g.fill(); } // pores
+  g.strokeStyle = 'rgba(70,30,20,.1)'; g.lineWidth = 1.3; for (const y of [0.24, 0.45]) { g.beginPath(); for (let x = 0; x <= W; x += 6) g.lineTo(x, H * y + 2.5 * Math.sin(x / 31 + y * 9)); g.stroke(); }
+  const bead = (x, y, r, a = 1) => { g.fillStyle = `rgba(30,12,8,${0.28 * a})`; g.beginPath(); g.arc(x + r * 0.2, y + r * 0.3, r, 0, 7); g.fill(); g.fillStyle = `rgba(255,255,255,${0.2 * a})`; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.fillStyle = `rgba(255,255,255,${0.95 * a})`; g.beginPath(); g.arc(x - r * 0.33, y - r * 0.36, Math.max(0.7, r * 0.3), 0, 7); g.fill(); };
+  const n = wet < 0.12 ? 0 : Math.round(12 + 70 * wet); for (let i = 0; i < n; i++) { const run = i % 9 === 0 && wet > 0.55, y = rnd(i, 5) * H + (run ? (t * (6 + 8 * rnd(i, 7))) % 40 : 0); if (run) { g.strokeStyle = 'rgba(255,255,255,.2)'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(rnd(i, 4) * W, y - 26); g.lineTo(rnd(i, 4) * W, y); g.stroke(); } bead(rnd(i, 4) * W, y, 1 + 2.7 * wet * rnd(i, 6)); }
+  // two fingers, stroking slowly across
+  const sway = 7 * Math.sin(t * 1.5) * on, y0 = H * (1.25 - 0.55 * on);
+  for (const [k, dx] of [[0, -17], [1, 17]]) {
+    const x = W * 0.5 + dx + sway, y = y0 + (k ? 0 : 5); g.fillStyle = 'rgba(50,18,8,.28)'; g.beginPath(); g.ellipse(x + 3, y + 6, 17, 21, 0, 0, 7); g.fill(); g.fillRect(x - 14, y + 6, 34, H);
+    const c = g.createLinearGradient(x - 16, 0, x + 16, 0); g.fillStyle = o.glove; g.beginPath(); g.moveTo(x - 15, H + 9); g.lineTo(x - 15, y); g.arc(x, y, 15, Math.PI, 0); g.lineTo(x + 15, H + 9); g.closePath(); g.fill(); c.addColorStop(0, 'rgba(0,0,0,.3)'); c.addColorStop(0.35, 'rgba(255,255,255,.22)'); c.addColorStop(1, 'rgba(0,0,0,.32)'); g.fillStyle = c; g.fill();
+    if (n) for (let i = 0; i < 9 * wet; i++) bead(x - 9 + 18 * rnd(i, 9 + k), y - 9 + 26 * rnd(i, 12 + k), 0.9 + 1.5 * rnd(i, 14), on); // it comes away on your fingers
+  }
+  // how warm it is against your own hand
+  const bw = W - 28, u = clamp(0.5 + 0.5 * o.warmth * smooth(t / 2.2)); g.fillStyle = 'rgba(18,52,42,.9)'; g.fillRect(0, 0, W, 27); const b = g.createLinearGradient(14, 0, 14 + bw, 0); b.addColorStop(0, '#5fa8ff'); b.addColorStop(0.5, '#efe6d2'); b.addColorStop(1, '#ff6a35'); g.fillStyle = b; g.beginPath(); g.roundRect(14, 11, bw, 6, 3); g.fill();
+  g.strokeStyle = 'rgba(18,52,42,.8)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(W / 2, 9); g.lineTo(W / 2, 19); g.stroke(); g.fillStyle = '#fff'; g.strokeStyle = '#12342a'; g.lineWidth = 2; g.beginPath(); g.arc(14 + bw * u, 14, 6.5, 0, 7); g.fill(); g.stroke();
+}

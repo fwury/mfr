@@ -69,7 +69,7 @@ These time limits are agreed with the user. They count from reaching the patient
 | Calling 911 when needed | 3 minutes (90 seconds in cardiac arrest) | Not called at all |
 | Holding the head, if the spine may be injured | 90 seconds | Moving them without the head held |
 
-Consent withdrawn later, and abandoning the patient, can't happen in the game yet, so they aren't marked.
+Abandoning the patient can't happen in the game yet, so it isn't marked.
 
 **Patients who change** (`src/course.js`)
 - Every condition has its own possible course, rolled when the call is made. The same condition often does nothing at all, so a quiet patient proves nothing.
@@ -78,7 +78,12 @@ Consent withdrawn later, and abandoning the patient, can't happen in the game ye
 - Someone who stops responding while upright falls or slides to the ground.
 - Vomit blocks the airway of someone who can't protect it, unless they are on their side. It is cleared by turning them, sweeping the mouth or suction.
 - A heart that stopped for lack of oxygen isn't shockable. It needs compressions and breaths that get in.
-- An alert patient may refuse help at first. Explaining the risk changes their mind.
+- An alert patient may refuse help (`src/refuse.js`). Most give in once you explain the risk. In 18 conditions, about 1 in 10 who are alert refuse firmly and never change their mind.
+- **A firm refusal** is marked on its own list: explain the risk, have them say it back, check they know who and where they are and the day, tell them when to get help, call 911, stay and watch. Nothing hands-on is expected, and your partner won't touch them either.
+- Touching them after they say no loses marks. Treating them, or touching them three times, is a critical error, as already listed in `mechanics.md`. So is not calling 911.
+- **Consent withdrawn later:** in the same 18 conditions, about 1 in 20 alert patients agree, then change their mind 40 seconds to 3½ minutes after you first touch them. Whatever anyone is doing to them stops. On top of the list above, you need their signature and two witnesses. A partner or bystander can witness. Both lines are always in the Talk list, and the signatures show in the notebook.
+- Care that was due before they withdrew still counts. Care that wasn't due yet doesn't. It never happens in the apartment, because there is only one bystander there.
+- Some get worse. Once they are no longer alert, consent is implied and the usual marking starts from that moment.
 
 **Treatments** (`src/treat.js`; the kits are in `src/gear.js`)
 - **Choking:** back blows, abdominal thrusts and chest thrusts, one press each, and you count. Rounds of five work best. A large person needs chest thrusts. Once they are unresponsive, compressions bring the object up to where you can see it and sweep it out.
@@ -109,7 +114,7 @@ An automatic rescuer plays each condition at both levels in a real browser, usin
 The rescuer also deals with patients who change: vomiting, seizures, an arrest part-way through, and food stuck in the throat during CPR. Someone standing or lying at a spot with a seat is placed on clear floor beside it, never in the furniture.
 
 **Not done yet**
-- In the rulebook but not playable: anything with children, choking alone, choking in pregnancy, several casualties and triage, stretchers, boards, scoop, KED and lifts, traction splint, helmet removal, cutting someone out of a car, an extruded eyeball, firm refusal or consent withdrawn later, and suspected abuse.
+- In the rulebook but not playable: anything with children, choking alone, choking in pregnancy, several casualties and triage, stretchers, boards, scoop, KED and lifts, traction splint, helmet removal, cutting someone out of a car, an extruded eyeball, and suspected abuse.
 - There are no glucose tablets, because they aren't in the kit list. Sugar comes from the juice box.
 - A partner can't be told to give back blows or medicines from the patient's own bag.
 - Only the player can be hurt so far, not a partner or bystander.

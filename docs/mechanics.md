@@ -101,8 +101,9 @@ There is no button that does a survey. You run your hands over each part yoursel
 | Bleeding | Blood on your gloves, a soaked sleeve, a pool on the ground |
 | Fracture | Swelling, a bend, bruising, a grating sound when touched |
 | Pain | A wince, a flinch, "Ow!" or a groan, depending on their response level. No reaction gets no comment |
-| Skin temperature | A soft warm or cool colour under your fingers, on bare skin only |
-| Damp skin | A sheen |
+| Skin temperature | On the forehead (**Z** on the head) or wherever your fingers rest on bare skin: a close-up with a mark that slides toward cooler or warmer than your own hand |
+| Damp skin | A sheen, and beads of sweat in the close-up that come away on your fingers |
+| Skin colour | The close-up shows it at the same moment. Pale skin turns white on light skin and grey on dark skin |
 | Weak grip or foot push | A smaller movement |
 | Blocked airway | The chest barely rises with a breath |
 
@@ -217,7 +218,7 @@ Short interactions, used only where technique is part of the knowledge.
 | Brain | Oxygen and sugar supply, injury, consciousness |
 | Other | Temperature, blood sugar, pain, anxiety, drug effects |
 
-Each condition acts on these variables, and everything you observe is calculated from them. A bleeding patient's pulse rises, then their skin cools, then they become confused, without a script. Combined conditions therefore behave sensibly.
+Each condition acts on these variables, and everything you observe is calculated from them. No reading stays still: pulse, breathing, blood pressure and oxygen wander slowly within a few percent, no two breaths are the same length, pain and being moved push the numbers up for a few minutes, and calm words bring them back down (`src/vitals.js`). A bleeding patient's pulse rises, then their skin cools, then they become confused, without a script. Combined conditions therefore behave sensibly.
 
 ### Rules
 - Blood sugar exists internally but is never shown, because neither level measures it.

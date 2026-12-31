@@ -2,6 +2,7 @@
 import { CLICKS, OPTIONAL } from './regions.js';
 import { airflow, baseline, tickRelief, tickTemperature } from './treat.js';
 import { bandAbove, bandControl } from './gear.js';
+import { wander, settle } from './vitals.js';
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const LOC = ['A', 'V', 'P', 'U'];
 
@@ -40,13 +41,13 @@ export function step(p, dt, env = {}) {
     p.volume = Math.max(1500, p.volume - (w.flow * dt) / 60);
     w.spread = Math.min(1, (w.spread ?? 0.15) + (w.flow * dt) / 9000);
   }
-  tickRelief(p, dt); tickTemperature(p, dt); p.beat = (p.beat ?? 0) + (p.arrest ? 0 : (p.hr / 60) * dt); // one whole number for each heartbeat, so blood can spurt in time
+  tickRelief(p, dt); tickTemperature(p, dt); settle(p, dt); p.beat = (p.beat ?? 0) + (p.arrest ? 0 : (p.hr / 60) * dt); // one whole number for each heartbeat, so blood can spurt in time
   p.clock += dt; if (p.internal && !p.arrest) p.volume = Math.max(1500, p.volume - (p.internal * (1 - 0.7 * p.binder) * dt) / 60);
   if (env.drain) p.fluid = Math.max(0, p.fluid - dt * 0.12);
   { const t = p.base.temp, d = t > 38 ? -p.cooling : t < 36 ? p.warming : 0; p.base.temp = Math.round((t + (d * dt) / 60) * 1e4) / 1e4; }
   if (p.opioid && p.naloxone >= p.opioid && !p.arrest && p.clock - p.sprayedAt > 130) { const k = 1 - Math.exp(-dt / 45), b = p.base; b.rr += (13 - b.rr) * k; b.o2 = (b.o2 ?? 80) + (97 - (b.o2 ?? 80)) * k; if (b.rr > 9) b.loc = 'V'; if (b.rr > 10 && p.look.pin) p.look = { ...p.look, pin: false, cyan: 0 }; }
   const breaths = (env.breaths ?? 0) * (p.oxygen?.device === 'bvm' && p.oxygen.flow >= 8 ? 1.5 : 1);
-  const b = baseline(p), air = airflow(p), s = clamp((5000 - p.volume) / 2000), most = Math.min(99, (b.o2 ?? 98) + oxygenGain(p.oxygen));
+  const b = baseline(p), air = airflow(p), s = clamp((5000 - p.volume) / 2000), most = Math.min(99, (b.o2 ?? 98) + oxygenGain(p.oxygen)) + (p.arrest ? 0 : Math.min(1, wander(p).o2));
   p.shockLevel = s;
   const ease = 1 - Math.exp(-dt / 12);
 
@@ -58,7 +59,7 @@ export function step(p, dt, env = {}) {
     return p;
   }
   const breathing = b.rr > 0 && p.o2 > 45 && !(p.fit > 0) && !(p.block && !p.block.mild && /[PU]/.test(p.loc));
-  const sway = p.plan ? Math.sin((p.time ?? 0) / 23) : 0, hr = b.hr * (1 + 0.025 * sway) + 62 * s + (p.o2 < 88 ? 14 : 0) + (p.fit > 0 ? 30 : 0), rr = breathing ? b.rr * (1 - 0.03 * sway) + 15 * s : 0;
+  const live = wander(p), hr = b.hr * (1 + live.hr) + 62 * s + (p.o2 < 88 ? 14 : 0) + (p.fit > 0 ? 30 : 0), rr = breathing ? b.rr * (1 + live.rr) + 15 * s : 0;
   p.hr += (hr - p.hr) * ease;
   p.rr = rr === 0 ? 0 : (p.rr || rr) + (rr - (p.rr || rr)) * ease;
   p.depth += ((1 - 0.45 * s) * (0.08 + 0.92 * air) - p.depth) * (1 - Math.exp(-dt / (air < 0.5 ? 2 : 12)));
@@ -80,7 +81,7 @@ export const oxygenGain = (o) => (o && OXYGEN[o.device] ? OXYGEN[o.device].gain 
 export function reverse(p) { p.naloxone++; p.sprayedAt = p.clock; }
 /** Blood pressure right now, as [systolic, diastolic], or null without a pulse. */
 export function bloodPressure(p) {
-  if (p.arrest) return null; const s = p.shockLevel ?? 0, sys = Math.max(48, baseline(p).bp - 58 * s - (p.o2 < 60 ? 20 : 0)); return [Math.round(sys / 2) * 2, Math.round((sys * 0.6 + 7 + 6 * s) / 2) * 2];
+  if (p.arrest) return null; const s = p.shockLevel ?? 0, sys = Math.max(48, baseline(p).bp + wander(p).bp - 58 * s - (p.o2 < 60 ? 20 : 0)); return [Math.round(sys / 2) * 2, Math.round((sys * 0.6 + 7 + 6 * s) / 2) * 2];
 }
 /** An oximeter needs warm fingers and a decent pulse. */
 export const oximeter = (p) => (p.arrest || signs(p).cool || !signs(p).radial ? null : Math.round(p.o2));
@@ -100,6 +101,7 @@ export function signs(p) {
   const s = p.arrest ? 1 : p.shockLevel ?? 0, k = 1 - (p.eased ?? 0), L = p.look ?? {}, l = k < 1 ? { ...L, pale: (L.pale ?? 0) * k, wet: (L.wet ?? 0) * k, flush: (L.flush ?? 0) * k, cyan: (L.cyan ?? 0) * k, hot: L.hot && p.base.temp > 38.2 } : L;
   return {
     pale: clamp(Math.max(s * 1.4, l.pale ?? 0)), wet: l.soaked ? 1 : clamp(Math.max(p.arrest ? 0.2 : s * 1.7, l.wet ?? 0)), cyan: clamp(Math.max((90 - p.o2) / 25, l.cyan ?? 0)), flush: p.arrest ? 0 : clamp((l.flush ?? 0) - s),
+    warmth: l.hot ? clamp(0.35 + (p.base.temp - 37.5) * 0.22, 0.35, 1) : -clamp(Math.max(s * 1.5, (l.pale ?? 0) * 0.9, l.cool ? 0.6 : 0, (36 - p.base.temp) * 0.3), 0, 1), // how the skin feels against your hand: -1 cold, 0 usual, 1 burning
     cool: !l.hot && (s > 0.28 || !!l.cool || (l.pale ?? 0) > 0.45), hot: !!l.hot, radial: !p.arrest && s < 0.72, carotid: !p.arrest,
     strength: p.arrest ? 0 : clamp(1 - s * 0.85, 0.15),
     capRefill: p.arrest ? 6 : 1.2 + 3.4 * s,

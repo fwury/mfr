@@ -51,6 +51,7 @@ export const TALK = [
     { id: 'voice', t: 'Can you hear me? Open your eyes.', a: 'Yes, I can hear you.', v: 'Mmh… what?' },
     { id: 'consent', t: 'Can I help you?', a: 'Yes, please.' },
     { id: 'risks', t: 'Here’s what could happen if you refuse help. Can you repeat that back?', a: 'I understand. But I do want your help.' },
+    { id: 'sign', t: 'Please sign here to say you’re refusing care.', a: 'Sign what? I haven’t refused anything.' },
     { id: 'explain', t: 'I’m going to check you over now. Tell me if anything hurts.', a: 'Okay, go ahead.' },
   ] },
   { topic: 'Alertness', lines: [
@@ -76,7 +77,12 @@ export const TALK = [
   ] },
   { topic: 'Pain and breathing', lines: [
     { id: 'pain', t: 'Where does it hurt?', key: 'pain' },
-    { id: 'pain', t: 'How bad is it, from zero to ten?', key: 'score' },
+    { id: 'painO', t: 'Did the pain come on suddenly?', key: 'onset', mfr: true },
+    { id: 'painP', t: 'Does anything make it better or worse?', key: 'worse', mfr: true },
+    { id: 'painQ', t: 'What does the pain feel like?', key: 'quality', mfr: true },
+    { id: 'painR', t: 'Does it spread anywhere?', key: 'spread', mfr: true },
+    { id: 'painS', t: 'How bad is it, from zero to ten?', key: 'score', mfr: true },
+    { id: 'painT', t: 'How long has it hurt, and has it changed?', key: 'lasted', mfr: true },
     { id: 'pain', t: 'Does it hurt when I press here?', key: 'pain' },
     { id: 'breathQ', t: 'Is it hard to breathe?', a: 'No, my breathing’s fine.' },
     { id: 'breathQ', t: 'Does your chest hurt?', a: 'No.' },
