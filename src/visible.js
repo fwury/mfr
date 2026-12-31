@@ -57,6 +57,7 @@ export function seenFor(s, { skin = null, injury = null, wound = null, volume = 
   if (id === 'seizure') { if (yes(0.45)) v.mouth = { bitten: 1 }; if (yes(0.4)) v.wet = 1; }
   if (/^(stroke|arrest|drunk|opioid)$/.test(id) && loc !== 'A' && yes(0.18)) v.wet = 1;
   if (/^(copd|mi)$/.test(id) && yes(0.3)) v.jvd = 0.8;
+  if (s.solid) v.frost = 1; // frozen: rime on hair, lashes, clothes and round the mouth
   if (id === 'belly' && (volume < 4100 || yes(0.4))) v.distend = 0.75;
   if (/^(asthma|copd)$/.test(id)) v.noise = 'wheeze'; if (id === 'anaphylaxis') v.noise = yes(0.5) ? 'stridor' : 'wheeze';
   // Who they are

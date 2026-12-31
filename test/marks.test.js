@@ -38,3 +38,8 @@ test('a necklace lies on the skin, moves aside and comes off, and no child has o
 test('a wheelchair stands on the ground, and its brake and foot plates move', async () => {
   const { createWheelchair } = await import('../src/wheelchair.js'); for (const low of [false, true]) { const c = createWheelchair({ low }), box = new THREE.Box3().setFromObject(c.group); assert.ok(box.min.y > -0.004 && box.min.y < 0.02, `${box.min.y}`); assert.ok(box.max.x - box.min.x < 0.75); c.plates = 'up'; c.brake = false; assert.equal(c.plates, 'up'); assert.equal(c.brake, false); c.dispose(); }
 });
+
+test('frost comes with being frozen solid, and goes again', async () => {
+  const { seenFor } = await import('../src/visible.js'), { roll } = await import('../src/situations.js'), s = roll({ seed: 1, level: 'mfr', want: { condition: 'frozen', event: false } }); assert.equal(seenFor(s).frost, 1); assert.ok(!seenFor(roll({ seed: 1, level: 'mfr', want: { condition: 'faint', event: false } })).frost);
+  const h = await build(40); assert.equal(h.u.uFrost.value, 0); h.setSeen({ marks: [], frost: 1 }, MARKS); assert.equal(h.u.uFrost.value, 1); h.setSeen({ marks: [] }, MARKS); assert.equal(h.u.uFrost.value, 0); h.dispose();
+});

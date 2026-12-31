@@ -81,6 +81,9 @@ For the optional childbirth pack. Nobody is ever undressed, nothing is modelled 
 ## What caused an incident
 In calls with several casualties, `src/wreck.js` draws what hurt them: a stand folded down like a fan, a striped tent blown flat, or the car that drove into the crowd. `createWorld` adds it when `sit.mciId` is `stand`, `tent` or `crash`, in the nearest clear space that isn't on the patient or across the way in, and makes it smaller if room is tight. It blocks walking, and `W.wreck` says where it is, or is missing if there was no room. Nobody is ever drawn under it.
 
+## Frost
+`P.seen.frost`, 0 to 1, puts rime on hair, brows and lashes, on the sides of clothes that face the sky, and thinly round the nose and mouth. `seenFor` sets it for anyone frozen solid. It is kept sparse on skin so paleness and other findings still show.
+
 ## Skin in poor light
 Paleness and flushing must read at any hour. The evening sun is a soft orange, not a deep one, because deep orange hid paleness. At night outdoors the player carries a small white light (`W.torch` in `src/world.js`) that reaches about 3 m, so skin can be read up close. It costs up to about 4% of a frame in software drawing. Dark skin has its own look for both signs: ashen grey when pale, a deeper warm red when flushed.
 
