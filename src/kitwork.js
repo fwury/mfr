@@ -222,6 +222,7 @@ export function createGear(G) {
   function rows(r) {
     const a = [], add = (l, run, ic) => a.push([l, run, false, ic]);
     if (G.P.bands[r]) { add('Turn the tourniquet’s rod', () => near(r, () => turnRod(r)), 'item'); if (!S.bandTimes[r]) add('Look at the tourniquet’s tag', () => tagTime(r), 'look'); add('Take the tourniquet off', () => near(r, () => task('Taking it off', 1, 6, 2, () => { delete G.P.bands[r]; G.patient.remove('band' + r); G.patient.remove('rod' + r); log('tourniquetOff', `Took the tourniquet off the ${name(r)}`, { region: r }); })), 'stop'); }
+    if (FACE(r) && S.face === 'bvm' && !getHold('bvm')) add('Squeeze the bag', () => near('face', () => bvm()), 'bvm');
     if (FACE(r)) { if (S.opa || S.npa) add(`Take the ${S.opa ? 'OPA' : 'NPA'} out`, () => near('face', () => pullOut(S.opa ? 'opa' : 'npa')), 'stop'); if (S.face) add(`Take the ${S.face === 'cannula' ? 'cannula' : 'mask'} off`, () => near('face', () => takeOff()), 'stop'); }
     if (r === 'neck' && S.collar) add('Take the collar off', () => near('neck', () => task('Taking it off', 1, 6, 2, () => { S.collar = false; G.patient.remove('collar'); log('collarOff', 'Took the collar off'); })), 'stop'); return a;
   }

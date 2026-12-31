@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { nextStep, COVERED, PHASES } from '../src/tutorial.js';
-import { mark, CASES, snapshot } from '../src/debrief.js';
+import { mark, CASES, snapshot, isTrauma, lookAt } from '../src/debrief.js';
 import { CONDITIONS, roll } from '../src/situations.js';
 import { createPatient } from '../src/sim.js';
 
@@ -13,7 +13,7 @@ function context(sit, x = {}) {
   const events = x.events ?? [{ id: 'arrived', t: 10, text: '', s: snapshot(p) }], K = CASES[sit.condition], m = mark({ sit, events, notes: [], end: 700, hazards: [], kit: ['bag', 'oxygen', 'aed'] }), w = sit.wound;
   return { m, t: 700, events, turns: [], notes: [], skipped: new Set(), mfr: sit.level === 'mfr', list: true, touch: 'quick', did: (...ids) => events.some((e) => ids.includes(e.id)), care: K.care, spine: !!K.spine, names: { partner: 'Sam', bystander: 'Blue coat' }, helper: true, partner: null, partnerBusy: sit.level !== 'mfr',
     loc: p.loc, lay: p.arrest || /[PU]/.test(p.loc), arrest: p.arrest, fit: false, block: sit.block, large: false, rr: p.arrest ? 0 : p.rr, fluid: p.fluid ?? 0, wound: w && { rate: w.rate, region: w.region, object: w.object, at: w.at, pad: false, wrap: false, found: false },
-    site: sit.mark?.region ?? w?.region ?? sit.injury?.region, injury: sit.injury?.region ?? w?.region, bareSite: false, bareChest: false, splinted: false, bag: {}, item: null, panel: null, duty: true, left: true, walked: true, flat: false, hazards: [], lanes: false, call: null, holding: [], bareFoot: {}, nameOf: (r) => r, unstable: false, feeling: 0, ...x };
+    site: sit.mark?.region ?? w?.region ?? sit.injury?.region, injury: sit.injury?.region ?? w?.region, bareSite: false, bareChest: false, splinted: false, bag: {}, item: null, panel: null, duty: true, left: true, walked: true, flat: false, hazards: [], lanes: false, call: null, holding: [], bareFoot: {}, trauma: isTrauma(sit), look: lookAt(sit), wrist: 'L', nameOf: (r) => r, unstable: false, feeling: 0, ...x };
 }
 /** Skip through every step it has. */
 function all(c) { const out = []; for (let n = 0; n < 120; n++) { const s = nextStep(c); if (!s) return out; assert.ok(!out.some((q) => q.id === s.id), `${s.id} came twice`); out.push(s); c.skipped.add(s.id); } assert.fail('it never ends'); }
@@ -25,11 +25,24 @@ test('there is a sound next step for every condition, at both levels, whatever i
     const c = context(roll({ seed, level, want: { condition } }), x), steps = all(c); assert.ok(steps.length > 5, condition); steps.forEach((s) => sound(s, `${condition} ${level}`)); assert.equal(steps.at(-1).id === 'done' || c.arrest || (c.block && c.loc !== 'A'), true, condition);
   }
 });
-test('the order is scene, breathing, pulse, then vitals', () => {
-  const ids = all(context(roll({ seed: 3, level: 'mfr', want: { condition: 'mi' } }))).map((s) => s.id), before = (a, b) => assert.ok(ids.indexOf(a) >= 0 && ids.indexOf(a) < ids.indexOf(b), `${a} before ${b}: ${ids}`);
-  before('scan', 'breathing'); before('gloves', 'breathing'); before('breathing', 'spo2'); before('spo2', 'pulse'); before('pulse', 'skin'); before('skin', 'bp'); before('bp', 'sample');
+const ids = (condition, level, x, seed = 3) => all(context(roll({ seed, level, want: { condition, refuses: null, ...x?.want } }), x)).map((s) => s.id);
+const inOrder = (got, want) => { let at = -1; for (const id of want) { const i = got.indexOf(id); assert.ok(i > at, `${id} out of place in ${got}`); at = i; } };
+test('the order for an illness, at each level', () => {
+  inOrder(ids('mi', 'sfa', { want: { response: 'A' } }), ['scan', 'gloves', 'identify', 'voice', 'consent', 'moi', '911', 'breathing', 'pulse', 'skin', 'sample', 'breathing30', 'pulse30', 'pupils', 'local', 'done']);
+  inOrder(ids('mi', 'mfr', { want: { response: 'A' } }), ['scan', 'gloves', 'identify', 'voice', 'orient3', 'consent', 'moi', '911', 'breathing', 'spo2', 'pulse', 'skin', 'sample', 'pain', 'breathing30', 'pulse30', 'bp', 'pupils', 'local', 'aspirin', 'done']);
 });
-test('a survey is only asked for after an injury', () => { const has = (condition) => all(context(roll({ seed: 3, level: 'mfr', want: { condition } }))).some((s) => s.id === 'rapid'); assert.ok(has('ankle') && !has('mi')); });
+test('the order after an injury: the whole body, legs and feet before arms and hands, then treatment', () => {
+  for (const level of LEVELS) inOrder(ids('height', level, { want: { response: 'A' }, loc: 'A', lay: false }, 5), ['scan', 'identify', 'voice', 'consent', 'cspine', 'moi', '911', 'breathing', 'pulse', 'skin', 'rapid', 'sample', 'breathing30', 'pulse30', 'pupils', 'toe', 'csm-foot', 'csm-hand']);
+  const c = context(roll({ seed: 5, level: 'sfa', want: { condition: 'ankle', refuses: null } })); const got = all(c).map((s) => s.id); inOrder(got, ['toe', 'csm']);
+});
+test('the wrist for someone responsive, the neck for someone who isn’t', () => {
+  const at = (x) => { const c = context(roll({ seed: 3, level: 'sfa', want: { condition: 'stroke' } }), x); return all(c).filter((s) => /^pulse/.test(s.id)).map((s) => s.at); };
+  assert.deepEqual(at({ loc: 'A', lay: false }), ['mark:radialL', 'mark:radialL']); assert.deepEqual(at({ loc: 'V', lay: false }), ['mark:radialL', 'mark:radialL']); assert.deepEqual(at({ loc: 'U', lay: true }), ['artery', 'artery']);
+});
+test('OPQRST and orientation are for responders, and OPQRST only for pain that needs it', () => { assert.ok(ids('mi', 'mfr', { want: { response: 'A' } }).includes('pain') && !ids('ankle', 'mfr').includes('pain') && !ids('mi', 'sfa', { want: { response: 'A' } }).some((x) => /^(pain|orient3|spo2|bp)$/.test(x))); });
+test('the whole body is checked after an injury or when they aren’t alert, and otherwise one part is', () => {
+  const has = (condition, x) => ids(condition, 'mfr', x); assert.ok(has('ankle').includes('rapid')); const mi = has('mi', { want: { response: 'A' } }); assert.ok(!mi.includes('rapid') && mi.includes('local')); assert.ok(has('stroke', { want: { response: 'V' }, loc: 'V' }).includes('rapid'));
+});
 test('it never asks to touch someone who has said no', () => {
   const sit = { ...roll({ seed: 3, level: 'mfr', want: { condition: 'mi' } }), refuses: 'firm' }, ev = [{ id: 'arrived', t: 10, text: '', s: { loc: 'A' } }, { id: 'refused', t: 20, text: '', s: { loc: 'A', no: true } }], c = context(sit, { events: ev, saidNo: true, refusedAt: 20, quit: false, loc: 'A', lay: false });
   const ids = all(c).map((s) => s.id); assert.ok(ids.includes('risks') && ids.includes('911') && ids.at(-1) === 'stay', ids.join()); for (const id of ids) assert.ok(!/^(pulse|skin|spo2|bp|rapid|toe|cspine|bleed)/.test(id), id);

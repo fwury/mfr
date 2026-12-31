@@ -70,10 +70,16 @@ export const TALK = [
     { id: 'sampleS', t: 'What are you feeling right now?', key: 'symptom' },
     { id: 'sampleA', t: 'Do you have any allergies?', a: 'Penicillin. It gives me a rash.' },
     { id: 'sampleM', t: 'Do you take any medications?', a: 'Just vitamin D. Nothing else.' },
-    { id: 'edQ', t: 'Have you taken anything for erectile dysfunction in the last two days?', a: 'No.' },
     { id: 'sampleP', t: 'Do you have any medical conditions?', a: 'No. I’m usually healthy.' },
     { id: 'sampleL', t: 'When did you last eat or drink, and what was it?', a: 'A sandwich and a coffee, around noon.' },
     { id: 'sampleE', t: 'What were you doing just before this?', a: 'Walking through the park on my way home.' },
+  ] },
+  { topic: 'Before giving medicine', lines: [
+    { id: 'asaQ', t: 'Are you allergic to aspirin, or to pain relievers like ibuprofen?', a: 'No, I’m fine with those.' },
+    { id: 'bleedQ', t: 'Any bleeding problems, black stools, or vomiting blood?', a: 'No, nothing like that.' },
+    { id: 'injuryQ', t: 'Any injury or surgery in the last few weeks?', a: 'No.' },
+    { id: 'doseQ', t: 'Have you already taken any of this medicine today? How much, and when?', a: 'No, none today.' },
+    { id: 'edQ', t: 'Have you taken anything for erectile dysfunction or pulmonary hypertension in the last two days?', a: 'No.' },
   ] },
   { topic: 'Pain and breathing', lines: [
     { id: 'pain', t: 'Where does it hurt?', key: 'pain' },
