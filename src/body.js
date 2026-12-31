@@ -8,6 +8,7 @@ import { PALLOR, SWEAT } from './pallor.js';
 import { Headwear, HEADWEAR, HIDES_HAIR, nextStep, visorMaterial } from './headwear.js';
 import { hook, ring, swell } from './smallthings.js';
 import { necklace } from './jewellery.js';
+import { girdle, posed } from './girdle.js';
 import { carry } from './pregnant.js';
 import { reshape, LOST_LOOK, PARTLY } from './limbs.js';
 import { LOOK, HELP, MATTED, EYE_LOOK, markNumber } from './marks.js';
@@ -476,6 +477,8 @@ POSES.seated = { q: E(0, 0, 0), b: { ...pair('thigh', -1.5, 0, 0.08), ...pair('s
 POSES.seatedKnees = { q: E(0.05, 0, 0), b: { ...pair('thigh', -1.55, 0, 0.17), ...pair('shin', 1.4, 0, 0), spine: [0.22, 0, 0], chest: [0.12, 0, 0], neck: [-0.08, 0, 0], ...pair('upperArm', -0.72, 0, -0.12), ...pair('forearm', -0.7, 0, -0.14) } };
 /** Lying back with head and shoulders raised, knees bent and feet flat, hands folded on the belly, over a sheet. */
 POSES.birth = { q: LIE, side: true, b: { spine: [0.34, 0, 0], chest: [0.26, 0, 0], neck: [0.12, 0, 0], head: [0.06, 0, 0], ...pair('upperArm', -0.45, 0, -0.2), ...pair('forearm', -0.95, 0, -0.75), ...pair('thigh', -0.98, 0, 0.24), ...pair('shin', 1.95, 0, 0), ...pair('foot', 0.5, 0, 0) } };
+/** From where to where on the chart a KED covers the trunk. */
+const KED = [0.985, 1.27];
 /** An infant on their back, arms and knees bent up; and face down along a rescuer's forearm or lap, head lower than the chest, for back blows. */
 POSES.infant = { q: LIE, side: true, b: { ...pair('upperArm', -0.35, 0, -0.75), ...pair('forearm', -1.35, 0, 0.35), ...pair('thigh', -0.62, 0, 0.24), ...pair('shin', 0.95, 0, 0), ...pair('foot', 0.2, 0.2, 0), head: [0.02, 0, 0] } };
 POSES.infantBlows = { q: LIE.clone().multiply(E(0, Math.PI, 0)).premultiply(E(0.3, 0, 0)), side: true, b: { ...pair('upperArm', -0.7, 0, -0.3), ...pair('forearm', -0.7, 0, 0.1), ...pair('thigh', -0.3, 0, 0.18), ...pair('shin', 0.55, 0, 0), neck: [-0.05, 0.25, 0], head: [-0.05, 0.3, 0] } };
@@ -627,6 +630,14 @@ export class Human {
     const { rv } = getBin('base'), hidden = this.lite && coverage && ((v) => [0, 1, 2].some((k) => coverage[(rv[v] ?? -1) * 3 + k] > 1)), show = (t) => { if (!hidden) return t; const o = []; for (let i = 0; i < t.length; i += 3) if (![0, 1, 2].every((k) => hidden(t[i + k]))) o.push(t[i], t[i + 1], t[i + 2]); return Uint16Array.from(o); }; // skin that clothes always cover needn't be drawn
     this.tiers.push({ g, at: [show(g.index.array), show(list('mid') ?? g.index.array), show(far)].map((t) => new THREE.BufferAttribute(t, 1)) }); this.tier = -1;
   }
+  /** One stiff band round the trunk, straight across its hollows. o: as in girdle.js, with a colour. */
+  hoop({ color, roughness = 0.8, ...o }) { const none = () => ({ value: new THREE.Vector4(0, 0, 0, 0) }); return this.add(pack(girdle(this, o)), material('plain', { color, roughness, side: THREE.DoubleSide }, { ...this.u, uBand: none(), uPad: none() })); }
+  /** A strap round the trunk at a height on the chart, with its buckle: straps on a board, a chair or a KED. It lies over a KED if they have one on. Put it on again if they are moved into a very different pose. */
+  addStrap(key, y, { color = '#20262c', off = 0.012, wide = 0.042, at = 0.35 } = {}) { this.setTier(0); const span = this.vis.ked ? KED : null, o = { as: posed(this), span, off: span ? off + 0.014 : off }; this.put(key, [this.hoop({ ...o, from: y - wide / 2, to: y + wide / 2, color, thick: 0.003 }), this.hoop({ ...o, from: y - wide * 0.62, to: y + wide * 0.62, off: o.off + 0.007, color: '#15181a', roughness: 0.45, thick: 0.010, only: [at - 0.13, at + 0.13] })]); }
+  /** A strap round the forehead. extra: meshes beside the head that it also goes over. */
+  addBrowStrap(key, { color = '#1b1d1f', extra = [] } = {}) { this.setTier(0); this.put(key, [this.hoop({ as: posed(this, { part: 'head', extra }), from: 1.583, to: 1.612, off: 0.004, color, thick: 0.003 })]); }
+  /** The body of a KED: stiff slats round the back and sides, open down the front. */
+  addKED(key = 'ked') { this.setTier(0); const [from, to] = KED, o = { as: posed(this), span: KED, gap: 0.42 }; this.put(key, [this.hoop({ ...o, from, to, off: 0.014, slats: 20, color: '#2f7d4a', roughness: 0.85 }), ...[from, to - 0.012].map((y) => this.hoop({ ...o, from: y, to: y + 0.012, off: 0.0175, color: '#1f5638', roughness: 0.9, thick: 0.009 }))]); }
   /** Put a necklace on them: { metal: 'gold' | 'silver' }. It hangs over the breastbone, under any clothes. Nobody under 18 gets one. */
   addNecklace(o = {}) { if (this.minor) return null; this.jewel = necklace(this, o, { worn: (g) => this.add(pack(g), material('plain', { color: o.metal === 'silver' ? '#c3c8cc' : '#e0a04c', metalness: 0.9, roughness: 0.28, envMapIntensity: 1.4 }, { ...this.u, uBand: { value: new THREE.Vector4(0, 0, 0, 0) }, uPad: { value: new THREE.Vector4(0, 0, 0, 0) } })) }); this.put('necklace', this.jewel.meshes); return this.jewel; }
   /** 'on' lies over the breastbone, 'aside' over the shoulder, out of the way of pads and hands, 'off' is gone. Answers whether there was one to move. */

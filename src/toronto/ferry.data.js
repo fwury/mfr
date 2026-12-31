@@ -6,7 +6,7 @@ export const place = {
     deck: s('on the open deck at the front of the ferry', 'walk crowd heat fall', 'I was looking at the skyline.'),
     bench: s('on a bench on the ferry, along the side', 'quiet food crowd walk', 'I was waiting for the ferry to leave.', 'bench'),
     stairs: s('on the ferry, at the foot of the stairs from the upper deck', 'stairs fall crowd', 'I was coming down from the upper deck.'),
-    ramp: s('on the dock at the end of the ferry ramp', 'walk fall crowd heat', 'I was getting off the ferry.'),
+    ramp: s('on the dock at the end of the ferry ramp', 'walk fall crowd heat food', 'I was getting off the ferry.'),
     edge: s('on the edge of the dock, pulled out of the harbour by others', 'drown dive water cold', 'I was in the water.'),
     boardwalk: s('on the boardwalk beside a fallen bicycle', 'sport fall heat walk', 'I was cycling around the island.'),
     table: s('at a picnic table under the willow', 'food quiet heat sting', 'I was having a picnic.', 'bench'),

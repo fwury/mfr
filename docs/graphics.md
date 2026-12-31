@@ -84,6 +84,12 @@ In calls with several casualties, `src/wreck.js` draws what hurt them: a stand f
 ## Frost
 `P.seen.frost`, 0 to 1, puts rime on hair, brows and lashes, on the sides of clothes that face the sky, and thinly round the nose and mouth. `seenFor` sets it for anyone frozen solid. It is kept sparse on skin so paleness and other findings still show.
 
+## Straps and the KED
+`src/girdle.js` makes stiff bands that are fitted to the pose someone is in and pulled straight across hollows, so they don't cling like cloth.
+- `patient.addStrap(key, y, { color, off, wide, at })`: a strap with a buckle round the trunk, at height `y` on the chart. It lies over a KED if they have one on.
+- `patient.addKED()`: the vest, open down the front. `patient.addBrowStrap(key, { extra })`: round the forehead, and over any meshes in `extra`.
+They follow the body afterwards. Remove each with `patient.remove(key)`. A KED with three straps takes about a quarter of a second in software drawing, so put them on during a task.
+
 ## Skin in poor light
 Paleness and flushing must read at any hour. The evening sun is a soft orange, not a deep one, because deep orange hid paleness. At night outdoors the player carries a small white light (`W.torch` in `src/world.js`) that reaches about 3 m, so skin can be read up close. It costs up to about 4% of a frame in software drawing. Dark skin has its own look for both signs: ashen grey when pale, a deeper warm red when flushed.
 
