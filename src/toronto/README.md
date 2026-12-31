@@ -19,6 +19,13 @@ Optional fields of `place`:
 
 Real shops, brands, team names and transit logos are left out or made up. Buildings and public squares are recognizable by their shape.
 
+`build` can also return:
+
+| Field | Meaning |
+|---|---|
+| `skyline: false` | Leave out the painted skyline, because the place draws its own background |
+| `hazards: [{ kind: 'machine', look: false, … }]` | Leave out the spinning yellow shaft, because the place shows its own machine |
+
 ## Good places to copy from
 | Kind | Look at |
 |---|---|
@@ -45,5 +52,5 @@ Real shops, brands, team names and transit logos are left out or made up. Buildi
 - Under about 230,000 triangles and 100 draw calls with the patient, in every view. Small things that repeat go through `many` or `scatter`. Keep materials few.
 - Dispose of any texture you make per visit: `material.addEventListener('dispose', () => t.dispose())`. Better, keep one copy for good.
 - No white light so strong, or coloured light so heavy, that paleness, blueness or flushing can't be read on skin. No music and no steady noise.
-- Outdoors, hide the painted skyline with `dropFar(b)` on the first tick if you draw your own.
+- Outdoors, return `skyline: false` if you draw your own background.
 - Look at every spot from the way in, from beside the patient and from kneeling, in each time and a few weathers: `tools/look-places.mjs`.

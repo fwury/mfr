@@ -63,7 +63,7 @@ export function build(b, v, scene, { quality } = {}) {
   for (const x of [-20, 2, 23]) street.patchwork(D, x, 0.001, 0.4);
   for (const [k, w, h, d, x, z, c] of [['band', 26, 40, 22, 56, -66, '#d8d2c6'], ['grid', 24, 34, 20, -60, -62, '#c9bba6'], ['glass', 24, 66, 24, 118, 20, '#c4d6de'], ['black', 22, 88, 22, 146, -14, '#ffffff'], ['stone', 30, 16, 14, -20, -46, '#c98d78'], ['stone', 34, 14, 14, 26, 46, '#c4836c'], ['grid', 22, 30, 20, -110, 24, '#d5cfc2']].filter((_, i) => D.at(1) || i % 2 === 0)) block(D, k, w, h, d, x, z, { color: c }); cnTower(D, 74, 112, 74);
 
-  const out = { post: [-24, 0], entry: [30, 0.6], aed: [22, 6.2], bounds: [-33, 33, -FRONT + 0.2, FRONT - 0.2], skyline: 'none', sound: {}, lights: [[5.2, 6.1, -1.6, '#ffd9a4', 30], [-16, 6.1, -1.6, '#ffd9a4', 30], [25, 6.1, -1.6, '#ffd9a4', 26]],
+  const out = { post: [-24, 0], entry: [30, 0.6], aed: [22, 6.2], bounds: [-33, 33, -FRONT + 0.2, FRONT - 0.2], skyline: false, sound: {}, lights: [[5.2, 6.1, -1.6, '#ffd9a4', 30], [-16, 6.1, -1.6, '#ffd9a4', 30], [25, 6.1, -1.6, '#ffd9a4', 26]],
     spots: { produce: [SX(4), EDGE + 1.35, 1.57, Y], garden: [-3, 0.35, 1.5], racks: [SX(5) + 0.1, EDGE + 1.5, 1.6, Y], steps: [NX(6), -EDGE - 0.85, PI + 0.5, Y], bench: [SX(7) - 1.6, FRONT - 0.42, PI, Y], ladder: [LX + 0.2, -EDGE - 0.95, 1.5, Y] },
     hazards: [{ kind: 'electric', x: LX + 1.5, z: -FRONT + 1.6, r: 0.75, off: [LX + 2, -FRONT + 0.42, 1.2, 'Power switch for the sign'] }],
     crowd: [{ x: SX(4), z: 2.6, w: 9, d: 1.2, n: Math.round(3 + v.crowd * 7), face: 'z+' }, { x: 14, z: -4.4, w: 12, d: 0.9, n: Math.round(3 + v.crowd * 7), face: 'z-' }, { x: -16, z: 4.6, w: 10, d: 0.8, n: 4 }, { x: 22, z: 4.6, w: 8, d: 0.8, n: 4 }],

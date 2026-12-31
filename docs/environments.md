@@ -85,6 +85,19 @@ Abandoning the patient can't happen in the game yet, so it isn't marked.
 - Care that was due before they withdrew still counts. Care that wasn't due yet doesn't. It never happens in the apartment, because there is only one bystander there.
 - Some get worse. Once they are no longer alert, consent is implied and the usual marking starts from that moment.
 
+**Difficulty** (`src/hard.js`), chosen on the start screen or in Settings
+- **Easy:** fewer serious calls, one injury, slower changes, and many of the bad surprises never come. **Standard:** as before, plus a second injury in about 1 trauma call in 5. **Hard:** more serious calls, changes come about a third sooner, most trauma calls have a second injury and many a third.
+- On Hard, an alert patient only mentions the worst injury, and the bystander sometimes saw nothing.
+- An illness can also cause a fall, with an injury from it. Every wound bleeds separately and needs its own pressure or bandage.
+- New serious conditions: gunshot wound, stab wound, and a collapsed lung under pressure.
+
+**Trouble at the scene** (`src/trouble.js`). Never on Easy, now and then on Standard, often on Hard.
+- **A worried bystander** shouts at you. Two calm sentences or a small job settles them.
+- **A violent bystander** warns you, shoves you, then hits you, which ends the call. Back away, and ask 911 for the police. Calm words only buy time.
+- **A confused patient** can lash out. Let go and give them room, and it passes in about half a minute, or sooner if you speak calmly.
+- **A new danger** can start partway through: a stove fire, a sparking cable or a machine starting up.
+- These are marked under scene safety. The time limits are guesses, not yet agreed: 1 minute to settle someone or back away, 90 seconds to ask for the police, and 4 to 5 minutes to find a second bleeding wound.
+
 **Treatments** (`src/treat.js`; the kits are in `src/gear.js`)
 - **Choking:** back blows, abdominal thrusts and chest thrusts, one press each, and you count. Rounds of five work best. A large person needs chest thrusts. Once they are unresponsive, compressions bring the object up to where you can see it and sweep it out.
 - **Their own bag** is beside every patient, with labels to read: a juice box always, and sometimes an auto-injector, inhaler, nitroglycerin or pills. Other people carry these too, so finding one proves nothing.

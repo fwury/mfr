@@ -22,7 +22,7 @@ const hives = () => [mark('hives', 'upperChest', 'L', 0.075), mark('hives', 'nec
 const openBreak = (pt) => [{ kind: 'bone', at: pt, r: 0.026, k: 1 }];
 
 /** What a call's patient shows. The same call always gives the same signs. s: the situation; injury and wound with their chart points. */
-export function seenFor(s, { injury = null, wound = null, volume = 5000 } = {}) {
+export function seenFor(s, { injury = null, wound = null, volume = 5000, rest = [] } = {}) {
   const v = empty(); if (!s) return v; const r = maker((s.seed ^ 0x2c1b3c6d) >>> 0), yes = (p) => r() < p, id = s.condition, L = r() < 0.5 ? 'L' : 'R', add = (...m) => v.marks.push(...m), loc = s.base?.loc ?? 'A';
   const hurt = injury?.region.replace(/[LR]$/, ''), crash = /^(height|struck|sled|stairs|crush)$/.test(id);
   // The head
@@ -32,6 +32,9 @@ export function seenFor(s, { injury = null, wound = null, volume = 5000 } = {}) 
     if (loc !== 'A' && yes(0.4)) v.eyes = { [L]: 1.1 };
     if (yes(id === 'assault' ? 0.35 : 0.15)) v.mouth = { broken: 1 };
   }
+  if (/^(gunshot|stab)$/.test(id) && wound) v.marks.unshift(id === 'gunshot' ? { kind: 'puncture', at: wound.pt.rest, r: 0.012, k: 1 } : { kind: 'cut', at: wound.pt.rest, r: 0.02, k: 1 });
+  if (id === 'tension') v.jvd = 0.9;
+  for (const x of rest) v.marks.push(x.wound ? { kind: 'blood', at: x.pt.rest, r: 0.03, k: 1 } : { kind: 'fresh', at: x.pt.rest, r: 0.034, k: 0.9 }, ...(x.wound ? [{ kind: 'cut', at: x.pt.rest, r: 0.018, k: 1 }] : [])); // second and third injuries
   // Limbs
   if (injury?.kind === 'fracture' && /^(thigh|shin|forearm|upperArm)$/.test(hurt) && /^(height|struck|crush|leg|sled)$/.test(id) && yes(0.25)) add(...openBreak(injury.pt.rest));
   if (crash || /^(wrist|ankle|leg|shoulder)$/.test(id)) { if (yes(0.5)) add(mark('graze', 'hand', L, 0.02, 0.8)); if (yes(0.4)) add(mark('graze', 'knee', L, 0.026, 0.8)); if (yes(0.3)) add(mark('graze', 'forearm', other(L), 0.03, 0.7)); }
