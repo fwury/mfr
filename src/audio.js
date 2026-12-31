@@ -63,8 +63,10 @@ export const sfx = {
 import { speak as claudeVoice, quiet } from './voice.js';
 let voiceOn = false;
 export const setVoice = (v) => { voiceOn = v; if (!v) { quiet(); try { speechSynthesis.cancel(); } catch {} } };
-/** Claude's voices where the page has them, the browser's own otherwise. */
+/** Claude's voices where the page has them, the browser's own otherwise. Resolves when the line has been heard, or could have been read. */
 export function speak(text, pitch = 1, who = '') {
-  if (!voiceOn || claudeVoice(text, who)) return;
-  try { const u = new SpeechSynthesisUtterance(text.replace(/\(.*?\)/g, '')); u.pitch = pitch; u.rate = 1.04; u.volume = vol; speechSynthesis.speak(u); } catch {}
+  const read = () => new Promise((r) => setTimeout(r, Math.min(4500, 600 + text.length * 45))); // silent: allow time to read it
+  if (!voiceOn) return read();
+  const c = claudeVoice(text, who); if (c) return c.catch(read);
+  try { const u = new SpeechSynthesisUtterance(text.replace(/\(.*?\)/g, '')); u.pitch = pitch; u.rate = 1.04; u.volume = vol; speechSynthesis.speak(u); return Promise.race([new Promise((r) => { u.onend = u.onerror = r; }), new Promise((r) => setTimeout(r, 1500 + text.length * 90))]); } catch { return read(); }
 }

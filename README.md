@@ -5,7 +5,7 @@ A first aid simulation game for the browser. Right now you can take random calls
 - `docs/scope.md`: what each level may do, and what counts as correct
 - `docs/mechanics.md`: how the game plays
 - `docs/environments.md`: the places, how calls are made up, and what is left to do
-- `docs/examination.md`: open design discussion for the hands-on examination
+- `docs/examination.md`: the agreed design for the hands-on examination, and how much of it is built
 
 ## Run it
 
@@ -17,12 +17,15 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:5173. `npm test` runs the tests for the patient model and the conversation.
+Then open http://localhost:5173. `npm test` runs the tests for the patient model, the examination and the conversation.
 
 ## Where things are
 
 - `src/sim.js`: the patient model and the checks for each survey, with no graphics
 - `src/game.js`, `src/ui.js`, `src/data.js`: the game, its panels, and its words and equipment
+- `src/ui.js`, `src/panels.js`, `src/icons.js`: prompts and popups on the screen, what each popup looks like, and the icons
+- `src/viewer-items.js`, `tools/pictures.mjs`: make the item pictures in `assets/ui/items` (`VIEW=items OUT=/tmp/items node build.js`, then `node tools/pictures.mjs /tmp/items`)
+- `src/exam.js`: the list of actions offered on every body part
 - `src/talk.js`, `src/voice.js`: talking out loud: what Claude is told and how its answers are read, then the microphone and voices (only on the published page; the lists are used elsewhere)
 - `src/body.js`, `src/people.js`, `src/assets.js`: the 3D bodies, who they are, and loading
 - `src/situations.js`: the places, conditions and positions, the random call generator, and what Claude is asked for

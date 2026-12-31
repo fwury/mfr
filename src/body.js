@@ -50,7 +50,7 @@ int wornAt(vec3 p) { int r = regionOf(p); return r < 3 ? 3 : r == 13 || r == 14 
 /* ---------- skeleton names ---------- */
 const OLD = { pelvis: 'hips', spine_01: 'spine', spine_02: 'spine', spine_03: 'chest', neck_01: 'neck', head: 'head' };
 for (const [s, k] of [['l', 'L'], ['r', 'R']]) {
-  Object.assign(OLD, { ['upperarm_' + s]: 'upperArm' + k, ['lowerarm_' + s]: 'forearm' + k, ['hand_' + s]: 'hand' + k, ['thigh_' + s]: 'thigh' + k, ['calf_' + s]: 'shin' + k, ['foot_' + s]: 'foot' + k });
+  Object.assign(OLD, { ['upperarm_' + s]: 'upperArm' + k, ['lowerarm_' + s]: 'forearm' + k, ['hand_' + s]: 'hand' + k, ['thigh_' + s]: 'thigh' + k, ['calf_' + s]: 'shin' + k, ['foot_' + s]: 'foot' + k, ['ball_' + s]: 'toes' + k });
   for (const n of ['index', 'middle', 'ring', 'pinky']) for (const i of [1, 2, 3]) OLD[`${n}_0${i}_${s}`] = 'fingers' + k;
 }
 const NEW = {}; for (const [n, o] of Object.entries(OLD)) NEW[o] ??= n;
@@ -460,7 +460,7 @@ export class Human {
     this.group.quaternion.copy(q); this.group.position.copy(this.J[0]).negate().applyQuaternion(q).add(this.pos); this.group.position.y += this.hipsY;
     this.timers = this.timers.filter((t) => (t.s -= dt) > 0 || (t.f(), false));
     if (this.fl) { const f = this.fl; f.s -= dt; if (f.s <= 0) this.fl = null; else for (const [b, k] of [[f.bone, 1], ['neck_01', 0.5]]) this.bone(b)?.quaternion.multiply(E(-1.5 * k * dt * f.s, 0, 1.1 * k * dt * f.s * Math.sin(this.time * 9))); }
-    if (this.ges && (this.ges.s -= dt) <= 0) { for (const k in this.ges.over) if (this.over[k] === this.ges.over[k]) delete this.over[k]; this.ges = null; }
+    if (this.ges && (this.ges.s -= dt) <= 0) { for (const k in this.ges.over) if (this.over[k] === this.ges.over[k]) delete this.over[k]; this.ges = null; } else this.ges?.wave?.(this.ges.over, (this.ges.t += dt));
     const u = this.u, e = Math.min(1, dt * 1.5), g = this.signs;
     for (const [n, v] of [['uPale', g.pale], ['uCyan', g.cyan], ['uWet', g.wet], ['uFlush', g.flush]]) u[n].value += (v - u[n].value) * e;
     u.uBreath.value = this.breath; u.uPress.value = this.press; u.uWoundR.value = this.hasWound ? this.woundR : 0; u.uSoak.value = this.soak;
@@ -501,6 +501,15 @@ export class Human {
   surfaceWorld(pt) { return this.chartWorld(pt.rest); }
   worldOf(region) { const m = this.proxies[R[region]]; return m.getWorldPosition(V3(0, 0, 0)); }
   mark(name) { return this.chartWorld(MARK[name]); }
+  /** The bone that moves the skin you'd see at p from an eye position, by name, or null. */
+  boneAt(eye, p) {
+    const m = this.skin; m.boundingSphere = m.boundingBox = null; // the pose may have changed since the last look
+    const d = p.clone().sub(eye).normalize(), u = d.clone().cross(V3(0, 1, 0)).normalize(), v2 = d.clone().cross(u); let h;
+    for (let i = 0; i < 6 && !h; i++) { const q = p.clone(); if (i) q.addScaledVector(u, Math.cos(i * 1.257) * 0.011).addScaledVector(v2, Math.sin(i * 1.257) * 0.011); h = new THREE.Raycaster(eye, q.sub(eye).normalize()).intersectObject(m, false)[0]; } // a hair off the edge still counts
+    if (!h) return null;
+    const { skinIndex: I, skinWeight: W } = m.geometry.attributes, v = h.face.a, k = [0, 1, 2, 3].reduce((a, b) => (W.getComponent(v, b) > W.getComponent(v, a) ? b : a));
+    return this.names[I.getComponent(v, k)];
+  }
   get skinColor() { return this.skinMean; }
   setWound(pt) { this.hasWound = !!pt; if (pt) this.u.uWound.value.set(...pt.rest); }
   setInjury(i) {
@@ -512,8 +521,11 @@ export class Human {
   setSigns(s) { Object.assign(this.signs, s); }
   flinch(region) { this.fl = { bone: boneFor(region), s: 1 }; }
   gesture(kind, strength, secs) {
-    const over = kind === 'squeeze' ? { fingersL: [0, 0, -0.28 - 1.35 * strength], fingersR: [0, 0, 0.28 + 1.35 * strength] } : { footL: [0.35 + 0.55 * strength, 0.35, 0], footR: [0.35 + 0.55 * strength, -0.35, 0] };
-    this.ges = { s: secs, over }; Object.assign(this.over, over);
+    const [l, r] = [strength].flat().length > 1 ? strength : [strength, strength].flat(); // each side can differ
+    const over = { squeeze: { fingersL: [0, 0, -0.28 - 1.35 * l], fingersR: [0, 0, 0.28 + 1.35 * r] }, wiggleFingers: { fingersL: [0, 0, -0.28], fingersR: [0, 0, 0.28] }, wiggleToes: { toesL: [0, 0, 0], toesR: [0, 0, 0] } }[kind] ?? { footL: [0.35 + 0.55 * l, 0.35, 0], footR: [0.35 + 0.55 * r, -0.35, 0] };
+    const wave = { wiggleFingers: (o, t) => { const c = 0.28 + 0.45 * (1 - Math.cos(t * 13)); o.fingersL[2] = -0.28 - (c - 0.28) * l; o.fingersR[2] = 0.28 + (c - 0.28) * r; }, wiggleToes: (o, t) => { o.toesL[0] = -0.5 * l * Math.sin(t * 12); o.toesR[0] = -0.5 * r * Math.sin(t * 12); } }[kind];
+    for (const k in this.ges?.over) if (this.over[k] === this.ges.over[k]) delete this.over[k];
+    this.ges = { s: secs, over, wave, t: 0 }; Object.assign(this.over, over);
   }
 
   /* ----- things put on the body ----- */

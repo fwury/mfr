@@ -100,8 +100,11 @@ Based on the manual's sample vehicle checklist, plus your rulings.
 - Blood pressure by auscultation and palpation **(MFR)**
 - SpO2 **(MFR)**
 - Temperature with a thermometer **(MFR)**
+- Pelvis: press gently, once, down and then inward; stop at any instability or pain and don't repeat
+- Lung sounds with a stethoscope **(none)**: optional extra for MFR, added later
 - Head-to-toe exam (DCAP-BTLS), in your order:
-  head, orbits, eyes, nose, face, mouth, ears, neck (trachea, JVD, subcutaneous emphysema), C-spine, clavicles and shoulders, chest, four abdominal quadrants, pelvis, legs, CSM of feet, arms, CSM of hands, back only if safe
+  head, orbits, eyes, nose, face, mouth, ears, neck, C-spine, clavicles and shoulders, chest, four abdominal quadrants, pelvis, legs, CSM of feet, arms, CSM of hands, back only if safe
+- Expected at MFR only: tracheal deviation, JVD, subcutaneous emphysema **(MFR)**. They still appear at SFA, where missing them costs nothing and reporting them earns credit
 - Treat non-life-threatening findings
 
 ## 6. Ongoing care
@@ -132,7 +135,7 @@ Based on the manual's sample vehicle checklist, plus your rulings.
 - Pulse returns: reassess ABCs, take vitals, position, monitor for re-arrest
 - Recovery position, including a log roll with 2–3 people for spinal injury
 - OPA **(MFR)**
-- NPA; not with signs of facial trauma **(MFR)**
+- NPA; not with signs of facial trauma or a suspected basilar skull fracture **(MFR)**
 - Suction **(MFR)**
 - BVM ventilation, one- and two-person **(MFR)**
 - Oxygen setup, safety and remaining supply **(MFR)**
@@ -234,7 +237,7 @@ All need the rights of medication administration: person, medication, amount, ro
 These cases still appear in SFA. The player is scored on recognizing the problem, calling 911, and basic care: scene safety, ABCs, direct pressure, manual stabilization, positioning, warmth, monitoring and handover. They are not penalized for lacking MFR skills or equipment.
 
 ## 16. Excluded from both levels
-Glucometry, lung sounds, spinal rule-out criteria, supraglottic airways, tracheostomy care, vacuum splints, helmet removal without an airway emergency, 12-lead ECG, carried epinephrine, epinephrine for asthma, painkillers, antihistamines, antiemetics, sepsis recognition, suicide risk assessment, swimming rescues.
+Glucometry, spinal rule-out criteria, supraglottic airways, tracheostomy care, vacuum splints, helmet removal without an airway emergency, 12-lead ECG, carried epinephrine, epinephrine for asthma, painkillers, antihistamines, antiemetics, sepsis recognition, suicide risk assessment, swimming rescues.
 
 **Death and DNR:** neither level pronounces death or acts on a DNR. Start resuscitation unless death is obvious beyond any doubt, such as decapitation.
 

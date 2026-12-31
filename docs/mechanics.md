@@ -32,16 +32,37 @@ Target length: 5–10 minutes of play.
 - Laptop only, in 3D from the rescuer's own eyes
 - Every action has a key shown on screen, and can also be clicked
 - The cursor is hidden: moving the mouse turns your head, and a dot in the centre marks what you're pointing at. Click to act on it
-- **Options on screen:** whatever the dot is on lists its main options beside it, each with a number key. Click shows the rest. They list what's possible, never what's right.
-- **While you're holding something,** its prompt lists what you can do from there. With the head held still: jaw thrust, look in the mouth, watch the chest, feel the neck pulse, check the pupils, or hand over. These run together.
+- **Options on screen:** whatever the dot is on lists its options beside it, each with a key. For the patient, the list is the same for every body part, so it never hints at what to check
+- **While you're holding something,** the same spot beside the dot lists what you can do from there. A prompt at the bottom shows the one key that hold needs and how to stop. With the head held still: jaw thrust, look in the mouth, watch the chest, feel the neck pulse, check the pupils, or hand over. These run together.
 - **Switching:** starting something new lets go of light holds (pulse, nail bed, open airway, mask). Holding the head, pressing on a wound, tying and compressions are only let go with Esc.
 - **Esc** undoes the latest thing: go back, close a list, stop, let go, or put an item away. With nothing left to undo, it pauses and opens the menu. The cursor appears for the menu and notebook. A setting switches to drag-to-look
 - **Centre:** the scene or patient
-- **Edges:** bag, phone, notebook, wristwatch, and the people present
+- **Edges:** what you carry is on the right (bag, techniques, talk, phone, notebook), with your watch below. Your two hands are at the bottom left: gloved or not, busy or free, and a picture of what you're holding
+- **Popups look like the thing they are,** show everything at once, and are never more than one key away. Pick with the number keys, the arrow keys, or the mouse, which moves a cursor inside the popup. Esc, clicking outside, or walking off closes them
+  - *Bag (B):* the open bag, with a picture of every item and how many are left
+  - *Techniques and positions (M, or 8 on any body part):* a map of the body with every technique and every way to turn the patient
+  - *Bandages and AED pads:* pictures of each way to use them
+  - *AED:* the front of the machine, with its screen and buttons
+  - *Phone:* only when picking from lists. Out loud, a small card shows the call instead
+- **Menu (Esc):** new calls and all the keys, choosing a place, and settings, as three tabs
 - No health bar, objective list, or highlighted "next" item
 
 ### Working on the body
-Look at a body part and press a number to look closely, feel it, move clothing or press on it. For a survey, use **hands-on mode** (H).
+Look at a body part. The same list appears everywhere:
+
+| Key | Action | What it covers |
+|---|---|---|
+| Click | Palpate | One deliberate press on that spot |
+| 1 | Look closely | Aim at an eye to check the pupils, or at the mouth to look inside |
+| 2 | Move clothing | Lift, roll up, take off a shoe, or cover again |
+| 3 | Cut clothing off | The whole piece |
+| 4 | Slide a hand underneath | Feels beneath the head, neck or a limb. Under the torso it only picks up blood; feeling along the back takes a log roll |
+| 5 | Rest your fingers here | A pulse beats only if you're over an artery. Also skin temperature |
+| 6 | Press firmly and hold | Direct pressure, or cap refill on a fingertip or bare toe |
+| 7 | Use an item | What you're holding, or opens the bag |
+| 8 | Techniques and positions | Head hold, airway, shoulder tap and pinch, watching the chest, compressions, turning the patient |
+
+**G** lifts your hands, palms toward you, to check for blood. CSM questions are ordinary lines in Talk: the patient names the finger or toe you're really touching. For a survey, use **hands-on mode** (H).
 - Clothing hides findings until you move or cut it. Exposure affects warmth and privacy. Shears take off the whole piece: the shirt, one pant leg, or the whole skirt.
 - You get only what that action would reveal. Looking at a leg shows swelling; it doesn't reveal a missing pulse.
 - Findings are never written out. They are drawn on the body, heard, or felt through your hands, and you have to recognize them.
@@ -49,7 +70,7 @@ Look at a body part and press a number to look closely, feel it, move clothing o
 
 ### Hands-on mode
 There is no button that does a survey. You run your hands over each part yourself.
-- Your hands follow where you look. Click to press firmly; U slides them underneath, to reach the back or the back of the neck.
+- Your hands follow where you look. Click palpates, and the number keys work as above.
 - You can only touch what is within arm's reach, so you have to move along the body.
 - Move off the body and your hands lift, palms toward you, to check for blood.
 - Nothing shows which parts you've done or missed. The debrief will.
@@ -69,15 +90,17 @@ There is no button that does a survey. You run your hands over each part yoursel
 ### Talking
 **T** opens the microphone and you say it out loud. Press T again when you're done, or just pause. Claude answers as whoever you were speaking to: the person you addressed, or the one you're looking at. It also notes what your words covered (consent, allergies, "call 911" and so on), so the surveys still count and bystanders do what they agree to.
 - Claude is given only what that person would know. It never confirms a finding or hints at a step. A patient who can't answer stays silent.
-- **P** dials 911 on speaker. After that, P talks to the dispatcher and **X** hangs up. The call counts as made once you've said that you need an ambulance and where you are. What you report is noted in your own words, without comment.
+- When someone asks you a question, the microphone opens by itself as soon as they finish speaking. If the browser insists on a key press, the question stays on screen and your next key or click opens it. Staying silent closes it, and Esc declines.
+- Nobody chats. Patients and bystanders answer and stop, "okay, thanks" needs no reply, and the microphone reopens by itself at most twice in a row for them.
+- **P** dials 911 on speaker. After that, P talks to the dispatcher and **X** hangs up. The call counts as made once you've said that you need an ambulance and where you are. The dispatcher asks only for what's missing (ambulance, where, what happened, age, awake, breathing; "I don't know" is an answer), then says help is on the way and hangs up. Calling back is for an update: they take it down and end the call. What you report is noted in your own words, without comment.
 - Without a microphone you type instead. Without Claude, or if you prefer it (Settings), you pick from the lists below.
 
-**Lists.** Select a person, then a topic, then a line. The same full set of lines appears in every call, in the same order, including poor choices such as "You'll be fine". Its presence is therefore never a clue.
+**Lists.** Every line is on one screen, grouped by topic, with a tab for each person. The same full set of lines appears in every call, in the same order, including poor choices such as "You'll be fine". Its presence is therefore never a clue.
 - Patients answer according to their consciousness, pain, language, honesty and mood.
 - Leading questions can get misleading answers.
 
 ### Bag
-Opens to real compartments with every item, every time. Used items are gone. Scene objects can be picked up and used as improvised equipment.
+Opens to real pockets with a picture of every item, every time, in the same order. A used-up item leaves an empty pocket. Scene objects can be picked up and used as improvised equipment.
 
 ## 4. Measuring, not reading
 
