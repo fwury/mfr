@@ -12,7 +12,7 @@ export const mayShow = (age, region) => !isMinor(age) || SHOW.includes(region);
 /** Clothes that fully cover the trunk, shoulders (top) and thighs (bottom). Checked against the meshes in test/minors.test.js. */
 export const TOPS = ['sweater', 'button_shirt'], BOTTOMS = ['cargo_pants', 'loose_pants', 'jeans', 'work_trousers'];
 export const WHOLE = ['tee_jeans', 'white_tee_jeans', 'longsleeve_jeans', 'denim_shirt_jeans', 'striped_shirt_jeans', 'field_jacket_jeans', 'w_tee_jeans', 'overalls'];
-export const EXTRAS = ['runners', 'worn_shoes', 'brown_shoes', 'loafers', 'ankle_boots', 'black_shoes', 'flats', 'trainers', 'winter_boots', 'work_boots', 'parka', 'puffer', 'rain_jacket', 'gloves', 'scarf', 'knit_hat', 'slouchy_hat', 'earflap_hat', 'flat_cap', 'cap', 'headscarf', 'kippah', 'turban', 'hard_hat', 'hivis_jacket'];
+export const EXTRAS = ['runners', 'worn_shoes', 'brown_shoes', 'loafers', 'ankle_boots', 'black_shoes', 'flats', 'trainers', 'winter_boots', 'work_boots', 'parka', 'puffer', 'rain_jacket', 'gloves', 'scarf', 'knit_hat', 'slouchy_hat', 'earflap_hat', 'flat_cap', 'cap', 'headscarf', 'kippah', 'turban', 'hard_hat', 'bike_helmet', 'bike_helmet_cracked', 'open_helmet', 'open_helmet_cracked', 'hockey_helmet', 'hockey_helmet_cracked', 'full_helmet', 'full_helmet_cracked', 'hivis_jacket'];
 export const fullyDressed = (clothes) => { const ids = (clothes ?? []).map((c) => c.id), any = (l) => ids.some((i) => l.includes(i)); return any(WHOLE) || (any(TOPS) && any(BOTTOMS)); };
 export const allowed = (id) => [TOPS, BOTTOMS, WHOLE, EXTRAS].some((l) => l.includes(id));
 
