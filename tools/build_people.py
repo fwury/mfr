@@ -1,16 +1,17 @@
 """Turns MakeHuman's CC0 assets into the small files the game loads (assets/people/).
 
-Needs numpy and Pillow, and a folder (first argument) holding, as downloaded and unzipped:
+Needs numpy, Pillow and meshoptimizer, and a folder (first argument) holding, as downloaded and unzipped:
   t/makehuman/data/targets.npz                 from the 'makehuman' wheel on PyPI
   anny/x/anny/data/mpfb2/...                   base mesh, rig and weights, from the 'anny' wheel on PyPI
   packs/<name>_cc0/...                         asset packs from files.makehumancommunity.org
-Every item's own file header must say CC0, or the build stops.
+Every item's own file header must say CC0 or CC BY, or the build stops. CC BY work is listed by name in CREDITS.md.
 Underwear is painted onto every skin here, so no nude texture is ever shipped.
 """
 import sys, os, re, json, gzip, glob
 import numpy as np
 from concurrent.futures import ProcessPoolExecutor
 from PIL import Image, ImageFilter
+from collections import defaultdict
 
 SRC, OUT = sys.argv[1], os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'people')
 MP = f'{SRC}/anny/x/anny/data/mpfb2'
@@ -44,6 +45,29 @@ ITEMS = {  # id: (path, kind, logos to paint out as (u, v, half width, half heig
     'brown_shoes': (f'{CL}/shoes01', 'shoes', []), 'worn_shoes': (f'{CL}/shoes02', 'shoes', []), 'black_shoes': (f'{CL}/shoes03', 'shoes', []), 'loafers': (f'{CL}/shoes04', 'shoes', []), 'runners': (f'{CL}/shoes05', 'shoes', []),
     'ankle_boots': (f'{SHO}/toigo_ankle_boots_male', 'shoes', []), 'flats': (f'{SHO}/toigo_ballet_flats', 'shoes', []),
 }
+P_ = f'{SRC}/packs'
+MORE = {  # id: (path, kind, logos, options)   tris: simplify to about this many; plain: a new even cloth texture; drop: panels to leave out, as (u0, v0, u1, v1) of the image
+    'parka': (f'{P_}/suits03_cc-by/clothes/elvs_emt_uniform_jacket_male', 'coat', [], {'tris': 6500, 'plain': 'nylon', 'drop': 'badge'}),
+    'puffer': (f'{P_}/suits03_cc-by/clothes/elvs_emt_uniform_jacket_male', 'coat', [], {'tris': 6500, 'plain': 'quilt', 'drop': 'badge'}),
+    'hivis_jacket': (f'{P_}/suits03_cc-by/clothes/elvs_emt_uniform_jacket_male', 'coat', [], {'tris': 7000, 'plain': 'nylon', 'drop': 'badge', 'strips': 1}),
+    'rain_jacket': (f'{P_}/suits03_cc-by/clothes/elvs_emt_uniform_jacket_male', 'coat', [], {'tris': 6500, 'plain': 'smooth', 'drop': 'badge'}),
+    'hoodie': (f'{P_}/shirts02_ccby/clothes/elvs_hooded_sweat_jacket1', 'top', [], {'tris': 8500, 'plain': 'knit'}),
+    'button_shirt': (f'{P_}/shirts02_ccby/clothes/elvs_male_shirt_untucked_bd1', 'top', [], {'tris': 5000, 'plain': 'weave'}),
+    'cardigan': (f'{P_}/shirts02_ccby/clothes/mindfront_lusekofta', 'top', [], {}),
+    'jeans': (f'{P_}/pants02_ccby/clothes/elvs_jeans_straight_leg', 'bottom', [], {'tris': 4000}),
+    'work_trousers': (f'{P_}/pants02_ccby/clothes/mindfront_male_trousers_1', 'bottom', [], {}),
+    'winter_boots': (f'{P_}/shoes03_ccby/clothes/punkduck_winter_boots', 'shoes', [], {'tris': 3000}),
+    'work_boots': (f'{P_}/shoes03_ccby/clothes/mindfront_shoes_biker_boots_male', 'shoes', [], {'tris': 4500}),
+    'trainers': (f'{P_}/shoes02_ccby/clothes/punkduck_running_shoes_01', 'shoes', [], {'tris': 4500}),
+    'gloves': (f'{P_}/gloves01_cc0/clothes/toigo_gloves_short', 'gloves', [], {'tris': 2200, 'plain': 'knit'}),
+    'knit_hat': (f'{P_}/hats03_cc-by/clothes/mindfront_knitted_hat_01', 'hat', [], {}),
+    'slouchy_hat': (f'{P_}/hats03_cc-by/clothes/elvs_slouchy_beanie1', 'hat', [], {'plain': 'knit'}),
+    'earflap_hat': (f'{P_}/hats03_cc-by/clothes/mindfront_sherpa_hat', 'hat', [], {}),
+    'flat_cap': (f'{P_}/hats03_cc-by/clothes/elvs_male_flat_cap1', 'hat', [], {}),
+    'cap': (f'{P_}/hats01_cc0/clothes/toigo_maga_hat', 'hat', [], {'tris': 2000, 'plain': 'weave'}),
+}
+ITEMS.update(MORE)
+DRESS = ('suit', 'top', 'bottom', 'shoes', 'coat', 'hat', 'gloves', 'scarf')
 HP = f'{SRC}/packs/hair01_cc0/hair'
 for h in ['afro01', 'bob01', 'bob02', 'braid01', 'long01', 'ponytail01', 'short01', 'short02', 'short03', 'short04']: ITEMS[h] = (f'{SYS}/hair/{h}', 'hair', [])
 for h in ['toigo_blunt_bob_with_bangs', 'toigo_inverted_bob', 'cortu_short_messy_hair', 'cortu_straight_bangs']: ITEMS[h.split('_', 1)[1]] = (f'{HP}/{h}', 'hair', [])
@@ -194,8 +218,25 @@ def jpg(im, name, size, q=82, alpha=False):
         im.save(f'{OUT}/{name}.webp', quality=q, method=4, exact=True); return f'{name}.webp'
     im.save(f'{OUT}/{name}.jpg', quality=q, optimize=True, progressive=True); return f'{name}.jpg'
 
+PANELS = {'badge': (.565, .58, .985, .995), 'strips': (.52, .10, 1.01, .16)}
+SPAN = .25  # metres of cloth in one repeat of a cloth picture
+def remap(gv, r, tr):
+    """Lay cloth over a garment: up the body, or along the arm, by the way each triangle faces."""
+    P = gv[r]; T = tr.reshape(-1, 3); c = P[T].mean(1); n = np.abs(np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])); ax = np.abs(c[:, 0]); arm = (ax > .20 + .25 * np.maximum(0, 1.25 - c[:, 1])) & (c[:, 1] > .9) & (c[:, 1] < 1.45); way = arm * 2 + (n[:, 0] > n[:, 2])
+    keys = np.column_stack([T.ravel(), np.repeat(way, 3)]); u, at = np.unique(keys, axis=0, return_inverse=True); q = P[u[:, 0]]; w = u[:, 1]; x = np.abs(q[:, 0]); along = np.where(w > 1, 1.36 - ((x - .17) * .62 - (q[:, 1] - 1.34) * .60 + q[:, 2] * .5), q[:, 1])
+    return r[u[:, 0]], np.arange(len(u)), at.ravel(), np.column_stack([np.where(w % 2 == 1, q[:, 2], q[:, 0]), along]) / SPAN
+
+def cloth(how, size=512):
+    """An even, light cloth that repeats and takes any colour: only weave and quilting are drawn."""
+    g = np.random.default_rng(5); y, x = np.mgrid[0:size, 0:size] * 2 * np.pi / size; a = np.full((size, size), 178.)
+    if how == 'knit': a += 13 * np.sin(x * 64) * np.sin(y * 48 + np.sign(np.sin(x * 32)) * .8) + g.normal(0, 4, a.shape)
+    elif how == 'weave': a += 5 * (np.sin(x * 128) + np.sin(y * 128)) + g.normal(0, 3, a.shape)
+    else: a += g.normal(0, 1.2, a.shape)
+    if how == 'quilt': d = np.abs(np.mgrid[0:size, 0:size][0] / size * 4 % 1 - .5) * 2; a *= 1.08 - .5 * np.clip((d - .8) / .2, 0, 1) ** 2 - .10 * np.clip((d - .4) / .6, 0, 1) + .05 * np.sin(x * 9 + 3 * np.sin(x * 4)) * np.clip((d - .55) / .45, 0, 1)
+    return np.repeat(np.clip(a, 0, 255)[..., None], 3, 2)
+
 def item(args):
-    id, (path, kind, logos) = args
+    id, (path, kind, logos, *opt) = args; opt = opt[0] if opt else {}
     clo = [f for f in glob.glob(f'{path}/*.mhclo')][0]; head, binds, dele, mode, meta = '', [], [], None, {}
     for line in open(clo, errors='ignore'):
         q = line.split()
@@ -210,8 +251,14 @@ def item(args):
                 else: dele.append(int(q[j])); j += 1
             continue
         head += line; meta[q[0]] = q[1:]
-    if not re.search(r'CC-?0', head): raise SystemExit(f'{id}: header is not CC0')
+    for k in 'xyz':  # some files give the same thing as a 'shear': two points, and where they were on the maker's body
+        h = meta.get(f'l_shear_{k}') or meta.get(f'shear_{k}')
+        if k + '_scale' not in meta and h: meta[k + '_scale'] = [h[0], h[1], str(abs(float(h[2]) - float(h[3])))]
+    lic = re.search(r'(?:license|CC)[^\n]*', head); free = re.search(r'CC-?0', head); by = re.search(r'CC[ _-]*BY(?![ _-]*N)', head, re.I)
+    if not (free or by) or re.search(r'AGPL', lic and lic[0] or ''): raise SystemExit(f'{id}: header is neither CC0 nor CC BY: {lic and lic[0]}')
     v, vt, faces = read_obj(f"{path}/{meta['obj_file'][0]}"); r, t, tr = render_mesh([f for _, f in faces], len(v))
+    for u0, v0, u1, v1 in [PANELS[k] for k in opt.get('drop', '').split()]:
+        c = vt[t][tr.reshape(-1, 3)].mean(1); tr = tr.reshape(-1, 3)[~((c[:, 0] > u0) & (c[:, 0] < u1) & (1 - c[:, 1] > v0) & (1 - c[:, 1] < v1))].ravel()
     idx, bar, off = np.zeros((len(v), 3), int), np.zeros((len(v), 3)), np.zeros((len(v), 3))
     for i, q in enumerate(binds[:len(v)]):
         if len(q) == 1: idx[i] = int(q[0]); bar[i] = [1, 0, 0]
@@ -223,22 +270,34 @@ def item(args):
         return a
     for _, f in faces:
         for c in f[1:]: par[find(c[0])] = find(f[0][0])
+    if opt.get('tris') and len(tr) // 3 > opt['tris']:
+        import ctypes as ct, meshoptimizer as mo; from meshoptimizer._loader import lib; q_, z_ = ct.c_void_p, ct.c_size_t
+        lib.meshopt_simplifyWithAttributes.argtypes = [q_, q_, z_, q_, z_, z_, q_, z_, q_, z_, q_, z_, ct.c_float, ct.c_uint, q_]; lib.meshopt_simplifyWithAttributes.restype = z_  # the package leaves these out
+        q = ((canon[idx] * bar[..., None]).sum(1) + off * .1)[r].astype(np.float32); at = np.column_stack([vt[t], vnormals(q, tr)]).astype(np.float32); d = np.zeros(len(tr), np.uint32)
+        n = mo.simplify_with_attributes(d, tr.astype(np.uint32), q, at, np.array([.4, .4, .15, .15, .15], np.float32), target_index_count=opt['tris'] * 3, target_error=.03, options=0); tr = d[:n[0] if isinstance(n, tuple) else n].astype(int)
+        used = np.unique(tr); m = np.zeros(len(r), int); m[used] = np.arange(len(used)); tr = m[tr]; r, t = r[used], t[used]
     root = np.array([find(i) for i in range(len(v))]); cy = (canon[idx, 1] * bar).sum(1); part = np.zeros(len(v), int)
     for c in np.unique(root): part[root == c] = 1 if (kind == 'bottom' or (kind == 'suit' and cy[root == c].mean() < 0.92)) else 0
+    if opt.get('strips'):
+        u0, v0, u1, v1 = PANELS['strips']; k = vt[t]; q = np.where((k[:, 0] > u0) & (k[:, 0] < u1) & (1 - k[:, 1] > v0) & (1 - k[:, 1] < v1))[0]  # reflective strips take their own colour, so they get their own points
+        z = r[q]; new, at = np.unique(z, return_inverse=True); r = r.copy(); r[q] = len(v) + at; idx, bar, off, part = [np.concatenate([a, a[new]]) for a in (idx, bar, off, part)]; part[len(v):] = 1; v = np.concatenate([v, v[new]])
     if id == 'overalls': part[:] = (np.array([1 if n else 0 for n in part]))
+    if opt.get('plain'):  # new texture places: cloth of one weave everywhere, or rows of quilting across the body and down the arms
+        sc = [abs(BV[int(meta[k][0]), a] - BV[int(meta[k][1]), a]) / float(meta[k][2]) for a, k in enumerate(('x_scale', 'y_scale', 'z_scale'))]; r, t, tr, vt = remap((canon[idx] * bar[..., None]).sum(1) + off * sc * .1, r, tr)
     p = Pack(); p.add('rv', r, '<u2'); p.add('uv', vt[t], '<f4'); p.add('tri', tr, '<u2'); p.add('bi', idx, '<u2'); p.add('bb', bar, '<f4'); p.add('bo', off, '<f4'); p.add('part', part, '|u1'); 
-    if kind in ('suit', 'top', 'bottom', 'shoes'):
+    if kind in DRESS:
         sc = [abs(BV[int(meta[k][0]), a] - BV[int(meta[k][1]), a]) / float(meta[k][2]) for a, k in enumerate(('x_scale', 'y_scale', 'z_scale'))]
         gv = (canon[idx] * bar[..., None]).sum(1) + off * sc * .1
-        p.add('cover', cover(gv, r[tr].reshape(-1, 3), [d for d in dele if d < NB], .014 if 'skirt' in id else .05), '|u1')
-    e = {'kind': kind, 'dir': p.save(id), 'nv': len(v), 'tris': len(tr) // 3, 'scale': [[int(meta[k][0]), int(meta[k][1]), float(meta[k][2])] if k in meta else [0, 0, 0] for k in ('x_scale', 'y_scale', 'z_scale')], 'author': re.findall(r'author (.+)', head)[:1] or ['MakeHuman team']}
+        p.add('cover', cover(gv, r[tr].reshape(-1, 3), [d for d in dele if d < NB], .014 if 'skirt' in id else .14 if id == 'hoodie' else .09 if kind in ('coat', 'hat') else .05), '|u1')
+    e = {'kind': kind, 'dir': p.save(id), 'nv': len(v), **({} if free else {'by': os.path.basename(path)}), 'tris': len(tr) // 3, 'scale': [[int(meta[k][0]), int(meta[k][1]), float(meta[k][2])] if k in meta else [0, 0, 0] for k in ('x_scale', 'y_scale', 'z_scale')], 'author': re.findall(r'author (.+)', head)[:1] or ['MakeHuman team']}
     m = mhmat(path); f = m.get('diffuseTexture'); f = f and os.path.join(path, os.path.basename(f))
     if kind == 'eyes': return id, e
     if f and os.path.exists(f):
-        im = Image.open(f).convert('RGBA'); alpha = kind in ('hair', 'beard', 'brow', 'lash', 'glasses') or id == 'teeth'
+        im = (Image.new('RGB', (8, 8)) if opt.get('plain') else Image.open(f)).convert('RGBA'); alpha = kind in ('hair', 'beard', 'brow', 'lash', 'glasses') or id == 'teeth'
         S = {'hair': 1024, 'beard': 512, 'brow': 512, 'lash': 256, 'teeth': 512, 'glasses': 256, 'suit': 2048}.get(kind, 1024)
-        if kind in ('suit', 'top', 'bottom', 'shoes'):
+        if kind in DRESS:
             a = np.asarray(im.convert('RGB')).astype(float); H, W_ = a.shape[:2]
+            if opt.get('plain'): e['mean'] = [[178, 178, 178], [178, 178, 178] if opt.get('strips') else None]; e['map'] = f"cloth_{opt['plain']}.jpg"; return id, e
             for (u, w, du, dv) in logos:
                 y0, y1, x0, x1 = int((w - dv) * H), int((w + dv) * H), int((u - du) * W_), int((u + du) * W_); b = a[y0:y1, x0:x1]
                 med = np.median(np.concatenate([b[:3].reshape(-1, 3), b[-3:].reshape(-1, 3)]), 0); bad = np.abs(b - med).max(2) > 14
@@ -255,8 +314,104 @@ def item(args):
             a = np.asarray(im).astype(float); w = a[..., 3:] / 255; e['mean'] = [((a[..., :3] * w).sum((0, 1)) / max(1, w.sum())).round(1).tolist(), None]
         e['map'] = jpg(im, id, S, 80, alpha)
     n = m.get('normalmapTexture') or m.get('bumpmapTexture'); n = n and os.path.join(path, os.path.basename(n))
-    if n and os.path.exists(n) and kind in ('suit', 'top', 'bottom', 'shoes'): e['normal' if 'normalmapTexture' in m else 'bump'] = jpg(Image.open(n), id + '_n', 1024, 80)
+    if n and os.path.exists(n) and kind in DRESS and not opt.get('plain'): e['normal' if 'normalmapTexture' in m else 'bump'] = jpg(Image.open(n), id + '_n', 1024, 80)
     return id, e
+
+# ---------------------------------------------------------------- head coverings and scarves modelled here (CC0, like the rest)
+BT = rv[tri].reshape(-1, 3); BN = vnormals(canon[:NB], BT)
+def out(o, d):
+    """How far the body reaches from o along d."""
+    A, u, v = canon[BT[:, 0]], canon[BT[:, 1]] - canon[BT[:, 0]], canon[BT[:, 2]] - canon[BT[:, 0]]; h = np.cross(d, v); det = (u * h).sum(1); f = 1 / np.where(np.abs(det) > 1e-12, det, 1e9); s_ = o - A
+    a = f * (s_ * h).sum(1); q = np.cross(s_, u); b = f * (q @ d); t = f * (v * q).sum(1); ok = (a >= -1e-6) & (b >= -1e-6) & (a + b <= 1 + 1e-6) & (t > 0); return t[ok].max() if ok.any() else np.nan
+
+def grid(P, UV, wrap=False):
+    """A sheet of points as vertices, texture places and triangles."""
+    n, m = P.shape[:2]; T = []
+    for i in range(n - 1):
+        for j in range(m - 1): a = i * m + j; T += [a, a + m, a + 1, a + 1, a + m, a + m + 1]
+    return P.reshape(-1, 3), UV.reshape(-1, 2), np.array(T)
+
+HC = np.array([0, 1.585, .045])  # the middle of the head
+def dome(rim, off, n=20, m=49, tip=0.):
+    """A cap over the head. rim(a): how far down it comes on each side, as an angle from the top; a = 0 is the front. off(a, k): how far it stands off, k = 0 at the top, 1 at the rim."""
+    P, U = np.zeros((n, m, 3)), np.zeros((n, m, 2)); ct, st = np.cos(tip), np.sin(tip)
+    for j in range(m):
+        a = 2 * np.pi * j / (m - 1)
+        for i in range(n):
+            k = i / (n - 1); th = max(1e-3, k * rim(a)); d = np.array([np.sin(th) * np.sin(a), np.cos(th), np.sin(th) * np.cos(a)]); d = np.array([d[0], d[1] * ct + d[2] * st, d[2] * ct - d[1] * st])
+            P[i, j] = HC + d * (out(HC, d) + off(a, k)); U[i, j] = [j / (m - 1), 1 - k]
+    P[:, -1] = P[:, 0]; return P, U
+def smooth(P, times=2):
+    for _ in range(times):
+        Q = np.concatenate([P[:, -2:-1], P, P[:, 1:2]], 1); P = P.copy(); P[1:-1] = .5 * P[1:-1] + .125 * (P[:-2] + P[2:] + Q[1:-1, :-2] + Q[1:-1, 2:])
+    return P
+deg = np.pi / 180
+def kippah():
+    P, U = dome(lambda a: 37 * deg, lambda a, k: .0135 - .004 * k ** 6, 9, 41, -24 * deg); return grid(smooth(P), U)
+ROUND = np.array([.086, .140, .108])  # half the size of a smooth head
+def oval(rim, off, n, m):
+    P, U = np.zeros((n, m, 3)), np.zeros((n, m, 2)); c = HC + [0, -.004, -.006]
+    for j in range(m):
+        a = 2 * np.pi * j / (m - 1)
+        for i in range(n): k = i / (n - 1); th = max(1e-3, k * rim(a)); d = np.array([np.sin(th) * np.sin(a), np.cos(th), np.sin(th) * np.cos(a)]); P[i, j] = c + d * (1 / np.linalg.norm(d / ROUND) + off(a, k)); U[i, j] = [j / (m - 1), 1 - k]
+    P[:, -1] = P[:, 0]; return P, U
+def turban():
+    """Long cloth wound in flat layers that cross above the forehead."""
+    def off(a, k):
+        side, front = abs(np.sin(a)), max(0, np.cos(a)); h = 1 - k; body = .009 + .025 * min(1, h * 2.6) ** .75 + .012 * side * np.sin(np.pi * min(1, h * 1.3)) + .012 * front * np.exp(-((h - .42) / .22) ** 2)
+        w = (h * 6.5 - (1.9 * side if np.cos(a) > 0 else 1.9 - .5 * (1 - side))) % 1; return body + .0055 * (w ** .6) * min(1, h * 9) * min(1, k * 4)
+    P, U = oval(lambda a: (80 + 20 * np.sin(a) ** 2 + 26 * max(0, -np.cos(a)) ** 1.5) * deg, off, 44, 73); return grid(P, U * [4, 1])
+def hard_hat():
+    P, U = oval(lambda a: (82 + 9 * (1 - np.cos(a)) / 2) * deg, lambda a, k: .024 + .010 * (1 - k ** 2) + .005 * (k < .8) * np.exp(-((np.sin(a) * np.sin(k * 1.45) * .11) / .012) ** 4), 24, 73); last = P[-1]; c = last.mean(0); rows = [P]
+    for w, dy in ((.5, 0), (1, -.003), (1.03, -.007), (.4, -.006)):
+        d = last - c; d[:, 1] = 0; d /= np.linalg.norm(d, axis=1, keepdims=True); f = np.clip(d[:, 2], 0, 1); rows.append((last + d * (.009 + .032 * f ** 3)[:, None] * w + [0, 1, 0] * (dy - .010 * f ** 2 * w)[:, None])[None])
+    P = np.concatenate(rows); return grid(P, np.concatenate([U, np.repeat(U[-1:], 4, 0)]))
+def scarf():
+    """Twice around the neck, ends tucked in."""
+    V, U, T, base = [], [], [], 0; M = 73
+    for y, r0, tilt, ph, fat in ((1.372, .034, .030, 0, 1.15), (1.408, .022, .020, .9, 1)):
+        P, W = np.zeros((13, M, 3)), np.zeros((13, M, 2))
+        for j in range(M):
+            a = 2 * np.pi * j / (M - 1); d = np.array([np.sin(a), 0, np.cos(a)]); o = np.array([0, y + .012 - tilt * np.cos(a), .012]); R = .006 + min(.090 if y < 1.4 else .078, out(np.array([0, 1.41 - .02 * np.cos(a), .012]), d)) + r0 + .004 * np.sin(5 * a + ph)
+            for i in range(13): b = 2 * np.pi * i / 12; P[i, j] = o + d * (R + .019 * fat * np.cos(b) * (1 + .22 * np.sin(7 * a + 3 * b))) + [0, .030 * fat * np.sin(b) * (1 + .12 * np.sin(4 * a + ph)), 0]; W[i, j] = [j / (M - 1) * 3, i / 12 * .5]
+        P[:, -1] = P[:, 0]; g = grid(P, W); V.append(g[0]); U.append(g[1]); T.append(g[2] + base); base += len(g[0])
+    return np.concatenate(V), np.concatenate(U), np.concatenate(T)
+def headscarf():
+    """A hijab: close around the face, over the hair, then loose folds around the neck and onto the shoulders."""
+    n, m = 20, 61; P, W = np.zeros((n, m, 3)), np.zeros((n, m, 2)); c = np.array([0, 1.545, .035])
+    for j in range(m):
+        a = 2 * np.pi * j / (m - 1); up = np.cos(a); x, y = np.sin(a) * .069, (.074 if up > 0 else .112) * up  # the opening, seen from the front
+        z = out(np.array([x * .97, c[1] + y * (.95 if up > 0 else .97), 0]), np.array([0, 0, 1.])); z = .05 if np.isnan(z) else z; e = np.array([x, c[1] + y, max(.045, z) + .004]) - c; t0 = np.arccos(e[2] / np.linalg.norm(e))
+        for i in range(n):
+            k = i / (n - 1); t = t0 + (np.pi - t0) * k; d = np.array([np.sin(t) * np.sin(a), np.sin(t) * np.cos(a), np.cos(t)]); q = d.copy(); R = 1 / np.linalg.norm(q / [.090, .150 if up > 0 else .135, .118]) + .010 + .003 * np.sin(6 * a + 9 * k) * k; b = min(1, k * 4.5); P[i, j] = c + d * (np.linalg.norm(e) * (1 - b) + R * b); W[i, j] = [j / (m - 1) * 3, k * 1.5]
+    P[:, -1] = P[:, 0]; A = grid(P, W); n = 17; Q, X = np.zeros((n, m, 3)), np.zeros((n, m, 2))
+    for j in range(m):
+        a = 2 * np.pi * j / (m - 1); s_, c_ = np.sin(a), np.cos(a)
+        for i in range(n):
+            k = i / (n - 1); rx, rz = .070 + .115 * k ** 1.1, (.088 + .062 * k) if c_ > 0 else (.074 + .055 * k); fold = .006 * np.sin(k * 21 + 2.2 * np.cos(a - .5)) * (1 - .4 * k) + .003 * np.sin(9 * a) * k
+            x, z = s_ * (rx + fold), .022 + c_ * (rz + fold); y = 1.462 - .185 * k - .015 * c_ * k; o = np.array([x, 1.1, z]); hh = out(o, np.array([0, 1., 0])) if abs(x) > .062 else np.nan
+            y = y if np.isnan(hh) else max(y, 1.1 + hh + .016); zz = out(np.array([np.clip(x, -.1, .1), y, .0]), np.array([0, 0, np.sign(c_) or 1.])) if y < 1.40 else np.nan
+            if not np.isnan(zz) and abs(c_) > .35: z = np.sign(c_) * max(abs(z), zz + .016 + abs(fold))
+            Q[i, j] = [x, y, z]; X[i, j] = [j / (m - 1) * 3, k]
+    Q = smooth(Q, 3); Q[:, -1] = Q[:, 0]; B = grid(Q, X); return np.concatenate([A[0], B[0]]), np.concatenate([A[1], B[1]]), np.concatenate([A[2], B[2] + len(A[0])])
+MADE = {'headscarf': (headscarf, 'hat', 'weave'), 'kippah': (kippah, 'hat', 'weave'), 'turban': (turban, 'hat', 'weave'), 'hard_hat': (hard_hat, 'hat', 'smooth'), 'scarf': (scarf, 'scarf', 'knit')}
+
+def bind(V):
+    """Tie each point to the three corners of the nearest bit of skin, as MakeHuman's own clothes are."""
+    P = canon[:NB]; idx, bar, off = np.zeros((len(V), 3), int), np.zeros((len(V), 3)), np.zeros((len(V), 3)); mid = P[BT].mean(1)
+    for i, p in enumerate(V):
+        c = np.argpartition(((mid - p) ** 2).sum(1), 40)[:40]; a, b, d = P[BT[c, 0]], P[BT[c, 1]], P[BT[c, 2]]; u, v, w = b - a, d - a, p - a
+        uu, uv_, vv, wu, wv = (u * u).sum(1), (u * v).sum(1), (v * v).sum(1), (w * u).sum(1), (w * v).sum(1); D = np.maximum(1e-15, uu * vv - uv_ ** 2); s1, t1 = (vv * wu - uv_ * wv) / D, (uu * wv - uv_ * wu) / D
+        B = np.clip(np.column_stack([1 - s1 - t1, s1, t1]), 0, None); B /= B.sum(1, keepdims=True); q = B[:, :1] * a + B[:, 1:2] * b + B[:, 2:] * d; k = ((q - p) ** 2).sum(1).argmin(); idx[i], bar[i], off[i] = BT[c[k]], B[k], p - q[k]
+    return idx, bar, off
+
+def make(args):
+    id, (f, kind, how) = args; V, UV, T = f(); T = T.reshape(-1, 3); N = vnormals(V, T); mid = V[T[:, 0]] - (HC if kind == 'hat' else [0, 1.4, .02])
+    if kind == 'hat' and (N[T[:, 0]] * mid).sum() < 0: T = T[:, ::-1]
+    T = T.ravel(); idx, bar, off = bind(V); p = Pack(); refs = [(5399, 11998, 0), (791, 881, 1), (962, 5320, 2)]
+    p.add('rv', np.arange(len(V)), '<u2'); p.add('uv', UV, '<f4'); p.add('tri', T, '<u2'); p.add('bi', idx, '<u2'); p.add('bb', bar, '<f4'); p.add('bo', off, '<f4'); p.add('part', np.zeros(len(V), int), '|u1'); p.add('cover', cover(V, T.reshape(-1, 3), [], .09), '|u1')
+    e = {'kind': kind, 'dir': p.save(id), 'nv': len(V), 'tris': len(T) // 3, 'scale': [[a, b, round(float(abs(canon[a, k] - canon[b, k])), 5)] for a, b, k in refs], 'author': ['Made here'], 'mean': [[178, 178, 178], None]}
+    e['map'] = f'cloth_{how}.jpg'; return id, e
 
 # ---------------------------------------------------------------- skins, with underwear painted on
 def uv_canon(size=2048):
@@ -294,9 +449,12 @@ if __name__ == '__main__':
     only = sys.argv[2] if len(sys.argv) > 2 else ''
     man = json.load(open(f'{OUT}/people.json')) if only and os.path.exists(f'{OUT}/people.json') else {}
     with ProcessPoolExecutor(4) as ex:
-        if not only or 'b' in only: man['base'] = base(); man['targets'] = targets()
-        if not only or 'i' in only: man['items'] = dict(ex.map(item, ITEMS.items()))
-        if not only or 'e' in only: man['eyes'] = dict(ex.map(eye, [(k, f'{SYS}/eyes/materials/{k}_eye.png') for k in ('brown', 'brownlight', 'blue', 'grey', 'green', 'lightblue')]))
-        if not only or 's' in only: cn = uv_canon(); man['skins'] = dict(ex.map(skin, [(k, v, cn) for k, v in SKINS.items()]))
+        if not only or 'b' in only.split(':')[0]: man['base'] = base(); man['targets'] = targets()
+        for k in ('nylon', 'smooth', 'quilt', 'knit', 'weave'): jpg(Image.fromarray(cloth(k).astype('uint8')), 'cloth_' + k, 512, 78)
+        some = only.split(':')[1] if ':' in only else ''  # 'i:coat|hat' builds only those items
+        if not only or 'i' in only.split(':')[0]:
+            new = dict(ex.map(item, [k for k in ITEMS.items() if re.search(some, k[0])])); new.update(ex.map(make, [k for k in MADE.items() if re.search(some, k[0])])); man['items'] = {**(man['items'] if some else {}), **new}
+        if not only or 'e' in only.split(':')[0]: man['eyes'] = dict(ex.map(eye, [(k, f'{SYS}/eyes/materials/{k}_eye.png') for k in ('brown', 'brownlight', 'blue', 'grey', 'green', 'lightblue')]))
+        if not only or 's' in only.split(':')[0]: cn = uv_canon(); man['skins'] = dict(ex.map(skin, [(k, v, cn) for k, v in SKINS.items()]))
     json.dump(man, open(f'{OUT}/people.json', 'w'), separators=(',', ':'))
     fs = glob.glob(f'{OUT}/*'); print(len(fs), 'files', round(sum(map(os.path.getsize, fs)) / 1e6, 1), 'MB')

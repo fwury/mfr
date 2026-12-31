@@ -120,11 +120,13 @@ function bodyGeometry(P, coverage, minor, k = 1) {
   if (k !== 1) for (const m of [o.blink, o.jaw, o.wince]) for (let i = 0; i < m.length; i++) m[i] *= k; return pack(o);
 }
 /** Fit a garment, hair, eyes… to the shaped body through its three-point bindings. */
-function fitted(id, P, push = 0, k = 1) {
+function fitted(id, P, push = 0, k = 1, { warp, drop } = {}) {
   const m = manifest().items[id], I = getBin(id), B = getBin('base'), c = chart(), n = m.nv, face = /hair|beard|brow|lash|teeth|glasses/.test(m.kind);
   const s = m.scale.map(([a, b, d], k) => (d ? Math.abs(P[a * 3 + k] - P[b * 3 + k]) / d : 0.1));
   const mix = (src) => { const o = new Float32Array(n * 3); for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) { const v = I.bi[i * 3 + j] * 3, w = I.bb[i * 3 + j]; o[i * 3] += src[v] * w; o[i * 3 + 1] += src[v + 1] * w; o[i * 3 + 2] += src[v + 2] * w; } return o; };
   const pos = mix(P), rest = mix(c.C); for (let i = 0; i < pos.length; i++) { pos[i] += I.bo[i] * s[i % 3]; }
+  if (warp) warp(pos, rest); let idx = I.tri;
+  if (drop) { const o = []; for (let t = 0; t < idx.length; t += 3) { const q = [idx[t], idx[t + 1], idx[t + 2]]; if (!q.every((v) => { const b = I.rv[v] * 3; return drop(rest[b], rest[b + 1], rest[b + 2]); })) o.push(...q); } idx = I.tri.constructor.from(o); }
   const tri = Uint32Array.from(I.tri, (i) => I.rv[i]), N = normals(pos, tri);
   if (push) for (let i = 0; i < pos.length; i++) pos[i] += N[i] * push;
   const si = new Uint8Array(n * 4), sw = new Uint8Array(n * 4);
@@ -135,7 +137,17 @@ function fitted(id, P, push = 0, k = 1) {
   }
   const r = (a, k) => pick3(a, I.rv, k), mv = face ? { blink: r(mix(c.blink)), jaw: r(mix(c.jaw)), wince: r(mix(c.wince)) } : {};
   if (k !== 1) for (const m of Object.values(mv)) for (let i = 0; i < m.length; i++) m[i] *= k;
-  return pack({ pos: r(pos), nor: r(N), uv: Float32Array.from(I.uv), rest: r(rest), si: r(si, 4), sw: r(sw, 4), part: r(Float32Array.from(I.part), 1), idx: I.tri, ...mv });
+  return pack({ pos: r(pos), nor: r(N), uv: Float32Array.from(I.uv), rest: r(rest), si: r(si, 4), sw: r(sw, 4), part: r(Float32Array.from(I.part), 1), idx, ...mv });
+}
+
+/** Hair is pressed flat where a hat sits on it: hair may reach no further out than the hat does in that direction. */
+function underHat(id, P) {
+  const g = fitted(id, P).attributes.position, up = P[nearest([0, 1.7, 0.05]) * 3 + 1], e = [nearest([0.075, 1.585, 0.045]), nearest([-0.075, 1.585, 0.045])], o = [0, 1, 2].map((j) => (P[e[0] * 3 + j] + P[e[1] * 3 + j]) / 2), A = 28, B = 18, far = new Float32Array(A * B), k = (up - o[1]) / 0.13;
+  const cell = (x, y, z) => { const d = Math.hypot(x, y, z) || 1; return [d, Math.min(A - 1, Math.floor(((Math.atan2(x, z) + Math.PI) / (2 * Math.PI)) * A)), Math.min(B - 1, Math.floor((Math.acos(y / d) / Math.PI) * B))]; };
+  for (let i = 0; i < g.count; i++) { const [d, a, b] = cell(g.getX(i) - o[0], g.getY(i) - o[1], g.getZ(i) - o[2]); far[b * A + a] = far[b * A + a] ? Math.min(far[b * A + a], d) : d; }
+  for (let b = 0; b < B * 0.45; b++) for (let a = 0; a < A; a++) if (!far[b * A + a]) { let m = 9; for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) { const v = far[Math.max(0, b + y) * A + ((a + x + A) % A)]; if (v) m = Math.min(m, v); } if (m < 9) far[b * A + a] = m; } // gaps between a hat's few points
+  const near = Float32Array.from(far, (v, i) => { if (!v) return 0; const b = Math.floor(i / A), a = i % A; let m = v; for (const x of [-1, 1]) m = Math.min(m, far[b * A + ((a + x + A) % A)] || v); return m; }); far.set(near); for (let a = 0; a < A; a++) for (let b = 1, n = 0; b < B && n < 3; b++) if (!far[b * A + a] && far[(b - 1) * A + a]) { far[b * A + a] = far[(b - 1) * A + a] + 0.009 * k; n++; } // and spreads out again below its edge
+  return (pos) => { for (let i = 0; i < pos.length; i += 3) { const x = pos[i] - o[0], y = pos[i + 1] - o[1], z = pos[i + 2] - o[2], [d, a, b] = cell(x, y, z), h = far[b * A + a]; if (h && d > h - 0.011 * k) { const s = Math.max(0.3, (h - 0.011 * k) / d); pos[i] = o[0] + x * s; pos[i + 1] = o[1] + y * s; pos[i + 2] = o[2] + z * s; } } };
 }
 
 /* ---------- materials ---------- */
@@ -410,6 +422,8 @@ let seed_ = 20011; /** Chance for small idle movements only, kept apart from the
 const TMP = new THREE.Matrix4(), FOCUS = V3(0, 0.25, 0), CALM = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 /** Ways of standing and watching, on top of the plain one. */
 const STANCES = [{}, { upperArmL: [0.05, 0, -0.1], upperArmR: [0.04, 0, 0.12], forearmL: [-0.34, 0, 0.1], forearmR: [-0.28, 0, -0.06] }];
+/** How shiny some clothes are. */
+const SURFACES = { rain_jacket: { roughness: 0.34 }, puffer: { roughness: 0.5 }, hivis_jacket: { roughness: 0.7 }, hard_hat: { roughness: 0.3 } };
 export class Human {
   constructor(opt = {}) {
     this.opt = opt; this.person = opt.person; const l = (this.look_ = opt.person.look), M = manifest(), B = getBin('base'), minor = isMinor(opt.person.age), age = opt.person.age;
@@ -427,23 +441,26 @@ export class Human {
     this.skeletonFor(P, M.base);
     // Skin
     const coverage = new Uint8Array(13380 * 3), CH_ = chart().C; this.coverFrac = new Float32Array(23); const count = new Float32Array(23), reg = chart().reg;
+    const coat = l.clothes.find((c) => M.items[c.id].kind === 'coat'), boots = l.clothes.find((c) => /winter_boots/.test(c.id)), hat = l.clothes.find((c) => M.items[c.id].kind === 'hat'), inCoat = coat && Uint8Array.from(getBin(coat.id).cover, (v) => +(v > 1));
+    const collar = (z) => 1.366 + 0.35 * Math.max(0, 0.045 - z), bootTop = 0.335, trousers = l.clothes.some((c) => /jeans|pants|trousers|suit|overalls/.test(c.id)), openNeck = !/bystander|medic/.test(opt.person.role ?? '') || l.clothes.some((c) => M.items[c.id].kind === 'scarf'); // nothing hides a patient's neck
+    const aboveCoat = (i) => openNeck && CH_[i * 3 + 1] > collar(CH_[i * 3 + 2]) - 0.012 && Math.abs(CH_[i * 3]) < 0.095; if (inCoat) for (let i = 0; i < 13380; i++) inCoat[i] = +(!aboveCoat(i) && (inCoat[i] || (CH_[i * 3 + 1] < 1.33 && REGIONS[chart().reg[i]].search(/chest|abdomen|back|shoulder|upperArm/) === 0)));
     for (const c of l.clothes) {
-      const v = getBin(c.id).cover, k = M.items[c.id].kind;
-      for (let i = 0; i < 13380; i++) { const at = i * 3 + (k === 'top' ? 0 : k === 'bottom' ? 1 : k === 'shoes' ? 2 : CH_[i * 3 + 1] > 0.945 || (reg[i] > 6 && reg[i] < 15) ? 0 : 1); coverage[at] = Math.max(coverage[at], v[i]); }
+      const v = getBin(c.id).cover, k = M.items[c.id].kind; if (k === 'hat' || k === 'scarf') continue;
+      for (let i = 0; i < 13380; i++) { const at = i * 3 + (k === 'gloves' ? 0 : k === 'bottom' ? 1 : k === 'shoes' ? 2 : CH_[i * 3 + 1] > 0.945 || (reg[i] > 6 && reg[i] < 15) ? 0 : 1); if ((k !== 'coat' || !aboveCoat(i)) && !(k === 'shoes' && !boots && trousers && CH_[i * 3 + 1] > 0.095)) coverage[at] = Math.max(coverage[at], k === 'coat' && inCoat[i] ? 2 : v[i]); }
     }
     for (let i = 0; i < 13380; i++) { count[reg[i]]++; if (coverage[i * 3] || coverage[i * 3 + 1] || coverage[i * 3 + 2]) this.coverFrac[reg[i]]++; } for (let i = 0; i < 23; i++) this.coverFrac[i] /= count[i];
     const st = getTex(M.skins[l.skin].map); this.skinTint = col(l.tint ?? '#ffffff');
     this.skinMat = material('skin', { map: st, color: this.skinTint, roughness: 0.56 }, this.u);
     this.skin = this.add(bodyGeometry(P, coverage, minor, kf), this.skinMat); this.skinMean = lin(M.skins[l.skin].mean).multiply(this.skinTint);
     // Clothes
-    const order = { shoes: 0, bottom: 1, suit: 1, top: 2 };
+    const order = { shoes: 0, bottom: 1, suit: 1, top: 2, coat: 3, gloves: 4, scarf: 5, hat: 6 };
     this.cloth = [...l.clothes].sort((a, b) => order[M.items[a.id].kind] - order[M.items[b.id].kind]).map((c, i) => {
       const m = M.items[c.id], T = (x) => (x ? new THREE.Vector3(...col(x).toArray()) : V3(-1, 0, 0)), mean = (a) => new THREE.Vector3(...(a ? lin(a).toArray() : [0.2, 0.2, 0.2]));
-      const mat = material('cloth', { map: getTex(m.map), normalMap: m.normal ? getTex(m.normal) : null, bumpMap: m.bump ? getTex(m.bump) : null, bumpScale: 1.2, roughness: m.kind === 'shoes' ? 0.6 : 0.9, side: THREE.DoubleSide, alphaTest: 0.3, ...(m.kind === 'top' && { defines: { STANDARD: '', TOP_LAYER: l.clothes.some((x) => /skirt/.test(x.id)) ? '0.09' : '0.022' } }) }, { ...this.u, uLayer: { value: m.kind === 'shoes' ? 2 : /denim_shirt|overalls/.test(c.id) ? 1 : 0 }, uMeanA: { value: mean(m.mean[0]) }, uMeanB: { value: mean(m.mean[1]) }, uTintA: { value: T(c.top) }, uTintB: { value: T(c.bottom) } });
-      const mesh = this.add(fitted(c.id, P, (m.kind === 'top' ? 0.011 : m.kind === 'bottom' ? 0.004 : m.kind === 'shoes' ? -0.001 : 0.0025) * k), mat); mesh.userData.kind = m.kind; Object.assign(mesh.userData, { tintA: T(c.top), tintB: T(c.bottom), meanA: mean(m.mean[0]), meanB: mean(m.mean[1]) }); mesh.userData.id = c.id; mesh.userData.skirt = /skirt/.test(c.id); return mesh;
+      const mat = material('cloth', { map: getTex(m.map), normalMap: m.normal ? getTex(m.normal) : null, bumpMap: m.bump ? getTex(m.bump) : null, bumpScale: 1.2, roughness: m.kind === 'shoes' ? 0.6 : 0.9, side: THREE.DoubleSide, alphaTest: 0.3, ...(/top|coat/.test(m.kind) && { defines: { STANDARD: '', TOP_LAYER: l.clothes.some((x) => /skirt/.test(x.id)) ? (m.kind === 'coat' ? '0.12' : '0.09') : m.kind === 'coat' ? '0.05' : '0.022' } }), ...SURFACES[c.id] }, { ...this.u, uLayer: { value: m.kind === 'shoes' ? 2 : /denim_shirt|overalls/.test(c.id) || /top|coat/.test(m.kind) ? 1 : 0 }, uMeanA: { value: mean(m.mean[0]) }, uMeanB: { value: mean(m.mean[1]) }, uTintA: { value: T(c.top) }, uTintB: { value: T(c.bottom) } });
+      const mesh = this.add(fitted(c.id, P, (m.kind === 'top' ? (coat ? -0.004 : 0.011) : m.kind === 'coat' ? 0.004 : /hat|scarf|gloves/.test(m.kind) ? 0 : m.kind === 'bottom' ? 0.004 : m.kind === 'shoes' ? -0.001 : 0.0025) * k, 1, { drop: coat && /top|suit/.test(m.kind) ? (x, y, z) => y > 0.935 && !(y > collar(z) - 0.022 && Math.abs(x) < 0.095) : m.kind === 'bottom' && boots ? (x, y) => y < bootTop : m.kind === 'shoes' && !boots && trousers ? (x, y) => y > 0.105 : null, warp: m.kind === 'coat' && openNeck ? (pos, rest) => { for (let i = 0; i < pos.length; i += 3) { const d = (rest[i + 1] - collar(rest[i + 2])) * 0.88; if (d > 0 && Math.abs(rest[i]) < 0.12) { pos[i + 1] -= d; rest[i + 1] -= d; } } } : null }), mat); mesh.userData.kind = m.kind; Object.assign(mesh.userData, { tintA: T(c.top), tintB: T(c.bottom), meanA: mean(m.mean[0]), meanB: mean(m.mean[1]) }); mesh.userData.id = c.id; mesh.userData.skirt = /skirt/.test(c.id); return mesh;
     });
     // Hair, brows, lashes, eyes, teeth
-    const strands = (id, extra = {}, u = {}) => { const m = M.items[id]; const g = fitted(id, P, 0, kf), U = { ...this.u, uMeanA: { value: new THREE.Vector3(...lin(m.mean[0]).toArray()) }, ...u }, base = { map: getTex(m.map), side: THREE.DoubleSide, roughness: 0.74, ...extra };
+    const strands = (id, extra = {}, u = {}) => { const m = M.items[id]; const g = fitted(id, P, 0, kf, { warp: hat && m.kind === 'hair' ? underHat(hat.id, P) : null }), U = { ...this.u, uMeanA: { value: new THREE.Vector3(...lin(m.mean[0]).toArray()) }, ...u }, base = { map: getTex(m.map), side: THREE.DoubleSide, roughness: 0.74, ...extra };
       if (!extra.transparent) { const s = this.add(g, material('hair', { ...base, alphaTest: 0.6 }, U)); s.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: base.map, alphaTest: 0.5 }); } // solid strands, then their soft edges
       const e = this.add(g, material('hair', { ...base, alphaTest: 0.03, transparent: true, depthWrite: false }, U)); e.castShadow = false; return e; };
     if (l.hair) strands(l.hair); if (l.beard) strands(l.beard);
@@ -589,16 +606,16 @@ export class Human {
   garment(region) {
     if (this.minor) return childGarment(region);
     const k = region.replace(/[LR]$/, ''), s = region.at(-1), skirt = this.cloth.some((c) => c.userData.skirt || /skirt/.test(c.userData.id)), both = (...a) => a.flatMap((n) => [n + 'L', n + 'R']);
-    const leg = /thigh|knee|shin/.test(k), what = k === 'foot' ? 'shoe' : leg && !skirt ? 'pant leg' : leg || k === 'pelvis' ? (skirt ? 'skirt' : 'pants') : 'shirt';
-    const regions = what === 'shoe' ? [region] : what === 'pant leg' ? ['thigh' + s, 'knee' + s, 'shin' + s] : what === 'shirt' ? ['chest', 'abdomen', 'back', ...both('shoulder', 'upperArm', 'forearm')] : ['pelvis', ...both('thigh', 'knee', 'shin')];
+    const leg = /thigh|knee|shin/.test(k), what = k === 'foot' ? 'shoe' : leg && !skirt ? 'pant leg' : leg || k === 'pelvis' ? (skirt ? 'skirt' : 'pants') : this.cloth.some((c) => c.userData.kind === 'coat' && c.visible) ? 'coat' : 'shirt';
+    const regions = what === 'shoe' ? [region] : what === 'pant leg' ? ['thigh' + s, 'knee' + s, 'shin' + s] : /shirt|coat/.test(what) ? ['chest', 'abdomen', 'back', ...both('shoulder', 'upperArm', 'forearm')] : ['pelvis', ...both('thigh', 'knee', 'shin')];
     return { what, regions };
   }
   /** Shears take off the whole piece. */
   cut(region) {
     if (this.minor) return { what: childGarment(region).what, regions: [], refused: true }; // never on a child: roll the sleeve or trouser leg instead
-    const { what, regions } = this.garment(region);
-    if (what === 'shirt') this.u.uCutTop.value = 1; if (/skirt|pants/.test(what)) this.u.uCutBottom.value = 1;
-    for (const c of this.cloth) if ((what === 'shirt' && c.userData.kind === 'top') || (/skirt|pants/.test(what) && c.userData.kind === 'bottom')) c.visible = false;
+    const { what, regions } = this.garment(region), upper = what === 'shirt' || what === 'coat';
+    if (upper) this.u.uCutTop.value = 1; if (/skirt|pants/.test(what)) this.u.uCutBottom.value = 1;
+    for (const c of this.cloth) if ((upper && /top|coat|scarf/.test(c.userData.kind)) || (/skirt|pants/.test(what) && c.userData.kind === 'bottom')) c.visible = false;
     for (const x of regions) this.setExposed(x, 'cut'); return { what, regions };
   }
   regionRadius(region) { return this.radius[region]; }
@@ -640,7 +657,7 @@ export class Human {
     let best = 0.0016, hit = null; // within 4 cm
     for (const c of this.cloth) if (c.visible) { const A = c.geometry.attributes.aRest; for (let i = 0; i < A.count; i += 2) { const d = (A.getX(i) - rest[0]) ** 2 + (A.getY(i) - rest[1]) ** 2 + (A.getZ(i) - rest[2]) ** 2; if (d < best) { best = d; hit = [c, i]; } } }
     if (!hit) return null; const [c, i] = hit, part = c.geometry.attributes.aPart?.getX(i) > 0.5 ? 'B' : 'A', t = c.userData['tint' + part], v = t.x >= 0 ? t : c.userData['mean' + part];
-    return { color: new THREE.Color(v.x, v.y, v.z), thick: part === 'A' && /sweater|jacket|suit/.test(c.userData.id) };
+    return { color: new THREE.Color(v.x, v.y, v.z), thick: part === 'A' && /sweater|jacket|suit|parka|puffer|hoodie/.test(c.userData.id) };
   }
   get skinColor() { return this.skinMean; }
   setWound(pt) { this.hasWound = !!pt; if (pt) this.u.uWound.value.set(...pt.rest); }

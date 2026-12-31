@@ -51,3 +51,16 @@ test('children grow: height, and a smaller share of it is head', async () => {
   let was = 0; for (const a of [1, 2, 4, 6, 8, 10, 12, 14, 17]) { const h = await build({ age: a, sex: 'male', look: { height: childHeight(a, 'male') } }); let lo = 9, hi = -9, chin = 0; const P = h.P; for (let i = 0; i < 13380; i++) { lo = Math.min(lo, P[i * 3 + 1]); hi = Math.max(hi, P[i * 3 + 1]); } assert.ok(Math.abs(hi - lo - childHeight(a, 'male')) < 0.03, `${a}: ${(hi - lo).toFixed(3)}`); assert.ok(hi - lo > was); was = hi - lo; h.dispose(); void chin; }
   assert.ok(headShare(1) > 0.21 && headShare(17) < 0.14); for (const a of [1, 5, 10, 14, 18, 60]) { const g = growth(a); assert.ok(Math.abs(g.baby + g.child + g.grown - 1) < 1e-9); }
 });
+test('dressed for the day: coats in winter, and nothing on a patient that hides the head, neck or hands', () => {
+  const COAT = /^(parka|puffer|rain_jacket|hivis_jacket)$/, HIDES = /hat$|^cap$|cap$|scarf|gloves|turban|kippah/;
+  for (let i = 0; i < 900; i++) {
+    const role = ['patient', 'bystander', 'medic'][i % 3], age = role === 'medic' ? undefined : [undefined, 6, 40, 75][i % 4], set = [{ season: 'winter', cold: true, weather: 'snow' }, { season: 'autumn', weather: 'rain' }, { season: 'summer', weather: 'clear' }, { cold: true, weather: 'indoor' }, { cold: true, weather: 'cloudy', swim: true }][i % 5];
+    const p = makePerson({ role, setting: set, ...(age && { age }) }), ids = p.look.clothes.map((c) => c.id); assert.equal(new Set(ids).size, ids.length);
+    if (role === 'patient') assert.ok(!ids.some((x) => HIDES.test(x)), ids.join()); if (i % 5 === 0) { assert.ok(ids.some((x) => COAT.test(x)), ids.join()); assert.ok(!ids.some((x) => /skirt|shorts|camisole|flats/.test(x)), ids.join()); } if (i % 5 === 2 || i % 5 === 3) assert.ok(!ids.some((x) => /parka|puffer/.test(x)));
+    if (age === 6) assert.ok(fullyDressed(p.look.clothes) && p.look.clothes.every((c) => allowed(c.id)), ids.join()); assert.ok(p.short && !/undefined/.test(p.short));
+  }
+});
+test('a winter coat opens and comes off a grown-up like any other clothes', async () => {
+  const p = makePerson({ age: 40, setting: { cold: true, weather: 'snow' } }); await loadLook(p.look); const h = new Human({ person: p }), top = () => h.cloth.filter((c) => /top|coat/.test(c.userData.kind) && c.visible).length;
+  assert.equal(h.garment('chest').what, 'coat'); assert.ok(h.garment('forearmL').regions.includes('chest')); assert.ok(!h.bare('chest')); assert.ok(h.setExposed('chest', 1) && h.bare('chest')); assert.equal(h.cut('chest').what, 'coat'); assert.equal(top(), 0); assert.ok(h.bare('neck')); h.dispose();
+});
