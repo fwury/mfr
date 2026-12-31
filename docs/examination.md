@@ -16,6 +16,26 @@ Only what is listed under "Agreed" is settled; the rest of the proposal is still
 >
 > Also consider all the possible findings (DCAP-BTLS and other signs) and how they will show up in the game.
 
+2. **Regions:** 36 clicks for a full head-to-toe.
+
+   | Area | Regions | Clicks |
+   |---|---|---|
+   | Head and face | Top of head, back of head, temples, forehead, orbits, nasal bones, cheekbones, upper jaw, lower jaw, behind the ears | 10 |
+   | Neck | C-spine, trachea | 2 |
+   | Upper torso | Collarbones, shoulders, scapulas, breastbone, ribs | 5 |
+   | Abdomen | Four quadrants, one click each | 4 |
+   | Pelvis | Down from the front, then in from the sides (whether to press it is still open) | 2 |
+   | Back | Rest of the spine | 1 |
+   | Arms, each side | Upper arm, lower arm, wrist and hand | 6 |
+   | Legs, each side | Upper leg, lower leg, ankle and foot | 6 |
+
+   - Elbows and knees have no click of their own. *Detail to confirm:* the joint counts as part of both neighbouring regions, so an elbow or knee injury can be found from either one.
+   - Paired areas (face, collarbones, shoulders, scapulas, ribs) are felt with both hands in one click. With one hand busy, only the clicked side is felt.
+3. **Access:** not every region can be reached in every position. If the patient is on their back with C-spine concerns, they must be log rolled before the scapulas and spine can be palpated, and that log roll is **MFR only**.
+4. **Helpers:** a partner (MFR) or bystander (SFA) can take over jobs such as pressure on a wound or holding C-spine, which frees your hands. A partner can do a jaw thrust; a bystander can't.
+
+**To confirm:** `docs/scope.md` allows a log roll into the recovery position at both levels. The assumption is that this stays, and only log rolling to examine the back is MFR only.
+
 ## Proposal so far
 
 I'd use two kinds of touch: **a click carefully palpates one spot, and a quick sweep does the rapid survey**. The sweep is built and tested (key H). Click-to-palpate, the smaller regions and most of the findings below are not.
@@ -46,11 +66,6 @@ The same list shows for every body part, so it never hints. Right-click opens th
 - **CSM:** "Which finger am I touching?", "Wiggle your fingers" and "Squeeze my hands" move to the general Talk list. The hand menu currently offers some of these, which is a prompt.
 - **Auscultation:** take out the stethoscope, then click where to listen.
 
-### Regions
-I'd use your list, with paired facial spots felt with both hands in one click. The pelvis is pressed down from the front, then inward from the sides.
-
-I'd add the back of the head, trachea, rest of the spine, hands and feet. That makes about 36 clicks.
-
 ### How findings would appear
 You can't feel through a screen, so each palpation would show a **close-up of the tissue under your fingers**, with sound. Normal tissue gets one too, so the close-up is never a clue.
 
@@ -79,4 +94,4 @@ I'd also add:
 - **NPA:** the scope only rules it out for facial trauma. I'd add suspected basilar skull fracture.
 - **Pelvis:** some protocols advise against pressing it, or against repeating it once it's unstable. Please check what your St. John manual says.
 
-**Waiting on the player:** the exact list of regions. Nothing gets built until the player says so.
+**Waiting on the player:** how findings appear, starting with the close-up. Nothing gets built until the player says so.
