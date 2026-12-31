@@ -26,6 +26,9 @@ Then open http://localhost:5173. `npm test` runs the tests for the patient model
 - `src/ui.js`, `src/panels.js`, `src/icons.js`: prompts and popups on the screen, what each popup looks like, and the icons
 - `src/viewer-items.js`, `tools/pictures.mjs`: make the item pictures in `assets/ui/items` (`VIEW=items OUT=/tmp/items node build.js`, then `node tools/pictures.mjs /tmp/items`)
 - `src/exam.js`: the actions and techniques offered on each body part
+- `src/treat.js`: blocked airways, the patient’s own medicines, sugar and cooling
+- `src/course.js`: how patients change during a call
+- `src/objects.js`: things that belong to a call, such as a medicine or a stuck object
 - `src/visible.js`: what can be seen and heard on a patient, for each kind of call
 - `src/findings.js`: what a palpating hand finds for each injury, and the practice patients
 - `src/chart.js`, `src/regions.js`, `src/closeup.js`: the map of the body, the 36 regions you palpate, and the drawing of what your fingers feel

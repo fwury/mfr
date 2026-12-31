@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Build, loadGround, setBase, skyline, parts, CARS, CANVAS } from './kit.js';
 import { BUILD, NEEDS } from './places.js';
 import { Human, POSES } from './body.js';
-import { maker } from './situations.js';
+import { maker, PLACES } from './situations.js';
 
 const V3 = THREE.Vector3, PI = Math.PI;
 export const setPlaces = setBase;
@@ -51,6 +51,8 @@ let DOT; const dot = () => (DOT ??= (() => { const c = document.createElement('c
 /* ---------- people in the distance: pictures taken of real bodies ---------- */
 export const CAST = ['stand', 'watch', 'stand', 'cheer', 'walk', 'walk', 'run', 'run', 'watch', 'stand', 'walk', 'cheer'], N = 12, CW = 192, CH = 384, WIDE = 1.15, TALL = 2.3;
 let atlas = null;
+/** How high the ground is at a point of a place: the land itself, or whatever is built on it. */
+const floorAt = (d, b, x, z) => { let y = d.ground ? d.ground(x, z) : 0; for (const h of b.heights) { const dx = x - h.x, dz = z - h.z, X = dx * Math.cos(h.yaw) - dz * Math.sin(h.yaw), Z = dx * Math.sin(h.yaw) + dz * Math.cos(h.yaw); if (Math.abs(X) > h.hw || Math.abs(Z) > h.hd) continue; y = Math.max(y, Array.isArray(h.h) ? h.h[0] + (h.h[1] - h.h[0]) * (h.along === 'x' ? (X / h.hw + 1) / 2 : (Z / h.hd + 1) / 2) : h.h); } return y; };
 /** Photograph a dozen people from three sides. Done once, in the background; the crowd appears when it's ready. */
 export async function shootCrowd(renderer, people) {
   const sc = new THREE.Scene(), cam = new THREE.OrthographicCamera(-WIDE / 2, WIDE / 2, TALL, 0, 0.1, 20), rt = new THREE.WebGLRenderTarget(CW * N, CH * 3, { type: THREE.HalfFloatType, samples: 4 }); sc.environment = surround(renderer, null, 0).texture; sc.environmentIntensity = 0.8; const l = new THREE.DirectionalLight('#fff', 1.6); l.position.set(1, 3, 3); sc.add(l);
@@ -100,7 +102,12 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
   await loadGround(NEEDS[sit.place]);
   const rnd = maker(sit.seed ^ 0x5f3759df), low = quality === 'low', dim = sit.time === 'night' || sit.time === 'evening', b = new Build({ low, rnd, wet: sit.weather === 'rain' });
   const v = { event: sit.event, occasion: sit.occasion, time: sit.time, weather: sit.weather, crowd: sit.crowd, dim, season: sit.place === 'winter' ? 'winter' : rnd() < 0.25 ? 'autumn' : 'summer' }, d = BUILD[sit.place](b, v, scene, { quality });
-  const [sx, sz, yaw, sy = 0] = d.spots[sit.spot], c = Math.cos(yaw), s = Math.sin(yaw), group = new THREE.Group(), own = [];
+  let [sx, sz, yaw, sy = 0] = d.spots[sit.spot]; const c = Math.cos(yaw), s = Math.sin(yaw);
+  if (PLACES[sit.place].spots[sit.spot]?.seat && !/^(sit|tripod|slump)/.test(sit.pose)) { // not on the seat: on clear floor beside it
+    const lying = !/^(stand|choke|floor)/.test(sit.pose), seat = { x: sx, z: sz, yaw, hw: lying ? 1.25 : 0.75, hd: 0.28 }, clear = (x, z) => (lying ? [-0.85, -0.4, 0, 0.4, 0.85] : [0]).every((k) => [seat, ...b.solids].every((q) => { const X = x + k * s - q.x, Z = z + k * c - q.z, C = Math.cos(q.yaw), S = Math.sin(q.yaw); return Math.abs(X * C - Z * S) > q.hw + 0.3 || Math.abs(X * S + Z * C) > q.hd + 0.3; }));
+    const at = [[0, 0.75], [0, 1.1], [1.1, 0.3], [-1.1, 0.3], [0, 1.5], [1.4, 0.4], [-1.4, 0.4], [1.8, 0], [-1.8, 0], [1.2, 1.4], [-1.2, 1.4], [0, 2.2], [0, -1.2], [1.2, -1.2], [-1.2, -1.2]].map(([x, z]) => [sx + x * c + z * s, sz - x * s + z * c]).find((p) => clear(...p)); if (at) { [sx, sz] = at; sy = floorAt(d, b, sx, sz); }
+  }
+  const group = new THREE.Group(), own = [];
   const out = (x, z) => ({ x: (x - sx) * c - (z - sz) * s, z: (x - sx) * s + (z - sz) * c }), into = (x, z) => ({ x: x * c + z * s + sx, z: -x * s + z * c + sz });
   group.add(b.finish()); group.rotation.y = -yaw; { const o = out(0, 0); group.position.set(o.x, -sy, o.z); } scene.add(group);
   const W = { group, sit, sun: null, controls: [], hazards: [], hit: null, shift: new V3(), held: false };
@@ -124,7 +131,7 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
 
   /* what you can walk through, and on */
   const solids = b.solids.map((q) => ({ ...out(q.x, q.z), hw: q.hw, hd: q.hd, c: Math.cos(q.yaw - yaw), s: Math.sin(q.yaw - yaw) }));
-  const level = (x, z) => { const p = into(x, z); let y = d.ground ? d.ground(p.x, p.z) : 0; for (const h of b.heights) { const dx = p.x - h.x, dz = p.z - h.z, X = dx * Math.cos(h.yaw) - dz * Math.sin(h.yaw), Z = dx * Math.sin(h.yaw) + dz * Math.cos(h.yaw); if (Math.abs(X) > h.hw || Math.abs(Z) > h.hd) continue; y = Math.max(y, Array.isArray(h.h) ? h.h[0] + (h.h[1] - h.h[0]) * (h.along === 'x' ? (X / h.hw + 1) / 2 : (Z / h.hd + 1) / 2) : h.h); } return y - sy; };
+  const level = (x, z) => { const p = into(x, z); return floorAt(d, b, p.x, p.z) - sy; };
   const push = (x, z, r) => { for (let n = 0; n < 2; n++) for (const q of solids) { const dx = x - q.x, dz = z - q.z, X = dx * q.c - dz * q.s, Z = dx * q.s + dz * q.c, ex = q.hw + r - Math.abs(X), ez = q.hd + r - Math.abs(Z); if (ex <= 0 || ez <= 0) continue; let nx = X, nz = Z; if (ex < ez) nx = Math.sign(X || 1) * (q.hw + r); else nz = Math.sign(Z || 1) * (q.hd + r); x = q.x + nx * q.c + nz * q.s; z = q.z - nx * q.s + nz * q.c; } return { x, z }; };
   const [x0, x1, z0, z1] = d.bounds, keep = (x, z) => { const p = into(x, z), X = Math.min(x1, Math.max(x0, p.x)), Z = Math.min(z1, Math.max(z0, p.z)); return X === p.x && Z === p.z ? { x, z } : out(X, Z); };
   const free = (x, z, r = 0.3) => { const p = push(x, z, r), k = keep(x, z); return Math.hypot(p.x - x, p.z - z) < 0.02 && Math.hypot(k.x - x, k.z - z) < 0.02; };

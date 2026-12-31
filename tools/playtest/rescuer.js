@@ -35,7 +35,7 @@ window.playCall = async ({ cond, level, seed }) => {
   if (S.over) return { cond, level, seed, dead: 'hurt', notes, ev: S.events.at(-1)?.text };
   // ---- introductions
   O.take('gloves'); free(); R(0.4); if (!S.gloves) { R(3); if (!S.gloves) { O.openBag('bag'); R(3); O.take('gloves'); free(); } } if (!S.gloves) bad('no gloves');
-  await talk('patient', 'first aider with'); await talk('patient', 'Can you hear me'); await talk('n1', 'see what happened', true); if (alertp) await talk('patient', 'Can I help you');
+  await talk('patient', 'first aider with'); await talk('patient', 'Can you hear me'); await talk('n1', 'see what happened', true); if (alertp && !O.P.block) await talk('patient', 'Can I help you'); if (sit.refuses) await talk('patient', 'if you refuse');
   const mfr = level === 'mfr', pa = O.partner?.id, trauma = truth.spine || truth.care.includes('cspine') || /head|neck|back/.test(`${w} ${j}`);
   const order = async (id, o) => { if (O.partner?.job && !O.partner.job.keep) { let n = 0; while (O.partner.job && n++ < 80) F(2); } O.order(id, o ?? {}); R(0.4); };
   const wait = () => { let n = 0; while (O.partner?.job && !O.partner.job.keep && n++ < 80) F(2); };
@@ -43,23 +43,55 @@ window.playCall = async ({ cond, level, seed }) => {
   const radio = async () => { if (pa && !O.partner.job) await order('radio'); else if (seed % 2) await phone(); else await talk('n1', 'Call 911, then come back'); };
   const flat = async () => { if (S.pose !== 'supine' && S.pose !== 'on their back') move('Lay flat'); };
   // ---- life threats
-  const upright = ['stand', 'choke'].includes(sit.pose);
-  if (dead0) {
-    await radio(); if (!pa) { if (O.npcs[1] && !S.aed) await talk('n2', 'Find an AED', true); }
+  /** Compressions bring the object up; then it can be swept out. */
+  const opt = (t) => { const o = O.nextOptions().find((x) => x[0].includes(t)); if (o) o[1](); else bad(`no “${t}” from here`); return !!o; };
+  const sweep = async () => { if (!O.hold('cpr')) { await tech('face', 'Tilt', 0.6); } if (opt('Look in the mouth')) { R(1); opt('Sweep out'); free(); R(0.5); } drop(); };
+  const unblock = async (cpr) => { let n = 0; while (P().block && n++ < 16) await cpr(15, true); if (P().block) bad('airway still blocked'); };
+  const compress = async (secs, look) => { await tech('chest', 'Start compressions', 1.5); const h = O.hold('cpr'); if (!h) return bad('no compressions'); for (let i = 0; i < 60; i++) h.push(); h.gaps = Array(12).fill(0.545); h.rate = 110; h.q = 1; h.tryAuto(); h.rate = 110; const t = S.t; let n = 0; while (S.t - t < secs && n++ < 900) { O.run(0.2); if (P().fluid > 0.2 && S.t - t > 4) break; } h.rate = 110; if (look || P().block?.loose || P().fluid > 0.2) await sweep(); };
+  let died = false;
+  const arrest = async () => { died = true; drop(); esc();
+    if (!S.call?.sent) await radio(); if (!pa) { if (O.npcs[1] && !S.aed) await talk('n2', 'Find an AED', true); }
     await flat(); await tech('chest', 'Watch the chest', 0.5); F(5); drop();
-    const cpr = async (secs) => { await tech('chest', 'Start compressions', 1.5); const h = O.hold('cpr'); if (!h) return bad('no compressions'); for (let i = 0; i < 60; i++) h.push(); h.gaps = Array(12).fill(0.545); h.rate = 110; h.q = 1; h.tryAuto(); h.rate = 110; const t = S.t; let n = 0; while (S.t - t < secs && n++ < 900) { O.run(0.2); } h.rate = 110; };
-    await cpr(25); drop(); if (sit.fluid) { if (mfr) { await item('suction', 'face'); for (let i = 0; i < 8; i++) { key('Space', true); R(0.3); } drop(); } }
-    if (mfr) { await item('opa', 'face'); pick('Measure'); free(); R(1); pick('roof'); free(); R(0.5); O.ui.active?.close?.(); await order('oxygen', { device: 'bag-valve-mask', flow: 15 }); wait(); await item('bvm', 'face'); R(1); if (!S.maskOn) bad('BVM not on'); key('Space', true); R(0.5); drop(); }
+    const cpr = compress;
+    await cpr(25); drop(); await unblock(cpr); if (sit.fluid || P().fluid > 0.2) { if (mfr) { await item('suction', 'face'); for (let i = 0; i < 8; i++) { key('Space', true); R(0.3); } drop(); } }
+    if (mfr) { await item('opa', 'face'); pick('Measure'); free(); R(1); pick('roof'); free(); R(0.5); O.ui.active?.close?.(); if (pa) await order('oxygen', { device: 'bag-valve-mask', flow: 15 }); wait(); if (!S.maskOn) await item('bvm', 'face'); R(1); if (!S.maskOn) bad('BVM not on'); key('Space', true); R(0.5); drop(); }
     else { await item('mask', 'face'); if (!S.maskOn) bad('mask didn’t go on'); await tech('face', 'Tilt', 1); drop(); }
     let n = 0; while (!S.aed && n++ < 60) { await cpr(8); drop(); }
     if (!S.aed) bad('no AED after ' + Math.round((S.t - S.events.find((e) => e.id === 'arrived').t)) + ' s');
-    else { if (O.bodyRows('chest').some((q) => /^Cut/.test(q[0]))) await tech('chest', 'Cut'); O.openAED(); R(0.2); pick('On'); R(0.3); if (!S.aed.on) bad('AED didn’t turn on'); O.ui.active?.close?.(); for (const s of ['Upper right chest', 'Lower left side']) { S.item = 'pads'; await at('chest', () => O.useItem('pads', 'chest')); const k = keyed().find((k) => lab(k).includes(s)); if (k) k.run(); else bad('pad spot ' + s); free(); R(0.3); }
+    else { if (O.bodyRows('chest').some((q) => /^Cut/.test(q[0]))) await tech('chest', 'Cut'); if (!S.aed) return; O.openAED(); R(0.2); pick('On'); R(0.3); if (!S.aed.on) bad('AED didn’t turn on'); O.ui.active?.close?.(); for (const s of ['Upper right chest', 'Lower left side']) { S.item = 'pads'; await at('chest', () => O.useItem('pads', 'chest')); const k = keyed().find((k) => lab(k).includes(s)); if (k) k.run(); else bad('pad spot ' + s); free(); R(0.3); }
       drop(); O.ui.active?.close?.(); let q = 0; while (S.aed.state === 'analysing' && q++ < 100) O.run(0.2); if (S.aed.state === 'armed') { O.openAED(); R(0.1); pick('Everyone clear'); R(0.5); pick('Shock'); R(1); await sleep(150); } else bad('AED state ' + S.aed.state); }
-    await cpr(70); let m = 0; while (P().arrest && m++ < 3) { drop(); O.openAED(); R(0.1); pick('Analyse'); O.ui.active?.close?.(); let q = 0; while (S.aed?.state === 'analysing' && q++ < 100) O.run(0.2); if (S.aed?.state === 'armed') { O.openAED(); R(0.1); pick('Everyone clear'); R(0.4); pick('Shock'); R(1); await sleep(150); } await cpr(70); }
+    await cpr(70); let m = 0; while (P().arrest && m++ < 3) { drop(); if (!S.aed) { await cpr(70); continue; } O.openAED(); R(0.1); pick('Analyse'); O.ui.active?.close?.(); let q = 0; while (S.aed?.state === 'analysing' && q++ < 100) O.run(0.2); if (S.aed?.state === 'armed') { O.openAED(); R(0.1); pick('Everyone clear'); R(0.4); pick('Shock'); R(1); await sleep(150); } await cpr(70); }
     drop();
+  };
+  /** Patients change. Look up between jobs, as you would, and deal with what you find. */
+  const react = async () => {
+    if (died) return true; let n = 0; if (P().fit > 0) { drop(); while (P().fit > 0 && n++ < 60) F(2); if (!P().arrest && !trauma) move('recovery'); else if (!P().arrest) move('Roll onto their side'); await tech('chest', 'Watch the chest', 0.5); F(6); drop(); }
+    if (P().arrest) { await arrest(); return true; }
+    if (P().fluid > 0.2 && P().loc !== 'A') { drop(); if (mfr) { await item('suction', 'face'); for (let i = 0; i < 8; i++) { key('Space', true); R(0.3); } drop(); } else move('Roll onto their side'); }
+    if (P().loc !== lastLoc) { if (P().loc > lastLoc && !P().arrest) { await tech('chest', 'Watch the chest', 0.5); F(8); drop(); } lastLoc = P().loc; } return false; };
+  let lastLoc = sit.base.loc;
+  if (dead0) {
+    await arrest();
   } else {
+    const care = truth.care, has = (k) => care.includes(k), m = sit.mark?.region, pad = mfr ? 'gauze4' : 'gauzeL', object = !!sit.wound?.object;
+    const strip = async (r) => { if (O.bodyRows(r).some((q) => /^Cut/.test(q[0]))) await tech(r, 'Cut', 3); }, water = async (r) => { S.item = 'bottle'; await at(r, () => O.useItem('bottle', r)); S.item = null; };
+    // ---- choking
+    if (P().block) {
+      if (P().block.mild) { await talk('patient', 'Cough as hard'); let n = 0; while (P().block?.mild && n++ < 40) F(2); }
+      const big = O.patient.person.look.weight > 0.86; let n = 0;
+      while (P().block && P().loc === 'A' && n++ < 10) for (const [r, t] of [['back', 'Back blows'], big ? ['chest', 'Chest thrusts'] : ['abdomen', 'Abdominal thrusts']]) { if (!P().block || P().loc !== 'A') break; await tech(r, t, 1.5); let w8 = 0; while (!O.hold('blow') && w8++ < 20) R(0.3); if (!O.hold('blow')) { bad('no ' + t); continue; } for (let i = 0; i < 5; i++) { if (O.hold('blow')) { key('Space', true); R(0.05); key('Space', false); } R(0.7); } drop(); }
+      if (P().block) { R(3); if (!S.call?.sent) await radio(); if (!P().arrest) { await flat(); await compress(20, true); await unblock(compress); } }
+      if (await react()) return end();
+    }
+    // ---- can't wait: chemicals, burns, eyes, their own epinephrine
+    if (has('undress') && m && !/hand|face/.test(m)) await strip(m);
+    if (has('coolBurn') || has('flush')) { await strip(m); for (let i = 0; i < 2; i++) await water(m); }
+    if (has('eyeRinse')) { S.item = 'bottle'; await at('face', () => O.useItem('bottle', 'face')); pick('Pour it over'); free(); S.item = null; }
+    if (has('epi') && sit.meds.epi) { O.props.find((x) => x.id === 'theirs').use(); R(0.5); O.ui.active?.close?.(); await item('epi', 'thighL'); key('Space', true); R(3.5); key('Space', false); drop(); S.item = null; }
+    if (has('pinchNose')) { await tech('face', 'Pinch the nose', 1); F(45); drop(); }
+    if (has('biteGauze')) await item(pad, 'face');
     if (trauma) { if (pa) { await talk(pa, 'Hold their head still'); R(4); } else { await tech('head', 'Hold the head still', 1); O.takeOver?.('head'); if (O.takeOver) { await sleep(300); R(6); } else { drop(); await talk('n2', 'Hold their head still', true) || await talk('n1', 'Hold their head still'); R(6); } } }
-    if (w) { const f = (sit.wound.rate ?? 0) > 100; if (f) { await tech(w, 'Press firmly', 2); F(5); drop(); } }
+    if (w && !object && sit.wound.at !== 'ear') { const f = (sit.wound.rate ?? 0) > 100 || has('bleed'); if (f) { await tech(w, 'Press firmly', 2); F(5); drop(); } }
     if (truth.care.includes('breaths') && (sit.base.rr ?? 14) < 10) { await flat(); }
     if (lay) { await tech('face', trauma ? 'Jaw thrust' : 'Tilt', 1); const o = O.nextOptions().find((x) => /Look in the mouth/.test(x[0])); if (o) o[1](); else bad('no mouth option'); R(1); drop(); }
     if (sit.fluid) { if (mfr) { await item('suction', 'face'); for (let i = 0; i < 8; i++) { key('Space', true); R(0.3); } drop(); if (P().fluid > 0.1) bad('fluid left ' + P().fluid); } else { move('Roll onto their side'); } }
@@ -70,19 +102,30 @@ window.playCall = async ({ cond, level, seed }) => {
       if (C === 'opioid' && mfr) { await item('naloxone', 'face'); pick('Spray one nostril'); free(); }
     }
     if (!S.call?.sent && truth.call !== false) await radio();
-    if (S.set && C === 'choking') { /* built elsewhere */ }
+    if (await react()) return end();
     await tech('chest', 'Watch the chest', 0.5); F(31); drop(); { const r = O.bodyRows('neck').find((q) => /Rest/.test(q[0])); await at('neck', () => O.pulse('neck'), 0.6); F(31); if (!O.hold('pulse')) bad('pulse hold gone'); drop(); }
-    if (w && limb(w) || w === 'head') { const id = mfr ? 'gauze4' : 'gauzeL'; if (!P().dressings[w]?.pad) { if (C === 'cut') { if (mfr) { S.item = 'bottle'; await at(w, () => O.useItem('bottle', w)); S.item = null; } else await item('wipe', w); if (O.bodyRows(w).some((q) => /Cut the/.test(q[0])) && !S.events.some((e) => /clean|rinse/.test(e.id))) { await tech(w, 'Cut the'); S.item = null; if (mfr) { S.item = 'bottle'; await at(w, () => O.useItem('bottle', w)); S.item = null; } else await item('wipe', w); } } await item(id, w); await item('roller', w); if (O.hold('tie')) await squeeze(); else bad('no bandage on ' + w); if (!S.events.some((e) => e.id === 'bandage')) bad('bandage not logged'); } }
+    if (object) { await strip(w); await item(pad, w); pick(sit.wound.object === 'bowel' ? 'Wet it' : 'Build it up'); free(); }
+    if (!object && sit.wound?.at !== 'ear' && (w && limb(w) || w === 'head')) { const id = mfr ? 'gauze4' : 'gauzeL'; if (!P().dressings[w]?.pad) { if (has('cleanDress')) { if (mfr) { S.item = 'bottle'; await at(w, () => O.useItem('bottle', w)); S.item = null; } else await item('wipe', w); if (O.bodyRows(w).some((q) => /Cut the/.test(q[0])) && !S.events.some((e) => /clean|rinse/.test(e.id))) { await tech(w, 'Cut the'); S.item = null; if (mfr) { S.item = 'bottle'; await at(w, () => O.useItem('bottle', w)); S.item = null; } else await item('wipe', w); } } await item(id, w); await item('roller', w); if (O.hold('tie')) await squeeze(); else bad('no bandage on ' + w); if (!S.events.some((e) => e.id === 'bandage')) bad('bandage not logged'); } }
     const KEY = { head: 'topHead', neck: 'trachea', chest: 'sternum', abdomen: 'ruq', pelvis: 'pelvisDown', upperArm: 'upperArm', forearm: 'lowerArm', thigh: 'upperLeg', shin: 'lowerLeg' };
     for (const r of rapid) { const d = await window.__spot(KEY[r] ?? KEY[r.slice(0, -1)] + r.at(-1), r); if (!d) { bad('rapid survey can’t reach ' + r); continue; } await at(d.region, () => O.palpate(d.region, d.p), 1.8); } drop();
+    if (await react()) return end();
     // ---- questions
     for (const t of ['What happened?', 'hit your head', 'black out', 'When did this start', 'Take slow, deep', ...(alertp ? ['feeling right now', 'any allergies', 'any medications', 'medical conditions', 'last eat', 'just before this', 'Where does it hurt', 'hard to breathe', 'chest hurt', 'Smile for me', 'going to check you over'] : [])]) await talk('patient', t);
     await talk('n1', 'see what happened', true); await talk('patient', 'staying with you');
     // ---- treatment
-    const care = truth.care, has = (k) => care.includes(k);
+    if (await react()) return end();
     if (mfr) { const o2 = P().o2; if (has('oxygenHigh') || C === 'copd' ? o2 < 88 || has('oxygenHigh') : o2 < 92) await order('oxygen', C === 'copd' ? { device: 'cannula', flow: 2 } : o2 < 90 || has('oxygenHigh') ? { device: 'nrb', flow: 15 } : { device: 'cannula', flow: 4 }); }
-    if (has('aspirin') && mfr && !/aspirin/i.test(sit.facts.allergies)) { await item('aspirin', 'face'); pick('2 tablets, chewed'); free(); await sleep(30); }
+    if (has('aspirin') && mfr && P().loc === 'A' && !/aspirin/i.test(sit.facts.allergies)) { await item('aspirin', 'face'); pick('2 tablets, chewed'); free(); await sleep(30); }
     if (has('aedNear') && !S.aed && !mfr) await talk('n1', 'Find an AED');
+    const own = O.props.find((x) => x.id === 'theirs'), look = () => { own.use(); R(0.5); O.ui.active?.close?.(); };
+    if (has('inhaler') && sit.meds.inhaler && P().loc === 'A') { look(); await item('inhaler', 'face'); for (let i = 0; i < 2; i++) { for (const k of ['KeyR', 'KeyU', 'Space', 'Enter']) { const q = k.replace('Key', ''); key(q, true); R(0.5); key(q, false); } R(1); } drop(); S.item = null; }
+    if (has('nitro') && sit.meds.nitro && P().loc === 'A') { await talk('patient', 'erectile'); if (!sit.edDrug) { look(); await item('nitro', 'face'); S.item = null; } }
+    if (has('sugar') && P().loc === 'A') { look(); await item('juice', 'face'); S.item = null; }
+    if (has('jewel')) await tech('handL', 'rings', 2);
+    if (has('burnCover')) { await strip(m); await item(pad, m); O.ui.active?.close?.(); }
+    if (has('splintHand')) { await item('triangular', j ?? 'handL'); if (!pick('Arm sling', true)) O.ui.active?.close?.(); free(); }
+    if (has('part') || has('saveTooth')) { const q = O.props.find((x) => x.id === 'part'); if (!q) bad('no part to find'); else { q.use(); R(0.2); pick(has('part') ? 'Wrap it in damp gauze' : 'Hold it by the crown'); free(); } }
+    if (has('advise')) await talk('patient', 'If this gets worse');
     if (has('cool')) { for (const r of ['chest', 'neck', 'forearmL']) { if (!S.exposed.chest && r === 'chest') await tech('chest', 'Cut', 3); S.item = 'bottle'; await at(r, () => O.useItem('bottle', r)); S.item = null; } if (mfr) { await item('cold', 'neck'); pick('Squeeze'); free(); R(0.3); pick('Wrap it'); free(); } }
     if (has('heatPack') && mfr) { await item('heat', 'chest'); pick('Squeeze'); free(); R(0.3); pick('Wrap it'); free(); }
     if (has('splint') && limb(j)) { await item('sam', j); if (!S.splints[j]) bad('no splint on ' + j); for (let i = 0; i < 2; i++) { await item(mfr ? 'triangular' : 'triangular', j); pick('tie around'); R(0.2); if (O.hold('tie')) await squeeze(); } }
@@ -93,12 +136,14 @@ window.playCall = async ({ cond, level, seed }) => {
     if (sit.pose === 'stand') { move('half sitting'); }
     if (has('recovery') && !/curled/.test(sit.pose)) { move('recovery'); }
     if (has('warm')) await item('blanket', 'chest');
+    if (await react()) return end();
     // ---- vitals and head to toe
     if (mfr) { for (const t of ['pupils', 'bp', 'spo2']) { if (pa && !O.partner.job?.keep) { wait(); await order(t); wait(); } else if (t === 'spo2') { await item('oximeter', 'handL'); R(1); } else if (t === 'pupils') { await item('penlight', 'face'); R(1); key('Space', true); R(0.5); key('Space', false); drop(); } else { drop(); await item('cuff', 'upperArmL'); pick('Feel the pulse'); R(2.5); if (!O.hold('cuff')) { bad('cuff ' + S.panel + ' ' + JSON.stringify(S.holds.map((h) => h.id)) + O.player.x.toFixed(2) + ' task ' + S.task?.label); await sleep(400); } for (let i = 0; i < 8; i++) { key('Space', true); R(0.2); } F(10); drop(); } } }
     else { await tech('face', 'Look closely', 1); drop(); await tech('face', 'Tilt', 0.4); O.nextOptions().find((x) => /pupils/.test(x[0]))?.[1](); R(0.6); drop(); }
     if (S.covered) { /* head to toe under the blanket is allowed */ }
     const toe0 = S.t; for (const k of window.__toeList) { if (S.events.some((e) => e.id === 'feel' && e.t > toe0 && e.spots?.includes(k))) continue; let hit = false; for (let tr = 0; tr < 3 && !hit; tr++) { const d = await window.__spot(k, null, tr); if (!d) break;  await at(d.region, () => O.palpate(d.region, d.p), 1.7); hit = S.events.some((e) => e.id === 'feel' && e.t > toe0 && e.spots?.includes(k)); } if (!hit) bad('couldn’t feel ' + k); }
-    drop(); F(120); await tech('chest', 'Watch the chest', 0.5); F(31); drop(); await at('neck', () => O.pulse('neck'), 0.6); F(31); drop();
+    if (await react()) return end();
+    drop(); F(120); if (await react()) return end(); await tech('chest', 'Watch the chest', 0.5); F(31); drop(); await at('neck', () => O.pulse('neck'), 0.6); F(31); drop();
     if (limb(j) || limb(w) || has('csm')) await talk('patient', /Arm|arm|hand/.test(`${j}${w}`) ? 'Wiggle your fingers' : 'Wiggle your toes'), R(3);
     await talk('patient', 'Take slow', true);
   }

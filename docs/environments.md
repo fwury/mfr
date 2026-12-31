@@ -106,6 +106,8 @@ Consent withdrawn later, and abandoning the patient, can't happen in the game ye
 
 An automatic rescuer plays each condition at both levels in a real browser, using only what the game offers on screen, then checks the marking sheet for anything it couldn't do or that wasn't credited. It knows the diagnosis, so it tests whether a call can be done, not how hard it is. The script is `tools/playtest/`.
 
+The rescuer also deals with patients who change: vomiting, seizures, an arrest part-way through, and food stuck in the throat during CPR. Someone standing or lying at a spot with a seat is placed on clear floor beside it, never in the furniture.
+
 **Not done yet**
 - In the rulebook but not playable: anything with children, choking alone, choking in pregnancy, several casualties and triage, stretchers, boards, scoop, KED and lifts, traction splint, helmet removal, cutting someone out of a car, an extruded eyeball, firm refusal or consent withdrawn later, and suspected abuse.
 - There are no glucose tablets, because they aren't in the kit list. Sugar comes from the juice box.
