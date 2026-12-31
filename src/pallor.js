@@ -3,7 +3,7 @@
 export const PALLOR = `
     if (uPale > 0.001) {
       float g = luma(c), deep = 1.0 - smoothstep(0.07, 0.30, g), k = smoothstep(0.0, 1.0, uPale) * 0.35 + uPale * 0.65;
-      vec3 waxy = vec3(g) * vec3(1.09, 1.025, 0.92) * 1.10 + vec3(0.035, 0.033, 0.026), ashen = vec3(g) * vec3(1.09, 1.0, 0.91) * 1.22 + vec3(0.028, 0.026, 0.024);
+      vec3 waxy = vec3(g) * vec3(1.09, 1.025, 0.92) * 1.10 + vec3(0.035, 0.033, 0.026), ashen = vec3(g) * vec3(1.09, 1.0, 0.91) * 1.30 + vec3(0.032, 0.030, 0.028);
       c = mix(c, mix(waxy, ashen, deep), k * mix(0.74, 0.76, deep));
       float under = exp(-(pow((ax - 0.031) / 0.019, 2.0) + pow((p.y - 1.532) / 0.0075, 2.0))) * face; // shadows under the eyes
       c = mix(c, c * vec3(0.74, 0.72, 0.76), under * k * 0.75);
