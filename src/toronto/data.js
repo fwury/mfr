@@ -31,6 +31,7 @@ import { place as ruralroad } from './ruralroad.data.js';
 import { place as skatepark } from './skatepark.data.js';
 import { place as stadium } from './stadium.data.js';
 import { place as streetcar } from './streetcar.data.js';
+import { place as trainhall } from './trainhall.data.js';
 import { place as village } from './village.data.js';
 import { place as winterwoods } from './winterwoods.data.js';
 
@@ -67,6 +68,7 @@ export const TORONTO = {
   skatepark,
   stadium,
   streetcar,
+  trainhall,
   village,
   winterwoods,
 };
