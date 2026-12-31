@@ -46,9 +46,11 @@ export const sfx = {
   grind: () => { for (let i = 0; i < 5; i++) hiss(0.045, 0.16, 900 + Math.random() * 900, 4, i * 0.045 + Math.random() * 0.02); tone(130, 70, 0.1, 0.12, 'triangle'); },
   gasp: () => hiss(0.35, 0.09, 1500),
 };
+import { speak as claudeVoice, quiet } from './voice.js';
 let voiceOn = false;
-export const setVoice = (v) => { voiceOn = v; if (!v) try { speechSynthesis.cancel(); } catch {} };
-export function speak(text, pitch = 1) {
-  if (!voiceOn) return;
+export const setVoice = (v) => { voiceOn = v; if (!v) { quiet(); try { speechSynthesis.cancel(); } catch {} } };
+/** Claude's voices where the page has them, the browser's own otherwise. */
+export function speak(text, pitch = 1, who = '') {
+  if (!voiceOn || claudeVoice(text, who)) return;
   try { const u = new SpeechSynthesisUtterance(text.replace(/\(.*?\)/g, '')); u.pitch = pitch; u.rate = 1.04; u.volume = vol; speechSynthesis.speak(u); } catch {}
 }
