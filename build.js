@@ -7,7 +7,7 @@ import { gunzipSync } from 'node:zlib';
 import { createServer } from 'node:http';
 import { join, normalize, extname } from 'node:path';
 
-const OUT = process.env.OUT ?? 'dist', ENTRY = process.env.VIEW ? 'src/viewer.js' : 'src/game.js';
+const OUT = process.env.OUT ?? 'dist', ENTRY = /^(places|items)$/.test(process.env.VIEW) ? `src/viewer-${process.env.VIEW}.js` : process.env.VIEW ? 'src/viewer.js' : 'src/game.js';
 async function make() {
   const js = await build({ entryPoints: [ENTRY], bundle: true, minify: !process.env.VIEW, format: 'iife', target: 'es2022', write: false });
   const [html, css] = await Promise.all(['src/index.html', 'src/style.css'].map((f) => readFile(f, 'utf8')));

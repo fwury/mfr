@@ -1,0 +1,303 @@
+# Environments: proposal for discussion
+
+**Status: all eleven places are built as first versions**, plain in detail and meant for variety. `scope.md` stays the rulebook; this file only says where calls happen. Section 0 describes what exists. Sections 1 to 5 are the original proposal, kept for its reasoning and sources.
+
+## Decisions
+
+1. **Build all the places,** without perfect detail, for the widest variety of random calls. (This replaced the earlier plan to start with the street, waterfront and fairground.)
+2. **Standard First Aid mix:** half everyday places, half events attended as a guest.
+3. **How an MFR call starts:** at the first aid post with a one-line radio call, sometimes vague or wrong. The player chooses what to bring, then walks to the patient with their partner.
+4. **Hazards can hurt people:** an ignored hazard can injure the player, their partner or a bystander, shown without gore.
+5. **Claude makes up the situation,** then picks the map that suits it best and the position the patient is found in.
+
+Suggested alongside these, with no objection but not explicitly confirmed:
+- MFR calls are nearly all at events.
+- At an event, an SFA player can send someone for the event's own first aiders. They arrive after a few minutes and take a handover as paramedics would.
+- The MFR walk takes about 20–40 seconds. About 1 call in 4 starts another way: someone runs up, or it happens in front of the player on patrol.
+- A "skip the walk" setting for quick practice.
+- The partner can fetch equipment left behind, which costs time and a pair of hands.
+- If the player is hurt, an exam call ends and goes to the debrief; teaching mode rewinds to just before the mistake. If a partner or bystander is hurt, they become a second patient and a lost helper.
+- Danger depends on the situation, not a script. Every hazard can be seen or heard beforehand, and the debrief marks an ignored one even if nobody was hurt.
+
+---
+
+## 0. What is built
+
+**How a call is made** (`src/situations.js`)
+1. Claude gets a short random list of approved conditions, every map and spot, the possible positions, and what was played recently. It returns who the patient is, where, how they're found, and what they and a bystander would say.
+2. The game checks the answer. An impossible place or position is replaced, and ages, pulse, breathing and injuries always come from the game's own limits, never from Claude.
+3. Without Claude, or if it takes over 25 seconds, the game makes up the call itself from the same lists. Settings can force this.
+
+**Places:** 11 places with 53 patient spots. Eight have both an event and an everyday version, the fairground and concert are events only, and the apartment is everyday only. Time, weather, season, crowd, shop fronts and stock vary.
+
+**Positions:** on the back, face down, on the side, crumpled, sitting, leaning forward with a fist to the chest, tripod, slumped, sitting on the ground, holding an injury, standing, and hands at the throat. Moving someone off a seat puts them on clear ground beside it.
+
+| Hazard | Where | Making it safe |
+|---|---|---|
+| Traffic | Street | Send someone to stop it, or time it. Drivers brake if they've had time to see you |
+| Sleds | Toboggan hill | Send someone to stop them |
+| Machine | Tractor | Stop lever |
+| Electricity | Fairground, concert | Generator switch |
+| Stove fire | Hall, apartment | Stove knob |
+| Fire pit | Winter festival | Keep back |
+| Chlorine gas | Pool | Fan switch, or keep out |
+| Carbon monoxide | Apartment (alarm sounds), arena (no alarm; others feel ill too) | Open the window in the apartment. Nothing to control in the arena yet |
+
+**Not done yet**
+- Only the player can be hurt so far, not a partner or bystander.
+- MFR level changes the mix of events and the radio call only. The first aid post, choosing equipment, the partner and MFR equipment aren't built. The walk is about 5 to 10 seconds, not 20 to 40.
+- An event's own first aiders can't take over yet.
+- These conditions are never drawn, because the body can't show them yet: burns, frostbite, embedded objects, evisceration, amputation, eye injuries, nosebleeds, knocked-out teeth and open chest wounds.
+- Some conditions can happen before their treatment exists, such as back blows for choking and an auto-injector for anaphylaxis.
+- Drowning patients wear ordinary wet clothes. There is no swimwear.
+- Speed on a real laptop hasn't been measured.
+
+---
+
+## 1. What medical first responders in Ontario actually cover
+
+| Evidence | Source |
+|---|---|
+| Sports tournaments, fairs, fundraising walks (York, Simcoe, Muskoka) | [centralhealthline.ca](https://www.centralhealthline.ca/displayService.aspx?id=194632) |
+| Community walks, runs, festivals and concerts (London, Sarnia, Chatham, Windsor) | [volunteerlondon.ca](https://volunteerlondon.ca/nonprofit-organizations/st-john-ambulance-d0001l/) |
+| Car shows, fishing derbies, tractor pulls, seasonal fairs (Peterborough and Lindsay area) | [volunteerpeterborough.ca](https://volunteerpeterborough.ca/opportunities/medical-first-responder-volunteer/) |
+| Winterfest and a dragon boat festival (Stratford) | [mystratfordnow.com](https://www.mystratfordnow.com/150744/st-john-ambulance-volunteers-an-important-presence-at-community-events/) |
+| Canada Day (Stratford) | [mystratfordnow.com](http://www.mystratfordnow.com/155215/155215/) |
+
+What tends to happen at such events:
+- **Races:** heat illness was the most common diagnosis, then muscle and joint complaints, then fluid problems. 6.2 medical events per 1,000 finishers across 19 races, not in Ontario ([study](https://pmc.ncbi.nlm.nih.gov/articles/PMC7371445)).
+- **Music festivals:** 16.5 patients per 1,000 people at four large North American festivals. Only 1.5% were sent off site, most often for bone and joint injuries ([study](https://www.cambridge.org/core/journals/prehospital-and-disaster-medicine/article/on-the-way-out-an-analysis-of-patient-transfers-from-four-largescale-north-american-music-festivals-over-two-years/2D24B2134C89B53D3673851D0B770422)). Minor calls should therefore be common.
+- **Drowning in Ontario, 2018–2022:** 45% in lakes or ponds, 21% rivers, 16% bathtubs, 11% pools. Only 1% were in lifeguard-supervised settings ([Lifesaving Society](https://www.barrie.ca/sites/default/files/2026-07/ON_Snapshot_EN-2026.pdf)).
+- **Arenas:** Health Canada reports carbon monoxide poisonings in Canadian arenas, often when the ice is resurfaced a lot, as in tournaments ([Health Canada](https://www.canada.ca/en/health-canada/services/publications/healthy-living/factsheet-improving-air-quality-ice-arenas.html), read as a search summary only).
+
+**Not confirmed:**
+- No source names hockey, swim meets, banquets or indoor cultural events specifically. They rest on "sports tournaments", "cultural events" and "festivals".
+- What safety equipment Ontario pools must keep: the regulation would not open. Check before building the pool.
+- Ontario's 2020 public AED law was marked "not yet in force" in the copy a search found. So a venue AED should be plausible, not guaranteed.
+
+---
+
+## 2. The places
+
+"Help" lists what exists there. In play nothing is announced: the player has to see it, hear it or ask.
+
+### A. Main street — *road race (MFR); ordinary day (SFA)*
+- **Calls, event:** heat illness, collapse and cardiac arrest near the finish, fainting, asthma, low blood sugar, ankle and knee injuries, falls on the curb
+- **Calls, ordinary day:** pedestrian or cyclist struck, driver who fell ill first, opioid emergency in a doorway, stroke at a bus stop, assault wound
+- **Hazards:** live traffic, runners still coming, a car with its engine running, broken glass, a needle, an agitated person
+- **Survey decisions:** wait for a gap or stop traffic first? Use a parked car, a marshal or a bystander as a block? Is moving the patient justified?
+- **Who is around:** marshals, police at closures, runners, shopkeepers, a cyclist's friend
+- **Help:** shop AED, water station, folding barriers; first aid tent on race day
+- **Paramedics:** easy on an ordinary day. On race day the closed road means someone must meet them at a named cross-street
+- **Randomised:** road open, half closed or closed; rain, heat, dusk; traffic amount; sirens and music; patient on road, sidewalk, bus shelter or alley
+
+### B. Waterfront — *dragon boat festival or fishing derby (MFR); public beach (SFA)*
+- **Calls:** drowning (already out of the water), diving head or spine injury, hypothermia, shoulder dislocation, fish hook in hand or eye, sunstroke, stings, anaphylaxis, seizure, slip on the dock
+- **Hazards:** water's edge, wet dock, boats moving, waves, lightning, broken glass in sand, wet chest before the AED
+- **Survey decisions:** stay out of the water; pull the patient off a dock edge or treat there? Is anyone else missing? Did they dive?
+- **Who is around:** paddlers, lifeguard on some beaches only, boat crew, anglers, family
+- **Help:** lifebuoy, towels, canteen AED, lifeguard's board; first aid tent at the festival
+- **Paramedics:** ambulance stops at the parking lot, then sand or a long dock. Send someone to guide them
+- **Randomised:** wind, cold water, sun, storm approaching; lifeguard on or off duty; patient on beach, dock, boat ramp or in the shallows held by others
+
+### C. Fairground — *fall fair, tractor pull, car show (MFR)*
+- **Calls:** crush injury, amputated finger, burns, electrical injury, chemical splash or pesticide, wasp stings, anaphylaxis at a food stall, chest injury, pelvic or thigh fracture, heart attack, choking, visitor pinned in a car
+- **Hazards:** running machinery, vehicles reversing, propane, live cables, livestock, hay fire, fuel spill
+- **Survey decisions:** who can shut the machine off? Is the power off? Stay upwind? Call fire services?
+- **Who is around:** exhibitors, vendors, security, farmers who want to help too much
+- **Help:** first aid post, fire extinguisher, ice, water, golf cart, radio to event control
+- **Paramedics:** soft ground, one gate, crowds. Pick the gate
+- **Randomised:** mud, dust, heat, dusk; which stalls and machines are set up; crowd; generator and engine noise
+
+### D. Outdoor concert — *same ground at night (MFR)*
+- **Calls:** opioid emergency, intoxication look-alikes, seizure, heat illness, panic attack, crowd crush, assault, falls from the stage or barrier, asthma, dehydration and fainting
+- **Hazards:** crowd surge, darkness, strobe lights, fights, needles, cables, broken glass
+- **Survey decisions:** ask security to open a space, or move the patient? Can you hear breathing or a blood pressure here? Is the person safe to approach?
+- **Who is around:** security, friends who hide what was taken, strangers filming
+- **Help:** security radio, first aid tent, water station, stage crew who can cut sound or raise lights
+- **Paramedics:** slow; back-of-stage lane
+- **Randomised:** loudness, crowd density, light, rain, how honest the friends are
+
+### E. Community arena — *sports tournament (MFR); spectator (SFA)*
+- **Calls:** skate cut to neck, wrist or thigh, concussion, spine injury against the boards, tooth or nose injury, collarbone and shoulder injuries, cardiac arrest, fall down the stands, carbon monoxide affecting several people
+- **Hazards:** ice, players still skating, resurfacer, blades, stairs, bad air with nothing visible: only several people with similar complaints
+- **Survey decisions:** is play stopped? How do you walk on ice? Why do three people have headaches? Get everyone out?
+- **Who is around:** coaches, trainers, referees, parents, arena staff
+- **Help:** AED on the wall, ice, benches, stretcher door; first aid room
+- **Paramedics:** resurfacer door is best; the front door means stairs
+- **Randomised:** ice in or floor in (volleyball, trade show), patient on ice, bench, stands, stairs or change room; crowd and buzzer noise
+
+### F. Winter festival — *the park in winter (MFR)*
+- **Calls:** frostbite, hypothermia, wrist and ankle fractures, tobogganing head, spine and abdominal injuries, heart attack, burn from a fire pit or hot drink, asthma in cold air
+- **Hazards:** ice, sleds still coming down, fire pit, thin pond ice, early dark
+- **Survey decisions:** stop the hill first; get the patient off the snow; how much clothing to open
+- **Who is around:** skaters, volunteers, vendors
+- **Help:** warming tent, blankets, hot chocolate, sleds
+- **Paramedics:** unploughed path
+- **Randomised:** snowfall, wind, temperature, dusk; patient at the hill, rink, fire pit or path
+
+### G. Festival in the park — *Canada Day, charity walk (MFR); ordinary day (SFA)*
+- **Calls:** heat illness, stroke, heart attack, fainting, low blood sugar, choking on food, stings, firework burn or eye injury, fall from the bandstand
+- **Hazards:** barbecue and propane, tent ropes, unlit fireworks, lightning, dogs
+- **Survey decisions:** shade or shelter? Is the firework area clear?
+- **Who is around:** families, performers, volunteers
+- **Help:** first aid tent, hall AED, food stalls for sugar, ice
+- **Paramedics:** along the main path, through the crowd
+- **Randomised:** time, weather, crowd, which tents, position. The park exists, so this is mostly new props
+
+### H. Community hall — *wedding, cultural festival, bingo (MFR); guest (SFA)*
+- **Calls:** choking, anaphylaxis from food, heart attack, stroke, low blood sugar, fall on stairs, kitchen burn or cut, abdominal pain, fainting, panic attack, nosebleed on blood thinners
+- **Hazards:** kitchen, wet floor, narrow stairs, chairs in the way, smoke, cleaning chemicals
+- **Survey decisions:** clear tables; which exit; can the patient stay seated?
+- **Who is around:** relatives, some speaking another language, caterer, caretaker
+- **Help:** AED in lobby, venue epinephrine in some halls, sugar, ice, lift that may be out of order
+- **Paramedics:** stairs or lift
+- **Randomised:** layout, event, music, light, floor
+
+### I. Indoor pool — *swim meet (MFR); public swim (SFA)*
+- **Calls:** drowning, diving spine injury, cardiac arrest on a wet deck, seizure, slip, chlorine gas, asthma
+- **Hazards:** wet deck, water's edge, pump-room fumes, glass
+- **Survey decisions:** is the smell chemical? Leave and call, or treat? Dry the chest first?
+- **Who is around:** lifeguards who may already be working, coaches, swimmers
+- **Help:** lifeguards, spine board, oxygen at some pools, AED
+- **Paramedics:** through change rooms, or a fire door
+- **Randomised:** patient on deck, stands, change room or shower; lifeguard skill; echo
+
+### J. Apartment and stairwell — *SFA only*
+- **Calls:** fall on stairs or from a ladder, hip and wrist fractures, bathtub drowning, kitchen burn, swallowed poison, carbon monoxide, overdose, stroke found late, low blood sugar, signs of abuse
+- **Hazards:** gas or smoke, an alarm sounding, dog, stove on, electrical cord, tight bathroom
+- **Survey decisions:** go in or not? Turn off, air out or get out? Who has the key?
+- **Who is around:** often one person, a neighbour, or nobody
+- **Help:** cushions, blankets, ice, medicine bottles; lobby AED
+- **Paramedics:** buzzer code, floor number, elevator
+- **Randomised:** room, furniture, items on the counter, floor, who answers
+
+### K. Ravine trail — *SFA; also a charity trail run (MFR)*
+- **Calls:** fall from a height, thigh and lower-leg fractures, open fracture, embedded branch, chest and pelvic injury, stings, anaphylaxis, hypothermia, cyclist's helmet injury
+- **Hazards:** unstable slope, loose branches, wasps' nest, creek, bikes coming, dark
+- **Survey decisions:** is there a safe way down? Will you become the second patient?
+- **Who is around:** one hiker or nobody
+- **Help:** almost none; jackets, sticks, phone with weak signal
+- **Paramedics:** slowest of all; describe the trail marker, send a guide
+- **Randomised:** season, light, slope, position, trail marker
+
+---
+
+## 3. Does every condition have a home?
+
+Letters are the places above. **Bold** is the most natural home.
+
+| From `scope.md` | Homes |
+|---|---|
+| Choking (adult, pregnant or large, becomes unresponsive) | **H**, C, G |
+| Choking alone | **J** |
+| Cardiac arrest, AED | **A**, E, I, G, H |
+| Drowning | **B**, I, J (bathtub) |
+| Rescue breaths, opioid emergency, naloxone | **D**, A, J |
+| Severe bleeding, shock, tourniquet | **E**, C, A |
+| Internal bleeding, abdominal pain | **F**, H, A |
+| Minor wounds | all |
+| Embedded object | **K**, C |
+| Eye injuries | **B** (hook), G (firework), E |
+| Evisceration | **C**, A |
+| Thermal burn | **G**, H, F, J |
+| Chemical, electrical, inhalation burns | **C**, I, J |
+| Nosebleed, tooth, ear bleeding | **E**, H, A (fall on the face), D (assault) |
+| Amputation, crush injury | **C** |
+| Head and spinal injury, concussion | **E**, B, K, F |
+| KED, cutting a seatbelt, breaking a window | **C** (car show), A |
+| Full-face helmet, airway emergency | **C** (motorsport), A (motorcycle), K (downhill bike) |
+| Open chest wound, tension pneumothorax | **C**, D, A |
+| Ribs, flail chest | **C**, K, A |
+| Pelvic fracture, binder | **C**, K, A, J |
+| Collarbone, shoulder, upper arm, elbow | **E**, B |
+| Forearm, wrist, hand, finger | **F**, E, A |
+| Thigh bone, traction splint | **K**, C, A |
+| Knee, lower leg, ankle | **A**, E, K |
+| Open fracture | **K**, A |
+| Angina, heart attack, nitroglycerin | **H**, F, G |
+| Stroke, TIA | **G**, H, A, J |
+| Asthma, inhaler | **A**, F, I, D |
+| Allergy, anaphylaxis | **H**, C, B, K |
+| Low blood sugar | **A**, H, G |
+| Seizure | **D**, B, I |
+| Hypothermia, frostbite | **F**, B (hypothermia), K (hypothermia) |
+| Heat illness | **A**, D, G |
+| Poisoning: swallowed / inhaled / absorbed / injected | **J**, D / **E**, I, C (generator exhaust) / **C** / **D** and stings |
+| Bites and stings | **K**, C, G |
+| Fainting | **G**, A, D |
+| Panic attack | **D**, H |
+| COPD with home oxygen | **H**, G, J |
+| Triage, several patients (MFR) | **E** (carbon monoxide), D, A |
+| Stair chair | **E**, H |
+| Suspected abuse or neglect | **J**, H |
+| Refusal and consent withdrawn | all, especially D |
+
+### Without a good home
+- **Everything involving children.** Infant and child choking and CPR, pediatric pads, croup, febrile seizure, JumpSTART and consent by minors or guardians cannot appear while the game is adults only.
+- **Scuba emergencies** (listed under high-flow oxygen). Only a dive club demonstration at the waterfront would fit. I suggest leaving them out for now.
+- **Childbirth and miscarriage** are off by default; the hall or apartment would suit them later.
+
+### Where places press on the rulebook
+Nothing below changes a ruling.
+1. **SFA AED.** `scope.md` says the person you send returns quickly. That is hard to believe on the ravine trail, so I'd keep SFA cardiac arrests off it.
+2. **Water.** Swimming rescues are excluded, so the patient is always on land, or being brought ashore by others. The player's job is to stay dry and start care.
+3. **SFA naloxone and epinephrine** are not in the kit. A place must supply the authorized venue epinephrine, or a naloxone kit, whenever a call needs one.
+4. **Entering an unsafe scene is an automatic fail.** So every hazard needs a cue you can see or hear, and a way to make it safe or a good reason to stay back.
+5. **Swimwear.** The drowning patients need it. It counts as the underwear layer, but no swimwear exists among the current clothes.
+
+---
+
+## 4. Building variety without building eleven worlds
+
+Five **grounds** cover nine of the places; pool and apartment stand alone.
+
+| Ground | Places |
+|---|---|
+| Park (exists) | G festival, F winter festival, K trail (its trees, with a slope) |
+| Street block | A race day, A ordinary day |
+| Open field | C fairground, D concert at night |
+| Shore | B festival, B public beach |
+| Large hall | E arena, H community hall (smaller, warmer version) |
+| Separate, later | I pool, J apartment |
+
+**Shared kits, built once:**
+- **Event kit:** canopy tents, folding tables and chairs, barriers, cones, banners, garbage bins, portable toilets, first aid tent, extension cables, generator
+- **People kit:** marshal, security, lifeguard, vendor and paramedic outfits; far crowd as flat pictures
+- **Vehicle kit:** car, van, ambulance
+- **Hazard kit:** traffic, moving machine, electricity, fire and smoke, fumes, water's edge, falling or sliding things, aggressive person. Each has a cue, a danger area and ways to control it, and can be used in any place
+- **Conditions:** time, weather, season, crowd, sound, applied to any outdoor place
+
+Each place defines **spots** where a patient can be found, with which mechanisms make sense there and which hazards can reach them. The generator picks the spot after the problem, so calls stay plausible.
+
+### Art
+Checked in Poly Haven's catalogue (CC0): road barriers, chain-link fence, fire hydrant, manhole cover, covered car, outdoor table set, lifebuoy, life jacket, wooden pier, flood lights, ladder, extinguisher, wet-floor sign, propane tank, metal trash can, coffee cart; surroundings such as streets, lakes, beaches, snow, a gym, an indoor pool and a parking lot.
+
+**Missing there:** traffic cones, tents, ordinary cars, ambulance, stairs. Cones, tents and stairs are simple to model ourselves, like the existing bag and AED. Vehicles are the hard part: [Kenney's Car Kit](https://www.kenney.nl/assets/car-kit) is CC0, but its toy-like style would clash with the realistic people up close. It could serve for distant traffic; near cars probably need our own modelling.
+
+### Keeping it light
+Measured now: the park folder is 6.2 MB, of which sky and paving are over half; the people folder is about 24 MB, though each person needs only part of it.
+
+Proposed limits, to be tested on a laptop:
+- Load only the current place; fetch the next one during the debrief
+- About 4 MB of new files per ground, and 1 MB or less per variation
+- At most about 8 full people close by; everyone further away is a flat picture
+- Night, rain and snow reuse the same ground with different light and surface settings
+
+---
+
+## 5. What to build first (recommendation)
+
+1. **Main street.** Race day and ordinary street from one ground, so it serves both levels. It is the only one with traffic, and forces the clearest scene-survey decision.
+2. **Waterfront.** The best home for drownings, for both levels, and a confirmed kind of St. John event.
+3. **Fairground, with the concert at night.** The home for the MFR trauma calls that fit nowhere else. Reuses the park's grass, trees and light.
+
+With the existing park dressed as a Canada Day festival using the same event kit, that gives **four grounds and seven settings**. By the table above they give every adult condition in scope at least a plausible home, except choking alone, frostbite, suspected abuse and the stair chair.
+
+**Next:** arena, then winter festival (small job, adds frostbite), community hall, apartment, trail, pool.
+
+---
+
+## 6. Open questions
+
+None about the plan. The unconfirmed suggestions under "Decisions" still need a yes or no.

@@ -262,6 +262,16 @@ export const POSES = {
   stand: { q: E(0, 0, 0), b: { ...pair('upperArm', 0.02, 0, -0.17), ...pair('forearm', -0.2, 0, -0.08) } },
   supine: { q: LIE, drop: [0, 1], b: { ...pair('upperArm', 0.12, 0, -0.1), ...pair('forearm', -0.1, 0, 0), ...pair('thigh', 0, 0, 0.09), ...pair('foot', 0.42, 0.35, 0), head: [0.06, 0, 0] } },
   semi: { q: LIE, b: { spine: [0.5, 0, 0], chest: [0.35, 0, 0], neck: [0.05, 0, 0], ...pair('upperArm', -0.15, 0, -0.12), ...pair('forearm', -0.6, 0, -0.2), ...pair('thigh', -0.5, 0, 0.06), ...pair('shin', 0.85, 0, 0), ...pair('foot', 0.2, 0, 0) } },
+  // how a patient can be found (see situations.js); seats are about 0.4 m high
+  prone: { q: LIE.clone().multiply(E(0, Math.PI, 0)), side: true, b: { upperArmL: [0, 0, -1.9], forearmL: [-1.2, 0, 0.2], ...pair('thigh', 0, 0, 0.12), upperArmR: [0.05, 0, 0.3], neck: [-0.05, 0.5, 0], head: [-0.1, 0.55, 0], ...pair('foot', 1.1, 0, 0) } },
+  crumpled: { q: LIE, side: true, drop: [0, 1], b: { ...pair('upperArm', 0.12, 0, -0.55), forearmL: [-0.8, 0, 0], thighL: [-0.85, 0, 0.5], shinL: [1.5, 0, 0], thighR: [0, 0, -0.05], shinR: [0.05, 0, 0], ...pair('foot', 0.4, 0.3, 0), neck: [0, 0.35, 0], head: [0.05, 0.35, 0] } },
+  sit: { q: E(0, 0, 0), b: { ...pair('thigh', -1.5, 0, 0.1), ...pair('shin', 1.45, 0, 0), spine: [0.05, 0, 0], ...pair('upperArm', -0.3, 0, -0.12), ...pair('forearm', -0.85, 0, 0.15) } },
+  sitLean: { q: E(0.12, 0, 0), b: { ...pair('thigh', -1.6, 0, 0.14), ...pair('shin', 1.4, 0, 0), spine: [0.35, 0, 0], chest: [0.22, 0, 0], neck: [0.15, 0, 0], head: [0.1, 0, 0], upperArmR: [-0.62, 0, 0.12], forearmR: [-2.05, 0, 0.75], upperArmL: [-0.55, 0, -0.2], forearmL: [-0.9, 0, 0.1] } },
+  tripod: { q: E(0.15, 0, 0), b: { ...pair('thigh', -1.6, 0, 0.24), ...pair('shin', 1.42, 0, 0), spine: [0.3, 0, 0], chest: [0.12, 0, 0], neck: [-0.15, 0, 0], head: [-0.2, 0, 0], ...pair('upperArm', -0.8, 0, -0.22), ...pair('forearm', -0.35, 0, 0) } },
+  slump: { q: E(-0.06, 0, 0.06), b: { ...pair('thigh', -1.42, 0, 0.16), ...pair('shin', 1.3, 0, 0), spine: [0.25, 0, 0.12], chest: [0.25, 0, 0.08], neck: [0.45, 0, 0.15], head: [0.4, 0, 0.1], ...pair('upperArm', -0.1, 0, -0.14), ...pair('forearm', -0.25, 0, 0) } },
+  floorSit: { q: E(-0.3, 0, 0), side: true, b: { ...pair('thigh', -1.3, 0, 0.12), thighL: [-1.85, 0, 0.12], shinL: [1.25, 0, 0], shinR: [0.02, 0, 0], footR: [0.3, 0, 0], spine: [0.15, 0, 0], neck: [0.15, 0, 0], ...pair('upperArm', 0.85, 0, -0.3), ...pair('forearm', -0.35, 0, 0) } },
+  floorHold: { q: E(0, 0, 0), side: true, b: { thighL: [-2.42, 0, 0.12], shinL: [1.62, 0, 0], thighR: [-1.62, 0, -0.18], shinR: [0.02, 0, 0], footR: [0.35, 0, 0], spine: [0.42, 0, 0], chest: [0.3, 0, 0], neck: [0.2, 0, 0], upperArmR: [-0.75, 0, 0.1], forearmR: [-1.35, 0, 0.7], upperArmL: [-0.6, 0, 0.05], forearmL: [-1.45, 0, -0.55] } },
+  choke: { q: E(0.12, 0, 0), b: { ...pair('upperArm', -0.8, 0, -0.08), ...pair('forearm', -2.05, 0, -0.85), spine: [0.15, 0, 0], ...pair('thigh', -0.15, 0, 0.1), ...pair('shin', 0.12, 0, 0) } },
   kneel: { q: E(0.08, 0, 0), b: { ...pair('thigh', -0.1, 0, 0.1), ...pair('shin', 1.52, 0, 0), ...pair('foot', 0.9, 0, 0), spine: [0.32, 0, 0], chest: [0.3, 0, 0], neck: [0.2, 0, 0], ...pair('upperArm', -1.05, 0, -0.28), ...pair('forearm', -0.35, 0, -0.1) } },
 };
 /** On the side, facing the rescuer. dir = +1 faces +x (left side down), -1 faces -x. */
@@ -477,10 +487,10 @@ export class Human {
     if (near_.length) { const front = Math.min(...near_.map((x) => x[1])) + 0.03; best = near_.filter((x) => x[1] < front).reduce((a, b) => (b[2] < a[2] ? b : a))[0]; }
     return [C[best * 3], C[best * 3 + 1], C[best * 3 + 2]];
   }
-  /** Points along the top of a limb, from its upper end to its lower: at(rest) gives 0 to 1 or null. */
-  topLine(region, at, n = 6) {
-    this.locate(V3(0, 5, 0), this.worldOf(region), region); const { C } = chart(), q = V3(0, 0, 0), out = Array(n).fill(null);
-    for (const list of this.samples.values()) for (const i of list) { const u = at([C[i * 3], C[i * 3 + 1], C[i * 3 + 2]]); if (u == null) continue; const k = Math.min(n - 1, Math.floor(u * n)); this.skinned(this.skin, this.toRender[i], q); if (!out[k] || q.y > out[k].y) out[k] = q.clone(); }
+  /** Points along the side of a limb you can reach (up, and toward your eye), from its upper end to its lower: at(rest) gives 0 to 1 or null. */
+  topLine(region, eye, at, n = 6) {
+    const mid = this.worldOf(region), dir = eye.clone().sub(mid).normalize().add(V3(0, 0.8, 0)); this.locate(eye, mid, region); const { C } = chart(), q = V3(0, 0, 0), high = Array(n).fill(-1e9), out = Array(n).fill(null);
+    for (const list of this.samples.values()) for (const i of list) { const u = at([C[i * 3], C[i * 3 + 1], C[i * 3 + 2]]); if (u == null) continue; const k = Math.min(n - 1, Math.floor(u * n)); this.skinned(this.skin, this.toRender[i], q); const h = q.dot(dir); if (h > high[k]) { high[k] = h; out[k] = q.clone(); } }
     return out.filter(Boolean);
   }
   /** The bone that moves the skin you'd see at p from an eye position, by name, or null. */

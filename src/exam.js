@@ -1,15 +1,17 @@
 // Hands-on examination: what you can do to any part of the body. No graphics, so it can be tested on its own.
 
-/** Offered beside the dot in this order for every body part, so the list itself never hints. Click palpates. */
+/** What your hands and eyes can do, with the key each always has. Click palpates. Options that can't work on a part are left out, and nothing else changes. */
 export const ACTIONS = [
-  ['look', 'Look closely'], ['expose', 'Move clothing'], ['cut', 'Cut clothing off'], ['under', 'Slide a hand underneath'],
-  ['rest', 'Rest your fingers here'], ['press', 'Press firmly and hold'], ['item', 'Use an item'], ['tech', 'Techniques…'],
+  ['look', 'Look closely', '1'], ['rest', 'Rest your fingers here', '2'], ['press', 'Press firmly and hold', '3'], ['under', 'Slide a hand underneath', '4'],
+  ['item', 'Use an item', '5'], ['expose', 'Move clothing', '6'], ['cut', 'Cut clothing off', '7'],
 ];
-/** Also the same wherever it's opened. */
+/** Techniques, on letter keys, listed first on the part of the body they belong to. */
 export const TECHNIQUES = [
-  ['hold', 'Hold the head still'], ['tilt', 'Tilt the head, lift the chin'], ['jaw', 'Jaw thrust'], ['tap', 'Tap the shoulder and call out'],
-  ['pinch', 'Pinch the shoulder muscle'], ['watch', 'Watch the chest'], ['cpr', 'Start compressions'],
+  ['hold', 'Hold the head still', 'Q', 'head face neck'], ['tilt', 'Tilt the head, lift the chin', 'E', 'head face neck'], ['jaw', 'Jaw thrust', 'R', 'head face neck'],
+  ['tap', 'Tap the shoulder and call out', 'Q', 'shoulder'], ['pinch', 'Pinch the shoulder muscle', 'E', 'shoulder'],
+  ['watch', 'Watch the chest', 'Q', 'chest'], ['cpr', 'Start compressions', 'E', 'chest'],
 ];
+export const techniquesFor = (part) => TECHNIQUES.filter((t) => t[3].split(' ').includes(part));
 
 /** The nearest named point within reach, or null. spots: [name, distance]. */
 export const nearest = (spots, reach) => { const s = spots.reduce((a, b) => (b[1] < a[1] ? b : a), [null, Infinity]); return s[1] < reach ? s[0] : null; };
