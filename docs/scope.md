@@ -101,7 +101,8 @@ Based on the manual's sample vehicle checklist, plus your rulings.
 - SpO2 **(MFR)**
 - Temperature with a thermometer **(MFR)**
 - Head-to-toe exam (DCAP-BTLS), in your order:
-  head, orbits, eyes, nose, face, mouth, ears, neck (trachea, JVD, subcutaneous emphysema), C-spine, clavicles and shoulders, chest, four abdominal quadrants, pelvis, legs, CSM of feet, arms, CSM of hands, back only if safe
+  head, orbits, eyes, nose, face, mouth, ears, neck, C-spine, clavicles and shoulders, chest, four abdominal quadrants, pelvis, legs, CSM of feet, arms, CSM of hands, back only if safe
+- Expected at MFR only: tracheal deviation, JVD, subcutaneous emphysema **(MFR)**. They still appear at SFA, where missing them costs nothing and reporting them earns credit
 - Treat non-life-threatening findings
 
 ## 6. Ongoing care

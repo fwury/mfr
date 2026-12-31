@@ -86,6 +86,25 @@ Only what is listed under "Agreed" is settled; the rest of the proposal is still
    - Quiet sounds need you close, and wind or a crowd can cover them.
    - Underwear always stays on, and no important finding is hidden under it.
 
+8. **SFA and MFR:** the same findings appear at both levels. Only what the player is marked on changes.
+
+   | Expected at both levels | Expected at MFR only |
+   |---|---|
+   | DCAP-BTLS, including swelling and open fractures | Tracheal deviation |
+   | External bleeding, and checking gloves for blood | JVD |
+   | Crepitus or instability noticed while palpating | Subcutaneous emphysema |
+   | Firm, distended or guarded abdomen | Recognizing a flail chest |
+   | Bubbling or sucking chest wound | Pupil size in mm and reactivity, with a penlight |
+   | Fluid from the nose or ear | The back, by log roll, with C-spine concerns |
+   | Unequal pupils, without a penlight | |
+   | Inside the mouth, nose and ears | |
+   | Hives, needle marks, patches, medical ID | |
+   | CSM and incontinence | |
+
+   - **SFA:** describe what was noticed; the medical term isn't needed. Missing an MFR-only finding costs nothing, and reporting one earns credit.
+   - **MFR:** recognize it, act within scope, and include it in the handover.
+   - Treatment scope doesn't change: a sucking chest wound is spotted and reported at SFA, but cared for at MFR only.
+
 **To confirm:** `docs/scope.md` allows a log roll into the recovery position at both levels. The assumption is that this stays, and only log rolling to examine the back is MFR only.
 
 ## Proposal so far
@@ -123,4 +142,4 @@ The same list shows for every body part, so it never hints. Right-click opens th
 - **NPA:** the scope only rules it out for facial trauma. I'd add suspected basilar skull fracture.
 - **Pelvis:** some protocols advise against pressing it, or against repeating it once it's unstable. Please check what your St. John manual says.
 
-**Waiting on the player:** which findings are expected at SFA and which at MFR. Nothing gets built until the player says so.
+**Waiting on the player:** whether and how to add lung sounds. Nothing gets built until the player says so.
