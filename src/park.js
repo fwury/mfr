@@ -299,6 +299,18 @@ export function boards() {
   g.add(plank(1.25, 0.012, 0, 0)); const b = plank(0.85, 0.0335, 0.03, 0.12); b.position.x = 0.08; g.add(b); return g;
 }
 
+/** The bags at the first aid post. */
+export function kitBag(k) {
+  if (k === 'bag') return firstAidBag(); const ox = k === 'oxygen', g = new THREE.Group(), [w, h, d] = ox ? [0.56, 0.2, 0.22] : [0.34, 0.2, 0.2], c = cloth(ox ? '#1f4e8c' : '#50575b'), web = cloth('#1a1c1d'), shine = std('#dfe3dc', { roughness: 0.25, metalness: 0.4 });
+  g.add(mesh(shell(w, h, d, 0.045, 0.014), c, 0, h / 2 + 0.002, 0), zip(loop(w + 0.004, d + 0.004, 0.045, h * 0.84), true), mesh(box(w * 0.58, 0.014, 0.004, 0.001), shine, 0, h * 0.24, d / 2 + 0.008));
+  for (const x of [-w * 0.33, w * 0.33]) g.add(fabricBox(0.03, h + 0.006, d + 0.018, 0.006, web, x, h / 2 + 0.002, 0));
+  g.add(tube([new V3(-0.085, h, 0), new V3(-0.065, h + 0.04, 0), new V3(0, h + 0.054, 0), new V3(0.065, h + 0.04, 0), new V3(0.085, h, 0)], 0.01, web, false, 30));
+  const st = canvasTex(512, 128, (q, W, H) => { q.fillStyle = ox ? '#1f4e8c' : '#50575b'; q.fillRect(0, 0, W, H); q.fillStyle = '#f5f4ee'; q.font = '700 84px Archivo, Arial, sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(ox ? 'OXYGEN' : 'VITALS', W / 2, H / 2 + 4); });
+  g.add(mesh(new THREE.PlaneGeometry(0.17, 0.0425), std('#ffffff', { map: st, roughness: 0.6 }), 0, h * 0.56, d / 2 + 0.0095));
+  if (ox) { const y = 0.105, m = std('#c3c9cb', { metalness: 0.85, roughness: 0.32 }), brass = std('#b98f3a', { metalness: 0.9, roughness: 0.3 }); // the neck of the cylinder sticks out of one end; white shoulders mean oxygen in Canada
+    const r = (o, x) => { o.rotation.z = -Math.PI / 2; o.position.set(x, y, 0); g.add(o); }; r(mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.06, 32), m), w / 2 + 0.012); r(mesh(new THREE.SphereGeometry(0.052, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), plastic('#f4f4f0')), w / 2 + 0.041); r(mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.05, 20), brass), w / 2 + 0.105); g.add(mesh(new THREE.CylinderGeometry(0.021, 0.021, 0.016, 24), std('#22272a', { roughness: 0.5 }), w / 2 + 0.115, y + 0.026, 0)); }
+  return g;
+}
 export function trolleyBag() {
   const g = new THREE.Group(), red = cloth('#a3231b'), web = cloth('#1a1c1d'), shine = std('#dfe3dc', { roughness: 0.25, metalness: 0.4 });
   g.add(mesh(shell(0.5, 0.31, 0.26, 0.05, 0.022), red, 0, 0.16, 0), zip(loop(0.506, 0.266, 0.05, 0.266), true), fabricBox(0.34, 0.16, 0.05, 0.02, red, 0, 0.115, 0.14), zip([new V3(-0.15, 0.186, 0.16), new V3(0, 0.1875, 0.1635), new V3(0.15, 0.186, 0.16)], false));

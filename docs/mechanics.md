@@ -37,10 +37,12 @@ Target length: 5–10 minutes of play.
 - **Switching:** starting something new lets go of light holds (pulse, nail bed, open airway, mask). Holding the head, pressing on a wound, tying and compressions are only let go with Esc.
 - **Esc** undoes the latest thing: go back, close a list, stop, let go, or put an item away. With nothing left to undo, it pauses and opens the menu. The cursor appears for the menu and notebook. A setting switches to drag-to-look
 - **Centre:** the scene or patient
-- **Edges:** what you carry is on the right (bag, techniques, talk, phone, notebook), with your watch below. Your two hands are at the bottom left: gloved or not, busy or free, and a picture of what you're holding
+- **Edges:** what you carry is on the right (bag, moving the patient, talk, phone, notebook), with your watch below. Your two hands are at the bottom left: gloved or not, busy or free, and a picture of what you're holding
 - **Popups look like the thing they are,** show everything at once, and are never more than one key away. Pick with the number keys, the arrow keys, or the mouse, which moves a cursor inside the popup. Esc, clicking outside, or walking off closes them
   - *Bag (B):* the open bag, with a picture of every item and how many are left
-  - *Techniques and positions (M, or 8 on any body part):* a map of the body with every technique and every way to turn the patient
+  - *Turn or move them (M):* pictures of each position
+  - *First aid post, oxygen and vitals (MFR):* the four bags to choose from, the masks with every flow rate, and the vitals tools, all as pictures
+  - *Partner:* click them, or press T, for every order at once
   - *Bandages and AED pads:* pictures of each way to use them
   - *AED:* the front of the machine, with its screen and buttons
   - *Phone:* only when picking from lists. Out loud, a small card shows the call instead
@@ -48,7 +50,7 @@ Target length: 5–10 minutes of play.
 - No health bar, objective list, or highlighted "next" item
 
 ### Working on the body
-Look at a body part. The same list appears everywhere:
+Look at a body part. The numbers are the same everywhere:
 
 | Key | Action | What it covers |
 |---|---|---|
@@ -59,8 +61,17 @@ Look at a body part. The same list appears everywhere:
 | 4 | Slide a hand underneath | Feels beneath the head, neck or a limb. Under the torso it only picks up blood; feeling along the back takes a log roll |
 | 5 | Rest your fingers here | A pulse beats only if you're over an artery. Also skin temperature |
 | 6 | Press firmly and hold | Direct pressure, or cap refill on a fingertip or bare toe |
-| 7 | Use an item | What you're holding, or opens the bag |
-| 8 | Techniques and positions | Head hold, airway, shoulder tap and pinch, watching the chest, compressions, turning the patient |
+| 7 | Use the item | Only listed while you're holding one |
+
+**Techniques** come first in that list, on letters, and only for the part you're looking at. Each letter always means the same thing. The list never depends on the patient's condition, so it doesn't hint at what's right.
+
+| Part | Keys |
+|---|---|
+| Head, face, neck | Q hold the head still, Z tilt the head and lift the chin, J jaw thrust |
+| Shoulder | Y tap and call out, I pinch the muscle |
+| Chest | V watch the chest, U start compressions |
+
+Pressing one while looking elsewhere only tells you which part to look at.
 
 **G** lifts your hands, palms toward you, to check for blood. CSM questions are ordinary lines in Talk: the patient names the finger or toe you're really touching. For a survey, use **hands-on mode** (H).
 - Clothing hides findings until you move or cut it. Exposure affects warmth and privacy. Shears take off the whole piece: the shirt, one pant leg, or the whole skirt.
