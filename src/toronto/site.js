@@ -125,7 +125,7 @@ export function build(b, v) {
 
   /* the excavator, its spoil heaps and the rubble it is cutting */
   T.zone((z) => {
-    z.at(15.3, 0.4, 0.66, () => excavator(z)); b.at(15.3, 0.4, 0.66, () => { b.solid(5, 3, 6.4, 0); b.solid(2.4, 0.7, 2.2, -0.05); });
+    z.at(15.3, 0.4, 0.66, () => excavator(z)); z.at(18.6, 0.13, 0, () => { z.box(0.07, 1.32, 0.05, '#e8b21c', 0, 0, 0, { mat: 'gloss' }); z.box(0.3, 0.38, 0.04, '#26292a', 0, 0.96, 0.02); z.cyl(0.2, 0.05, '#26292a', 0, 0, 0, { n: 12 }); }); /* its remote stop, on a stand */ b.at(15.3, 0.4, 0.66, () => { b.solid(5, 3, 6.4, 0); b.solid(2.4, 0.7, 2.2, -0.05); });
     const heap = (x, Z, w, d, h) => { const g = new THREE.PlaneGeometry(w * 2.2, d * 2.2, 22, 18).rotateX(-PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const X = p.getX(i) / w, Y = p.getZ(i) / d, r = Math.hypot(X, Y); p.setY(i, h * Math.max(0, 1 - r) ** 0.85 * (0.86 + 0.2 * Math.sin(X * 9 + Z) * Math.cos(Y * 8)) - 0.05); } g.computeVertexNormals(); z.put(g, '#e2d3bd', x, 0, Z, { tex: 'mud' }); for (let i = 0; i < 26; i++) { const a = z.rnd() * 6.3, r = 0.5 + z.rnd() * 0.6; z.lump(0.08 + z.rnd() * 0.2, choose(z, ['#8a7862', '#7c6c58', '#9c8c74', '#a8a294']), x + Math.cos(a) * w * r, Math.max(0.03, h * (1 - r) * 0.8), Z + Math.sin(a) * d * r, { fine: true, noShadow: false }); } b.solid(w * 1.3, d * 1.3, x, Z); }; heap(23.4, 1.6, 2.4, 2.4, 1.7); heap(14.6, -15.2, 5, 2.6, 1.6);
     for (let i = 0; i < 24; i++) z.lump(0.05 + z.rnd() * 0.12, choose(z, ['#8a7862', '#a8a294', '#8f8b84']), 15.4 + (z.rnd() - 0.5) * 2, 0.02, 0.2 + (z.rnd() - 0.5) * 1.8, { fine: true });
   });
@@ -142,6 +142,6 @@ export function build(b, v) {
   const moving = [T.noRing(), cg]; if (q > 1) moving.push(gulls(T, 4, 4, -4, 24));
   return { spots: { lumber: [3.4, 1.9, 1.35], scaffold: [-13, 4.6, 1.4], excavator: [12.6, 2.4, 0.9], panel: [-3.4, 6.9, 1.5], trailer: [15.4, 10.3, PI], stairs: [-5.4, 3.4, 0.5] }, post: [13, 8], entry: [8, 15.6], aed: [17.75, 9.9], bounds: [-28, 28.2, -18, 16.2], skyline: 'none', moving, sound: { traffic: 0.2 },
     lights: [[12, 3.4, 8.5, '#ffe6bc', 26], [-9, 3.4, 7, '#ffe6bc', 24], [-14.6, 3.2, -6, '#ffe6bc', 18]],
-    hazards: [{ kind: 'machine', x: 16.2, z: -0.3, r: 1.6, off: [18.6, 0.2, 1.15, 'Excavator stop button'] }, { kind: 'electric', x: -4.9, z: 8.75, r: 0.95, off: [-2.2, 10.36, 1.15, 'Main power switch'] }],
+    hazards: [{ kind: 'machine', x: 16.2, z: -0.3, r: 1.6, off: [18.6, 0.2, 1.15, 'Excavator stop button'] }, { kind: 'electric', x: -4.9, z: 8.75, r: 0.95, off: [-2.48, 10.36, 1.15, 'Main power switch'] }],
     crowd: [{ x: 9, z: 12, w: 5, d: 3, n: 3 }, { x: -9.4, z: -6, w: 8, d: 6, n: 3 }, { x: 20, z: 7.6, w: 6, d: 2, n: 2 }, { x: 4, z: -2.6, w: 6, d: 2, n: 2 }], walkers: [{ path: [[-60, 33], [60, 33]], n: 4, speed: 1.3 }] };
 }
