@@ -15,7 +15,7 @@ export function init(changed) {
     d.onFinal(({ text }) => { if (!cur?.began) return; heard += text; guess = ''; cur.update(heard); wait(cur.pause ?? 1500); });
     d.onState(({ state, reason }) => {
       if (!cur) return; if (state === 'starting' || state === 'listening') cur.began = true; if (!cur.began) return; // still closing the last one
-      if (state === 'listening') { allow(); cur.ready(); wait(cur.patience ?? 9000); }
+      if (state === 'listening') { allow(); cur.ready?.(); wait(cur.patience ?? 9000); }
       if (state === 'idle' && !cur.ending && reason !== 'stopped') reason === 'viewer_stopped' || reason === 'time_limit' ? finish() : drop(reason);
     });
   });
