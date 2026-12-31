@@ -1,17 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ACTIONS, TECHNIQUES, techniquesFor, nearest, whichDigit } from '../src/exam.js';
+import { ACTIONS, TECHNIQUES, techniquesAt, nearest, whichDigit } from '../src/exam.js';
 import { TALK } from '../src/data.js';
 import { scenePrompt } from '../src/talk.js';
 
 test('the list on the body never offers a circulation, movement or feeling check', () => {
   const words = [...ACTIONS, ...TECHNIQUES].map(([, l]) => l).join(' | ');
   assert.doesNotMatch(words, /finger am|toe|nail|squeeze|wiggle|refill|pulse|pupil|CSM/i);
-  assert.equal(new Set(ACTIONS.map((a) => a[2])).size, ACTIONS.length); // each keeps its own number
-});
-test('techniques sit only on their own part, each on a different letter that isn’t used for walking', () => {
-  for (const part of ['head', 'shoulder', 'chest']) { const k = techniquesFor(part).map((t) => t[2]); assert.ok(k.length); assert.equal(new Set(k).size, k.length); assert.ok(k.every((x) => /^[QER]$/.test(x))); }
-  assert.deepEqual(techniquesFor('head'), techniquesFor('face')); for (const part of ['hand', 'thigh', 'abdomen', 'foot']) assert.deepEqual(techniquesFor(part), []);
+  assert.ok(ACTIONS.length <= 9); // one number key each
 });
 test('CSM lines are in the Talk list, in a topic that doesn’t name them', () => {
   const t = TALK.find((x) => x.lines.some((l) => l.which)); assert.equal(t.topic, 'Instructions');
@@ -29,4 +25,9 @@ test('“which finger” is answered from what is really being touched', () => {
 test('Claude is told what the patient can feel, and nothing when there is nothing', () => {
   const c = { patient: { name: 'A B', age: 40, sex: 'male', loc: 'A', facts: [] }, people: [], lookingAt: 'patient', hands: 'free', aed: 'none', chat: [], said: 'Which finger?' };
   assert.match(scenePrompt({ ...c, touch: 'their left thumb' }), /touching: their left thumb/); assert.match(scenePrompt(c), /touching: nothing/);
+});
+
+test('techniques sit on Q, E and R, only on their own part', () => {
+  const at = (r) => techniquesAt(r).map((t) => t[2]).join(''); assert.equal(at('face'), 'QER'); assert.equal(at('neck'), 'QER'); assert.equal(at('shoulderL'), 'QE'); assert.equal(at('chest'), 'QE'); assert.equal(at('thighR'), '');
+  assert.equal(new Set(ACTIONS.map((a) => a[2])).size, ACTIONS.length);
 });

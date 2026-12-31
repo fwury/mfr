@@ -32,15 +32,17 @@ Target length: 5–10 minutes of play.
 - Laptop only, in 3D from the rescuer's own eyes
 - Every action has a key shown on screen, and can also be clicked
 - The cursor is hidden: moving the mouse turns your head, and a dot in the centre marks what you're pointing at. Click to act on it
-- **Options on screen:** whatever the dot is on lists its options beside it, each with a key. Techniques for that part come first, on letters; the numbers keep their meaning everywhere, and options that can't work on that part are left out. CSM is never listed
+- **Options on screen:** whatever the dot is on lists its options beside it, each with a key. For the patient, the list is the same for every body part, so it never hints at what to check
 - **While you're holding something,** the same spot beside the dot lists what you can do from there. A prompt at the bottom shows the one key that hold needs and how to stop. With the head held still: jaw thrust, look in the mouth, watch the chest, feel the neck pulse, check the pupils, or hand over. These run together.
 - **Switching:** starting something new lets go of light holds (pulse, nail bed, open airway, mask). Holding the head, pressing on a wound, tying and compressions are only let go with Esc.
 - **Esc** undoes the latest thing: go back, close a list, stop, let go, or put an item away. With nothing left to undo, it pauses and opens the menu. The cursor appears for the menu and notebook. A setting switches to drag-to-look
 - **Centre:** the scene or patient
-- **Edges:** what you carry is on the right (bag, techniques, talk, phone, notebook), with your watch below. Your two hands are at the bottom left: gloved or not, busy or free, and a picture of what you're holding
+- **Edges:** what you carry is on the right (bag, moving the patient, talk, phone, notebook), with your watch below. Your two hands are at the bottom left: gloved or not, busy or free, and a picture of what you're holding
 - **Popups look like the thing they are,** show everything at once, and are never more than one key away. Pick with the number keys, the arrow keys, or the mouse, which moves a cursor inside the popup. Esc, clicking outside, or walking off closes them
   - *Bag (B):* the open bag, with a picture of every item and how many are left
-  - *Techniques and positions (M, or 8 on any body part):* a map of the body with every technique and every way to turn the patient
+  - *Turn or move them (M):* pictures of each position
+  - *First aid post, oxygen and vitals (MFR):* the four bags to choose from, the masks with every flow rate, and the vitals tools, all as pictures
+  - *Partner:* click them, or press T, for every order at once
   - *Bandages and AED pads:* pictures of each way to use them
   - *AED:* the front of the machine, with its screen and buttons
   - *Phone:* only when picking from lists. Out loud, a small card shows the call instead
@@ -48,23 +50,30 @@ Target length: 5–10 minutes of play.
 - No health bar, objective list, or highlighted "next" item
 
 ### Working on the body
-Look at a body part. The same list appears everywhere:
+Look at a body part. Its options appear beside the dot. A number always means the same thing, and options that can't work there are left out:
 
 | Key | Action | What it covers |
 |---|---|---|
-| Q, E, R | Techniques for that part | Head, face and neck: hold the head still, head tilt, jaw thrust. Shoulders: tap and call out, pinch. Chest: watch it, compressions |
-| Click | Palpate | The whole region, with a close-up of the tissue under your fingers. 36 regions make a full head-to-toe |
+| Click | Palpate | The whole region, with a close-up of the tissue. 36 regions make a full head-to-toe |
 | 1 | Look closely | Aim at an eye to check the pupils, or at the mouth to look inside |
 | 2 | Rest your fingers here | A pulse beats only if you're over an artery. Also skin temperature |
 | 3 | Press firmly and hold | Direct pressure, or cap refill on a fingertip or bare toe |
 | 4 | Slide a hand underneath | Feels the back of the head, the C-spine or a limb. Under the torso it only picks up blood; feeling along the back takes a roll |
-| 5 | Use the item in your hand | Shown only while you hold one |
+| 5 | Use the item | Only listed while you're holding one |
 | 6 | Move clothing | Lift, roll up, take off a shoe, or cover again |
 | 7 | Cut clothing off | The whole piece |
 
+**Techniques** come first in that list, on the keys beside W A S D, and only for the part you're looking at. The list never depends on the patient's condition, so it doesn't hint at what's right. CSM is never listed.
+
+| Part | Q | E | R |
+|---|---|---|---|
+| Head, face, neck | Hold the head still | Tilt the head, lift the chin | Jaw thrust |
+| Shoulder | Tap and call out | Pinch the muscle | |
+| Chest | Watch the chest | Start compressions | |
+
 **The close-up** appears on every palpation, normal or not, with no words. Paired regions use both hands and show a slice for each; with one hand busy you feel one side. Sweeping with H never shows it. For now it shows normal tissue, plus swelling or a shifted bone for the practice injuries.
 
-**M** turns or moves the whole patient. **G** lifts your hands, palms toward you, to check for blood. CSM questions are ordinary lines in Talk: the patient names the finger or toe you're really touching. For a survey, use **hands-on mode** (H).
+**G** lifts your hands, palms toward you, to check for blood. CSM questions are ordinary lines in Talk: the patient names the finger or toe you're really touching. For a survey, use **hands-on mode** (H).
 - Clothing hides findings until you move or cut it. Exposure affects warmth and privacy. Shears take off the whole piece: the shirt, one pant leg, or the whole skirt.
 - You get only what that action would reveal. Looking at a leg shows swelling; it doesn't reveal a missing pulse.
 - Findings are never written out. They are drawn on the body, heard, or felt through your hands, and you have to recognize them.
@@ -143,6 +152,7 @@ Letting go has consequences: bleeding resumes, or the neck moves.
 - Ask the AED runner to come back and tell you. Otherwise you won't know whether they found one.
 
 ### Partner (MFR)
+Built, with the first aid post and four equipment bags. See `environments.md` for what they can do so far.
 - Give a task, and optionally a detail such as "non-rebreather, 15 litres".
 - The partner repeats it back, does it at realistic speed, and reports the result.
 - They follow unclear or wrong orders literally, with one exception: they refuse anything dangerous or out of scope.
