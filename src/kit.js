@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { art, foliage, canvasTex, metres, model } from './park.js';
-import { thinLeaves } from './toronto/parts-downtown.js';
+import { thinLeaves, thinCards } from './toronto/parts-downtown.js';
 import { vehicle, surfaces, FINISH, SIZE } from './vehicles.js';
 
 const PI2 = Math.PI / 2, V3 = THREE.Vector3, UP = new V3(0, 1, 0), loader = new THREE.TextureLoader(), tex = new Map();
@@ -228,17 +228,19 @@ export const parts = {
 /* ---------- trees, water, distant things ---------- */
 const TREES = { summer: [0.62, 0.72, 0.5], autumn: [1.6, 0.75, 0.25], evergreen: [0.4, 0.55, 0.42], spring: [0.85, 1.0, 0.45], blossom: [3.6, 2.1, 2.9], red: [1.9, 0.42, 0.22], gold: [2.0, 1.25, 0.3] };
 /** list: [x, z, size, y]. season: summer, spring, autumn, red, gold, blossom, evergreen, or winter, which keeps only the branches. */
-export function trees(list, season = 'summer') {
+export function trees(list, season = 'summer', { plain = false } = {}) { // plain: one mesh each for trunks and leaves by area, for places that thin or join them themselves
   const { T, GEO } = art(), g = new THREE.Group(), M = new THREE.Matrix4(), q = new THREE.Quaternion(), geo = { trunk: GEO.tree.trunk, branch: GEO.tree.branch, leaf: thinLeaves() };
   const mats = { trunk: new THREE.MeshStandardMaterial({ map: T.bark_color, normalMap: T.bark_normal, roughness: 0.95 }), ...(season === 'winter' ? { branch: new THREE.MeshStandardMaterial({ color: '#6d6152', roughness: 1 }) } : { leaf: foliage(T.leaf, { color: new THREE.Color(...TREES[season]) }, 0.12) }) };
-  // Groups of neighbours, so that the ones behind you aren't drawn.
-  const near = new Map(); for (const t of list) { const k = list.length < 9 ? 0 : `${Math.floor(t[0] / 34)},${Math.floor(t[1] / 34)}`; if (!near.has(k)) near.set(k, []); near.get(k).push(t); }
-  for (const some of near.values()) for (const k of Object.keys(mats)) { const im = new THREE.InstancedMesh(geo[k], mats[k], some.length); some.forEach(([x, z, s, y = 0], i) => { q.setFromAxisAngle(UP, x * 3.7 + z); im.setMatrixAt(i, M.compose(new V3(x, y - 0.06, z), q, new V3(s, s, s))); }); im.castShadow = im.receiveShadow = true; im.computeBoundingSphere(); g.add(im); }
+  // Groups of neighbours, so that the ones behind you aren't drawn, and far ones have fewer, larger leaves.
+  const near = new Map(), C = 22; for (const t of list) { const k = list.length < 5 ? 0 : `${Math.floor(t[0] / C)},${Math.floor(t[1] / C)}`; if (!near.has(k)) near.set(k, []); near.get(k).push(t); }
+  const far = thinLeaves(true); for (const some of near.values()) { const c = new V3(); for (const [x, z, , y = 0] of some) c.add(new V3(x, y + 1.6, z)); c.multiplyScalar(plain ? 0 : 1 / some.length); const lod = new THREE.LOD(); lod.position.copy(c);
+    const put = (geo, m) => { const im = new THREE.InstancedMesh(geo, m, some.length); some.forEach(([x, z, s, y = 0], i) => { q.setFromAxisAngle(UP, x * 3.7 + z); im.setMatrixAt(i, M.compose(new V3(x, y - 0.06, z).sub(c), q, new V3(s, s, s))); }); im.castShadow = im.receiveShadow = true; im.computeBoundingSphere(); return im; };
+    for (const k of Object.keys(mats)) if (k !== 'leaf') { const im = put(geo[k], mats[k]); im.position.copy(c); g.add(im); } if (mats.leaf && plain) g.add(put(geo.leaf, mats.leaf)); else if (mats.leaf) { lod.addLevel(put(geo.leaf, mats.leaf), 0); lod.addLevel(put(far, mats.leaf), 27); g.add(lod); } }
   return g;
 }
 export function shrubs(list) {
   const { T } = art(), m = { shrubLeaf: foliage(T.shrub, { color: new THREE.Color(0.75, 0.88, 0.62) }, 0.012), shrubStem: new THREE.MeshStandardMaterial({ color: '#5e4c3a', roughness: 1 }) }, g = new THREE.Group(), M = new THREE.Matrix4(), q = new THREE.Quaternion();
-  ['shrubB', 'shrubA'].forEach((n, w) => { const some = list.filter((_, i) => i % 2 === w); if (some.length) model(n, m).traverse((o) => { if (!o.isMesh) return; const im = new THREE.InstancedMesh(o.geometry, o.material, some.length); some.forEach(([x, z, k, y = 0], i) => im.setMatrixAt(i, M.compose(new V3(x, y - 0.05, z), q.setFromAxisAngle(UP, x * 5), new V3(k, k, k)))); im.castShadow = im.receiveShadow = true; g.add(im); }); });
+  ['shrubB', 'shrubA'].forEach((n, w) => { const some = list.filter((_, i) => i % 2 === w); if (some.length) model(n, m).traverse((o) => { if (!o.isMesh) return; const im = new THREE.InstancedMesh(o.geometry.attributes.position.count > 1500 ? thinCards(o.geometry, 3, 1.7) : o.geometry, o.material, some.length); some.forEach(([x, z, k, y = 0], i) => im.setMatrixAt(i, M.compose(new V3(x, y - 0.05, z), q.setFromAxisAngle(UP, x * 5), new V3(k, k, k)))); im.castShadow = im.receiveShadow = true; g.add(im); }); });
   return g;
 }
 let ripple;
