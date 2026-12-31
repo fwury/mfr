@@ -1,0 +1,72 @@
+// The regions you palpate one click at a time, and which one a spot on the body belongs to. No graphics.
+// Positions are on the body chart: metres, y up, z forward, x toward the patient's left.
+import { regionOf, REGIONS } from './chart.js';
+
+/** pair: felt with both hands at once, one on each side. tissue: what the close-up shows. */
+export const SPOTS = {
+  topHead: { name: 'Top of the head', tissue: 'skull' }, backHead: { name: 'Back of the head', tissue: 'skull' }, temples: { name: 'Temples', pair: 1, tissue: 'temple' },
+  forehead: { name: 'Forehead', tissue: 'skull' }, orbits: { name: 'Orbits', pair: 1, tissue: 'rim' }, nasal: { name: 'Nasal bones', tissue: 'nose' },
+  cheekbones: { name: 'Cheekbones', pair: 1, tissue: 'ridge' }, upperJaw: { name: 'Upper jaw', pair: 1, tissue: 'jaw' }, lowerJaw: { name: 'Lower jaw', pair: 1, tissue: 'jaw' }, behindEars: { name: 'Behind the ears', pair: 1, tissue: 'ridge' },
+  cspine: { name: 'C-spine', tissue: 'spine' }, trachea: { name: 'Trachea', tissue: 'trachea' },
+  collarbones: { name: 'Collarbones', pair: 1, tissue: 'rod' }, shoulders: { name: 'Shoulders', pair: 1, tissue: 'ball' }, scapulas: { name: 'Scapulas', pair: 1, tissue: 'blade' }, sternum: { name: 'Breastbone', tissue: 'plate' }, ribs: { name: 'Ribs', pair: 1, tissue: 'ribs' },
+  ruq: { name: 'Right upper abdomen', tissue: 'belly' }, luq: { name: 'Left upper abdomen', tissue: 'belly' }, rlq: { name: 'Right lower abdomen', tissue: 'belly' }, llq: { name: 'Left lower abdomen', tissue: 'belly' },
+  pelvisDown: { name: 'Pelvis, from the front', tissue: 'crest', at: [0.095, 0.93, 0.1] }, pelvisIn: { name: 'Pelvis, from the sides', tissue: 'crest', at: [0.175, 0.92, 0.04] },
+  spine: { name: 'Spine', tissue: 'spine' },
+  upperArm: { name: 'upper arm', limb: 1, tissue: 'deep' }, lowerArm: { name: 'lower arm', limb: 1, tissue: 'shaft' }, hand: { name: 'wrist and hand', limb: 1, tissue: 'small' },
+  upperLeg: { name: 'upper leg', limb: 1, tissue: 'thigh' }, lowerLeg: { name: 'lower leg', limb: 1, tissue: 'shin' }, foot: { name: 'ankle and foot', limb: 1, tissue: 'small' },
+};
+export const spotName = (id, side) => (SPOTS[id].limb ? `${side === 'L' ? 'Left' : 'Right'} ${SPOTS[id].name}` : SPOTS[id].name);
+/** What gets recorded: each side on its own where there are two. */
+export const spotKey = (id, side) => (SPOTS[id].pair || SPOTS[id].limb ? id + side : id);
+/** One entry per click of a full head-to-toe, each with everything that click has to reach. */
+export const CLICKS = Object.entries(SPOTS).flatMap(([id, s]) => (s.limb ? [[id + 'L'], [id + 'R']] : [s.pair ? [id + 'L', id + 'R'] : [id]]));
+/** Not always possible or right: the back needs a roll, and the pelvis is squeezed only if the first press was fine. */
+export const OPTIONAL = ['scapulasL', 'spine', 'pelvisIn'];
+
+const LIMB = { shoulder: 'shoulders', upperArm: 'upperArm', forearm: 'lowerArm', hand: 'hand', thigh: 'upperLeg', shin: 'lowerLeg', foot: 'foot' }, KNEE = 0.447, ELBOW = [0.322, 1.15, 0.0];
+/** The region a chart point belongs to: { id, side, region }. */
+export function spotAt([x, y, z]) {
+  const region = REGIONS[regionOf(x, y, z)], k = region.replace(/[LR]$/, ''), a = Math.abs(x), side = x >= 0 ? 'L' : 'R', at = (id) => ({ id, side, region });
+  if (k === 'knee') return at(y > KNEE ? 'upperLeg' : 'lowerLeg');
+  if (k === 'shoulder' && z < -0.035) return at('scapulas');
+  if (LIMB[k]) return at(LIMB[k]);
+  if (k === 'neck' && y < 1.395 && z > 0.01 && a > 0.028) return at('collarbones');
+  if (k === 'neck') return at(a < 0.028 && z > 0.03 ? 'trachea' : 'cspine');
+  if (k === 'face') {
+    if (y > 1.572) return at(a > 0.06 ? 'temples' : 'forehead');
+    if (y > 1.53) return at(a < 0.014 ? 'nasal' : a < 0.058 ? 'orbits' : 'temples');
+    if (y > 1.505) return at(a < 0.019 ? 'nasal' : 'cheekbones');
+    if (y > 1.484) return at(a < 0.042 ? 'upperJaw' : 'cheekbones');
+    return at('lowerJaw');
+  }
+  if (k === 'head') {
+    if (y > 1.627) return at('topHead');
+    if (y < 1.5 && z > 0.035) return at('lowerJaw');
+    if (a > 0.055 && y < 1.565 && z > -0.045 && z < 0.045) return at('behindEars');
+    if (z > 0.03) return at(a > 0.055 ? 'temples' : 'forehead');
+    return at('backHead');
+  }
+  if (k === 'back') return at(a < 0.035 || y < 1.08 ? 'spine' : y > 1.19 ? 'scapulas' : 'ribs');
+  if (k === 'chest') return at(y > 1.325 ? 'collarbones' : a < 0.028 ? 'sternum' : 'ribs');
+  if (k === 'pelvis') return at(a > 0.12 || z < 0.03 ? 'pelvisIn' : 'pelvisDown');
+  if (a > 0.1 && y > 1.07) return at('ribs');
+  return at((x >= 0 ? 'l' : 'r') + (y > 1.004 ? 'u' : 'l') + 'q');
+}
+/** Everywhere an injury at a chart point can be felt. A joint belongs to the regions on both sides of it. */
+export function feltAt(rest) {
+  const { id, side, region } = spotAt(rest), d = Math.hypot(Math.abs(rest[0]) - ELBOW[0], rest[1] - ELBOW[1], rest[2] - ELBOW[2]);
+  if (region.startsWith('knee')) return ['upperLeg' + side, 'lowerLeg' + side];
+  if (/^(upper|lower)Arm$/.test(id) && d < 0.055) return ['upperArm' + side, 'lowerArm' + side];
+  return [spotKey(id, side)];
+}
+/** What a hand slid underneath reaches: nothing it can feel properly under the trunk. */
+export function spotUnder({ id, side, region }) {
+  if (/^(head|face)$/.test(region)) return 'backHead'; if (region === 'neck') return 'cspine';
+  return SPOTS[id].limb ? id : null;
+}
+/** How far along a limb a chart point is, from 0 at the top to 1 at the bottom, or null. */
+export function along(id, [x, y, z]) {
+  const a = Math.abs(x), arm = (A, B) => { const d = B.map((v, i) => v - A[i]), l = d.reduce((s, v) => s + v * v, 0); return [a, y, z].reduce((s, v, i) => s + (v - A[i]) * d[i], 0) / l; };
+  const t = { upperArm: () => arm([0.19, 1.32, 0.015], [0.313, 1.166, 0.013]), lowerArm: () => arm([0.313, 1.166, 0.013], [0.431, 1.062, 0.176]), upperLeg: () => (0.8 - y) / (0.8 - KNEE), lowerLeg: () => (KNEE - y) / (KNEE - 0.09) }[id]?.();
+  return t === undefined ? null : Math.max(0, Math.min(1, t));
+}

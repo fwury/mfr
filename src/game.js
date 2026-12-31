@@ -6,6 +6,8 @@ import { loadPark, firstAidBag, aedUnit, jacket, bottle, boards, trolleyBag, std
 import { createPatient, step, signs, shock, chokeAt, sequence, readyForEMS } from './sim.js';
 import { ITEMS, ITEM_NAME, REGION_NAME, TALK } from './data.js';
 import { ACTIONS, TECHNIQUES, nearest, whichDigit } from './exam.js';
+import { SPOTS, spotAt, spotName, spotKey, spotUnder, feltAt, along } from './regions.js';
+import { drawCloseup, SIZE } from './closeup.js';
 import { ui } from './ui.js';
 import * as PANEL from './panels.js';
 import * as audio from './audio.js';
@@ -187,7 +189,7 @@ function target() {
   if (hover?.type === 'region') return { region: hover.region, p: hover.point.clone() };
   const h = getHold('look') ?? getHold('watch'); return h ? { region: h.region, p: h.p ?? regionPos(h.region) } : null;
 }
-const DO = { look, expose, cut: cutOff, under: (r, p) => claim(1) && feel('under', r, p), rest: (r, p) => pulse(r, p), press, item: (r) => useItem(S.item, r) };
+const DO = { look, expose, cut: cutOff, under: (r, p) => S.feel?.kind !== 'under' && (getHold('hands') || claim(1)) && feel('under', r, p), rest: (r, p) => pulse(r, p), press, item: (r) => useItem(S.item, r) };
 const bodyRows = () => ACTIONS.map(([id, label]) => [id !== 'item' ? label : S.item ? `Use the ${ITEM_NAME[S.item].toLowerCase()}` : 'Use something from the bag', () => act(id), false, id]);
 function act(id) {
   if (id === 'item' && !S.item) return openBag();
@@ -196,16 +198,50 @@ function act(id) {
   near(t.region, () => { S.sel = t.region; DO[id](t.region, t.p); }, t.p);
 }
 const TECH = { hold: ['head', holdHead], tilt: ['face', () => airway('tilt')], jaw: ['face', () => airway('jaw')], tap: ['shoulder', () => stim('tap')], pinch: ['shoulder', () => stim('pinch')], watch: ['chest', watchBreath], cpr: ['chest', compressions] };
-/** One deliberate touch: press on a spot, or slide a hand beneath it. */
-function feel(kind, region, p) { S.feel = { kind, region, p, t: 0 }; sfx.cloth(); }
+/** Which of the palpation regions is at a spot on the skin. */
+const locate = (r, p) => { const rest = patient.locate(camera.position, p, r); return { rest, ...spotAt(rest) }; };
+/** One deliberate touch of a whole region, or a hand slid beneath one. Paired regions take both hands, unless one is busy. */
+function feel(kind_, r, p) {
+  const at = locate(r, p), under = kind_ === 'under', id = under ? spotUnder(at) : at.id, spot = id && SPOTS[id], two = free() > 1, f = { kind: kind_, region: at.region, p, t: 0, dur: under ? 1.6 : 1.5, id, side: at.side, rest: at.rest, pts: [] };
+  const mirror = (q) => patient.chartWorld([-q[0], q[1], q[2]]);
+  if (under) f.pts = [{ p, side: at.side }];
+  else if (spot.at) { const q = [spot.at[0] * (at.side === 'L' ? 1 : -1), ...spot.at.slice(1)]; f.pts = [{ p: patient.chartWorld(q), side: at.side }]; if (two) f.pts.push({ p: mirror(q), side: at.side === 'L' ? 'R' : 'L' }); }
+  else { f.pts = [{ p, side: at.side }]; if (spot.pair && two) f.pts.push({ p: mirror(at.rest), side: at.side === 'L' ? 'R' : 'L' }); }
+  if (spot?.limb && !under && along(id, at.rest) !== null) f.path = patient.topLine(r, (q) => { const x = spotAt(q); return x.id === id && x.side === at.side ? along(id, q) : null; });
+  f.keys = !id ? [] : spot.pair ? f.pts.map((x) => spotKey(id, x.side)) : [spotKey(id, at.side)];
+  S.feel = f; sfx.cloth(); return f;
+}
 function palpate(r, p) {
-  if (S.feel?.t < 0.35 || S.feel?.kind === 'under' || (!getHold('hands') && !claim(1))) return;
-  const h = getHold('hands'); if (h) h.sore = 0;
-  digit(r, p); feel('press', r, p); felt(r); S.felt = { region: r, p, t: S.t }; meet(p, r, 0.13, true);
+  if (S.feel?.t < 0.45 || S.feel?.kind === 'under' || (!getHold('hands') && !claim(1))) return;
+  digit(r, p); const f = feel('press', r, p); felt(f.region, f); S.felt = { region: r, p, t: S.t };
+}
+/** Where an injury lies within what's being felt: { x: place along the close-up, broken }, or null. */
+function hurtIn(f, key) {
+  const i = P.injury; if (!i || !feltAt(i.pt.rest).includes(key)) return null;
+  const u = along(f.id, i.pt.rest); return { u, broken: i.kind === 'fracture' };
 }
 function tickFeel(dt) {
-  const f = S.feel; if (!f || (f.t += dt) < (f.kind === 'under' ? 1.3 : 0.9)) return;
-  S.feel = null; if (f.kind === 'under') slideUnder(f.region);
+  const f = S.feel; if (!f) return; const was = f.t; f.t += dt;
+  if (f.path) { const u = Math.min(1, f.t / f.dur) * (f.path.length - 1), k = Math.min(f.path.length - 2, Math.floor(u)); if (f.path.length > 1) f.pts[0].p = f.path[k].clone().lerp(f.path[k + 1], u - k); }
+  if (was < 0.4 && f.t >= 0.4) { // the moment the hands press down
+    const on = (x) => x && feltAt(x.pt.rest).some((k) => f.keys.includes(k)), sore = P.injury ?? P.wound;
+    if (P.wound?.spread > 0 && on(P.wound)) bloody();
+    if (f.kind === 'press' && on(sore)) { if (sore.kind === 'fracture') sfx.grind(); ouch(sore.region, true); }
+    if (f.kind === 'under') slideUnder(f);
+  }
+  if (f.t >= f.dur) S.feel = null;
+}
+/* The close-up of what your fingers are on. Paired regions show one slice for each hand, in the order your hands are. */
+const [CW, CH_] = SIZE; let closeFade = 0;
+function drawClose(dt) {
+  const f = S.feel, box = $('close'), show = f?.id && f.t < f.dur;
+  closeFade = Math.max(0, Math.min(1, closeFade + (show ? dt * 9 : -dt * 5))); box.hidden = closeFade <= 0; box.style.opacity = closeFade; if (!show) return;
+  const right = new V3(Math.cos(player.yaw), 0, -Math.sin(player.yaw)), pts = SPOTS[f.id].pair ? [...f.pts].sort((a, b) => a.p.dot(right) - b.p.dot(right)) : f.pts.slice(0, 1);
+  const cv = $('closeup'), dpr = 2, w = CW * pts.length + 6 * (pts.length - 1); if (cv.width !== w * dpr) { cv.width = w * dpr; cv.height = CH_ * dpr; cv.style.width = w + 'px'; }
+  const g = cv.getContext('2d'), k = f.t / f.dur, s = signs(P), hex = (c) => '#' + c.getHexString(), cloth = f.cloth === undefined ? (f.cloth = bare(f.region) ? null : (patient.clothColor(f.rest) && hex(patient.clothColor(f.rest)))) : f.cloth;
+  const skin = hex(patient.skinColor.clone().lerp(new THREE.Color('#cfc4b8'), s.pale * 0.45)), glove = hex(handMesh[0].userData.skin.color);
+  pts.forEach((x, i) => { g.setTransform(dpr, 0, 0, dpr, (CW + 6) * i * dpr, 0); const h = hurtIn(f, f.keys[f.pts.indexOf(x)] ?? f.keys[0]), slide = f.path ? k * 300 : 0;
+    g.save(); g.beginPath(); g.rect(0, 0, CW, CH_); g.clip(); drawCloseup(g, { tissue: SPOTS[f.id].tissue, press: Math.sin(Math.PI * 2 * k) ** 2, breath: patient.breath, skin, glove, cloth, slide, hurt: h && { broken: h.broken, x: CW / 2 + (h.u == null || !f.path ? 0 : (h.u - k) * 300) } }); g.restore(); });
 }
 /** G: lift your hands and look at the palms. */
 function palms() {
@@ -263,7 +299,7 @@ function tickOptions(t, dt) {
   const h = S.holds.at(-1), still = S.task || ui.active || walk || drag?.moved || getHold('palms') || getHold('tie');
   if (still) t = null; const own = !still && h && (!t || getHold('hands') || (t.type !== 'npc' && S.holds.some((x) => x.id === 'cpr' || x.id === 'mask' || x.id === 'look' || x.id === 'watch')) || (t.type === 'region' && mine(t.region)));
   if (own) t = null;
-  const id = own ? 'hold' + h.seq : t && (t.npc?.id ?? t.prop?.id ?? t.region), key = id && `${id}|` + [S.item, player.kneel, t && S.exposed[t.region], S.holds.map((x) => x.id + (x.how ?? '') + (x.what ?? '')), t?.npc?.job?.type, t?.npc?.known, !!S.aed, getHold('hands')?.touch?.region].join();
+  const id = own ? 'hold' + h.seq : t && (t.npc?.id ?? t.prop?.id ?? t.region), key = id && `${id}|` + [t?.name, S.item, player.kneel, t && S.exposed[t.region], S.holds.map((x) => x.id + (x.how ?? '') + (x.what ?? '')), t?.npc?.job?.type, t?.npc?.known, !!S.aed, getHold('hands')?.touch?.region].join();
   if (key !== (opt?.key ?? null)) { optWait += dt; if (optWait > (key ? (opt?.id === id ? 0 : 0.09) : still ? 0 : 0.3)) {
     if (own) { const rows = nextOptions(), at = getHold('hands')?.touch?.region ?? (/^(look|watch)$/.test(h.id) ? h.region : null); opt = { key, id, rows, title: at ? REGION_NAME[at] : h.label, keys: [], none: !rows.length, far: /^(look|watch)$/.test(h.id) || !!getHold('look') }; } else opt = t ? { ...optionsAt(t), key, id, npc: t.type === 'npc' && talkMode() === 'list' } : null;
     optWait = 0; } } else optWait = 0;
@@ -315,7 +351,10 @@ function startHands(r) {
   };
   if (r) return near(r, go); if (player.kneel && reachable(regionPos('chest'), 1.7)) return go(); near('chest', go);
 }
-function felt(r) { S.felt = null; log('feel', `Felt the ${REGION_NAME[r].toLowerCase()}`, { region: r }); if (bare(r)) log('skin', 'Felt the skin'); }
+/** f: a deliberate touch, which reaches known regions. Sweeping past only counts toward the body part. */
+function felt(r, f) {
+  S.felt = null; log('feel', `Felt the ${f ? spotName(f.id, f.side).replace(/^[A-Z](?!-)/, (c) => c.toLowerCase()) : REGION_NAME[r].toLowerCase()}`, { region: r, spots: f?.keys }); if (bare(r)) log('skin', 'Felt the skin');
+}
 /** Your hands met the body at p: leave blood on them, and hurt the patient, if there's a reason to. */
 function meet(p, region, d, firm) {
   if (P.wound && patient.surfaceWorld(P.wound.pt).distanceTo(p) < d && P.wound.spread > 0) bloody();
@@ -323,10 +362,10 @@ function meet(p, region, d, firm) {
   if (sore && patient.surfaceWorld(sore.pt).distanceTo(p) < d && !(h?.sore > 0)) { if (h) h.sore = 3; if (sore.kind === 'fracture') sfx.grind(); ouch(region, firm); }
 }
 const bloody = () => { S.blood = S.blood.map((b, i) => Math.min(0.78, Math.max(b + 0.004, 0.5 + 0.1 * i))); };
-function slideUnder(region) {
-  const under = torso(region) ? 'back' : region === 'face' ? 'head' : region; // the weight on a back keeps you from feeling along it, so that takes a log roll
-  if (torso(region)) log('under', `Slid a hand under the ${REGION_NAME[region].toLowerCase()}`, { region }); else felt(under);
-  if (P.wound?.region === under) bloody(); if (P.injury?.region === under || P.wound?.region === under) { if (P.injury?.kind === 'fracture') sfx.grind(); ouch(under, false); }
+function slideUnder(f) {
+  const trunk = !f.id, on = (x) => x && (trunk ? x.region === 'back' : feltAt(x.pt.rest).some((k) => f.keys.includes(k))); // the weight on a back keeps you from feeling along it, so that takes a log roll
+  if (trunk) log('under', `Slid a hand under the ${REGION_NAME[f.region].toLowerCase()}`, { region: f.region }); else felt(f.region, f);
+  if (on(P.wound)) bloody(); if (on(P.injury ?? P.wound)) { if (P.injury?.kind === 'fracture') sfx.grind(); ouch(trunk ? 'back' : f.region, false); }
 }
 /** A pain reaction, as far as they're able to give one. */
 function ouch(region, firm) {
@@ -1159,11 +1198,11 @@ function placeHands(dt) {
   if (S.task && S.task.hands && !want.length) { const r = S.sel; if (r) { const p = regionPos(r), w = Math.sin(performance.now() / 130) * 0.02; want.push({ p: p.clone().add(new V3(0, 0, -0.075 - w)) }, { p: p.clone().add(new V3(0, 0, 0.075 + w)) }); } }
   else if (flashT > 0 && flashR && !want.length) want.push({ p: regionPos(flashR) });
   const right = new V3(Math.cos(player.yaw), 0, -Math.sin(player.yaw)), m = getHold('hands'), F = S.feel, on = F ?? m?.touch, under = F?.kind === 'under', rest = getHold('pulse');
-  if (on) {
-    const back = new V3(player.x - on.p.x, 0, player.z - on.p.z).normalize(), dip = F && !under ? -0.016 * Math.sin(Math.min(1, F.t / 0.8) * Math.PI) : 0, y = under ? 0.035 : on.p.y + dip, reach = under ? 0.02 : 0, one = free() < 2 || under || patient.regionRadius(on.region) < 0.066;
-    for (const x of one ? [0] : [-0.062, 0.062]) want.push({ p: on.p.clone().addScaledVector(right, x).addScaledVector(back, reach).setY(y), flat: under, hug: true });
-  }
-  const showing = (m && !on) || getHold('palms'); warmth(on && !under ? on : rest?.hands ? rest : null, dt);
+  if (F) for (const x of F.pts) { // pressing down twice, or reaching beneath
+    const back = new V3(player.x - x.p.x, 0, player.z - x.p.z).normalize(), dip = under ? 0 : -0.014 * Math.sin((Math.PI * 2 * F.t) / F.dur) ** 2, both = !under && F.pts.length < 2 && free() > 1 && /upperLeg|lowerLeg|ruq|luq|rlq|llq|topHead/.test(F.id);
+    for (const o of both ? [-0.05, 0.05] : [0]) want.push({ p: x.p.clone().addScaledVector(right, o).addScaledVector(back, under ? 0.02 : 0).setY(under ? 0.035 : x.p.y + dip), flat: under, hug: true });
+  } else if (on) for (const x of free() < 2 || patient.regionRadius(on.region) < 0.066 ? [0] : [-0.062, 0.062]) want.push({ p: on.p.clone().addScaledVector(right, x), hug: true });
+  const showing = (m && !on) || getHold('palms'); warmth(on && !under ? (F ? { region: F.region, p: F.pts[0].p } : on) : rest?.hands ? rest : null, dt);
   if (/mouth|pupils/.test(getHold('look')?.what)) want.length = 0; // keep your hands out of a close view
   // nearer target to the matching hand
   want.sort((a, b) => a.p.dot(right) - b.p.dot(right)); const slots = want.length > 1 ? [want[0], want[1]] : [null, want[0]];
@@ -1181,6 +1220,13 @@ function placeHands(dt) {
     const to = w.p.clone().add(off); to.y += w.tip ? 0.055 : w.roll ? 0.01 : 0.012 + (w.hug || S.holds.some((h) => h.id === 'cpr' || h.id === 'pulse') ? 0.012 : lift);
     g.position.lerp(to, Math.min(1, dt * 14)); g.quaternion.slerp(new THREE.Quaternion().setFromEuler(new THREE.Euler(-pitch * -1, yaw, 0, 'YXZ')), Math.min(1, dt * 12));
   });
+}
+/** The palpation region under the dot, refreshed a few times a second, once you're down beside them. */
+let seen = null, seenAt = 0;
+function spotUnderDot(ms) {
+  if (hover?.type !== 'region' || !player.kneel || S.task) return (seen = null);
+  if (!seen || ms - seenAt > 90) { seenAt = ms; seen = locate(hover.region, hover.point); }
+  hover.name = spotName(seen.id, seen.side); return seen;
 }
 const regionRadius = (r) => r ? patient.regionRadius(r) : null;
 /** Temperature under your fingers: a soft warm or cool wash, on bare skin only. */
@@ -1226,10 +1272,10 @@ function tick(dt, ms) {
   if (S.running && S.over) { player.eye += (0.4 - player.eye) * Math.min(1, dt * 5); camera.position.y = player.y + player.eye; } else if (S.running) { movePlayer(dt); if (!T) for (const h of [...S.holds]) { h.t += gdt; h.update?.(h.id === 'cpr' || h.id === 'tie' || h.id === 'cap' ? dt : gdt); } } else { const a = ms / 9000; camera.position.set(Math.cos(a * 0.35 + 0.7) * 3.4, 1.55, Math.sin(a * 0.35 + 0.7) * 3.4); camera.lookAt(0.2, 0.25, -0.1); }
   simulate(gdt, dt); patient.update(dt); patient.group.updateMatrixWorld(true);
   npcs.forEach((n) => { tickNPC(n, S.fast ? Math.min(0.3, dt * 6) : T ? Math.min(0.3, dt * Math.min(6, rate)) : dt); n.h.update(dt); }); tickMedics(dt);
-  world.held = !!helperHas('traffic'); const live = S.running && !S.ended && !S.over && gdt > 0; world.tick(ms / 1000, live || !S.running ? dt : 0, live ? player : null, camera.position); if (live && world.lanes.length) audio.passing(world.loudest); flashT = Math.max(0, flashT - dt); tickFeel(dt); if (S.running) placeHands(dt);
+  world.held = !!helperHas('traffic'); const live = S.running && !S.ended && !S.over && gdt > 0; world.tick(ms / 1000, live || !S.running ? dt : 0, live ? player : null, camera.position); if (live && world.lanes.length) audio.passing(world.loudest); flashT = Math.max(0, flashT - dt); tickFeel(dt); drawClose(dt); if (S.running) placeHands(dt);
   const lid = bagProp.group.userData.lid; lid.rotation.x += ((S.panel === 'B' ? -1.9 : 0) - lid.rotation.x) * Math.min(1, dt * 7);
   if (S.running) {
-    hover = drag?.moved || T ? null : pick(); const by = getHold('hands'); const plain = by || (zoom && S.t < zoom.until); patient.setRegionGlow(plain ? null : hover?.region, !plain && S.sel && (T || S.panel === 'PICK') ? S.sel : null); canvas.classList.toggle('hot', !!hover && !by); canvas.classList.toggle('touch', !!by?.touch);
+    hover = drag?.moved || T ? null : pick(); const by = getHold('hands'); const plain = by || (zoom && S.t < zoom.until) || S.feel, sp = spotUnderDot(ms), lit = sp && !plain && !SPOTS[sp.id].limb; patient.setSpotGlow(lit ? SPOTS[sp.id].at ?? sp.rest : null, /head|face|neck/.test(sp?.region) ? 0.032 : 0.055, lit && (!SPOTS[sp.id].pair && !SPOTS[sp.id].at || free() < 2) ? (sp.side === 'L' ? 1 : -1) : 0); patient.setRegionGlow(plain || lit ? null : hover?.region, !plain && S.sel && (T || S.panel === 'PICK') ? S.sel : null); canvas.classList.toggle('hot', !!hover && !by); canvas.classList.toggle('touch', !!by?.touch);
     const lk = looking(), over = lk || $('opts').matches(':hover') || document.elementFromPoint?.(mouse.x, mouse.y) === canvas; $('dot').hidden = !lk || !!by?.touch || !!T || !!ui.active; $('dot').classList.toggle('on', !!hover); $('free').hidden = lk || S.set.look !== 'free' || refused > 1 || !!ui.active; tickOptions(over ? hover : null, dt);
     ui.watch(S.t); if (player.kneel !== drawKit.kneel) drawKit(); if (S.call?.live && Math.floor(S.t) !== drawCall.s) { drawCall.s = Math.floor(S.t); drawCall(); } if (S.t - sec > 0.5) { sec = S.t; tickAED(); tickEMS(); if (S.panel === 'K' && !S.fast && !pressing) openPractice(); }
   }
@@ -1263,4 +1309,4 @@ setTimeout(async () => {
   try { build(); apply(); drawLevel(); drawPlaces(); $('go').disabled = $('ground').disabled = false; setTimeout(extras, 1500); $('load').textContent = 'Best on a laptop with a mouse or trackpad. Nothing here replaces real training.'; requestAnimationFrame(frame); }
   catch (e) { $('load').textContent = 'This browser couldn’t start 3D graphics. Try turning on hardware acceleration, or use Chrome or Edge.'; console.error(e); }
 }, 60);
-if (location.hash === '#test') window.__on = { camera, loadLook, voice, mic,  S, player, get P() { return P; }, get patient() { return patient; }, get npcs() { return npcs; }, info: () => ({ ...renderer.info.memory, ...renderer.info.render }), act, palpate, contact, bodyRows, nextOptions, get opt() { return opt; }, ui, near, useItem, command, resetPatient, step: (s) => (S.t += s), set zoom(z) { zoom = z; }, manual(v) { manual = v; }, run(secs) { for (let t = 0; t < secs; t += 0.04) tick(0.04, (last += 40)); }, draw() { renderer.render(scene, camera); }, hold: (id) => getHold(id), get medics() { return medics; }, get world() { return world; }, get props() { return props; }, newCall, stage, roll, extras, openMove, hurtBy, lower, give, guard, arrive, spots: () => Object.entries(PLACES).flatMap(([p, P]) => Object.keys(P.spots).map((q) => [p, q, Object.keys(CONDITIONS).filter((c) => homes(c).some((h) => h.place === p && h.spot === q))])) };
+if (location.hash === '#test') window.__on = { camera, pick, loadLook, voice, mic,  S, player, get P() { return P; }, get patient() { return patient; }, get npcs() { return npcs; }, info: () => ({ ...renderer.info.memory, ...renderer.info.render }), act, palpate, locate, spotName, contact, bodyRows, nextOptions, get opt() { return opt; }, ui, near, useItem, command, resetPatient, step: (s) => (S.t += s), set zoom(z) { zoom = z; }, manual(v) { manual = v; }, run(secs) { for (let t = 0; t < secs; t += 0.04) tick(0.04, (last += 40)); }, draw() { renderer.render(scene, camera); }, hold: (id) => getHold(id), get medics() { return medics; }, get world() { return world; }, get props() { return props; }, newCall, stage, roll, extras, openMove, hurtBy, lower, give, guard, arrive, spots: () => Object.entries(PLACES).flatMap(([p, P]) => Object.keys(P.spots).map((q) => [p, q, Object.keys(CONDITIONS).filter((c) => homes(c).some((h) => h.place === p && h.spot === q))])) };

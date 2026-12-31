@@ -2,7 +2,9 @@
 
 Only what is listed under "Agreed" is settled. `docs/mechanics.md` describes what exists today.
 
-**Built so far:** step 1, the controls (item 1 below, and the CSM lines in Talk). **Not built:** the 36 regions and the close-up, the new findings, and the MFR parts.
+**Built so far:** step 1, the controls (item 1 below, and the CSM lines in Talk), and step 2, the 36 regions and the close-up. The close-up shows normal tissue, plus simple swelling or a shifted bone for the practice patients' existing injuries. **Not built:** the rest of the findings, and the MFR parts.
+
+**Asked for, not built:** the Techniques menu goes. Techniques for the selected body part get their own letter keys, listed above 1, 2, 3. The screen should be more intuitive and less cluttered.
 
 ## What the player asked for (their words)
 
