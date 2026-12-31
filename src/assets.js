@@ -39,7 +39,9 @@ async function loadItem(id) {
   const m = man.items[id];
   await Promise.all([loadBin(id, m.dir), m.map && loadTex(m.map), m.normal && loadTex(m.normal, false), m.bump && loadTex(m.bump, false)]);
 }
+/** Pieces that are only seen once something else has been moved. */
+const WITH = { full_helmet: ['helmet_visor', 'helmet_visor_up'], headscarf: ['headscarf_open'] };
 /** Everything one person needs; afterwards they can be built at once. */
 export async function loadLook(l) {
-  await Promise.all([loadTex(man.skins[l.skin].map), loadTex(man.eyes[l.eyes]), ...[l.hair, l.beard, l.brow, l.glasses, ...l.clothes.map((c) => c.id)].filter(Boolean).map(loadItem)]);
+  await Promise.all([loadTex(man.skins[l.skin].map), loadTex(man.eyes[l.eyes]), ...[l.hair, l.beard, l.brow, l.glasses, ...l.clothes.flatMap((c) => [c.id, ...(WITH[c.id] ?? [])])].filter(Boolean).map(loadItem)]);
 }

@@ -34,17 +34,17 @@ SKINS = {  # id: (path, sex, age group, ancestry)
 }
 CL, SH, PA, SK, SHO = f'{SYS}/clothes', f'{SRC}/packs/shirts01_cc0/clothes', f'{SRC}/packs/pants01_cc0/clothes', f'{SRC}/packs/skirts01_cc0/clothes', f'{SRC}/packs/shoes01_cc0/clothes'
 ITEMS = {  # id: (path, kind, logos to paint out as (u, v, half width, half height) of the image)
-    'denim_shirt_jeans': (f'{CL}/male_casualsuit01', 'suit', []), 'longsleeve_jeans': (f'{CL}/male_casualsuit02', 'suit', [(.557, .165, .075, .075)]),
+    'denim_shirt_jeans': (f'{CL}/male_casualsuit01', 'suit', [], {'tris': 9000}), 'longsleeve_jeans': (f'{CL}/male_casualsuit02', 'suit', [(.557, .165, .075, .075)]),
     'striped_shirt_jeans': (f'{CL}/male_casualsuit03', 'suit', []), 'tee_jeans': (f'{CL}/male_casualsuit04', 'suit', [(.557, .165, .075, .075)]),
     'field_jacket_jeans': (f'{CL}/male_casualsuit05', 'suit', []), 'white_tee_jeans': (f'{CL}/male_casualsuit06', 'suit', [(.25, .14, .07, .04), (.53, .165, .11, .05)]),
-    'business_suit': (f'{CL}/male_elegantsuit01', 'suit', []), 'overalls': (f'{CL}/male_worksuit01', 'suit', []),
+    'business_suit': (f'{CL}/male_elegantsuit01', 'suit', [], {'tris': 9000}), 'overalls': (f'{CL}/male_worksuit01', 'suit', []),
     'w_tee_jeans': (f'{CL}/female_casualsuit01', 'suit', [(.79, .235, .085, .085)]), 'w_tee_shorts': (f'{CL}/female_casualsuit02', 'suit', [(.79, .235, .085, .085)]),
     'blouse_skirt': (f'{CL}/female_elegantsuit01', 'suit', []),
     'polo': (f'{SH}/namuhekam_male_polo_shirt', 'top', []), 'sweater': (f'{SH}/toigo_fisherman_sweater', 'top', []), 'plain_tee': (f'{SH}/toigo_basic_tucked_t-shirt', 'top', []), 'camisole': (f'{SH}/toigo_camisole_top', 'top', []),
-    'cargo_pants': (f'{PA}/cortu_cargo_pants', 'bottom', []), 'wool_pants': (f'{PA}/toigo_wool_pants', 'bottom', []), 'loose_pants': (f'{PA}/toigo_harem_pants', 'bottom', []),
+    'cargo_pants': (f'{PA}/cortu_cargo_pants', 'bottom', []), 'wool_pants': (f'{PA}/toigo_wool_pants', 'bottom', []), 'loose_pants': (f'{PA}/toigo_harem_pants', 'bottom', [], {'tris': 6500}),
     'long_skirt': (f'{SK}/toigo_long_full_skirt', 'bottom', []), 'knee_skirt': (f'{SK}/toigo_skirt_with_lace_ruffle', 'bottom', []),
     'brown_shoes': (f'{CL}/shoes01', 'shoes', []), 'worn_shoes': (f'{CL}/shoes02', 'shoes', []), 'black_shoes': (f'{CL}/shoes03', 'shoes', []), 'loafers': (f'{CL}/shoes04', 'shoes', []), 'runners': (f'{CL}/shoes05', 'shoes', []),
-    'ankle_boots': (f'{SHO}/toigo_ankle_boots_male', 'shoes', []), 'flats': (f'{SHO}/toigo_ballet_flats', 'shoes', []),
+    'ankle_boots': (f'{SHO}/toigo_ankle_boots_male', 'shoes', []), 'flats': (f'{SHO}/toigo_ballet_flats', 'shoes', [], {'tris': 4000}),
 }
 P_ = f'{SRC}/packs'
 MORE = {  # id: (path, kind, logos, options)   tris: simplify to about this many; plain: a new even cloth texture; drop: panels to leave out, as (u0, v0, u1, v1) of the image
@@ -71,12 +71,12 @@ ITEMS.update(MORE)
 LENS = {'slim_glasses': [112], 'square_glasses': [52], 'round_glasses': [205, 225]}  # which pieces are lenses, by their number of points
 DRESS = ('suit', 'top', 'bottom', 'shoes', 'coat', 'hat', 'gloves', 'scarf')
 HP = f'{SRC}/packs/hair01_cc0/hair'
-for h in ['afro01', 'braid01', 'long01', 'ponytail01', 'short01', 'short02', 'short04']: ITEMS[h] = (f'{SYS}/hair/{h}', 'hair', [])
+for h in ['afro01', 'long01', 'ponytail01', 'short01', 'short02', 'short04']: ITEMS[h] = (f'{SYS}/hair/{h}', 'hair', [])
 for h in ['toigo_blunt_bob_with_bangs', 'toigo_inverted_bob']: ITEMS[h.split('_', 1)[1]] = (f'{HP}/{h}', 'hair', [])
 H2, H3 = f'{P_}/hair02_ccby/hair', f'{P_}/hair03_ccby/hair'
 for n, d, q in [('center_long', H2 + '/elvs_hazel_hair', 0), ('puffs', H2 + '/elvs_micky_afro', 0), ('updo', H2 + '/elvs_50s_updo', 0), ('layered_bob', H2 + '/elvs_short_daisy_hair', 0), ('spiky', H2 + '/elvs_maxwell_hair', 0), ('tousled', HP + '/culturalibre_hair_05', 0), ('half_up_long', H2 + '/elvs_keylth_hair', 0),
-                ('blunt_bob', HP + '/toigo_blunt_bob', 0), ('curled_bob', HP + '/toigo_curled_under_bob', 0), ('braid_bun', H2 + '/elvs_braid_bun', 5000), ('swept_back', H2 + '/elvs_grump_hair', 5000), ('cornrows', H2 + '/elvs_braided_rows', 9000), ('loose_long', H2 + '/elvs_that_80s_babe_hair', 0)]: ITEMS[n] = (d, 'hair', [], {'tris': q} if q else {})  # none of these covers an eye: pupils have to be seen
-for b in ['rehmanpolanski_beard_viking', 'rehmanpolanski_moustache_viking']: ITEMS[b.split('_', 1)[1]] = (f'{SRC}/packs/bodyparts05_cc0/clothes/{b}', 'beard', [])
+                ('blunt_bob', HP + '/toigo_blunt_bob', 0), ('curled_bob', HP + '/toigo_curled_under_bob', 0), ('braid_bun', H2 + '/elvs_braid_bun', 5000), ('swept_back', H2 + '/elvs_grump_hair', 5000), ('cornrows', H2 + '/elvs_braided_rows', 7000), ('loose_long', H2 + '/elvs_that_80s_babe_hair', 0)]: ITEMS[n] = (d, 'hair', [], {'tris': q} if q else {})  # none of these covers an eye: pupils have to be seen
+for b in ['rehmanpolanski_beard_viking', 'rehmanpolanski_moustache_viking']: ITEMS[b.split('_', 1)[1]] = (f'{SRC}/packs/bodyparts05_cc0/clothes/{b}', 'beard', [], {'tris': 3600})
 for i in ['001', '003', '005', '008', '009', '012']: ITEMS['eyebrow' + i] = (f'{SYS}/eyebrows/eyebrow{i}', 'brow', [])
 ITEMS['eyelashes'] = (f'{SYS}/eyelashes/eyelashes02', 'lash', [])
 ITEMS['eyes'] = (f'{SYS}/eyes/high-poly', 'eyes', [])
@@ -327,10 +327,10 @@ def item(args):
 
 # ---------------------------------------------------------------- head coverings and scarves modelled here (CC0, like the rest)
 BT = rv[tri].reshape(-1, 3); BN = vnormals(canon[:NB], BT)
-def out(o, d):
+def out(o, d, most=9):
     """How far the body reaches from o along d."""
     A, u, v = canon[BT[:, 0]], canon[BT[:, 1]] - canon[BT[:, 0]], canon[BT[:, 2]] - canon[BT[:, 0]]; h = np.cross(d, v); det = (u * h).sum(1); f = 1 / np.where(np.abs(det) > 1e-12, det, 1e9); s_ = o - A
-    a = f * (s_ * h).sum(1); q = np.cross(s_, u); b = f * (q @ d); t = f * (v * q).sum(1); ok = (a >= -1e-6) & (b >= -1e-6) & (a + b <= 1 + 1e-6) & (t > 0); return t[ok].max() if ok.any() else np.nan
+    a = f * (s_ * h).sum(1); q = np.cross(s_, u); b = f * (q @ d); t = f * (v * q).sum(1); ok = (a >= -1e-6) & (b >= -1e-6) & (a + b <= 1 + 1e-6) & (t > 0) & (t < most); return t[ok].max() if ok.any() else np.nan
 
 def grid(P, UV, wrap=False):
     """A sheet of points as vertices, texture places and triangles."""
@@ -398,11 +398,64 @@ def headscarf():
         a = 2 * np.pi * j / (m - 1); s_, c_ = np.sin(a), np.cos(a)
         for i in range(n):
             k = i / (n - 1); rx, rz = .070 + .115 * k ** 1.1, (.088 + .062 * k) if c_ > 0 else (.074 + .055 * k); fold = .006 * np.sin(k * 21 + 2.2 * np.cos(a - .5)) * (1 - .4 * k) + .003 * np.sin(9 * a) * k
-            x, z = s_ * (rx + fold), .022 + c_ * (rz + fold); y = 1.462 - .185 * k - .015 * c_ * k; o = np.array([x, 1.1, z]); hh = out(o, np.array([0, 1., 0])) if abs(x) > .062 else np.nan
+            x, z = s_ * (rx + fold), .022 + c_ * (rz + fold); y = 1.462 - .185 * k - .015 * c_ * k; o = np.array([x, 1.1, z]); hh = out(o, np.array([0, 1., 0]), .32) if abs(x) > .062 else np.nan
             y = y if np.isnan(hh) else max(y, 1.1 + hh + .016); zz = out(np.array([np.clip(x, -.1, .1), y, .0]), np.array([0, 0, np.sign(c_) or 1.])) if y < 1.40 else np.nan
             if not np.isnan(zz) and abs(c_) > .35: z = np.sign(c_) * max(abs(z), zz + .016 + abs(fold))
             Q[i, j] = [x, y, z]; X[i, j] = [j / (m - 1) * 3, k]
-    Q = smooth(Q, 3); Q[:, -1] = Q[:, 0]; B = grid(Q, X); return np.concatenate([A[0], B[0]]), np.concatenate([A[1], B[1]]), np.concatenate([A[2], B[2] + len(A[0])])
+    Q = smooth(Q, 3); Q[:, -1] = Q[:, 0]; B = grid(Q, X); return joined(A, B)
+def straps(low=1.432):
+    """Two flat straps from above the ears to a buckle under the chin."""
+    V, U, T, base = [], [], [], 0
+    for m in (1, -1):
+        path = [np.array([m * .0, low - .004, .098]), np.array([m * .030, low + .004, .088]), np.array([m * .058, 1.468, .066]), np.array([m * .074, 1.52, .052]), np.array([m * .082, 1.575, .046]), np.array([m * .084, 1.62, .044])]
+        P, W = np.zeros((26, 3, 3)), np.zeros((26, 3, 2))
+        for i in range(26):
+            t = i / 25 * 5; k = min(4, int(t)); q = path[k] + (path[k + 1] - path[k]) * (t - k); o = np.array([0, q[1] + (.02 if q[1] < 1.45 else 0), .035]); d = q - o; d /= np.linalg.norm(d); h = out(o, d); q = o + d * ((h if h < .13 else np.linalg.norm(q - o)) + .0045)
+            for j in range(3): P[i, j] = q + np.array([0, 0, (j - 1) * .0085]) if q[1] > 1.46 else q + np.array([0, (j - 1) * .002, (j - 1) * .0085]); W[i, j] = [.5, .001 + .004 * j]
+        g = grid(P, W); V.append(g[0]); U.append(g[1]); T.append(g[2] + base); base += len(g[0])
+    return np.concatenate(V), np.concatenate(U), np.concatenate(T)
+def joined(A, B): return np.concatenate([A[0], B[0]]), np.concatenate([A[1], B[1]]), np.concatenate([A[2], B[2] + len(A[0])]), np.r_[np.zeros(len(A[0]), int), np.ones(len(B[0]), int)]
+def lip(P, U, w=.007):
+    """Turn the edge of a shell inward, so it looks thick."""
+    c = HC + [0, -.02, 0]; e = P[-1]; return np.concatenate([P, (e + (c - e) * w / .1)[None], (e + (c - e) * w * 2.2 / .1 + [0, .006, 0])[None]]), np.concatenate([U, U[-1:], U[-1:]])
+CRACK = lambda k: .62 + .10 * np.sin(k * 9) + .035 * np.sin(k * 31)  # where a crack runs, as an angle from the front
+def bike(cracked=False):
+    def off(a, k): ribs = .5 + .5 * np.cos(5 * np.arcsin(np.clip(np.sin(a) * np.sin(max(k, .02) * 1.3), -1, 1)) * 2); return .024 + .008 * (1 - k ** 3) + .006 * ribs * np.sin(np.pi * min(1, k * 1.05)) + .010 * max(0, -np.cos(a)) * k + (.0075 * min(1, k * 2.4) if cracked and CRACK(k) < (a if a < np.pi else a - 2 * np.pi) < 1.9 else 0)
+    P, U = oval(lambda a: (70 + 13 * np.sin(a) ** 2 + 22 * max(0, -np.cos(a))) * deg, off, 26, 97, .90); P, U = lip(P, U); return joined(grid(P, U), straps())
+def open_helmet():
+    P, U = oval(lambda a: (64 + 42 * min(1, (1 - np.cos(a)) * 1.15) + 10 * max(0, -np.cos(a))) * deg, lambda a, k: .030 + .004 * (1 - k), 26, 73, .92); P, U = lip(P, U); return joined(grid(P, U), straps())
+WIN = (79, 115, 66)  # the opening of a full-face helmet: from, to (degrees down from the top) and how far to each side
+def full(kind):
+    rows = np.r_[np.linspace(0, WIN[0], 13), np.linspace(WIN[0], WIN[1], 7)[1:]]; cols = np.r_[np.linspace(-WIN[2], WIN[2], 23), np.linspace(WIN[2], 360 - WIN[2], 45)[1:]]; c = HC + [0, -.004, -.004]
+    if kind != 'shell': lo, hi = (WIN[0] - 3, WIN[1] + 2) if kind == 'visor' else (WIN[0] - 47, WIN[1] - 45); rows = np.linspace(lo, hi, 9); cols = np.linspace(-WIN[2] - 5, WIN[2] + 5, 27)
+    else: rows = np.r_[rows, -np.linspace(0, 1, 10)[1:]]
+    P, U = np.zeros((len(rows), len(cols), 3)), np.zeros((len(rows), len(cols), 2))
+    for j, A in enumerate(cols):
+        a = A * deg; rim = 124 + 17 * max(0, np.cos(a)) ** 2 - 4 * np.sin(a) ** 2
+        for i, t in enumerate(rows):
+            th = (t if t >= 0 and not (t == 0 and i > 18) else WIN[1] + (rim - WIN[1]) * -t) * deg; d = np.array([np.sin(th) * np.sin(a), np.cos(th), np.sin(th) * np.cos(a)]); f = max(0, np.cos(a)); chin = f ** 2 * np.clip((th / deg - 106) / 18, 0, 1)
+            P[i, j] = c + d * (reach(d, ROUND * [1, .92, 1]) + .034 + .030 * chin - (.012 * f * np.sin(np.clip((th / deg - 76) / 42, 0, 1) * np.pi) if kind == 'shell' else 0) + {'shell': 0, 'visor': .001, 'up': .010}[kind]); U[i, j] = [(A + 180) / 360, 1 - th / 2.6]
+    if kind != 'shell': return grid(P, U)
+    V, W, T = grid(*lip(P, U)); m = len(cols); i, j = np.divmod(T.reshape(-1, 3).min(1), m); return V, W, T.reshape(-1, 3)[~((i >= 12) & (i < 18) & (j < 22))].ravel()
+def bike_cloth(cracked, size=512):
+    y, x = np.mgrid[0:size, 0:size] / size; k = 1 - y[::-1]; k = y; a = x * 2 * np.pi; g = np.random.default_rng(6).normal(0, 2, (size, size)); s_ = np.sin(a) * np.sin(np.maximum(k, .02) * 1.3); b = np.arcsin(np.clip(s_, -1, 1)); lane = np.abs(((b * 5 / np.pi * 1.0 + .5) % 1) - .5) * 2
+    row = (k * 3.3 + .35 * (np.cos(a) > 0)) % 1; vent = (lane < .52) & (np.abs(row - .5) < .33 - .25 * lane ** 2) & (k > .16) & (k < .93); l = np.where(vent, 26., 205.) + g; l = np.where(k > .955, 40., l)
+    if cracked: w = np.where(a > np.pi, a - 2 * np.pi, a); d = np.abs(w - CRACK(k)) * np.sin(np.maximum(k, .05) * 1.4); l = np.where((d < .030 + .016 * np.sin(k * 60)) & (k > .1), 14., l); l = np.where((np.abs(w - CRACK(k) - .5 * (k - .45)) * np.sin(np.maximum(k, .05) * 1.4) < .012) & (k > .45), 24., l); l = np.where((d < .10) & (d > .05) & (g > 1.2) & (k > .1), 120., l)
+    return np.repeat(np.clip(l, 0, 255)[..., None], 3, 2)
+def scarf_open():
+    """The same scarf let down: resting on the shoulders and gathered behind the neck, open in front."""
+    n, m = 17, 61; Q, X = np.zeros((n, m, 3)), np.zeros((n, m, 2))
+    for j in range(m):
+        a = (58 + 244 * j / (m - 1)) * deg; s_, c_ = np.sin(a), np.cos(a); back = max(0, -c_)
+        for i in range(n):
+            k = i / (n - 1); rx, rz = .078 + .105 * k ** 1.1, .080 + .060 * k; fold = .007 * np.sin(k * 24 + 3 * a) * (1 - .3 * k); x, z = s_ * (rx + fold), .012 + c_ * (rz + fold) - .018 * back * np.sin(np.pi * k); y = 1.408 + .035 * back - .135 * k; o = np.array([x, 1.1, z]); h = out(o, np.array([0, 1., 0]), .32) if abs(x) > .055 else np.nan
+            y = y if np.isnan(h) else max(y, 1.1 + h + .028); zz = out(np.array([np.clip(x, -.1, .1), y, 0]), np.array([0, 0, np.sign(c_) or 1.])) if y < 1.40 else np.nan
+            if not np.isnan(zz) and abs(c_) > .35: z = np.sign(c_) * max(abs(z), zz + .027 + abs(fold))
+            Q[i, j] = [x, y, z]; X[i, j] = [j / (m - 1) * 3, k]
+    for _ in range(4):
+        E_ = np.concatenate([Q[:, :1], Q, Q[:, -1:]], 1); Z = Q.copy(); Z[1:-1] = .4 * Q[1:-1] + .15 * (Q[:-2] + Q[2:] + E_[1:-1, :-2] + E_[1:-1, 2:]); Q = np.maximum(Z, np.where([False, True, False], Q, -9))  # never lower than it was, or it sinks into the shoulders
+    return grid(Q, X)
+
 def vest():
     """A safety vest: the trunk's own surface, trimmed to a V neck and wide arm holes, standing off the shirt."""
     P = canon[:NB]; keep = [t for t in BT if P[t, 1].min() > .88 and P[t, 1].max() < 1.46 and np.abs(P[t, 0]).max() < .24]; polys = [P[t] for t in keep]; nor = [BN[t] for t in keep]
@@ -437,7 +490,8 @@ def vest_cloth(lime, size=512):
     y, x = np.mgrid[0:size, 0:size] / size; h = .9 + (1 - y) * .55; ax = np.abs((x % .5) * 2 - .5) * .5; g = np.random.default_rng(4).normal(0, 3, (size, size, 1)); a = np.broadcast_to(np.array([206, 222, 44] if lime else [240, 98, 26]), (size, size, 3)) * (1 + .03 * np.sin(x * size * 1.6) * np.sin(y * size * 1.6))[..., None]
     edge = np.array([240, 98, 26] if lime else [224, 226, 60]); near = lambda d, w: np.abs(d) < w; band = near(h - 1.005, .026) | near(h - 1.125, .026); up = near(ax - .098, .024) & (h > 1.12); wide = near(h - 1.005, .038) | near(h - 1.125, .038) | (near(ax - .098, .036) & (h > 1.12))
     a = np.where(wide[..., None], edge * 1., a); a = np.where((band | up)[..., None], 205 + 12 * np.sin((x + y) * size * .8)[..., None], a); a = np.where((near(ax, .004) & (x < .5))[..., None], 60., a); return np.clip(a + g, 0, 255)
-MADE = {'vest_orange': (vest, 'coat', 'vest_orange'), 'vest_lime': (vest, 'coat', 'vest_lime'), 'headscarf': (headscarf, 'hat', 'weave'), 'kippah': (kippah, 'hat', 'weave'), 'turban': (turban, 'hat', 'weave'), 'hard_hat': (hard_hat, 'hat', 'smooth'), 'scarf': (scarf, 'scarf', 'knit')}
+MADE = {'bike_helmet': (bike, 'hat', 'bike'), 'bike_helmet_cracked': (lambda: bike(True), 'hat', 'bike_cracked'), 'open_helmet': (open_helmet, 'hat', 'smooth'), 'full_helmet': (lambda: full('shell'), 'hat', 'smooth'), 'helmet_visor': (lambda: full('visor'), 'visor', 'smooth'), 'helmet_visor_up': (lambda: full('up'), 'visor', 'smooth'), 'headscarf_open': (scarf_open, 'scarf', 'weave'),
+        'vest_orange': (vest, 'coat', 'vest_orange'), 'vest_lime': (vest, 'coat', 'vest_lime'), 'headscarf': (headscarf, 'hat', 'weave'), 'kippah': (kippah, 'hat', 'weave'), 'turban': (turban, 'hat', 'weave'), 'hard_hat': (hard_hat, 'hat', 'smooth'), 'scarf': (scarf, 'scarf', 'knit')}
 
 def bind(V):
     """Tie each point to the three corners of the nearest bit of skin, as MakeHuman's own clothes are."""
@@ -449,12 +503,15 @@ def bind(V):
     return idx, bar, off
 
 def make(args):
-    id, (f, kind, how) = args; V, UV, T = f(); T = T.reshape(-1, 3); N = vnormals(V, T); mid = V[T[:, 0]] - (HC if kind == 'hat' else [0, 1.4, .02])
+    id, (f, kind, how) = args; V, UV, T, *part = f(); part = part[0] if part else np.zeros(len(V), int); T = T.reshape(-1, 3); N = vnormals(V, T); mid = V[T[:, 0]] - (HC if kind == 'hat' else [0, 1.4, .02])
     if kind == 'hat' and (N[T[:, 0]] * mid).sum() < 0: T = T[:, ::-1]
     T = T.ravel(); idx, bar, off = bind(V); p = Pack(); refs = [(5399, 11998, 0), (791, 881, 1), (962, 5320, 2)]
-    p.add('rv', np.arange(len(V)), '<u2'); p.add('uv', UV, '<f4'); p.add('tri', T, '<u2'); p.add('bi', idx, '<u2'); p.add('bb', bar, '<f4'); p.add('bo', off, '<f4'); p.add('part', np.zeros(len(V), int), '|u1'); p.add('cover', cover(V, T.reshape(-1, 3), [], .09), '|u1')
+    p.add('rv', np.arange(len(V)), '<u2'); p.add('uv', UV, '<f4'); p.add('tri', T, '<u2'); p.add('bi', idx, '<u2'); p.add('bb', bar, '<f4'); p.add('bo', off, '<f4'); p.add('part', part, '|u1'); p.add('cover', cover(V, T.reshape(-1, 3), [], .09), '|u1')
     e = {'kind': kind, 'dir': p.save(id), 'nv': len(V), 'tris': len(T) // 3, 'scale': [[a, b, round(float(abs(canon[a, k] - canon[b, k])), 5)] for a, b, k in refs], 'author': ['Made here'], 'mean': [[178, 178, 178], None]}
     e['map'] = f'cloth_{how}.jpg'
+    if part.any() and id != 'headscarf': e['mean'][1] = [178, 178, 178] if 'bike' not in id else [205, 205, 205]
+    if id == 'headscarf': e['mean'][1] = [178, 178, 178]
+    if 'bike' in how: e['mean'] = [[205, 205, 205], [40, 40, 40]]
     if kind == 'coat': e['kind'] = 'vest'; e['mean'] = [[215, 150, 60], None]
     return id, e
 
@@ -497,9 +554,10 @@ if __name__ == '__main__':
         if not only or 'b' in only.split(':')[0]: man['base'] = base(); man['targets'] = targets()
         for k in ('nylon', 'smooth', 'quilt', 'knit', 'weave'): jpg(Image.fromarray(cloth(k).astype('uint8')), 'cloth_' + k, 512, 78)
         for k in (0, 1): jpg(Image.fromarray(vest_cloth(k).astype('uint8')), 'cloth_vest_' + ('orange', 'lime')[k], 512, 82)
+        for k in (0, 1): jpg(Image.fromarray(bike_cloth(k).astype('uint8')), 'cloth_bike' + ('', '_cracked')[k], 512, 82)
         some = only.split(':')[1] if ':' in only else ''  # 'i:coat|hat' builds only those items
         if not only or 'i' in only.split(':')[0]:
-            new = dict(ex.map(item, [k for k in ITEMS.items() if re.search(some, k[0])])); new.update(ex.map(make, [k for k in MADE.items() if re.search(some, k[0])])); man['items'] = {k: v for k, v in {**(man['items'] if some else {}), **new}.items() if k in ITEMS or k in MADE}
+            new = dict(ex.map(item, [k for k in ITEMS.items() if re.search(some, k[0])])); new.update(map(make, [k for k in MADE.items() if re.search(some, k[0])])); man['items'] = {k: v for k, v in {**(man['items'] if some else {}), **new}.items() if k in ITEMS or k in MADE}
         if not only or 'e' in only.split(':')[0]: man['eyes'] = dict(ex.map(eye, [(k, f'{SYS}/eyes/materials/{k}_eye.png') for k in ('brown', 'brownlight', 'blue', 'grey', 'green', 'lightblue')]))
         if not only or 's' in only.split(':')[0]: cn = uv_canon(); man['skins'] = dict(ex.map(skin, [(k, v, cn) for k, v in SKINS.items()]))
     json.dump(man, open(f'{OUT}/people.json', 'w'), separators=(',', ':'))
