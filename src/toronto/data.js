@@ -15,9 +15,9 @@ import { place as climbing } from './climbing.data.js';
 import { place as foodcourt } from './foodcourt.data.js';
 import { place as curling } from './curling.data.js';
 import { place as carnival } from './carnival.data.js';
-import { place as village } from './village.data.js';
 import { place as highpark } from './highpark.data.js';
 import { place as ruralroad } from './ruralroad.data.js';
+import { place as village } from './village.data.js';
 
 export const TORONTO = {
   nathan,
@@ -36,7 +36,7 @@ export const TORONTO = {
   foodcourt,
   curling,
   carnival,
-  village,
   highpark,
   ruralroad,
+  village,
 };

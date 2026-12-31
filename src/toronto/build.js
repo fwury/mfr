@@ -15,6 +15,8 @@ import * as climbing from './climbing.js';
 import * as foodcourt from './foodcourt.js';
 import * as curling from './curling.js';
 import * as carnival from './carnival.js';
+import * as highpark from './highpark.js';
+import * as ruralroad from './ruralroad.js';
 import * as village from './village.js';
 
 const ALL = {
@@ -34,11 +36,9 @@ const ALL = {
   foodcourt,
   curling,
   carnival,
+  highpark,
+  ruralroad,
   village,
 };
-import * as highpark from './highpark.js';
-import * as ruralroad from './ruralroad.js';
-
-const ALL = { nathan, nathanrink, harbour, site, subway, queenwest, greathall, kensington, bluffs, condo, rouge, highpark, ruralroad };
 export const TORONTO_BUILD = Object.fromEntries(Object.entries(ALL).map(([k, m]) => [k, m.build]));
 export const TORONTO_NEEDS = Object.fromEntries(Object.entries(ALL).map(([k, m]) => [k, m.needs]));
