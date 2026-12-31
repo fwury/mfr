@@ -49,7 +49,7 @@ test('paramedics wait for the full sequence', () => {
   assert.deepEqual(sequence(ev).map((s) => s.done), [true, true, false, false]);
   for (const l of 'SAMPLE') add('sample' + l);
   add('breathing', { secs: 30 }); add('pulse', { secs: 30 }); add('pupils');
-  for (const r of HEAD_TO_TOE) add('look', { region: r });
+  for (const c of HEAD_TO_TOE) for (const k of c) add('feel', { spots: [k] });
   add('csm', { region: 'handL' }); add('csm', { region: 'footL' });
   assert.equal(readyForEMS(ev, { alert: true }), false);
   add('breathing', { secs: 12 }); add('pulse', { secs: 12 });
