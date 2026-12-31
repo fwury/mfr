@@ -21,7 +21,6 @@ These need credit wherever the game is shown or shared. All were changed here: s
 | Elvaerwyn | elvs_braided_rows | CC by | cornrows | http://www.makehumancommunity.org/node/1659 |
 | Elvaerwyn | elvs_emt_uniform_jacket_male | CC BY 4.0 | parka, puffer, hivis_jacket, rain_jacket | http://www.makehumancommunity.org/node/1953 |
 | Elvaerwyn | elvs_grump_hair | CC-BY | swept_back | http://www.makehumancommunity.org/node/2796 |
-| Elvaerwyn | elvs_hazel_hair | CC-BY | center_long | http://www.makehumancommunity.org/node/2816 |
 | Elvaerwyn | elvs_hooded_sweat_jacket1 | CC by | hoodie | http://www.makehumancommunity.org/node/1450 |
 | Elvaerwyn | elvs_jeans_straight_leg | CC by | jeans | http://www.makehumancommunity.org/node/1802 |
 | Elvaerwyn | elvs_keylth_hair | CC-BY | half_up_long | http://www.makehumancommunity.org/node/2173 |

@@ -51,3 +51,7 @@ test('a hook and a ring can be put on and cleared away', async () => {
   const p = makePerson({ age: 30 }); await loadLook(p.look); const h = new Human({ person: p }), bone = h.bone('ring_02_l'); h.setSeen({ marks: [], stuck: [{ kind: 'hook', at: [0.455, 1.045, 0.225] }, { kind: 'ring', side: 'L', finger: 'ring', swollen: 1 }] }, []); assert.ok(h.vis.stuck0 && h.vis.stuck1 && bone.scale.x > 1.3);
   h.setSeen({ marks: [] }, []); assert.ok(!h.vis.stuck0 && !h.vis.stuck1); assert.equal(bone.scale.x, 1); h.dispose();
 });
+test('lying in a helmet tips the head and leaves the body on the ground; children sit at bench height', async () => {
+  const { POSES } = await import('../src/body.js'), h = await wearing('full_helmet'); h.setPose(POSES.supine, true); h.update(0.01); const y = h.hipsY, q = h.bone('head').quaternion.clone(); h.takeOff('head'); h.heights.clear(); h.setPose(POSES.supine, true); h.update(0.01); assert.ok(Math.abs(h.hipsY - y) < 0.002); assert.ok(q.angleTo(h.bone('head').quaternion) > 0.15); h.dispose();
+  for (const age of [3, 8]) { const p = makePerson({ age }); await loadLook(p.look); const k = new Human({ person: p, pose: 'sit' }); k.update(0.01); k.group.updateMatrixWorld(true); const v = k.bone('ball_l').getWorldPosition(new THREE.Vector3()); assert.ok(v.y > 0.08, `${age}: ${v.y}`); k.dispose(); }
+});
