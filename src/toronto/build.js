@@ -26,8 +26,6 @@ import * as highpark from './highpark.js';
 import * as library from './library.js';
 import * as market from './market.js';
 import * as ruralroad from './ruralroad.js';
-import * as ferry from './ferry.js';
-import * as winterwoods from './winterwoods.js';
 import * as skatepark from './skatepark.js';
 import * as stadium from './stadium.js';
 import * as streetcar from './streetcar.js';
@@ -62,8 +60,6 @@ const ALL = {
   library,
   market,
   ruralroad,
-  ferry,
-  winterwoods,
   skatepark,
   stadium,
   streetcar,
