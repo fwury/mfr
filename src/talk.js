@@ -11,7 +11,7 @@ export const COVERS = {
   reassure: 'reassures the patient', advise: 'advises seeing a doctor or calling back if it gets worse', clear: 'tells everyone to stand clear', crowd: 'asks for people to be kept back',
 };
 const DOES = {
-  call911: 'agrees to call 911 now', getAED: 'agrees to go and get an AED now', holdHead: 'agrees to hold the patient’s head still now', shown: 'was shown or told how to hold the head, as well as being asked', pressHere: 'agrees to take over pressing on the wound now', stop: 'was told to stop what they are doing',
+  call911: 'agrees to call 911 now', getAED: 'agrees to go and get an AED now', holdHead: 'agrees to hold the patient’s head still now', shown: 'was shown or told how to hold the head, as well as being asked', pressHere: 'agrees to take over pressing on the wound now', stopTraffic: 'agrees to go and stop the traffic, sleds or other people coming through', stop: 'was told to stop what they are doing',
   squeeze: 'the patient squeezes the trainee’s hands', pushFeet: 'the patient pushes with their feet', wiggleFingers: 'the patient wiggles their fingers', wiggleToes: 'the patient wiggles their toes', openMouth: 'the patient opens their mouth', openEyes: 'the patient opens their eyes',
 };
 const CALL = {
@@ -44,6 +44,7 @@ const past = (chat) => (chat.length ? chat.map(([w, t]) => `${w}: ${t}`).join('\
 const STATE = {
   A: 'Awake, alert and able to talk normally.',
   V: 'Drowsy. Reacts only when spoken to: eyes open briefly, then one or two slurred, confused words. Can’t give a history.',
+  mute: 'Awake and frightened, but cannot speak, cough or make any sound. Never replies in words.',
   P: 'Does not react to voice at all. Never replies.', U: 'Unresponsive. Never replies.',
 };
 /** c: { patient: {name, age, sex, loc, facts, does}, people: [{id, look, name, doing, facts}], lookingAt, touch, hands, aed, chat, said } */
@@ -51,9 +52,9 @@ export function scenePrompt(c) {
   const p = c.patient;
   return `${RULES}
 
-PLACE: a paved plaza in a park, beside the community hall. Saturday afternoon.
+PLACE: ${c.place ?? 'a paved plaza in a park, beside the community hall. Saturday afternoon'}.
 
-PATIENT (id: patient), lying on the ground: ${p.name}, ${p.age}, ${p.sex}. ${STATE[p.loc]}
+PATIENT (id: patient), ${c.patient.pose ?? 'lying on the ground'}: ${p.name}, ${p.age}, ${p.sex}. ${STATE[p.loc]}
 What the patient would say if asked, in their own words. Never volunteer it:
 ${p.facts.map(([q, a]) => `- ${q} → ${a}`).join('\n') || '- (nothing)'}
 The trainee is touching: ${c.touch ? `${c.touch}. The patient can feel exactly that, and says so only if asked.` : 'nothing the patient could name. If asked which finger or toe, they say they aren’t being touched there.'}

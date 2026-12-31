@@ -308,4 +308,6 @@ export function trolleyBag() {
   const st = canvasTex(256, 64, (c, w, h) => { c.fillStyle = '#a3231b'; c.fillRect(0, 0, w, h); c.fillStyle = '#f5f4ee'; c.font = '700 40px Barlow, Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('PARAMEDIC', w / 2, h / 2 + 2); }); g.add(mesh(new THREE.PlaneGeometry(0.2, 0.05), std('#ffffff', { map: st, roughness: 0.55 }), 0, 0.132, 0.1655));
   return g;
 }
-export { mesh, std, box };
+export { mesh, std, box, foliage, canvasTex, metres, model, wind };
+/** The loaded park art, for the other places to share. */
+export const art = () => ({ T, GEO, ENV });

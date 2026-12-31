@@ -6,8 +6,8 @@ export function createPatient(o = {}) {
   return {
     base: { hr: 76, rr: 15, loc: 'A', ...o.base },
     hr: o.base?.hr ?? 76, rr: o.base?.rr ?? 15, depth: 1, loc: o.base?.loc ?? 'A',
-    volume: 5000, o2: 98, arrest: false, shocks: 0, perfusion: 1, tense: 0,
-    wound: null, injury: null, dressings: {}, irregular: false,
+    volume: o.volume ?? 5000, o2: o.base?.o2 ?? 98, arrest: false, shocks: 0, perfusion: 1, tense: 0,
+    wound: null, injury: null, dressings: {}, irregular: false, look: o.look ?? {}, // look: signs that belong to the condition itself
   };
 }
 
@@ -54,7 +54,7 @@ export function step(p, dt, env = {}) {
   p.rr = rr === 0 ? 0 : (p.rr || rr) + (rr - (p.rr || rr)) * ease;
   p.depth += (1 - 0.45 * s - p.depth) * ease;
   p.perfusion += (1 - 0.8 * s - p.perfusion) * ease;
-  p.o2 = clamp(p.o2 + (p.rr > 7 ? dt * 0.4 : -dt * 0.22) + (env.breaths ?? 0) * 2.2, 30, 98);
+  p.o2 = clamp(p.o2 + (p.rr > 7 ? dt * 0.4 : -dt * 0.22) + (env.breaths ?? 0) * 2.2, 30, Math.max(p.base.o2 ?? 98, env.breaths ? 98 : 0, p.o2 > (p.base.o2 ?? 98) ? p.o2 - dt * 0.05 : 0));
   const drop = Math.max(s > 0.85 ? 3 : s > 0.7 ? 2 : s > 0.5 ? 1 : 0, p.o2 < 60 ? 3 : p.o2 < 78 ? 1 : 0);
   p.loc = LOC[Math.max(LOC.indexOf(p.base.loc), drop)];
   if (p.o2 < 42 || s >= 1) p.arrest = true;
@@ -72,13 +72,13 @@ export function shock(p) {
 
 /** What can be seen and felt. Everything here is derived, never set directly. */
 export function signs(p) {
-  const s = p.arrest ? 1 : p.shockLevel ?? 0;
+  const s = p.arrest ? 1 : p.shockLevel ?? 0, l = p.look ?? {};
   return {
-    pale: clamp(s * 1.4), wet: p.arrest ? 0.2 : clamp(s * 1.7), cyan: clamp((90 - p.o2) / 25),
-    cool: s > 0.28, radial: !p.arrest && s < 0.72, carotid: !p.arrest,
+    pale: clamp(Math.max(s * 1.4, l.pale ?? 0)), wet: l.soaked ? 1 : clamp(Math.max(p.arrest ? 0.2 : s * 1.7, l.wet ?? 0)), cyan: clamp(Math.max((90 - p.o2) / 25, l.cyan ?? 0)), flush: p.arrest ? 0 : clamp((l.flush ?? 0) - s),
+    cool: !l.hot && (s > 0.28 || !!l.cool || (l.pale ?? 0) > 0.45), hot: !!l.hot, radial: !p.arrest && s < 0.72, carotid: !p.arrest,
     strength: p.arrest ? 0 : clamp(1 - s * 0.85, 0.15),
     capRefill: p.arrest ? 6 : 1.2 + 3.4 * s,
-    pupils: p.o2 < 60 || p.arrest ? 0.9 : 0.4,
+    pupils: l.pin && !p.arrest ? 0.03 : p.o2 < 60 || p.arrest ? 0.9 : 0.4,
   };
 }
 export const isUnstable = (p) => p.arrest || p.loc !== 'A' || (p.shockLevel ?? 0) > 0.3 || p.o2 < 90;

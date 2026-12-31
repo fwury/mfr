@@ -1,0 +1,9 @@
+// Test page for the places and positions only (not shipped): VIEW=places node build.js
+import * as THREE from 'three';
+import { Human, POSES, sidePose, loadLibrary } from './body.js'; import { loadLook } from './assets.js'; import { makePerson } from './people.js'; import { loadPark } from './park.js'; import { createWorld, shootCrowd } from './world.js'; import * as SIT from './situations.js';
+const c = document.querySelector('canvas'), r = new THREE.WebGLRenderer({ canvas: c, antialias: true, preserveDrawingBuffer: true }), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, 1, 0.04, 260);
+r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; let W, H;
+window.V = { THREE, r, scene, cam, SIT, get W() { return W; }, get H() { return H; }, async init(crowd = true) { await loadLibrary('assets/people/'); await loadPark('assets/park/', r); if (crowd) { const p = []; const seen = new Set(); while (p.length < 12) { const x = makePerson({ role: 'bystander', sex: p.length % 2 ? 'female' : 'male' }), id = x.look.clothes[0].id; if (seen.has(id) && seen.size < 11) continue; seen.add(id); await loadLook(x.look); p.push(x); } await shootCrowd(r, p); } },
+  async show(o, quality = 'high') { W?.dispose(); H?.dispose(); const s = SIT.roll(o); W = await createWorld(scene, r, s, { quality }); const p = makePerson({ sex: s.sex, age: s.age }); await loadLook(p.look); H = new Human({ person: p, pose: s.pose === 'curled' ? sidePose(1) : POSES[s.pose] }); scene.add(H.group); if (s.wound) H.setWound(H.surface(s.wound.region)); return s; },
+  shot(w, h, at, look, fov = 62) { r.setSize(w, h, false); cam.aspect = w / h; cam.fov = fov; cam.updateProjectionMatrix(); cam.position.set(...at); cam.lookAt(...look); H?.update(0.001); H?.group.updateMatrixWorld(true); W.tick(20, 0.05, null, cam.position); r.render(scene, cam); return { ...r.info.render, ...r.info.memory }; } };
+window.ready = 1;

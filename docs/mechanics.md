@@ -186,6 +186,8 @@ Each condition acts on these variables, and everything you observe is calculated
 
 ## 8. Building a scenario
 
+Built so far: Claude or the game picks the problem, place, position and people's words. See `environments.md`. Twists, difficulty and seed codes are not built.
+
 1. **Scope:** SFA or MFR, plus your settings.
 2. **Core problem and severity,** weighted toward your weak areas.
 3. **Patient:** age, history, medications, allergies, personality, all plausible together.

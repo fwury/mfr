@@ -1,0 +1,187 @@
+// Puts a place together around the patient. The rest of the game expects the patient at the centre of the world, so the place is moved and turned until the chosen spot is there.
+import * as THREE from 'three';
+import { Build, loadGround, setBase, skyline, parts, CARS, CANVAS } from './kit.js';
+import { BUILD, NEEDS } from './places.js';
+import { Human, POSES } from './body.js';
+import { maker } from './situations.js';
+
+const V3 = THREE.Vector3, PI = Math.PI;
+export const setPlaces = setBase;
+
+/* ---------- sky, light and weather ---------- */
+// top, horizon, ground bounce, light colour and strength, height of the sun, cloud cover, fog
+const SKY = {
+  morning: ['#4f8fcf', '#dfe6e2', '#8d8a78', '#ffe2bd', 3.0, 0.5, 0.35, 0.0035], day: ['#3f82cc', '#cfdfe8', '#8d8a78', '#fff6ea', 3.4, 0.95, 0.35, 0.003],
+  evening: ['#4a6fa8', '#f3c08c', '#857463', '#ffc081', 2.6, 0.24, 0.4, 0.004], night: ['#0a1020', '#1c2536', '#14161a', '#ffe9cc', 2.3, 1.05, 0.2, 0.01],
+};
+const COVER = { clear: null, cloudy: ['#8f9aa3', '#ccd2d4', 0.95, 1.1, 0.006], rain: ['#6d777f', '#a7b0b4', 1, 0.75, 0.016], snow: ['#a9b2ba', '#dfe4e8', 1, 0.9, 0.017] };
+function sky(time, weather, az) {
+  const s = SKY[time] ?? SKY.day, c = COVER[weather], dim = time === 'night' ? 0.16 : time === 'evening' ? 0.62 : 1, col = (x) => new THREE.Color(x), m = (a, k) => col(a).multiplyScalar(k);
+  const top = c ? m(c[0], dim) : col(s[0]), hor = c ? m(c[1], dim) : col(s[1]), h = s[5], dir = new V3(Math.cos(h) * Math.sin(az), Math.sin(h), Math.cos(h) * Math.cos(az));
+  return { top, hor, gnd: m(s[2], c ? dim : 1), key: col(s[3]).lerp(col('#ffffff'), c && time !== 'night' ? 0.7 : 0), power: s[4] * (c && time !== 'night' ? 0.32 * c[3] : 1), dir, cover: c ? c[2] : s[6], fog: Math.max(s[7], c ? c[4] : 0), sun: c ? 0 : time === 'night' ? 0 : 1, night: time === 'night' };
+}
+const SKY_V = 'varying vec3 vD; void main() { vD = position; vec4 p = projectionMatrix * mat4(mat3(modelViewMatrix)) * vec4(position, 1.0); gl_Position = p.xyww; }';
+const SKY_F = `varying vec3 vD; uniform vec3 uTop, uHor, uGnd, uDir, uSunC; uniform float uCover, uSun, uNight, uGrey, uT;
+  float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
+  float fb(vec2 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 5; i++) { s += a * n2(p); p = p * 2.03 + 17.0; a *= 0.5; } return s; }
+  void main() { vec3 d = normalize(vD); float e = d.y; vec3 c = mix(uHor, uTop, pow(clamp(e, 0.0, 1.0), 0.48));
+    float g = max(dot(d, uDir), 0.0); c += uSunC * uSun * (pow(g, 900.0) * 14.0 + pow(g, 12.0) * 0.22);
+    if (e > 0.0) { vec2 p = d.xz / (e + 0.16); float k = smoothstep(1.02 - uCover, 1.42 - uCover, fb(p * 1.25 + uT * 0.004) + 0.22) * smoothstep(0.0, 0.16, e); vec3 lit = mix(uHor * 1.12, vec3(dot(uHor, vec3(0.34))) * 1.25, 0.35) * (0.78 + 0.34 * fb(p * 2.4)); c = mix(c, lit, k * 0.88);
+      if (uNight > 0.5) c += (1.0 - k) * step(0.9975, h2(floor(d.xz / (e + 0.3) * 260.0))) * 0.5; }
+    else c = mix(uHor, uGnd, smoothstep(0.0, -0.12, e));
+    c = mix(c, vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), uGrey); gl_FragColor = vec4(c, 1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }`;
+function dome(s, grey) { const u = { uTop: { value: s.top }, uHor: { value: s.hor }, uGnd: { value: s.gnd }, uDir: { value: s.dir }, uSunC: { value: s.key }, uCover: { value: s.cover }, uSun: { value: s.sun }, uNight: { value: s.night ? 1 : 0 }, uGrey: { value: grey }, uT: { value: 0 } }; const m = new THREE.Mesh(new THREE.SphereGeometry(100, 40, 24), new THREE.ShaderMaterial({ uniforms: u, vertexShader: SKY_V, fragmentShader: SKY_F, side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false })); m.frustumCulled = false; m.renderOrder = -10; return m; }
+/** Light from all around. Most of the blue is taken out, so shade on skin is never mistaken for cyanosis. */
+function surround(renderer, s, warm) {
+  const sc = new THREE.Scene(); if (s) sc.add(dome(s, 0.6)); else { const m = (c, k) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.BackSide }); sc.add(new THREE.Mesh(new THREE.BoxGeometry(30, 12, 30), [m('#dedbd4', 0.9), m('#dedbd4', 0.9), m(warm ? '#fff0dc' : '#f4f7f8', 1.7), m('#cfc6b8', 1.05), m('#dedbd4', 0.9), m('#dedbd4', 0.9)])); }
+  const p = new THREE.PMREMGenerator(renderer), rt = p.fromScene(sc, 0.03, 0.1, 200); p.dispose(); sc.traverse((o) => { o.geometry?.dispose(); [o.material].flat().forEach((x) => x?.dispose()); }); return rt;
+}
+function falling(kind) {
+  const n = kind === 'rain' ? 900 : 1300, R = 13, H = 9, pos = new Float32Array(n * (kind === 'rain' ? 6 : 3)), at = Array.from({ length: n }, () => [(Math.random() - 0.5) * 2 * R, Math.random() * H, (Math.random() - 0.5) * 2 * R, Math.random() * 6]);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); const o = kind === 'rain' ? new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#c5d0d6', transparent: true, opacity: 0.32, fog: false })) : new THREE.Points(g, new THREE.PointsMaterial({ color: '#ffffff', size: 0.045, transparent: true, opacity: 0.85, map: dot(), alphaTest: 0.1, fog: false })); o.frustumCulled = false;
+  o.userData.tick = (t, dt, cam) => { const wrap = (v, c) => ((((v - c + R) % (2 * R)) + 2 * R) % (2 * R)) + c - R; at.forEach((p, i) => { p[1] -= dt * (kind === 'rain' ? 8.5 : 0.95); if (p[1] < -0.2) p[1] += H; if (kind === 'snow') p[0] += Math.sin(t + p[3]) * dt * 0.25; const x = wrap(p[0], cam.x), z = wrap(p[2], cam.z); if (kind === 'rain') pos.set([x, p[1], z, x + 0.02, p[1] + 0.3, z], i * 6); else pos.set([x, p[1], z], i * 3); }); g.attributes.position.needsUpdate = true; };
+  return o;
+}
+let DOT; const dot = () => (DOT ??= (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), r = g.createRadialGradient(16, 16, 1, 16, 16, 15); r.addColorStop(0, '#fff'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c); })());
+
+/* ---------- people in the distance: pictures taken of real bodies ---------- */
+export const CAST = ['stand', 'watch', 'stand', 'cheer', 'walk', 'walk', 'run', 'run', 'watch', 'stand', 'walk', 'cheer'], N = 12, CW = 192, CH = 384, WIDE = 1.15, TALL = 2.3;
+let atlas = null;
+/** Photograph a dozen people from three sides. Done once, in the background; the crowd appears when it's ready. */
+export async function shootCrowd(renderer, people) {
+  const sc = new THREE.Scene(), cam = new THREE.OrthographicCamera(-WIDE / 2, WIDE / 2, TALL, 0, 0.1, 20), rt = new THREE.WebGLRenderTarget(CW * N, CH * 3, { type: THREE.HalfFloatType, samples: 4 }); sc.environment = surround(renderer, null, 0).texture; sc.environmentIntensity = 0.8; const l = new THREE.DirectionalLight('#fff', 1.6); l.position.set(1, 3, 3); sc.add(l);
+  rt.texture.generateMipmaps = true; rt.texture.minFilter = THREE.LinearMipmapLinearFilter; const clear = renderer.getClearColor(new THREE.Color()), alpha = renderer.getClearAlpha(), auto = renderer.autoClear;
+  for (let i = 0; i < N; i++) {
+    const h = new Human({ person: people[i % people.length], pose: 'stand' }), k = CAST[i]; sc.add(h.group);
+    if (k === 'walk' || k === 'run') { const a = k === 'run' ? 0.8 : 0.42, f = i % 2 ? 1 : -1; h.over = { thighL: [-f * a, 0, 0], thighR: [f * a, 0, 0], shinL: [f > 0 ? 0.25 : a * 1.5, 0, 0], shinR: [f > 0 ? a * 1.5 : 0.25, 0, 0], upperArmL: [f * a * 0.8, 0, -0.25], upperArmR: [-f * a * 0.8, 0, 0.25], forearmL: [k === 'run' ? -1.5 : -0.4, 0, 0], forearmR: [k === 'run' ? -1.5 : -0.4, 0, 0] }; }
+    if (k === 'cheer') h.over = { upperArmL: [-2.3, 0, -0.5], upperArmR: [-2.5, 0, 0.4], forearmL: [-0.6, 0, 0], forearmR: [-0.4, 0, 0] }; if (k === 'watch') h.over = { upperArmL: [-0.55, 0, 0.15], upperArmR: [-0.55, 0, -0.15], forearmL: [-1.5, 0, 0.9], forearmR: [-1.5, 0, -0.9] };
+    for (let t = 0; t < 4; t++) h.update(0.4); 
+    [0.25, PI / 2, PI].forEach((a, r) => { cam.position.set(Math.sin(a) * 6, 0, Math.cos(a) * 6); cam.lookAt(0, 0, 0); rt.viewport.set(i * CW, r * CH, CW, CH); rt.scissor.set(i * CW, r * CH, CW, CH); rt.scissorTest = true; renderer.setRenderTarget(rt); renderer.setClearColor(0x808080, 0); renderer.autoClear = true; renderer.render(sc, cam); });
+    renderer.setRenderTarget(null); h.dispose(); await new Promise((r) => setTimeout(r, 30));
+  }
+  renderer.setClearColor(clear, alpha); renderer.autoClear = auto; atlas = rt.texture; return atlas;
+}
+class Crowd {
+  constructor(group, list, tint) {
+    const n = list.length; this.list = list; this.uv = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); const g = new THREE.PlaneGeometry(WIDE, TALL).translate(0, TALL / 2, 0); g.setAttribute('aUv', this.uv);
+    const m = new THREE.MeshBasicMaterial({ map: atlas, alphaTest: 0.4, color: tint, side: THREE.DoubleSide }); m.onBeforeCompile = (s) => { s.vertexShader = 'attribute vec4 aUv;\n' + s.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n vMapUv = aUv.xy + uv * aUv.zw;'); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb /= max(diffuseColor.a, 0.4);'); }; m.customProgramCacheKey = () => 'crowd';
+    this.mesh = new THREE.InstancedMesh(g, m, n); this.mesh.frustumCulled = false; this.blob = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.75, 0.55).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: '#000', map: dot(), transparent: true, opacity: 0.42, depthWrite: false }), n); this.blob.frustumCulled = false; group.add(this.mesh, this.blob);
+  }
+  tick(t, dt, cam) { // cam: the camera, in the place's own coordinates
+    const M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new V3(0, 1, 0), one = new V3(1, 1, 1);
+    this.list.forEach((p, i) => {
+      if (p.path) { p.s = (p.s + dt * p.speed) % p.len; let s = p.s, k = 0; while (k < p.legs.length - 1 && s > p.legs[k].l) s -= p.legs[k++].l; const L = p.legs[k]; p.x = L.a[0] + L.d[0] * s + p.dx * L.d[1]; p.z = L.a[1] + L.d[1] * s - p.dx * L.d[0]; p.yaw = Math.atan2(L.d[0], L.d[1]); }
+      const face = Math.atan2(cam.x - p.x, cam.z - p.z), d = ((p.yaw - face + PI * 5) % (2 * PI)) - PI, a = Math.abs(d), row = a < 0.95 ? 0 : a < 2.2 ? 1 : 2, flip = row === 1 ? d > 0 : p.flip, bob = p.path && !p.glide ? Math.abs(Math.sin(t * p.speed * 2.6 + p.ph)) * 0.045 : p.kind === 'cheer' ? Math.max(0, Math.sin(t * 4.2 + p.ph)) * 0.05 : 0, y = p.y + (p.ground ? p.ground(p.x, p.z) : 0);
+      this.uv.setXYZW(i, (p.c + (flip ? 1 : 0)) / N, row / 3, flip ? -1 / N : 1 / N, 1 / 3); q.setFromAxisAngle(up, face); one.setScalar(p.path && Math.hypot(cam.x - p.x, cam.z - p.z) < 1.3 ? 0.001 : p.k); this.mesh.setMatrixAt(i, M.compose(new V3(p.x, y + bob, p.z), q, one)); q.identity(); this.blob.setMatrixAt(i, M.compose(new V3(p.x, y + 0.02, p.z), q, one));
+    });
+    this.uv.needsUpdate = this.mesh.instanceMatrix.needsUpdate = this.blob.instanceMatrix.needsUpdate = true;
+  }
+}
+
+/* ---------- hazards you can see and hear ---------- */
+const HAZARD = { traffic: null, sleds: null, fumes: 'gas', chlorine: 'gas', stove: 'fire', fire: 'fire', machine: 'machine', electric: 'electric' };
+export const HURT = { car: 'A car hit you.', sled: 'A sled hit you.', fire: 'You were burned.', electric: 'You were electrocuted.', machine: 'You were caught in the machine.', gas: 'You were overcome by fumes.' };
+function flame(k = 1) { const g = new THREE.Group(); for (let i = 0; i < 5; i++) { const m = new THREE.Mesh(new THREE.ConeGeometry(0.09 * k, 0.5 * k, 7), new THREE.MeshBasicMaterial({ color: new THREE.Color(['#ff7a1f', '#ffb03a', '#ff5a10', '#ffd060', '#ff8a2a'][i]).multiplyScalar(1.8), transparent: true, opacity: 0.8 })); m.position.set(Math.cos(i * 1.26) * 0.08 * k, 0.2 * k, Math.sin(i * 1.26) * 0.08 * k); g.add(m); } for (let i = 0; i < 6; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot(), color: '#3a3836', transparent: true, opacity: 0.35, depthWrite: false })); s.userData.p = i / 6; g.add(s); } g.userData.tick = (t) => g.children.forEach((m, i) => { if (m.isSprite) { const p = (t * 0.35 + m.userData.p) % 1; m.position.set(Math.sin(p * 5 + i) * 0.12, 0.4 + p * 1.2, 0); m.scale.setScalar(0.25 + p * 0.8); m.material.opacity = 0.4 * (1 - p); } else { m.scale.y = 0.8 + 0.45 * Math.sin(t * 9 + i * 2); m.rotation.z = 0.15 * Math.sin(t * 7 + i); } }); return g; }
+function hazardLook(kind, h, group) {
+  const o = new THREE.Group(); o.position.set(h.x, 0, h.z); group.add(o);
+  if (kind === 'fire' && h.flame) { const f = flame(); f.position.set(h.flame[0] - h.x, h.flame[1], h.flame[2] - h.z); o.add(f); o.userData.tick = f.userData.tick; }
+  if (kind === 'electric') { const w = new THREE.Mesh(new THREE.CircleGeometry(0.75, 26).rotateX(-PI / 2).scale(1.2, 1, 0.8), new THREE.MeshStandardMaterial({ color: '#20262a', roughness: 0.04, metalness: 0.5, transparent: true, opacity: 0.75 })); w.position.y = 0.008; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot(), color: '#bfe3ff', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })), c = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.022, 6, 20, 4).rotateX(PI / 2), new THREE.MeshStandardMaterial({ color: '#1b1d1e' })); c.position.y = 0.03; s.position.set(0.28, 0.08, 0); o.add(w, s, c); o.userData.tick = (t) => { const on = Math.sin(t * 2.1) + Math.sin(t * 5.3) > 1.1 && Math.sin(t * 60) > -0.2; s.scale.setScalar(on ? 0.5 + 0.3 * Math.sin(t * 91) : 0.001); }; }
+  if (kind === 'machine') { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.3, 6).rotateZ(PI / 2), new THREE.MeshStandardMaterial({ color: '#d9b63a', roughness: 0.5 })), k = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.24, 0.05), new THREE.MeshStandardMaterial({ color: '#c4362b' })); m.add(k); m.position.set(-0.9, 0.62, 0.7); m.rotation.y = 0.9; o.add(m); o.userData.tick = (t) => { m.rotation.x = t * 14; }; }
+  if (kind === 'gas' && h.cloud) { for (let i = 0; i < 12; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot(), color: '#d3dc8e', transparent: true, opacity: 0.2, depthWrite: false })); s.position.set((Math.random() - 0.3) * 2.6, 0.2 + Math.random() * 1, (Math.random() - 0.5) * 2.6); s.scale.setScalar(1.6 + Math.random()); s.userData.y = s.position.y; o.add(s); } o.userData.tick = (t) => o.children.forEach((s, i) => { s.position.y = s.userData.y + 0.12 * Math.sin(t * 0.5 + i); }); }
+  return o;
+}
+
+/* ---------- the world ---------- */
+export async function createWorld(scene, renderer, sit, { quality = 'high' } = {}) {
+  await loadGround(NEEDS[sit.place]);
+  const rnd = maker(sit.seed ^ 0x5f3759df), low = quality === 'low', dim = sit.time === 'night' || sit.time === 'evening', b = new Build({ low, rnd, wet: sit.weather === 'rain' });
+  const v = { event: sit.event, occasion: sit.occasion, time: sit.time, weather: sit.weather, crowd: sit.crowd, dim, season: sit.place === 'winter' ? 'winter' : rnd() < 0.25 ? 'autumn' : 'summer' }, d = BUILD[sit.place](b, v, scene, { quality });
+  const [sx, sz, yaw, sy = 0] = d.spots[sit.spot], c = Math.cos(yaw), s = Math.sin(yaw), group = new THREE.Group(), own = [];
+  const out = (x, z) => ({ x: (x - sx) * c - (z - sz) * s, z: (x - sx) * s + (z - sz) * c }), into = (x, z) => ({ x: x * c + z * s + sx, z: -x * s + z * c + sz });
+  group.add(b.finish()); group.rotation.y = -yaw; { const o = out(0, 0); group.position.set(o.x, -sy, o.z); } scene.add(group);
+  const W = { group, sit, sun: null, controls: [], hazards: [], hit: null, shift: new V3(), held: false };
+
+  /* light */
+  let env = null; scene.fog = null; scene.environmentRotation.set(0, 0, 0);
+  if (d.native) {
+    const g = d.native.g, w = d.native.w; scene.environment = g.environment; scene.environmentIntensity = g.environmentIntensity; W.sun = w.sun; w.sun.removeFromParent(); w.sun.position.applyAxisAngle(new V3(0, 1, 0), -yaw); own.push(w.sun);
+    const sk = g.children.find((o) => o.renderOrder === -10); sk.removeFromParent(); sk.rotation.y = -yaw; scene.environmentRotation.y = -yaw; own.push(sk); W.native = w;
+  } else if (d.indoor) {
+    env = surround(renderer, null, d.indoor.warm); scene.environment = env.texture; scene.environmentIntensity = d.indoor.env; scene.background = new THREE.Color('#15181a');
+    W.sun = new THREE.DirectionalLight(d.indoor.warm ? '#ffeacb' : '#f7fbff', d.indoor.key); W.sun.position.set(2.5, 12, 3); own.push(W.sun);
+  } else {
+    const k = sky(sit.time, sit.weather, rnd() * PI * 2); env = surround(renderer, k); scene.environment = env.texture; scene.environmentIntensity = k.night ? 2.2 : sit.time === 'evening' ? 1.25 : 1.1; const m = dome(k, 0); own.push(m); W.sky = m; scene.fog = new THREE.FogExp2(k.hor.clone().multiplyScalar(k.night ? 0.7 : 0.95), k.fog);
+    W.sun = new THREE.DirectionalLight(k.key, k.power); W.sun.position.copy(k.dir).multiplyScalar(16); own.push(W.sun); const far = skyline(d.skyline ?? 'trees', new THREE.Color(sit.place === 'winter' ? '#8d99a0' : d.skyline ? '#7d8890' : '#55694a').multiplyScalar(k.night ? 0.35 : 1)); far.position.x = -group.position.x * 0; group.add(far);
+    if (sit.weather === 'rain' || sit.weather === 'snow') { const f = falling(sit.weather); own.push(f); W.falling = f; }
+  }
+  W.sun.castShadow = !low; Object.assign(W.sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: 0.5, far: 34 }); W.sun.shadow.mapSize.setScalar(low ? 1024 : 2048); W.sun.shadow.bias = -0.0004; W.sun.shadow.normalBias = 0.03; W.sun.shadow.radius = 3;
+  if (dim) for (const [x, y, z, col, k = 22] of (d.lights ?? []).slice(0, 3)) { const l = new THREE.PointLight(col, k, 26, 1.7); l.position.set(x, y, z); group.add(l); }
+  own.forEach((o) => scene.add(o));
+
+  /* what you can walk through, and on */
+  const solids = b.solids.map((q) => ({ ...out(q.x, q.z), hw: q.hw, hd: q.hd, c: Math.cos(q.yaw - yaw), s: Math.sin(q.yaw - yaw) }));
+  const level = (x, z) => { const p = into(x, z); let y = d.ground ? d.ground(p.x, p.z) : 0; for (const h of b.heights) { const dx = p.x - h.x, dz = p.z - h.z, X = dx * Math.cos(h.yaw) - dz * Math.sin(h.yaw), Z = dx * Math.sin(h.yaw) + dz * Math.cos(h.yaw); if (Math.abs(X) > h.hw || Math.abs(Z) > h.hd) continue; y = Math.max(y, Array.isArray(h.h) ? h.h[0] + (h.h[1] - h.h[0]) * (h.along === 'x' ? (X / h.hw + 1) / 2 : (Z / h.hd + 1) / 2) : h.h); } return y - sy; };
+  const push = (x, z, r) => { for (let n = 0; n < 2; n++) for (const q of solids) { const dx = x - q.x, dz = z - q.z, X = dx * q.c - dz * q.s, Z = dx * q.s + dz * q.c, ex = q.hw + r - Math.abs(X), ez = q.hd + r - Math.abs(Z); if (ex <= 0 || ez <= 0) continue; let nx = X, nz = Z; if (ex < ez) nx = Math.sign(X || 1) * (q.hw + r); else nz = Math.sign(Z || 1) * (q.hd + r); x = q.x + nx * q.c + nz * q.s; z = q.z - nx * q.s + nz * q.c; } return { x, z }; };
+  const [x0, x1, z0, z1] = d.bounds, keep = (x, z) => { const p = into(x, z), X = Math.min(x1, Math.max(x0, p.x)), Z = Math.min(z1, Math.max(z0, p.z)); return X === p.x && Z === p.z ? { x, z } : out(X, Z); };
+  const free = (x, z, r = 0.3) => { const p = push(x, z, r), k = keep(x, z); return Math.hypot(p.x - x, p.z - z) < 0.02 && Math.hypot(k.x - x, k.z - z) < 0.02; };
+  Object.assign(W, {
+    height: (x, z) => level(x + W.shift.x, z + W.shift.z), free: (x, z, r) => free(x + W.shift.x, z + W.shift.z, r),
+    resolve: (x, z, r = 0.28) => { const p = push(x + W.shift.x, z + W.shift.z, r), k = keep(p.x, p.z); return { x: k.x - W.shift.x, z: k.z - W.shift.z }; },
+    /** The closest clear place to stand, with a clear line to the patient if possible. */
+    near(x, z, r = 0.35, away = 0) { for (let R = 0; R < 6; R += 0.3) for (let i = 0; i < (R ? 14 : 1); i++) { const a = i * 0.449 + R, X = x + Math.cos(a) * R, Z = z + Math.sin(a) * R; if (Math.hypot(X, Z) >= away && W.free(X, Z, r) && W.sees(X, Z)) return new V3(X, 0, Z); } return new V3(x, 0, z); },
+    sees(x, z) { const l = Math.hypot(x, z); for (let q = 1.1; q < l; q += 0.35) if (!W.free((x / l) * q, (z / l) * q, 0.16)) return false; return true; },
+    /** Moving the patient off a seat: the whole place slides, so that they stay at the centre. */
+    slide(dx, dz) { W.shift.x += dx; W.shift.z += dz; group.position.x -= dx; group.position.z -= dz; for (const o of own) if (o === W.sun) { /* light keeps its direction */ } },
+  });
+  const far = (p) => { const q = out(...p); return new V3(q.x, 0, q.z); }; W.post = far(d.post); W.entryAt = () => far(d.entry).sub(W.shift); W.aedAt = () => { const p = far(d.aed).sub(W.shift); return p; };
+  { // where the player walks in from: a clear line, as far off as the place allows, preferably from the first aid post
+    const pa = Math.atan2(W.post.x, W.post.z); let best = null; for (let i = 0; i < 36; i++) { const a = (i / 36) * PI * 2; let r = 1.5; while (r < (d.indoor ? 13 : 20) && free(Math.sin(a) * (r + 0.4), Math.cos(a) * (r + 0.4), 0.3)) r += 0.4; while (r > 2 && !free(Math.sin(a) * r, Math.cos(a) * r, 0.75)) r -= 0.4; const k = Math.cos(a - pa) * 4 + (sit.pose.startsWith('sit') || /tripod|slump/.test(sit.pose) ? Math.cos(a) * 3 : 0), inLane = d.lanes?.some((L) => L.kind === 'car' && Math.abs(into(Math.sin(a) * r, Math.cos(a) * r).z - L.a[1]) < 2.4); if (inLane) continue; if (!best || r + k > best.v) best = { v: r + k, r, a }; } W.start = { x: Math.sin(best.a) * best.r, z: Math.cos(best.a) * best.r, yaw: best.a };
+  }
+
+  /* the crowd, leaving room round the patient and the way in */
+  const gang = [], clearOf = (x, z, r) => { const p = out(x, z), l = Math.hypot(W.start.x, W.start.z), t = Math.max(0, Math.min(1, (p.x * W.start.x + p.z * W.start.z) / (l * l))); return Math.hypot(p.x, p.z) > r && Math.hypot(p.x - W.start.x * t, p.z - W.start.z * t) > 1.1; }, face = { 'z-': PI, 'z+': 0 };
+  const of = (k) => { const a = CAST.map((x, i) => [x, i]).filter(([x]) => (k === 'cheer' ? /cheer|stand|watch/ : k === 'run' ? /run/ : k === 'walk' ? /walk/ : /stand|watch/).test(x)); let n = a[Math.floor(rnd() * a.length)][1]; if (n === of.was) n = a[Math.floor(rnd() * a.length)][1]; return (of.was = n); };
+  for (const a of d.crowd ?? []) for (let i = 0; i < a.n * (low ? 0.5 : 1); i++) { const x = a.x + (rnd() - 0.5) * a.w; let z = a.z + (rnd() - 0.5) * a.d, y = 0; if (a.rise) { const k = Math.round(Math.abs(z - a.rise[0]) / 0.7); z = a.rise[0] + Math.sign(z - a.rise[0]) * k * 0.7 - Math.sign(z - a.rise[0]) * 0.36; y = 0.02 + k * 0.4; } if (!clearOf(x, z, 4) || (!a.rise && !free(out(x, z).x, out(x, z).z, 0.12))) continue; const p = out(x, z); if (!a.rise) { y = level(p.x, p.z) + sy; solids.push({ x: p.x, z: p.z, hw: 0.16, hd: 0.16, c: 1, s: 0 }); } gang.push({ x, z, y, yaw: a.face ? face[a.face] + (rnd() - 0.5) * 0.7 : Math.atan2(sx - x, sz - z) + (rnd() - 0.5) * 1.6, c: of(a.kind), kind: a.kind, k: 0.93 + rnd() * 0.1, ph: rnd() * 6, flip: rnd() < 0.5 }); }
+  for (const w of d.walkers ?? []) { const legs = w.path.slice(1).map((q, i) => { const a = w.path[i], l = Math.hypot(q[0] - a[0], q[1] - a[1]); return { a, l, d: [(q[0] - a[0]) / l, (q[1] - a[1]) / l] }; }), len = legs.reduce((t, L) => t + L.l, 0); if (w.path.some((p, i) => i && segDist(sx, sz, w.path[i - 1], p) < (sit.place === 'arena' ? 2.6 : 1.5))) { if (sit.place !== 'street' || !sit.event) continue; } for (let i = 0; i < w.n * (low ? 0.6 : 1); i++) gang.push({ path: 1, legs, len, s: rnd() * len, speed: w.speed * (0.85 + rnd() * 0.3), dx: (rnd() - 0.5) * 0.9, x: 0, z: 0, y: sit.place === 'street' && Math.abs(w.path[0][1]) > 3.7 ? 0.12 : 0, ground: d.ground, yaw: 0, c: of(w.kind ?? 'walk'), k: 0.94 + rnd() * 0.1, ph: rnd() * 6, glide: w.glide }); }
+  const tint = new THREE.Color().setScalar(d.indoor ? 0.95 : sit.time === 'night' ? 0.3 : sit.time === 'evening' ? 0.72 : sit.weather === 'clear' ? 1.05 : 0.8); let crowd = null; W.people = gang.length;
+
+  /* traffic and sleds */
+  const lanes = (d.lanes ?? []).filter(() => sit.hazards.includes(sit.place === 'street' ? 'traffic' : 'sleds')).map((L) => { const len = Math.hypot(L.b[0] - L.a[0], L.b[1] - L.a[1]), dir = [(L.b[0] - L.a[0]) / len, (L.b[1] - L.a[1]) / len], n = L.kind === 'car' ? 5 : 1, list = Array.from({ length: n }, (_, i) => { const q = new Build({ low: true, rnd, wet: 0 }); q.at(0, 0, Math.atan2(-dir[1], dir[0]), () => (L.kind === 'car' ? parts.car(q, CARS[Math.floor(rnd() * CARS.length)], { solid: false }) : parts.sleigh(q, CANVAS[Math.floor(rnd() * 6)]))); const o = q.finish(); group.add(o); return { o, s: L.kind === 'car' ? -i * (18 + rnd() * 26) - 4 : -99, v: L.speed, wait: 2 + rnd() * 6, seen: 0 }; }); return { ...L, len, dir, list }; });
+  W.lanes = lanes; W.stopAt = lanes.length ? () => { const p = far(lanes[lanes.length > 1 ? 1 : 0].stop); return p.sub(W.shift); } : null;
+  function drive(L, dt, me) {
+    const mx = (me.x - L.a[0]) * L.dir[0] + (me.z - L.a[1]) * L.dir[1], side = Math.abs(-(me.x - L.a[0]) * L.dir[1] + (me.z - L.a[1]) * L.dir[0]), car = L.kind === 'car', half = car ? 2.3 : 0.7, reach = car ? 1.2 : 0.6, line = (L.stop[0] - L.a[0]) * L.dir[0] + (L.stop[1] - L.a[1]) * L.dir[1] - (car ? 5 : 0); const by = [...L.list].sort((p, q) => q.s - p.s);
+    by.forEach((k, i) => {
+      if (!car && k.s < 0) { k.wait -= dt; k.o.visible = false; if (k.wait > 0 || W.held) return; k.s = 0; k.v = 1.5; }
+      let gap = i ? by[i - 1].s - k.s - half * 2 - 1.6 : 999; if (W.held && k.s + half < line + 2) gap = Math.min(gap, line - k.s - half);
+      const inWay = side < reach && mx > k.s; k.seen = inWay ? k.seen + dt : 0; if (inWay && k.seen > (car ? 0.7 : 99)) gap = Math.min(gap, mx - k.s - half - 1.2);
+      const want = car ? Math.min(L.speed, Math.sqrt(Math.max(0, 2 * 5.5 * gap))) : L.speed * (k.s < L.len * 0.72 ? 1 : Math.max(0.08, (L.len - k.s) / (L.len * 0.28))); k.v += Math.max(-7.5 * dt, Math.min((car ? 2.5 : 4) * dt, want - k.v)); k.v = Math.max(0, k.v); k.s += k.v * dt;
+      if (side < reach && Math.abs(mx - k.s) < half + 0.2 && k.v > 1.4) W.hit?.(L.kind);
+      if (k.s > L.len - (car ? 0 : 0.2)) { if (car) { k.s = Math.min(0, ...L.list.map((q) => q.s)) - 16 - rnd() * 30 * (1.4 - sit.crowd); } else { k.s = -99; k.wait = L.every[0] + rnd() * (L.every[1] - L.every[0]); } }
+      const x = L.a[0] + L.dir[0] * k.s, z = L.a[1] + L.dir[1] * k.s, y = L.ground ? L.ground(x, z) : 0; k.o.visible = k.s > -2; k.o.position.set(x, y, z); if (L.ground) k.o.rotation.x = -Math.atan2(L.ground(x, z + 0.5) - L.ground(x, z - 0.5), 1);
+      if (car && k.o.visible) W.loudest = Math.max(W.loudest, (k.v / L.speed) / (1 + Math.abs(k.s - mx) / 9)); if (car && inWay && k.v > 5 && mx - k.s < 26 && !k.honk) { k.honk = 1; W.sound?.('horn'); } if (!inWay) k.honk = 0;
+    });
+  }
+
+  /* fixed hazards, each with a way to make it safe */
+  for (const h of d.hazards ?? []) {
+    const kind = h.kind, on = sit.hazards.some((q) => HAZARD[q] === kind) && (kind !== 'fire' || h.flame || sit.place === 'winter'); if (!on || kind === 'water' || !h.r) continue;
+    const look = hazardLook(kind, h, group), z = { kind, x: h.x, z: h.z, r: h.r, slow: h.slow ?? 0.5, alarm: h.alarm, on: true, in: 0, look }; W.hazards.push(z);
+    if (h.off) { const o = new THREE.Group(), red = new THREE.MeshStandardMaterial({ color: '#c4261d', roughness: 0.4 }), plate = new THREE.MeshStandardMaterial({ color: '#d9b63a', roughness: 0.6 }); if (/knob/.test(h.off[3])) o.add(new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.05, 14).rotateX(PI / 2), red)); else if (h.off[3] === 'Window') o.add(new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.06, 0.06), new THREE.MeshStandardMaterial({ color: '#d8d8d2' }))); else o.add(new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.26, 0.05), plate), new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.16, 0.12), red)); const p = out(h.off[0], h.off[1]); o.position.set(p.x, h.off[2] - sy, p.z); o.rotation.y = -yaw; W.controls.push({ name: h.off[3], group: o, off() { if (!z.on) return false; z.on = false; if (kind === 'machine') look.userData.tick = null; else look.visible = false; return true; } }); }
+  }
+  W.sounds = { ...d.sound, engine: sit.hazards.includes('machine') ? 1 : d.sound?.engine, alarm: W.hazards.some((h) => h.alarm), wind: Math.max(d.sound?.wind ?? 0, sit.weather === 'snow' ? 0.8 : 0), rain: sit.weather === 'rain' ? 1 : 0, music: d.music ?? 0 };
+
+  W.tick = (t, dt = 0, me = null, cam = null) => { // me: the player, once they are in the scene
+    W.loudest = 0; W.native?.tick(t); if (W.sky) W.sky.material.uniforms.uT.value = t; if (cam) { if (W.sky) W.sky.position.copy(cam); W.falling?.userData.tick(t, dt, cam); }
+    d.tick?.(t); for (const m of d.moving ?? []) m.userData.tick?.(t); const p = me ? into(me.x + W.shift.x, me.z + W.shift.z) : { x: 999, z: 999 }; for (const L of lanes) drive(L, dt, p);
+    for (const h of W.hazards) { h.look.userData.tick?.(t); if (!me) continue; h.in = h.on && Math.hypot(p.x - h.x, p.z - h.z) < h.r ? h.in + dt : Math.max(0, h.in - dt); if (h.in > h.slow) { h.in = 0; W.hit?.(h.kind); } }
+    if (!crowd && atlas && gang.length) crowd = new Crowd(group, gang, tint); if (crowd && cam) crowd.tick(t, dt, into(cam.x + W.shift.x, cam.z + W.shift.z));
+  };
+  W.dispose = () => { scene.remove(group); own.forEach((o) => scene.remove(o)); for (const r of [group, ...own]) r.traverse((o) => { if (o.isSprite) return o.material.dispose(); o.geometry?.dispose(); [o.material].flat().forEach((m) => m?.dispose()); o.isInstancedMesh && o.dispose(); }); W.sun.shadow.map?.dispose(); env?.dispose(); scene.background = null; scene.fog = null; };
+  return W;
+}
+function segDist(x, z, a, b) { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); }
+export { POSES };
