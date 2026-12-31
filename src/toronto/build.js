@@ -24,12 +24,14 @@ import * as bigonbloor from './bigonbloor.js';
 import * as cabbagetown from './cabbagetown.js';
 import * as carnival from './carnival.js';
 import * as cathedral from './cathedral.js';
+import * as casaloma from './casaloma.js';
 import * as chinatown from './chinatown.js';
 import * as concerthall from './concerthall.js';
 import * as cottage from './cottage.js';
 import * as danforth from './danforth.js';
 import * as distillery from './distillery.js';
 import * as dowest from './dowest.js';
+import * as eatoncentre from './eatoncentre.js';
 import * as exhibition from './exhibition.js';
 import * as ferry from './ferry.js';
 import * as gurdwara from './gurdwara.js';
@@ -76,12 +78,14 @@ const ALL = {
   cabbagetown,
   carnival,
   cathedral,
+  casaloma,
   chinatown,
   concerthall,
   cottage,
   danforth,
   distillery,
   dowest,
+  eatoncentre,
   exhibition,
   ferry,
   gurdwara,
