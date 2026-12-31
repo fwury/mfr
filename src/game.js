@@ -12,6 +12,7 @@ import { createGuide } from './guide.js';
 import * as BIRTH from './birth.js';
 import { createNewborn, drapeSheet } from './birthlook.js';
 import { createAlone, does, thrust, tick as tickAlone, marks as aloneMarks, fading, DOES } from './alone.js';
+import { route, clear as clearWay } from './route.js';
 import { mindSays, mindStance, NOTE as MIND_NOTE } from './mind.js';
 import { saw, STORY as STORY_, AFTER, hint as worryHint } from './worry.js';
 import { smallChest, isBaby, ageText, BACK as PAD_BACK } from './kids.js';
@@ -440,6 +441,7 @@ function getOff() {
 function act(id) {
   if (id === 'item' && !S.item) return openBag();
   const t = onWound(target(), id); if (!t) return no('Look at the part you mean first.');
+  if (t.p && /^(press|rest)$/.test(id)) digit(t.region, t.p); // which finger is settled where you're pointing from, before you move closer
   near(t.region, () => { S.sel = t.region; DO[id](t.region, t.p); }, t.p);
 }
 const TECH = { skin: ['head', foreheadSkin], hold: ['head', holdHead], tilt: ['face', () => airway('tilt')], jaw: ['face', () => airway('jaw')], tap: ['shoulder', () => stim('tap')], pinch: ['shoulder', () => stim('pinch')], watch: ['chest', watchBreath], cpr: ['chest', compressions], blows: ['back', () => blow('back')], belly: ['abdomen', () => blow('belly')], thrust: ['chest', () => blow('chest')], rings: ['hand', offRings], nose: ['face', pinchNose], prep: ['chest', prepChest], sweep: ['face', sweepOut] };
@@ -836,7 +838,7 @@ function openBag(which) {
   if (S.duty && !S.walked) return S.left ? no('You’re still carrying everything. Get to the patient first.') : openKit();
   const mfr = S.level === 'mfr', here = mfr ? KIT.filter((k) => S.kit.has(k.id)) : S.kit.has('bag') ? [{ id: 'bag', name: 'First aid bag' }] : []; if (!here.length) return no(mfr ? 'There’s no equipment here.' : 'The first aid bag isn’t here.');
   dropHands(); putBagDown(); const id = (S.tray = here.some((k) => k.id === which) ? which : here.some((k) => k.id === S.tray) ? S.tray : here[0].id);
-  const at = props.find((p) => p.id === id)?.group.position ?? bagProp.group.position; if (!reachable(at, 2.4)) { approach(at, () => { player.kneel = true; openBag(id); }, 0.8); return; }
+  const at = props.find((p) => p.id === id)?.group.position ?? bagProp.group.position; if (!reachable(at, 2.4)) { approach(at, () => { if (!reachable(at, 2.4)) return no('Something’s in the way. Walk around it to reach the bags.'); player.kneel = true; openBag(id); }, 0.8); return; }
   if (S.panel !== 'B') sfx.zip(); const items = mfr ? KITS[id] : SUPPLY.sfa, next = () => { sfx.zip(); openBag(here[(here.findIndex((k) => k.id === id) + 1) % here.length].id); };
   const p = show('B', { title: here.find((k) => k.id === id).name, cls: `bag low bag-${id}`, make: (b) => (here.length > 1 ? PANEL.bagTabs(b, here.map((k) => ({ label: k.name, on: k.id === id, run: () => k.id !== id && (sfx.zip(), openBag(k.id)) }))) : '') + PANEL.bag(b, [...(id === 'aed' ? [{ id: 'aed', name: 'AED', run: () => { hidePanels(); openAED(); } }] : []), ...items.map((i) => ({ id: i.id, name: i.name, left: i.reusable ? undefined : S.bag[i.id], held: S.item === i.id, run: () => take(i.id) }))]) });
   if (here.length > 1) p.tab = next;
@@ -1752,6 +1754,10 @@ function pick() {
   if ((!h || beyond) && player.kneel && !getHold('hands')) for (let i = 0; i < (beyond ? 8 : 16) && !near_; i++) { // a near miss still counts, so hands and feet aren't fiddly
     const d = i < 8 ? 26 : 52, t = (i % 8) * Math.PI / 4; ray.setFromCamera(new THREE.Vector2(((mouse.x + Math.cos(t) * d) / innerWidth) * 2 - 1, -((mouse.y + Math.sin(t) * d) / innerHeight) * 2 + 1), camera);
     near_ = ray.intersectObjects(patient.proxies, false).filter((x) => !flat() || x.object.userData.region !== 'back')[0];
+  }
+  if (!near_ && h?.object.userData.prop && player.kneel && !getHold('hands')) for (let i = 0; i < 8 && !near_; i++) { // a hand or foot hanging in front of a bag
+    const t = i * Math.PI / 4; ray.setFromCamera(new THREE.Vector2(((mouse.x + Math.cos(t) * 26) / innerWidth) * 2 - 1, -((mouse.y + Math.sin(t) * 26) / innerHeight) * 2 + 1), camera);
+    const q = ray.intersectObjects(patient.proxies, false)[0]; if (q && q.distance < h.distance && /^(hand|foot)/.test(q.object.userData.region)) near_ = q;
   } h = near_ ?? h;
   if (h?.cas !== undefined) return h.distance < 16 ? { type: 'cas', cas: h.cas, name: 'Casualty' } : null;
   if (!h || (h.distance > 6.5 && !h.object.userData.prop)) return null; // too far off to talk to or touch
@@ -1892,7 +1898,7 @@ $('guide').onclick = (e) => { if (e.target.closest('[data-skip]')) { guide.skip(
 const mci = createMCI({ S, player, scene, sfx, get P() { return P; }, get patient() { return patient; }, get world() { return world; }, get npcs() { return npcs; }, get blood() { return blood; }, set blood(b) { blood = b; }, newBlood() { const b = createBlood(scene, renderer); b.quality = blood.quality; b.level = blood.level; return b; }, get blanket() { return blanket; }, set blanket(b) { blanket = b; }, dressed, getHold, log: (...a) => log(...a), stride, turn, gait,
   build(o) { S.building = true; try { resetPatient(o); } finally { S.building = false; } }, use(h, p) { patient = h; P = p; hover = seen = null; S.feel = S.felt = null; }, redraw: drawHolds,
   letGo() { [...S.holds].forEach(endHold); S.sel = null; closeMenu(); if (partner?.job?.type === 'do' && !/^(radio|cpr)$/.test(partner.job.task)) { partner.queue = []; give(partner, null); } }, busy: () => busyHolds().some((h) => !LIGHT.includes(h.id)) || !!S.task,
-  slide(x, z) { slideAll(x, z); if (walk) { walk.x -= x; walk.z -= z; } focus = null; bPhase = 0; },
+  slide(x, z) { slideAll(x, z); if (walk) { walk.x -= x; walk.z -= z; walk.way = null; } focus = null; bPhase = 0; },
   /** You carry the bags, so they go down beside whoever you're with. */
   bagsHere() { for (const k of S.kit) { const o = k === 'bag' ? bagProp : props.find((p) => p.id === k); if (!o?.group.visible) continue; const s = player.x >= 0 ? 1 : -1, [x, z] = PLACE[k] ?? [1.05, 0.5], q = world.near(x * s, z, 0.18, 0.72); o.group.position.set(q.x, world.height(q.x, q.z), q.z); } if (partner && !partner.job) { const s = player.x >= 0 ? -1 : 1; partner.home = world.near(0.95 * s, -0.95, 0.24, 1.05); partner.homeYaw = Math.atan2(-partner.home.x, -partner.home.z - 0.3); } },
   shout(t, c) { say(t, c.h.person.short); audio.speak(t, 1, 'n2'); } });
@@ -1916,6 +1922,11 @@ function skirt(x, z) {
   for (let a = 0.3; a < 2.4; a += 0.3) for (const k of [walk.side ?? 1, -(walk.side ?? 1)]) if (!bad(a * k)) { walk.side = k; const c = Math.cos(a * k), s = Math.sin(a * k); return [x * c - z * s, x * s + z * c]; }
   return [x, z];
 }
+/** Where to head now to get where the walk is going: straight there, or around whatever is in the way. */
+function headFor() {
+  if (!walk.way) { const free = (x, z) => world.free(x, z, 0.27), risky = world.risky(player.x, player.z) || world.risky(walk.x, walk.z); walk.way = inCar() || clearWay(player, walk, free) ? [] : route(player, walk, (x, z) => free(x, z) && (risky || !world.risky(x, z))); }
+  while (walk.way.length && Math.hypot(walk.way[0].x - player.x, walk.way[0].z - player.z) < 0.12) walk.way.shift(); return walk.way[0] ?? walk;
+}
 function movePlayer(dt) {
   const f = (keys.has('W') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('S') || keys.has('ArrowDown') ? 1 : 0), s = (keys.has('D') ? 1 : 0) - (keys.has('A') ? 1 : 0), tr = (keys.has('ArrowLeft') ? 1 : 0) - (keys.has('ArrowRight') ? 1 : 0);
   if (tr) { player.yaw += tr * dt * 1.7 * S.set.sens; focus = null; }
@@ -1925,7 +1936,7 @@ function movePlayer(dt) {
   } else movePlayer.warned = false;
   if (walk && !busy) {
     const dx = walk.x - player.x, dz = walk.z - player.z, l = Math.hypot(dx, dz);
-    if (l < 0.07) { const t = walk.then; walk = null; t?.(); } else { const sp = Math.min(2.6, l * 5 + 0.3); [vx, vz] = skirt(dx / l, dz / l).map((q) => q * sp); walk.life = (walk.life ?? 0) + dt; if (walk.life > 14) { const t = walk.then; walk = null; t?.(); } }
+    if (l < 0.07) { const t = walk.then; walk = null; t?.(); } else { const sp = Math.min(2.6, l * 5 + 0.3); const to = headFor(), m = Math.hypot(to.x - player.x, to.z - player.z) || 1; [vx, vz] = skirt((to.x - player.x) / m, (to.z - player.z) / m).map((q) => q * sp); walk.life = (walk.life ?? 0) + dt; if (walk.life > 14) { const t = walk.then; walk = null; t?.(); } }
   } else if (busy) walk = walk && busy ? null : walk;
   player.vx += (vx - player.vx) * Math.min(1, dt * 11); player.vz += (vz - player.vz) * Math.min(1, dt * 11);
   let x = player.x + player.vx * dt, z = player.z + player.vz * dt;

@@ -272,7 +272,7 @@ function* steps(c) {
   if (missed(/^Checked the pulse for/)) yield pulse;
   if (!c.events.some((e) => e.id === 'skin' && e.region === 'head')) yield step('skin', 1, 'Feel their forehead', { why: 'Colour, temperature and condition. Normal is warm and dry. Pale, cool and damp is a sign of shock.', ...(c.feeling >= 3 ? { how: [['Esc', 'Let go once you’ve judged it']] } : { how: [['Z', 'On the head', /^Feel the forehead/]] }), at: 'head' });
   if (care('bleed') && !severe && (w?.found || !rapidLeft(c.events, ['feel', 'look']).length)) yield step('bleed', 1, 'Press on the bleeding', { why: 'Direct pressure comes first.', how: [['3', 'On the wound', /^Press firmly/]], at: w?.region });
-  if (w && !w.object && w.at !== 'ear' && w.rate > 20 && did('pressure') && w.region && (LIMB.test(w.region) || w.region === 'head')) {
+  if (w && !w.object && w.at !== 'ear' && w.rate > 20 && did('pressure') && w.region && (LIMB.test(w.region) || w.region === 'head' || (c.care.includes('dressing') && /^(shoulder|abdomen|pelvis|back)/.test(w.region)))) {
     if (!w.pad) yield step('pad', 1, 'Put a dressing on the wound', { why: 'Keep the pressure on while you do.', ...use(c, c.mfr ? 'gauze4' : 'gauzeL', w.region, 'the wound') }); else if (!w.wrap) yield step('wrap', 1, 'Bandage over the dressing', { why: 'It holds the pressure once you let go. Snug, not tight.', ...use(c, 'roller', w.region, 'the dressing', [['Space', 'Pull it snug']]) });
   }
   if (w?.wrap && !c.tying && missed(/^Rechecked circulation below/)) yield step('below', 1, 'Check circulation, sensation and movement below the bandage', { why: 'A bandage can be too tight. If the hand or foot is cold, numb or pale, loosen it.', ...TREAT.csm({ ...c, injury: w.region })[1] });
