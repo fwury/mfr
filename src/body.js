@@ -288,9 +288,9 @@ const SKIN_SOFT = `{ // light bleeding through thin skin
 const RAISED = `{ vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), a = cross(sy, normal), b = cross(normal, sx); float det = dot(sx, a); if (abs(det) > 0.0) { vec3 g = (dFdx(gH) * a + dFdy(gH) * b) / det; normal = normalize(normal - g * min(1.0, 0.75 / max(0.0001, length(g)))); } }`;
 /* How light behaves on people. Each adds to the ordinary surface reflection, and none changes the skin's own colour, so pallor, blueness and flushing read the same. */
 const LIGHT = {
-  // Skin: light spreads a little under the surface, so shadows on it have soft, faintly red edges.
+  // Skin: light spreads a little under the surface, so shadows on it have soft edges. Kept almost colourless: a red edge looked like flushing.
   skin: `void lightOnSkin( const in IncidentLight L, const in vec3 P, const in vec3 N, const in vec3 V, const in vec3 C, const in PhysicalMaterial m, inout ReflectedLight R ) {
-  RE_Direct_Physical( L, P, N, V, C, m, R ); float nl = dot( N, L.direction ); vec3 w = vec3( 0.34, 0.13, 0.08 ); R.directDiffuse += L.color * BRDF_Lambert( m.diffuseColor ) * max( vec3( 0.0 ), pow( clamp( ( nl + w ) / ( 1.0 + w ), 0.0, 1.0 ), vec3( 1.5 ) ) - max( nl, 0.0 ) ); }
+  RE_Direct_Physical( L, P, N, V, C, m, R ); float nl = dot( N, L.direction ); vec3 w = vec3( 0.13, 0.095, 0.085 ); R.directDiffuse += L.color * BRDF_Lambert( m.diffuseColor ) * max( vec3( 0.0 ), pow( clamp( ( nl + w ) / ( 1.0 + w ), 0.0, 1.0 ), vec3( 1.5 ) ) - max( nl, 0.0 ) ); }
 #undef RE_Direct
 #define RE_Direct lightOnSkin`,
   // Hair: a pale highlight and a coloured one, running round the head across the strands.
@@ -380,13 +380,7 @@ const sameBit = (a, b) => a === b || (torso(a) && torso(b)) || (/^(head|face)$/.
 let seed_ = 20011; /** Chance for small idle movements only, kept apart from the chance that makes up the calls. */ const rand = () => ((seed_ = (seed_ * 48271) % 2147483647) / 2147483647);
 const TMP = new THREE.Matrix4(), FOCUS = V3(0, 0.25, 0), CALM = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 /** Ways of standing and watching, on top of the plain one. */
-const STANCES = [
-  {}, { upperArmL: [0.05, 0, -0.1], upperArmR: [0.04, 0, 0.12], forearmL: [-0.34, 0, 0.1], forearmR: [-0.28, 0, -0.06] },
-  { upperArmL: [-0.42, 0, 0.0], upperArmR: [-0.36, 0, 0.02], forearmL: [-1.62, 0, 1.08], forearmR: [-1.48, 0, -1.12] }, // arms folded
-  { upperArmL: [-0.22, 0, 0.02], upperArmR: [-0.22, 0, -0.02], forearmL: [-0.72, 0, 0.62], forearmR: [-0.72, 0, -0.62] }, // hands together in front
-  { upperArmL: [0.36, 0, -0.62], forearmL: [-1.25, 0, 1.0] }, // a hand on the hip
-  { upperArmR: [-0.62, 0, -0.1], forearmR: [-2.2, 0, -0.42], upperArmL: [-0.36, 0, 0.1], forearmL: [-1.3, 0, 1.0], head: [0.05, 0, 0] }, // a hand to the mouth
-];
+const STANCES = [{}, { upperArmL: [0.05, 0, -0.1], upperArmR: [0.04, 0, 0.12], forearmL: [-0.34, 0, 0.1], forearmR: [-0.28, 0, -0.06] }];
 export class Human {
   constructor(opt = {}) {
     this.opt = opt; this.person = opt.person; const l = (this.look_ = opt.person.look), M = manifest(), B = getBin('base');

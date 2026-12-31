@@ -63,7 +63,7 @@ const DOWN_F = `varying vec2 vUv; uniform sampler2D tMap; uniform vec2 uTexel; u
 vec3 s(float x, float y) { return textureLod(tMap, vUv + vec2(x, y) * uTexel, 0.0).rgb; }
 vec3 soft(vec3 c) { return c / (1.0 + max(c.r, max(c.g, c.b)) * 0.25); } // one bright pixel must not flicker
 void main() { vec3 a = s(-1.0, -1.0), b = s(1.0, -1.0), c = s(-1.0, 1.0), d = s(1.0, 1.0), e = s(0.0, 0.0);
-  if (uFirst > 0.5) { vec3 k = min((soft(a) + soft(b) + soft(c) + soft(d) + soft(e)) * 0.2 * uExposure, vec3(24.0)); float m = max(k.r, max(k.g, k.b)); gl_FragColor = vec4(k * smoothstep(0.85, 1.9, m), 1.0); return; }
+  if (uFirst > 0.5) { vec3 k = min((soft(a) + soft(b) + soft(c) + soft(d) + soft(e)) * 0.2 * uExposure, vec3(24.0)); float m = max(k.r, max(k.g, k.b)); gl_FragColor = vec4(k * smoothstep(1.7, 3.4, m), 1.0); return; }
   gl_FragColor = vec4((s(-2.0, -2.0) + s(2.0, -2.0) + s(-2.0, 2.0) + s(2.0, 2.0)) * 0.0625 + (a + b + c + d) * 0.125 + e * 0.25, 1.0); }`;
 const UP_F = `varying vec2 vUv; uniform sampler2D tMap; uniform vec2 uTexel;
 vec3 s(float x, float y) { return textureLod(tMap, vUv + vec2(x, y) * uTexel, 0.0).rgb; }
