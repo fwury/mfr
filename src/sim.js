@@ -1,6 +1,7 @@
 // The patient and the assessment sequence. No graphics, so it can be tested on its own.
 import { CLICKS, OPTIONAL } from './regions.js';
 import { airflow, baseline, tickRelief, tickTemperature } from './treat.js';
+import { bandAbove, bandControl } from './gear.js';
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const LOC = ['A', 'V', 'P', 'U'];
 
@@ -9,7 +10,7 @@ export function createPatient(o = {}) {
     base: { hr: 76, rr: 15, loc: 'A', bp: 122, temp: 36.8, ...o.base }, oxygen: null, // oxygen: { device, flow }
     hr: o.base?.hr ?? 76, rr: o.base?.rr ?? 15, depth: 1, loc: o.base?.loc ?? 'A',
     volume: o.volume ?? 5000, o2: o.base?.o2 ?? 98, arrest: false, shocks: 0, perfusion: 1, tense: 0,
-    wound: null, injury: null, dressings: {}, irregular: false, look: o.look ?? {}, // look: signs that belong to the condition itself
+    wound: null, injury: null, dressings: {}, irregular: false, look: o.look ?? {}, bands: {}, binder: 0, internal: o.internal ?? 0, fluid: o.fluid ?? 0, opioid: o.opioid ?? 0, naloxone: 0, clock: 0, cooling: 0, warming: 0, // bands: tourniquets. internal: bleeding inside, ml a minute. fluid: what's in the airway. opioid: doses of naloxone it will take. look: signs that belong to the condition itself
   };
 }
 
@@ -25,7 +26,7 @@ const LIMB = ['shoulder', 'upperArm', 'forearm', 'hand'], LEG = ['thigh', 'knee'
 /** Dressings above a hand or foot that restrict its circulation. */
 export function chokeAt(p, region) {
   const side = region.at(-1), chain = region.startsWith('hand') ? LIMB : region.startsWith('foot') ? LEG : [];
-  return Math.max(0, ...chain.map((c) => dressingEffect(p.dressings[c + side]).choke));
+  return Math.max(0, chain.length && bandAbove(p.bands, region) > 0.35 ? 1 : 0, ...chain.map((c) => dressingEffect(p.dressings[c + side]).choke));
 }
 
 /**
@@ -33,22 +34,27 @@ export function chokeAt(p, region) {
  * env.cpr: 0–1 compression quality right now. env.breaths: effective breaths given since the last step.
  */
 export function step(p, dt, env = {}) {
-  tickRelief(p, dt); tickTemperature(p, dt); const b = baseline(p), air = airflow(p);
   if (p.wound) {
-    const w = p.wound, c = Math.max(env.pressure ?? 0, dressingEffect(p.dressings[w.region]).control);
+    const w = p.wound, c = Math.max(env.pressure ?? 0, dressingEffect(p.dressings[w.region]).control, bandControl(bandAbove(p.bands, w.region)));
     w.flow = w.rate * (1 - c) * (p.arrest ? 0.1 : clamp(p.volume / 5000, 0.4));
     p.volume = Math.max(1500, p.volume - (w.flow * dt) / 60);
     w.spread = Math.min(1, (w.spread ?? 0.15) + (w.flow * dt) / 9000);
   }
-  const s = clamp((5000 - p.volume) / 2000), most = Math.min(99, (b.o2 ?? 98) + oxygenGain(p.oxygen));
+  tickRelief(p, dt); tickTemperature(p, dt);
+  p.clock += dt; if (p.internal && !p.arrest) p.volume = Math.max(1500, p.volume - (p.internal * (1 - 0.7 * p.binder) * dt) / 60);
+  if (env.drain) p.fluid = Math.max(0, p.fluid - dt * 0.12);
+  { const t = p.base.temp, d = t > 38 ? -p.cooling : t < 36 ? p.warming : 0; p.base.temp = Math.round((t + (d * dt) / 60) * 1e4) / 1e4; }
+  if (p.opioid && p.naloxone >= p.opioid && !p.arrest && p.clock - p.sprayedAt > 130) { const k = 1 - Math.exp(-dt / 45), b = p.base; b.rr += (13 - b.rr) * k; b.o2 = (b.o2 ?? 80) + (97 - (b.o2 ?? 80)) * k; if (b.rr > 9) b.loc = 'V'; if (b.rr > 10 && p.look.pin) p.look = { ...p.look, pin: false, cyan: 0 }; }
+  const breaths = (env.breaths ?? 0) * (p.oxygen?.device === 'bvm' && p.oxygen.flow >= 8 ? 1.5 : 1);
+  const b = baseline(p), air = airflow(p), s = clamp((5000 - p.volume) / 2000), most = Math.min(99, (b.o2 ?? 98) + oxygenGain(p.oxygen));
   p.shockLevel = s;
   const ease = 1 - Math.exp(-dt / 12);
 
   if (p.arrest) {
     p.hr = 0; p.rr = 0;
     p.perfusion += ((env.cpr ?? 0) * 0.35 - p.perfusion) * (1 - Math.exp(-dt / 2));
-    p.o2 = clamp(p.o2 - dt * 0.09 + (env.breaths ?? 0) * 1.6 * air, 40, 98);
-    p.loc = 'U'; if (p.lung && !p.bled) { p.pumped = (p.pumped ?? 0) + (p.perfusion > 0.18 ? dt : 0); p.filled = (p.filled ?? 0) + (env.breaths ?? 0) * air; if (p.pumped > 110 && p.filled >= 8 && !p.block) revive(p); } // a heart that stopped for lack of oxygen needs air and compressions, not a shock
+    p.o2 = clamp(p.o2 - dt * 0.09 + breaths * 1.6 * air, 40, 98);
+    p.loc = 'U'; if (p.lung && !p.bled) { p.pumped = (p.pumped ?? 0) + (p.perfusion > 0.18 ? dt : 0); p.filled = (p.filled ?? 0) + breaths * air; if (p.pumped > 110 && p.filled >= 8 && !p.block) revive(p); } // a heart that stopped for lack of oxygen needs air and compressions, not a shock
     return p;
   }
   const breathing = b.rr > 0 && p.o2 > 45 && !(p.fit > 0) && !(p.block && !p.block.mild && /[PU]/.test(p.loc));
@@ -57,16 +63,18 @@ export function step(p, dt, env = {}) {
   p.rr = rr === 0 ? 0 : (p.rr || rr) + (rr - (p.rr || rr)) * ease;
   p.depth += ((1 - 0.45 * s) * (0.08 + 0.92 * air) - p.depth) * (1 - Math.exp(-dt / (air < 0.5 ? 2 : 12)));
   p.perfusion += (1 - 0.8 * s - p.perfusion) * ease;
-  p.o2 = clamp(p.o2 + (p.fit > 0 ? -dt * 0.12 : air < 0.5 ? -dt * 0.22 : p.rr > 7 ? dt * 0.4 : -dt * 0.22) + (env.breaths ?? 0) * 2.2 * air, 30, Math.max(most, env.breaths ? 98 : 0, p.o2 > most ? p.o2 - dt * 0.05 : 0));
+  p.o2 = clamp(p.o2 + (p.fit > 0 ? -dt * 0.12 : air < 0.5 ? -dt * 0.22 : p.rr > 7 ? dt * 0.4 : -dt * 0.22) + breaths * 2.2 * air, 30, Math.max(most, breaths ? 98 : 0, p.o2 > most ? p.o2 - dt * 0.05 : 0));
   const drop = Math.max(s > 0.85 ? 3 : s > 0.7 ? 2 : s > 0.5 ? 1 : 0, p.o2 < 60 ? 3 : p.o2 < 78 ? 1 : 0);
   p.loc = p.fit > 0 ? 'U' : LOC[Math.max(LOC.indexOf(b.loc), drop)];
   if (p.o2 < 42 || s >= 1) { p.arrest = true; p.lung = true; p.bled = s >= 1; p.pumped = p.filled = 0; }
   return p;
 }
 
-/** Oxygen devices: the flow each needs, and how far it can raise a low reading. */
-export const OXYGEN = { cannula: { name: 'nasal cannula', flow: [1, 6], gain: 4 }, simple: { name: 'simple mask', flow: [6, 10], gain: 7 }, nonrebreather: { name: 'non-rebreather', flow: [10, 15], gain: 11 } };
-export const oxygenGain = (o) => (o && OXYGEN[o.device] ? OXYGEN[o.device].gain * clamp(o.flow / OXYGEN[o.device].flow[0]) : 0);
+/** Oxygen devices: the flow each needs, and how far it can raise a low reading. A non-rebreather works properly only with a full bag. */
+export const OXYGEN = { cannula: { name: 'nasal cannula', flow: [1, 6], gain: 4 }, nrb: { name: 'non-rebreather', flow: [10, 15], gain: 11 }, bvm: { name: 'bag-valve-mask', flow: [10, 15], gain: 0 } };
+export const oxygenGain = (o) => (o && OXYGEN[o.device] ? OXYGEN[o.device].gain * clamp(o.flow / OXYGEN[o.device].flow[0]) * (o.device === 'nrb' ? 0.4 + 0.6 * (o.full ?? 1) : 1) : 0);
+/** Naloxone reached the nose. */
+export function reverse(p) { p.naloxone++; p.sprayedAt = p.clock; }
 /** Blood pressure right now, as [systolic, diastolic], or null without a pulse. */
 export function bloodPressure(p) {
   if (p.arrest) return null; const s = p.shockLevel ?? 0, sys = Math.max(48, baseline(p).bp - 58 * s - (p.o2 < 60 ? 20 : 0)); return [Math.round(sys / 2) * 2, Math.round((sys * 0.6 + 7 + 6 * s) / 2) * 2];

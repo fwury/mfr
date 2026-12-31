@@ -64,9 +64,9 @@ export function giveMed(p, med, { good = 1, edDrug = false } = {}) {
 export function puffGrade(steps, held) { const a = steps.slice(-3); return 0.25 + (steps.includes('shake') ? 0.25 : 0) + (a.includes('out') ? 0.25 : 0) + (held ? 0.25 : 0); }
 
 /* ---------- cooling, warming and rest ---------- */
-export function cool(p) { p.did?.add('cool'); p.cooling = Math.min(1, (p.cooling ?? 0) + 0.34); }
-export function warmUp(p) { p.did?.add('warm'); p.warming = 1; }
+export function cool(p) { p.did?.add('cool'); p.cooling = Math.min(0.32, (p.cooling ?? 0) + 0.11); }
+export function warmUp(p) { p.did?.add('warm'); p.warming = Math.max(p.warming ?? 0, 0.06); }
+/** Cooling and warming themselves are in sim.js. This is how someone feels better for it. */
 export function tickTemperature(p, dt) {
-  if (p.cooling && p.base.temp > 37.2) { const d = 0.0042 * p.cooling * dt; p.base.temp = Math.max(37.2, p.base.temp - d); if (p.base.temp < 39.2) { p.recovers = true; relieve(p, 'cool', 0.75, 240); } }
-  if (p.warming && p.base.temp < 36) p.base.temp = Math.min(36, p.base.temp + 0.0011 * dt);
+  void dt; if (p.cooling && !p.arrest && p.base.temp > 37.2 && p.base.temp < 39.2) { p.recovers = true; relieve(p, 'cool', 0.75, 240); }
 }

@@ -12,7 +12,29 @@ export const ITEMS = [
   { id: 'shears', name: 'Trauma shears', qty: 1, reusable: true },
   { id: 'blanket', name: 'Thermal blanket', qty: 1 },
 ];
-export const ITEM_NAME = { ...Object.fromEntries(ITEMS.map((i) => [i.id, i.name])), jacket: 'Folded jacket', bottle: 'Water bottle', boards: 'Wooden board', pads: 'AED pads', epi: 'Epinephrine auto-injector', inhaler: 'Blue inhaler', nitro: 'Nitroglycerin spray', pills: 'Pill bottle', juice: 'Juice box' };
+/** The MFR kits, exactly as carried. The penlight in the oxygen kit is a second one. tool: opens or works by itself instead of being held. */
+export const KITS = {
+  bag: [
+    { id: 'gloves', name: 'Gloves', qty: 5, unit: 'pair' }, { id: 'bandaid', name: 'Box of bandaids', qty: 1, reusable: true }, { id: 'gauze4', name: '4 × 4 gauze', qty: 10 }, { id: 'abdominal', name: 'Abdominal pad', qty: 2 },
+    { id: 'eyepad', name: 'Eye pad', qty: 2 }, { id: 'roller', name: 'Gauze roll', qty: 6 }, { id: 'pressure', name: 'Pressure dressing', qty: 2 }, { id: 'triangular', name: 'Triangular bandage', qty: 10 },
+    { id: 'tourniquet', name: 'Tourniquet', qty: 1 }, { id: 'sam', name: 'SAM splint', qty: 1 }, { id: 'cold', name: 'Cold pack', qty: 1 }, { id: 'heat', name: 'Heat pack', qty: 1 },
+    { id: 'blanket', name: 'Shock blanket', qty: 2 }, { id: 'penlight', name: 'Penlight', qty: 1, reusable: true },
+  ],
+  oxygen: [
+    { id: 'tank', name: 'Oxygen tank and key', qty: 1, reusable: true, tool: true }, { id: 'nrb', name: 'Non-rebreather', qty: 2, tool: true }, { id: 'cannula', name: 'Nasal cannula', qty: 1, tool: true }, { id: 'bvm', name: 'Bag-valve-mask', qty: 1, reusable: true },
+    { id: 'maskAdult', name: 'Resus mask, adult', qty: 1, reusable: true }, { id: 'maskChild', name: 'Resus mask, child', qty: 1, reusable: true }, { id: 'maskInfant', name: 'Resus mask, infant', qty: 1, reusable: true },
+    { id: 'opa', name: 'OPA', qty: 1 }, { id: 'npa', name: 'NPA and jelly', qty: 1 }, { id: 'suction', name: 'Manual suction', qty: 1, reusable: true }, { id: 'collar', name: 'Spinal collar', qty: 1 }, { id: 'binder', name: 'Pelvic binder', qty: 1 },
+    { id: 'cuff', name: 'Blood pressure cuff', qty: 1, reusable: true }, { id: 'stethoscope', name: 'Stethoscope', qty: 1, reusable: true }, { id: 'oximeter', name: 'O₂ monitor', qty: 1, reusable: true }, { id: 'penlight', name: 'Penlight', qty: 1, reusable: true },
+    { id: 'naloxone', name: 'Naloxone spray', qty: 2 },
+  ],
+  aed: [{ id: 'aspirin', name: 'Aspirin', qty: 1, reusable: true }],
+};
+export const SUPPLY = { sfa: ITEMS, mfr: Object.values(KITS).flat() };
+export const supply = (level) => Object.fromEntries((SUPPLY[level] ?? ITEMS).map((i) => [i.id, i.qty]));
+const ANY = Object.fromEntries([...SUPPLY.mfr, ...ITEMS].map((i) => [i.id, i]));
+/** Things that don't run out: tools, and boxes with more than enough. */
+export const lasts = (id) => !!ANY[id]?.reusable;
+export const ITEM_NAME = { ...Object.fromEntries([...SUPPLY.mfr, ...ITEMS].map((i) => [i.id, i.name])), jacket: 'Folded jacket', bottle: 'Water bottle', boards: 'Wooden board', pads: 'AED pads', epi: 'Epinephrine auto-injector', inhaler: 'Blue inhaler', nitro: 'Nitroglycerin spray', pills: 'Pill bottle', juice: 'Juice box' };
 
 const side = (n) => ({ [n + 'L']: 1, [n + 'R']: 1 });
 export const REGION_NAME = {

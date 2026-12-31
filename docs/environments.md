@@ -56,7 +56,7 @@ Suggested alongside these, with no objection but not explicitly confirmed:
 - *Handover:* you tell the paramedic in your own words, spoken or typed, and they ask at most one question. From lists, or without Claude, it's a form that is the same in every call. Claude only writes down what you said; the game does the marking.
 - A wrong fact costs more than leaving it out, and leaving it out costs more than "I didn't check". Reporting a number nobody measured is marked "never checked".
 - *Debrief:* the result and critical errors, a marking sheet with the reason and scope section for each item, a timeline beside the patient's true condition, and your handover beside the truth. Then the next call, a similar one, or the same one again.
-- Marking uses the weights in `mechanics.md`. Each condition has its own list of what it needs. A category with nothing in it passes its weight to the others. Treatments the game can't do yet are mentioned but never marked, and SFA players are never marked on MFR equipment.
+- Marking uses the weights in `mechanics.md`. Each condition has its own list of what it needs. A category with nothing in it passes its weight to the others. And SFA players are never marked on MFR equipment.
 - *Ending without paramedics:* "End the call here" in the menu goes straight to the debrief.
 
 These time limits are agreed with the user. They count from reaching the patient:
@@ -71,13 +71,45 @@ These time limits are agreed with the user. They count from reaching the patient
 
 Consent refused or withdrawn, and abandoning the patient, can't happen in the game yet, so they aren't marked.
 
+**Patients who change** (`src/course.js`)
+- Every condition has its own possible course, rolled when the call is made. The same condition often does nothing at all, so a quiet patient proves nothing.
+- What can happen: vomiting, a seizure, sudden cardiac arrest, becoming less alert, slow blood loss inside, falling oxygen or blood pressure, a mild choking becoming complete, and getting better. The right care prevents or slows many of these.
+- It is only ever seen and heard: they fall, jerk, gasp, gurgle, turn pale or say something. Nothing is captioned. The debrief timeline shows it afterwards.
+- Someone who stops responding while upright falls or slides to the ground.
+- Vomit blocks the airway of someone who can't protect it, unless they are on their side. It is cleared by turning them, sweeping the mouth or suction.
+- A heart that stopped for lack of oxygen isn't shockable. It needs compressions and breaths that get in.
+- An alert patient may refuse help at first. Explaining the risk changes their mind.
+
+**Treatments** (`src/treat.js`; the kits are in `src/gear.js`)
+- **Choking:** back blows, abdominal thrusts and chest thrusts, one press each, and you count. Rounds of five work best. A large person needs chest thrusts. Once they are unresponsive, compressions bring the object up to where you can see it and sweep it out.
+- **Their own bag** is beside every patient, with labels to read: a juice box always, and sometimes an auto-injector, inhaler, nitroglycerin or pills. Other people carry these too, so finding one proves nothing.
+- Medicines take a minute or more to work, and the wrong one counts against you.
+- **Wounds and burns:** cooling, flushing chemicals, rinsing eyes, taking off rings, pinching the nose, padding around an object, moist dressings, and looking after a finger or tooth.
+
+**Which calls cover which part of the rulebook.** `test/treat.test.js` fails if one of these can't come up at both levels, or has nothing to do for it.
+
+| In `scope.md` | Calls |
+|---|---|
+| Choking: mild, severe, unresponsive | Choking (3 versions) |
+| Not breathing, arrest, drowning | Opioid, drowning, cardiac arrest, electrical arrest, and arrests during other calls |
+| Bleeding and shock | Severe bleeding, internal bleeding, struck by a vehicle |
+| Wounds | Minor cut, object stuck in a wound, object in the eye, open belly wound, finger cut off, animal bite, nosebleed, knocked-out tooth |
+| Burns | Heat, chemical, chemical in the eyes, electrical, smoke inhalation |
+| Head, chest, spine, pelvis | Head injury, possible skull fracture with ear bleeding, spine injury, open chest wound, broken ribs (sometimes with a collapsing lung), broken hip, crush |
+| Bones and joints | Collarbone or shoulder, upper arm, forearm, finger, thigh, knee, lower leg, ankle |
+| Medical | Heart attack, angina, stroke, TIA, asthma, COPD, mild allergy, anaphylaxis, low and high blood sugar, epilepsy before and after a seizure, opioid, hypothermia, frostbite, heat exhaustion, heat stroke, fainting, panic, abdominal pain |
+| Poisoning | Swallowed, inhaled (carbon monoxide, chlorine, smoke), absorbed (pesticide), injected (opioid) |
+
+**Time limits still to be agreed.** These are new and use the game's own guesses: clearing vomit 30 seconds, back blows 75 seconds, CPR once a choking patient is unresponsive 1 minute, epinephrine 3 minutes, eye rinsing 90 seconds, cooling a burn 2 minutes, turning them after a seizure 90 seconds, going back to the primary survey when they get worse 1 minute. None is a critical error.
+
 **Not done yet**
+- In the rulebook but not playable: anything with children, choking alone, choking in pregnancy, several casualties and triage, stretchers, boards, scoop, KED and lifts, traction splint, helmet removal, cutting someone out of a car, an extruded eyeball, firm refusal or consent withdrawn later, and suspected abuse.
+- There are no glucose tablets, because they aren't in the kit list. Sugar comes from the juice box.
+- A partner can't be told to give back blows or medicines from the patient's own bag.
 - Only the player can be hurt so far, not a partner or bystander.
 - MFR equipment is limited to the four bags below. Collars, boards, stretcher, OPA and NPA, suction, tourniquet, binder and carried medications aren't built, and there's no optional third rescuer.
 - The walk from the post is 7 to 60 metres, about 3 to 25 seconds. That's shorter than the 20 to 40 seconds suggested.
 - An event's own first aiders can't take over yet.
-- These conditions are never drawn, because the body can't show them yet: burns, frostbite, embedded objects, evisceration, amputation, eye injuries, nosebleeds, knocked-out teeth and open chest wounds.
-- Some conditions can happen before their treatment exists, such as back blows for choking and an auto-injector for anaphylaxis.
 - Drowning patients wear ordinary wet clothes. There is no swimwear.
 - Speed on a real laptop hasn't been measured.
 

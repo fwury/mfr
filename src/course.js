@@ -26,7 +26,7 @@ const PLANS = {
   highSugar: (r) => [...maybe(r, 0.35, ev('vomit', between(r, 90, 360))), ...maybe(r, 0.3, ev('worse', between(r, 260, 500)))],
   seizure: (r) => (r() < 0.35 ? [ev('seize', between(r, 40, 260)), ...maybe(r, 0.4, ev('vomit', between(r, 300, 400)))] : [...maybe(r, 0.4, ev('vomit', between(r, 40, 240))), ev('better', between(r, 180, 380)), ev('better', between(r, 420, 560))]),
   aura: (r) => [ev('say', between(r, 30, 60), { say: ['It’s that smell again. I think I’m going to…'] }), ev('seize', between(r, 65, 170)), ...maybe(r, 0.35, ev('vomit', between(r, 260, 340)))],
-  opioid: (r) => [drift('rr', -0.5, 2), ...maybe(r, 0.35, ev('vomit', between(r, 70, 300)))],
+  opioid: (r) => [drift('rr', -0.5, 2, 'naloxone'), ...maybe(r, 0.35, ev('vomit', between(r, 70, 300)))],
   drunk: (r) => [...maybe(r, 0.65, ev('vomit', between(r, 40, 260))), ...maybe(r, 0.25, ev('worse', between(r, 180, 420)))],
   exhaustion: (r) => [...maybe(r, 0.35, ev('vomit', between(r, 60, 260))), drift('temp', 0.18, 40.8, 'cool', 120), ev('say', between(r, 180, 240), { say: ['I feel… odd. Hot. Really hot.'], unless: 'cool' }), ev('worse', between(r, 300, 420), { unless: 'cool', hot: true })],
   heatstroke: (r) => [...maybe(r, 0.35, ev('seize', between(r, 60, 300), { unless: 'cool' })), ...maybe(r, 0.3, ev('vomit', between(r, 60, 300))), drift('temp', 0.1, 42, 'cool')],
@@ -59,7 +59,7 @@ export function plan(id, r) { return (PLANS[id]?.(r) ?? []).flat().sort((a, b) =
 
 const DOWN = { A: 'V', V: 'P', P: 'U', U: 'U' }, UP = { U: 'P', P: 'V', V: 'A', A: 'A' };
 /** Set up a patient's course. sit needs: condition, course (a plan), block (null, or how much it takes to clear). */
-export function begin(p, sit) { p.cond = sit.condition; p.did = new Set(); p.time = 0; p.plan = (sit.course ?? []).map((e) => ({ ...e })); p.fluid = 0; p.fit = 0; if (sit.block) p.block = makeBlock(sit.block.need, { mild: !!sit.block.mild }); if (sit.recovers) p.recovers = true; }
+export function begin(p, sit) { p.cond = sit.condition; p.did = new Set(); p.time = 0; p.plan = (sit.course ?? []).map((e) => ({ ...e })); p.fluid ??= 0; p.fit = 0; if (sit.block) p.block = makeBlock(sit.block.need, { mild: !!sit.block.mild }); if (sit.recovers) p.recovers = true; }
 /**
  * Move time on. where: { side: they lie on their side, up: sitting or standing }. Returns what just happened, for the game to show: [{ kind, … }].
  * Nothing is ever said about it on screen; it can only be seen and heard.

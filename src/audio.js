@@ -6,46 +6,50 @@ export function start() {
   try {
     ctx = new (window.AudioContext || window.webkitAudioContext)();
     out = ctx.createGain(); out.gain.value = vol; out.connect(ctx.destination);
-    const n = noise(4), f = ctx.createBiquadFilter(), g = ctx.createGain(), l = ctx.createOscillator(), lg = ctx.createGain();
-    n.loop = true; f.type = 'lowpass'; f.frequency.value = 420; g.gain.value = 0.03; l.frequency.value = 0.09; lg.gain.value = 0.014;
-    l.connect(lg).connect(g.gain); n.connect(f).connect(g).connect(out); n.start(); l.start(); base = g; ambience(amb);
+    around = ctx.createGain(); around.connect(out); ambience(amb);
     const bird = () => { if (Math.random() < 0.8 * (amb.birds ?? 0)) chirp(); setTimeout(bird, 3500 + Math.random() * 9000); };
     setTimeout(bird, 2500);
   } catch { ctx = null; }
 }
-/* What a place sounds like. Each layer is filtered noise; nothing is recorded. */
-let amb = { birds: 1 }, base, layers = [], beat, beeps;
-const LAYER = { traffic: [150, 0.5, 0.09, 0.13], crowd: [620, 0.9, 0.035, 1.7], waves: [480, 0.4, 0.07, 0.14], stream: [1900, 0.5, 0.035, 2.3], wind: [380, 1.3, 0.06, 0.21], rain: [4200, 0.3, 0.045, 0.4], hum: [118, 7, 0.16, 0.05], engine: [95, 5, 0.34, 7], echo: [950, 2.5, 0.012, 0.6] };
+/* What a place sounds like. Only sounds that mean something: a car coming, a machine running, an alarm, music, a few birds. There is no steady background noise. */
+let amb = { birds: 1 }, around, layers = [], beat, beeps;
+const LAYER = { traffic: [150, 0.5, 0.29, 0], engine: [95, 5, 0.34, 1] }; // [Hz, sharpness, volume, how loud it starts]
 export function ambience(spec = {}) {
-  amb = spec; if (!ctx) return; layers.forEach((l) => { l.n.stop(); l.o.stop(); l.g.disconnect(); }); layers = []; clearInterval(beat); clearInterval(beeps);
-  for (const [k, [freq, q, gain, rate]] of Object.entries(LAYER)) {
-    const v = spec[k]; if (!v) continue; const n = noise(3), f = ctx.createBiquadFilter(), g = ctx.createGain(), o = ctx.createOscillator(), d = ctx.createGain(); n.loop = true; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q; g.gain.value = gain * v; o.frequency.value = rate; d.gain.value = gain * v * 0.45; o.connect(d).connect(g.gain); n.connect(f).connect(g).connect(out); n.start(); o.start(); layers.push({ k, n, o, g, v: gain * v });
+  amb = spec; if (!ctx) return; layers.forEach((l) => { l.n.stop(); l.g.disconnect(); }); layers = []; clearInterval(beat); clearInterval(beeps);
+  for (const [k, [freq, q, gain, from]] of Object.entries(LAYER)) {
+    const v = spec[k]; if (!v) continue; const n = noise(3), f = ctx.createBiquadFilter(), g = ctx.createGain(); n.loop = true; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q; g.gain.value = gain * v * from; n.connect(f).connect(g).connect(around); n.start(); layers.push({ k, g, n, v: gain * v });
   }
-  if (spec.music) { let i = 0; const m = spec.music; beat = setInterval(() => { if (document.hidden) return; tone(120, 42, 0.16, 0.34 * m); if (i % 2) hiss(0.05, 0.05 * m, 5200); const b = [55, 55, 65.4, 49][Math.floor(i / 4) % 4]; tone(b, b, 0.3, 0.13 * m, 'triangle', 0.24); if (i % 8 === 6) tone(b * 6, b * 6, 0.4, 0.03 * m, 'sawtooth'); i++; }, 500); }
-  if (spec.alarm) { const a = () => [0, 0.16, 0.32, 0.48].forEach((t) => tone(3100, 3100, 0.1, 0.035, 'square', t)); a(); beeps = setInterval(a, 5200); }
+  if (spec.music) { let i = 0; const m = spec.music; beat = setInterval(() => { if (document.hidden) return; tone(120, 42, 0.16, 0.34 * m, 'sine', 0, around); if (i % 2) hiss(0.05, 0.05 * m, 5200, 0.8, 0, 'bandpass', around); const b = [55, 55, 65.4, 49][Math.floor(i / 4) % 4]; tone(b, b, 0.3, 0.13 * m, 'triangle', 0.24, around); if (i % 8 === 6) tone(b * 6, b * 6, 0.4, 0.03 * m, 'sawtooth', 0, around); i++; }, 500); }
+  if (spec.alarm) { const a = () => [0, 0.16, 0.32, 0.48].forEach((t) => tone(3100, 3100, 0.1, 0.035, 'square', t, around)); a(); beeps = setInterval(a, 5200); }
 }
-/** Louder as a car comes closer. */
-export function passing(v) { const l = layers.find((x) => x.k === 'traffic'); if (l && ctx) l.g.gain.setTargetAtTime(l.v * (0.5 + 3.2 * v), ctx.currentTime, 0.12); }
+const level = (k, v) => { const l = layers.find((x) => x.k === k); if (l && ctx) l.g.gain.setTargetAtTime(l.v * v, ctx.currentTime, 0.12); };
+/** Silent on an empty road, louder as a car comes closer. */
+export const passing = (v) => level('traffic', v);
+/** The machine has been switched off. */
+export const machineOff = () => level('engine', 0);
+let hushed = false;
+/** Everything around you fades back while you listen to the patient. */
+export function listening(on) { if (!ctx || on === hushed) return; hushed = on; around.gain.setTargetAtTime(on ? 0.12 : 1, ctx.currentTime, 0.25); }
 function noise(sec) {
   const b = ctx.createBuffer(1, ctx.sampleRate * sec, ctx.sampleRate), d = b.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   const s = ctx.createBufferSource(); s.buffer = b; return s;
 }
-function tone(f0, f1, dur, gain, type = 'sine', at = 0) {
+function tone(f0, f1, dur, gain, type = 'sine', at = 0, to = out) {
   if (!ctx) return;
   const t = ctx.currentTime + at, o = ctx.createOscillator(), g = ctx.createGain();
   o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + Math.min(0.012, dur / 4)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(out); o.start(t); o.stop(t + dur + 0.02);
+  o.connect(g).connect(to); o.start(t); o.stop(t + dur + 0.02);
 }
-function hiss(dur, gain, freq, q = 0.8, at = 0, type = 'bandpass') {
+function hiss(dur, gain, freq, q = 0.8, at = 0, type = 'bandpass', to = out) {
   if (!ctx) return;
   const t = ctx.currentTime + at, s = noise(dur + 0.05), f = ctx.createBiquadFilter(), g = ctx.createGain();
   f.type = type; f.frequency.value = freq; f.Q.value = q;
   g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + dur * 0.35); g.gain.linearRampToValueAtTime(0.0001, t + dur);
-  s.connect(f).connect(g).connect(out); s.start(t); s.stop(t + dur);
+  s.connect(f).connect(g).connect(to); s.start(t); s.stop(t + dur);
 }
-const chirp = () => { const f = 2600 + Math.random() * 1600; for (let i = 0; i < 2 + Math.random() * 3; i++) tone(f, f * 1.25, 0.07, 0.012, 'sine', i * 0.12); };
+const chirp = () => { const f = 2600 + Math.random() * 1600; for (let i = 0; i < 2 + Math.random() * 3; i++) tone(f, f * 1.25, 0.07, 0.012, 'sine', i * 0.12, around); };
 export const sfx = {
   pulse: (s = 1) => { tone(72, 44, 0.13, 0.5 * s); tone(58, 38, 0.11, 0.24 * s, 'sine', 0.16); },
   compress: () => { tone(95, 50, 0.09, 0.35); hiss(0.07, 0.05, 700); },
@@ -64,10 +68,11 @@ export const sfx = {
   gurgle: () => { for (let i = 0; i < 7; i++) tone(120 + Math.random() * 110, 80, 0.07, 0.1, 'sine', i * 0.075 + Math.random() * 0.03); hiss(0.5, 0.05, 420, 2); },
   fit: () => { hiss(0.12, 0.1, 340, 2, 0, 'lowpass'); hiss(0.1, 0.05, 1200, 2, 0.06); },
   cry: () => { tone(230, 170, 0.9, 0.16, 'sawtooth'); hiss(0.8, 0.1, 900, 1.5); },
-  thud: () => { hiss(0.2, 0.55, 190, 0.7, 0, 'lowpass'); tone(82, 40, 0.18, 0.5, 'triangle'); hiss(0.1, 0.2, 240, 0.8, 0.18, 'lowpass'); },
+  fall: () => { hiss(0.2, 0.55, 190, 0.7, 0, 'lowpass'); tone(82, 40, 0.18, 0.5, 'triangle'); hiss(0.1, 0.2, 240, 0.8, 0.18, 'lowpass'); },
   thump: () => { hiss(0.09, 0.4, 260, 0.8, 0, 'lowpass'); tone(110, 60, 0.09, 0.32, 'triangle'); },
-  click: () => { hiss(0.03, 0.4, 3200, 2); tone(900, 500, 0.03, 0.12, 'square'); }, puff: () => hiss(0.42, 0.22, 4800, 0.8), shake: () => { for (let i = 0; i < 4; i++) hiss(0.05, 0.12, 2100, 3, i * 0.1); }, wheeze: () => { tone(620, 540, 0.7, 0.012, 'triangle'); tone(790, 700, 0.6, 0.009, 'triangle', 0.05); }, pour: () => hiss(1.6, 0.12, 2300, 0.6),
-  gasp: () => hiss(0.35, 0.09, 1500),
+  puff: () => hiss(0.42, 0.22, 4800, 0.8), shake: () => { for (let i = 0; i < 4; i++) hiss(0.05, 0.12, 2100, 3, i * 0.1); }, wheeze: () => { tone(620, 540, 0.7, 0.012, 'triangle'); tone(790, 700, 0.6, 0.009, 'triangle', 0.05); }, pour: () => hiss(1.6, 0.12, 2300, 0.6),
+  gasp: () => hiss(0.35, 0.09, 1500), thud: () => { tone(88, 60, 0.07, 0.34); hiss(0.04, 0.05, 240, 0.8, 0, 'lowpass'); }, click: () => { hiss(0.025, 0.2, 3400, 2); tone(420, 260, 0.03, 0.08, 'triangle', 0.01); }, ratchet: () => { for (let i = 0; i < 4; i++) hiss(0.022, 0.13, 2600, 4, i * 0.075); }, leak: (l) => hiss(0.3, l > 1 ? 0.3 : 0.09, 4600, 0.7),
+  gag: () => { hiss(0.22, 0.16, 640, 2.2); tone(150, 85, 0.18, 0.09, 'sawtooth', 0.05); }, slurp: () => { for (let i = 0; i < 5; i++) hiss(0.05, 0.13, 500 + Math.random() * 700, 3, i * 0.05); }, suck: () => hiss(0.2, 0.05, 1500, 1.2), spray: () => hiss(0.14, 0.2, 5200, 1),
   horn: () => { for (const f of [392, 494]) tone(f, f, 0.7, 0.13, 'sawtooth'); }, crash: () => { hiss(0.5, 0.3, 2600, 1.5); hiss(0.25, 0.7, 260, 0.6, 0.45, 'lowpass'); tone(80, 30, 0.3, 0.7, 'triangle', 0.45); }, radio: () => { hiss(0.14, 0.12, 2300, 1.2); tone(1150, 1150, 0.06, 0.05, 'square', 0.15); }, drop: () => { hiss(0.16, 0.16, 300, 0.7, 0, 'lowpass'); hiss(0.1, 0.05, 2200, 1, 0.03); },
 };
 import { speak as claudeVoice, quiet } from './voice.js';

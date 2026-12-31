@@ -11,9 +11,15 @@ export const theirs = (b, items) => `<div class="tray labels">${items.map((i) =>
 /** The bags laid out at the first aid post. Taking one lifts it off the table. */
 export const post = (b, kit, go) => `<div class="kits">${kit.map((k) => b({ cls: 'kit', on: k.on, run: k.run, html: `<i class="pic"><img src="assets/ui/items/kit_${k.id}.webp" alt="" draggable="false"></i><span>${esc(k.name)}</span><small>${esc(ui.cap(k.has))}</small><em>${k.on ? 'Taking' : ''}</em>` })).join('')}</div><div class="foot">${b({ ...go, nokey: true, cls: 'btn main', html: `Set off ${kbd('Enter')}` })}</div>`;
 
+/** Which kit you're looking into. */
+export const bagTabs = (b, kits) => `<nav class="bagtabs">${kits.map((k) => b({ ...k, nokey: true, cls: 'btab' })).join('')}<span>${kbd('Tab')} Next kit</span></nav>`;
+
+/** The cylinder in front of you. Every part can be worked at any time; nothing says what comes first. */
+export const tank = (b, { svg, parts, flows, go }) => `<div class="rig"><div class="cyl">${svg}</div><div class="ctl">${parts.map(([t, l]) => `<section><h3>${esc(t)}</h3><div>${l.map((x) => b(x.img ? { ...x, cls: 'plugin', html: `<img src="assets/ui/items/${x.img}.webp" alt="" draggable="false"><span>${esc(x.label)}</span>` } : { ...x, cls: 'turn' })).join('')}</div></section>`).join('')}<section><h3>The flow dial, litres a minute</h3><div class="fl">${flows.map((f) => b({ ...f, cls: 'flow' })).join('')}</div></section></div></div><div class="foot">${b({ ...go, nokey: true, cls: 'btn main', html: `${esc(go.label)} ${/^Put/.test(go.label) ? kbd('Enter') : ''}` })}</div>`;
+
 /** Oxygen: what goes on the face, and the dial on the cylinder. */
-export const oxygen = (b, { devices, flows, go, stop }) => `<div class="pick">${devices.map((d) => b({ cls: 'choice big', on: d.on, run: d.run, html: `<img src="assets/ui/items/${d.id}.webp" alt="" draggable="false"><span>${esc(d.name)}</span>` })).join('')}</div>
-  <div class="dial"><h3>Litres a minute</h3><div>${flows.map((f) => b({ ...f, cls: 'flow' })).join('')}</div></div><div class="foot">${b({ ...go, nokey: true, cls: 'btn main', html: `${esc(go.label)} ${kbd('Enter')}` })}${stop ? b({ ...stop, nokey: true, cls: 'btn' }) : ''}</div>`;
+export const oxygen = (b, { devices, flows, go }) => `<div class="pick">${devices.map((d) => b({ cls: 'choice big', on: d.on, run: d.run, html: `<img src="assets/ui/items/${d.id}.webp" alt="" draggable="false"><span>${esc(d.name)}</span>` })).join('')}</div>
+  <div class="dial"><h3>Litres a minute</h3><div>${flows.map((f) => b({ ...f, cls: 'flow' })).join('')}</div></div><div class="foot">${b({ ...go, nokey: true, cls: 'btn main', html: `${esc(go.label)} ${kbd('Enter')}` })}</div>`;
 
 /** Everything you could say, all at once. topics: [{ topic, lines: [{ label, run }] }] */
 export const talk = (b, tabs, topics) => `<div class="tabs">${tabs.map((t) => b({ ...t, nokey: true, cls: 'tab' })).join('')}<span>${kbd('Tab')} Next person</span></div><div class="lines scroll"><div>${topics.map((t) => `<section>${t.topic ? `<h3>${esc(t.topic)}</h3>` : ''}${t.lines.map((l) => b({ ...l, nokey: !l.key, cls: 'line' })).join('')}</section>`).join('')}</div></div>`;
@@ -42,10 +48,11 @@ const PIC = {
   across: fig('45 70 210 210', '<path class="cl" d="M70 176l160-6 4 30-168 6zM71 186l161-6M69 196l164-6"/>'),
   arm: fig('45 70 210 210', '<path class="fig" d="M224 176l8 46-104-8 2-22 72 2z"/><path class="cl" d="M136 92l14 8 88 126-112-8-10-34zM136 92l-20 92"/>'),
   tubular: fig('45 70 210 210', '<path class="fig" d="M224 176l8 46-120-68 12-20 74 46z"/><path class="cl" d="M100 124l14-14 126 104-16 20z"/>'),
+  ...Object.fromEntries([['high', 158], ['crest', 188], ['hip', 218]].map(([k, y]) => [`bind:${k}`, fig('62 128 176 160', `<path class="band" d="M108 ${y}h84v20h-84z"/>`)])),
   pad: '<svg viewBox="0 0 120 120" aria-hidden="true"><path class="cl" d="M22 42l70-10 8 52-70 10zM30 94l70-10v8l-69 11zM30 103l70-11v8l-69 11z"/></svg>',
 };
 /** Ways to use one item, as pictures. */
-export const pick = (b, opts) => `<div class="pick">${opts.map((o) => b({ cls: 'choice', run: o.run, html: `${o.img ? `<img src="assets/ui/poses/${o.img}.webp" alt="" draggable="false">` : PIC[o.pic]}<span>${esc(o.label)}</span>` })).join('')}</div>`;
+export const pick = (b, opts) => `<div class="pick">${opts.map((o) => b({ cls: 'choice', run: o.run, html: `${o.img ? `<img src="assets/ui/poses/${o.img}.webp" alt="" draggable="false">` : o.pic.startsWith('item:') ? `<i class="pic"><img src="assets/ui/items/${o.pic.slice(5)}.webp" alt="" draggable="false"></i>` : PIC[o.pic]}<span>${esc(o.label)}</span>` })).join('')}</div>`;
 /** Where an AED pad goes. You're facing the patient, so their right is on your left. */
 export const chest = (b, spots) => `<div class="lr"><span>Their right</span><span>Their left</span></div><div class="torso">${fig('50 92 200 168')}${spots.map((s) => b({ cls: 'spot', on: s.on, run: s.run, html: `<span>${esc(s.label)}</span>` }).replace('data-i', `style="left:${s.x}%;top:${s.y}%" data-i`)).join('')}</div>`;
 

@@ -185,6 +185,7 @@ Each condition acts on these variables, and everything you observe is calculated
 - Blood sugar exists internally but is never shown, because neither level measures it.
 - Treatment changes the variables, not a hidden "correct" flag. Nitroglycerin lowers blood pressure, and is dangerous with an erectile dysfunction drug.
 - Children compensate for longer, then deteriorate faster. Older patients and some medications hide signs, such as a beta blocker masking a fast pulse.
+- A patient can change during the call (`src/course.js`), and what you do shapes how. See `environments.md`, section 0.
 - Treatments have delays: naloxone takes 2–3 minutes and may wear off in 20–30.
 - Some patients deteriorate despite perfect care, and some recover despite poor care. **Outcome and score are separate.**
 - Cardiac arrest is possible. Death is never declared; you continue until EMS takes over.
@@ -313,6 +314,7 @@ Teaching mode flags only real errors, not a different but valid order.
 ### Technical shape
 - 3D in a laptop browser. Phones and tablets aren't supported.
 - Talking uses Claude through the published page, on the player's own Claude usage. Run locally, the game uses the lists. Fuller sound may come later.
+- There is no steady background noise in any place, because it covers breathing and pulse sounds. Only sounds that mean something are left: cars, running machines, alarms, music and a few birds. They fade back while you feel a pulse, watch the chest or use the cuff.
 - Runs entirely in the browser, with no account; progress is stored on the device.
 - Clinical rules live in data files, separate from the code, so corrections don't need programming.
 - The simulation runs without graphics, so automated tests can play thousands of generated calls and check that signs and scoring make sense.

@@ -11,7 +11,7 @@ test('blood pressure falls as blood is lost, and there is none in cardiac arrest
 });
 test('oxygen raises a low reading only with enough flow, and never above 99', () => {
   const low = () => run(createPatient({ base: { o2: 88 } }), 60), p = low(); assert.equal(Math.round(p.o2), 88);
-  p.oxygen = { device: 'nonrebreather', flow: 15 }; run(p, 120); assert.ok(p.o2 >= 97 && p.o2 <= 99); const q = low(); q.oxygen = { device: 'nonrebreather', flow: 2 }; run(q, 120); assert.ok(q.o2 < 92);
+  p.oxygen = { device: 'nrb', flow: 15 }; run(p, 120); assert.ok(p.o2 >= 97 && p.o2 <= 99); const q = low(); q.oxygen = { device: 'nrb', flow: 2 }; run(q, 120); assert.ok(q.o2 < 92);
 });
 test('the oximeter gives nothing on cold hands or without a pulse', () => {
   assert.equal(oximeter(run(createPatient({ look: { cool: true } }), 5)), null); assert.equal(oximeter(createPatient()), 98);
@@ -22,12 +22,12 @@ test('the partner reports measurements, never a diagnosis or advice', () => {
     assert.ok(temperature(p) > 30 && temperature(p) < 42.5); }
 });
 test('no bag, no task; holding something, no second job; sitting up, no compressions', () => {
-  assert.match(obstacle('bp', { kit: new Set(['bag']), flat: true }), /didn’t bring the vitals bag/); assert.equal(obstacle('bp', { kit: all, flat: false }), null);
+  assert.match(obstacle('bp', { kit: new Set(['bag']), flat: true }), /didn’t bring the oxygen kit/); assert.equal(obstacle('bp', { kit: all, flat: false }), null);
   assert.match(obstacle('pulse', { kit: all, flat: true, job: 'head' }), /got the head/); assert.match(obstacle('cpr', { kit: all, flat: false }), /flat/); assert.equal(obstacle('pulse', { kit: all, flat: true, job: 'bp' }), null);
 });
 test('unclear oxygen orders get a question, clear ones are read back exactly, right or wrong', () => {
-  assert.deepEqual(oxygenOrder('non-rebreather', '15'), { device: 'nonrebreather', flow: 15, back: 'Non-rebreather at 15 litres.' }); assert.equal(oxygenOrder('nasal cannula', 12).flow, 12);
-  assert.match(oxygenOrder('', '').ask, /Which mask/); assert.match(oxygenOrder('simple mask').ask, /How many litres/); assert.match(oxygenOrder('nrb', 25).ask, /15/);
+  assert.deepEqual(oxygenOrder('non-rebreather', '15'), { device: 'nrb', flow: 15, back: 'Non-rebreather at 15 litres.' }); assert.equal(oxygenOrder('nasal cannula', 12).flow, 12);
+  assert.match(oxygenOrder('', '').ask, /Which mask/); assert.match(oxygenOrder('simple mask').ask, /only carry/); assert.match(oxygenOrder('cannula').ask, /How many litres/); assert.match(oxygenOrder('nrb', 25).ask, /15/);
 });
 test('compressions fade after about two minutes, and bags slow you down', () => { assert.ok(pushing(60) > 0.9); assert.ok(pushing(240) < 0.55); assert.ok(pace(4) < pace(1)); });
 test('every condition has sensible blood pressure and temperature', () => { for (const c of Object.values(CONDITIONS)) { assert.ok(c.bp[0] >= 80 && c.bp[1] <= 210); assert.ok(c.temp[0] >= 30 && c.temp[1] <= 42); } });
