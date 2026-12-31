@@ -16,10 +16,12 @@ import * as foodcourt from './foodcourt.js';
 import * as curling from './curling.js';
 import * as carnival from './carnival.js';
 import * as cathedral from './cathedral.js';
+import * as distillery from './distillery.js';
 import * as gurdwara from './gurdwara.js';
 import * as highpark from './highpark.js';
 import * as library from './library.js';
 import * as ruralroad from './ruralroad.js';
+import * as skatepark from './skatepark.js';
 import * as village from './village.js';
 
 const ALL = {
@@ -40,10 +42,12 @@ const ALL = {
   curling,
   carnival,
   cathedral,
+  distillery,
   gurdwara,
   highpark,
   library,
   ruralroad,
+  skatepark,
   village,
 };
 export const TORONTO_BUILD = Object.fromEntries(Object.entries(ALL).map(([k, m]) => [k, m.build]));
