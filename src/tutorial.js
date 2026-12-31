@@ -75,7 +75,7 @@ const TREAT = {
 };
 /** What not to do, shown while you treat them. */
 const CAREFUL = { nilByMouth: 'Nothing to eat or drink.', gentle: 'Move them as little as you can, and gently.', dontMove: 'Leave the hip the way you found it.', leaveIn: 'Leave the object where it is.', chestOpen: 'Leave the chest wound open, or cover it loosely.', earLoose: 'Let the ear drain. Don’t press on it or block it.' };
-const EARLY = ['getOff', 'eyeRinse', 'undress', 'flush', 'coolBurn', 'epi', 'pinchNose'], LIFE = ['cpr', 'aed', 'breaths', 'openAir', 'mouthLook', 'cspine', 'bleed', 'dressing', 'cough', 'thrusts', 'chokeCPR', 'clearAir', 'air'];
+const EARLY = ['getOff', 'eyeMoist', 'eyeLoose', 'eyeRinse', 'undress', 'flush', 'coolBurn', 'epi', 'pinchNose'], LIFE = ['cpr', 'aed', 'breaths', 'openAir', 'mouthLook', 'cspine', 'bleed', 'dressing', 'cough', 'thrusts', 'chokeCPR', 'clearAir', 'air'];
 /** Done at the end of the primary survey: positions, warmth, and medicine that can't wait. */
 const NOW = ['restDown', 'layFlat', 'timeFit', 'sitUp', 'restUp', 'recovery', 'aedNear', 'coach', 'calm', 'inhaler', 'askSugar', 'sugar', 'cool', 'warm', 'heatPack'];
 const QUESTIONS = ['onset', 'chestQ', 'headQ', 'whatPoison', 'others', 'sampleAll'];

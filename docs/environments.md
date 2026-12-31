@@ -398,3 +398,8 @@ Chosen with the difficulty setting, and always played as a Medical First Respond
 - **START**: walking is green. Not breathing after the airway is opened is black. Red is breathing only once the airway is opened, breathing over 30 a minute, no radial pulse or refill over 2 seconds, or not following instructions. Everyone else is yellow.
 - **Marking**: a tag is right if it matched START when you tied it on or at the end. Tagging someone who could be saved as deceased, or someone in danger as minor, fails the call.
 - **Time limits are guesses**, not from the manual: ask people to walk within 90 seconds, call 911 within 2 minutes, reach every red within 5 minutes, open airways within 5, control heavy bleeding within 6, and tag everyone within 2 minutes plus one for each person.
+
+## Conditions from the scenario queue
+Each lives in one entry in `src/more/`, and `src/more/index.js` explains what an entry can hold. Marking, tutorial, changes during the call, signs, pain answers and difficulty all read from that entry.
+
+**Time limits for the new care are guesses**, like the earlier ones: a loose eye cover within 8 minutes, a moist one or getting a tick, leech or stinger off within 7, splinting a bitten limb within 10, finding out how long a seizure has lasted within 4, and laying a diver flat within 5.

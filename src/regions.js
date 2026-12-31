@@ -28,7 +28,8 @@ export const AREAS = {
 };
 const HOME = Object.fromEntries(Object.entries(AREAS).flatMap(([a, x]) => x.of.map((s) => [s, a])));
 /** Which area a spot is in: a key like 'ribs' or 'upperArmL'. */
-export const areaOf = ({ id, side, region }) => (region === 'back' ? 'back' : AREAS[HOME[id]].limb ? HOME[id] + side : HOME[id]);
+// The ribs go all the way round: on someone hunched over, the sides and back of them are all you can reach.
+export const areaOf = ({ id, side, region }) => (region === 'back' && id !== 'ribs' ? 'back' : AREAS[HOME[id]].limb ? HOME[id] + side : HOME[id]);
 const split = (k) => { const m = /^(.*)([LR])$/.exec(k); return m && AREAS[m[1]]?.limb ? [m[1], m[2]] : [k]; };
 export const areaName = (k) => { const [a, s] = split(k); return AREAS[a].limb ? spotName(a, s) : AREAS[a].name; };
 /** Every palpation key inside an area, both sides where there are two. */
