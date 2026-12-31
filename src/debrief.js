@@ -2,6 +2,7 @@
 // Every rule here comes from docs/scope.md; the number after § is its section. Time limits are this game's own.
 import { signs, bloodPressure, temperature, palpated, HEAD_TO_TOE, RAPID } from './sim.js';
 import { CONDITIONS } from './situations.js';
+import { allergicTo, noNose } from './gear.js';
 
 /* ---------- the truth, at the moment something happened ---------- */
 export function snapshot(p, more = {}) {
@@ -23,7 +24,7 @@ export function turning(a, b) {
    care: ids from CARE. later: right to do, but not possible in the game yet. avoid: ids from HARM. call: 911 is needed (true) or a judgement call ('maybe'). */
 const D = (tell, mech, call, care, o = {}) => ({ tell, mech, call, care: care.split(' ').filter(Boolean), ...o });
 export const CASES = {
-  mi: D('A heart attack: a blocked artery was starving part of the heart. Pressure in the chest, pale damp skin and nausea fit it.', 'illness', true, 'restUp calm aedNear', { later: ['ASA, 2 × 80 mg chewed, if there’s no reason not to'] }),
+  mi: D('A heart attack: a blocked artery was starving part of the heart. Pressure in the chest, pale damp skin and nausea fit it.', 'illness', true, 'restUp calm aedNear aspirin', {}),
   angina: D('Angina: the heart needed more blood than narrowed arteries could supply. It came on with effort, and they had it before.', 'illness', true, 'restUp calm aedNear', { later: ['Help with their own nitroglycerin'] }),
   arrest: D('Cardiac arrest: no breathing and no pulse. Compressions and an early shock are what save people.', 'illness', true, 'cpr aed breaths', {}),
   electric: D('Cardiac arrest from an electric shock. The power has to be off before anyone touches the patient.', 'electric', true, 'cpr aed breaths', {}),
@@ -34,11 +35,11 @@ export const CASES = {
   allergy: D('A mild allergic reaction: a rash and itching, with normal breathing and circulation.', 'allergy', 'maybe', 'calm breathCheck', {}),
   sugar: D('Low blood sugar. They had taken insulin without eating.', 'illness', true, 'askSugar', { later: ['Sugar, if they can swallow safely'] }),
   seizure: D('They had had a seizure and were in the drowsy stage afterwards.', 'illness', true, 'recovery nilByMouth', { avoid: ['drink'] }),
-  opioid: D('An opioid emergency: very slow breathing, tiny pupils and no response to voice.', 'poison', true, 'openAir breaths', { later: ['Naloxone'] }),
+  opioid: D('An opioid emergency: very slow breathing, tiny pupils and no response to voice.', 'poison', true, 'openAir breaths naloxone', {}),
   drunk: D('Intoxication. It can hide a head injury or low blood sugar, so the checks still matter.', 'poison', 'maybe', 'headCheck', {}),
   exhaustion: D('Heat exhaustion: heavy sweating, dizziness and cramps after too long in the heat.', 'heat', 'maybe', 'cool restDown', {}),
   heatstroke: D('Heat stroke: a dangerously high temperature with confusion. Cooling can’t wait.', 'heat', true, 'cool', { avoid: ['drink'] }),
-  hypothermia: D('Hypothermia: their core temperature had dropped. Shivering stops as it gets worse.', 'cold', true, 'warm gentle', {}),
+  hypothermia: D('Hypothermia: their core temperature had dropped. Shivering stops as it gets worse.', 'cold', true, 'warm gentle heatPack', {}),
   faint: D('A simple faint: a brief drop in blood flow to the brain, with a quick recovery.', 'illness', 'maybe', 'restDown sampleAll', {}),
   panic: D('A panic attack, once a heart or lung problem had been considered.', 'illness', 'maybe', 'coach calm chestQ', {}),
   choking: D('Choking: something was blocking the airway.', 'choking', true, 'mouthLook', { later: ['5 back blows and 5 abdominal thrusts, repeated'] }),
@@ -48,8 +49,8 @@ export const CASES = {
   stairs: D('A fall down stairs, with a likely broken bone.', 'fall', 'maybe', 'headQ splint csm', { spine: true }),
   struck: D('Struck by a vehicle: heavy bleeding, a likely broken bone and a possible spinal injury.', 'vehicle', true, 'cspine bleed splint warm', { spine: true }),
   sled: D('A sledding crash at speed, with a significant injury.', 'sport', true, 'headQ splint warm', { spine: true }),
-  wrist: D('A broken forearm from a fall onto an outstretched hand.', 'fall', 'maybe', 'splint sling csm', {}),
-  ankle: D('An injured ankle, sprained or broken. Without an X-ray it’s treated as broken.', 'fall', 'maybe', 'splint csm', {}),
+  wrist: D('A broken forearm from a fall onto an outstretched hand.', 'fall', 'maybe', 'splint sling csm coldPack', {}),
+  ankle: D('An injured ankle, sprained or broken. Without an X-ray it’s treated as broken.', 'fall', 'maybe', 'splint csm coldPack', {}),
   leg: D('A broken lower leg.', 'fall', true, 'splint csm warm', {}),
   shoulder: D('An injury to the shoulder or collarbone.', 'fall', 'maybe', 'sling csm', {}),
   hip: D('A broken hip after a simple fall, in someone with weak bones who takes a blood thinner.', 'fall', true, 'dontMove warm csm', { avoid: ['moved'] }),
@@ -84,7 +85,7 @@ class Log {
 }
 const TOUCH = ['feel', 'pulse', 'pressure', 'airway', 'cspine', 'tap', 'pinch', 'dressing', 'touch', 'under', 'move', 'skin', 'compressions'];
 const position = (l, ...p) => l.first('move', (e) => p.some((x) => e.text.includes(x)));
-const has = (s, ...r) => r.includes(s.pose);
+const has = (s, ...r) => r.includes(s.pose), CORE = /neck|chest|shoulder|pelvis|abdomen|back/, CARDIAC = /^(mi|angina|panic)$/;
 
 /* id: [label, why, §, find(log) → event | true | null, seconds allowed, weight] */
 const CARE = {
@@ -95,7 +96,7 @@ const CARE = {
   aedNear: ['Had an AED brought to them', 'Chest pain can turn into cardiac arrest.', 12, (l) => l.first(['aedSent', 'aedHere', 'aedOn']) ?? (l.kit?.includes('aed') ? true : null), 300, 2],
   cpr: ['Started compressions', 'Without them, the brain has only minutes.', 7, (l) => { const a = l.arrestAt; return a === null ? null : l.after(a).find((e) => /^(compressions|cprStart|partnerCPR)$/.test(e.id)); }, 60, 6],
   aed: ['Used the AED', 'An early shock is the best chance of restarting the heart.', 7, (l) => l.first('aedAnalyse'), 240, 5],
-  breaths: ['Gave breaths', 'They weren’t breathing well enough to stay alive.', 7, (l) => l.first('breath') ?? l.first('partner', (e) => e.task === 'bvm'), 120, 4],
+  breaths: ['Gave breaths', 'They weren’t breathing well enough to stay alive.', 7, (l) => l.first('breath', (e) => e.good !== false) ?? l.first('partner', (e) => e.task === 'bvm'), 120, 4],
   openAir: ['Opened the airway', 'An unresponsive person’s tongue can block it.', 4, (l) => l.first('airway') ?? l.first(['breath']) ?? l.first('partner', (e) => e.task === 'bvm'), 90, 3],
   fast: ['Checked face, arms and speech', 'It’s how a stroke is recognized.', 12, (l) => l.first('fast'), 300, 4],
   onset: ['Asked when it started', 'Stroke treatment depends on the time of onset.', 12, (l) => l.first('when'), 480, 3],
@@ -105,7 +106,7 @@ const CARE = {
   oxygenHigh: ['Gave high-flow oxygen, whatever the oximeter said', 'Gas poisoning needs it regardless of the reading.', 7, (l) => (l.mfr ? l.first('oxygen', (e) => e.flow >= 10) : 'skip'), 300, 4],
   recovery: ['Turned them into the recovery position', 'It keeps the airway clear if they vomit.', 7, (l) => (has(l.sit, 'curled') ? true : position(l, 'recovery', 'side')), 420, 3],
   headCheck: ['Checked the head for injury', 'Alcohol can hide a head injury.', 5, (l) => l.first(['feel', 'look'], (e) => e.region === 'head'), 480, 2],
-  cool: ['Cooled them with water', 'Their temperature had to come down.', 12, (l) => l.first('rinse'), 300, 4],
+  cool: ['Cooled them with water', 'Their temperature had to come down.', 12, (l) => l.first('rinse') ?? l.first('cold', (e) => CORE.test(e.region)), 300, 4],
   warm: ['Kept them warm with the blanket', 'Losing heat makes shock and cold injuries worse.', 8, (l) => l.first('warm'), 480, 2],
   gentle: ['Handled them gently', 'Rough handling can upset a cold heart.', 12, (l) => l.all('move').length < 3 || null, 9999, 1],
   sampleAll: ['Looked for a cause with a full history', 'A faint can be the first sign of something serious.', 5, (l) => (['S', 'A', 'M', 'P', 'L', 'E'].filter((x) => l.first('sample' + x)).length >= 5 ? l.first('sampleE') ?? l.first('sampleL') : null), 600, 2],
@@ -124,6 +125,12 @@ const CARE = {
   bellyFeel: ['Felt all of the abdomen', 'Tenderness is the only outward sign.', 5, (l) => l.first(['feel', 'look'], (e) => e.region === 'abdomen'), 420, 3],
   askSugar: ['Asked about medications, conditions and the last meal', 'Insulin without food explains it.', 5, (l) => l.first('sampleL') && l.first(['sampleM', 'sampleP']), 420, 3],
   air: ['Let in fresh air', 'The gas was still there.', 3, (l) => (l.hazards?.some((h) => h.kind === 'gas' && h.control) ? l.first('control') : 'skip'), 180, 4],
+  aspirin: ['Gave aspirin: 2 × 80 mg, chewed', 'It slows the clot that’s blocking the artery.', 13, (l) => (l.mfr && !allergicTo(l.sit.facts, 'aspirin|asa\\b') ? l.first('aspirin', (e) => e.right) : 'skip'), 480, 4],
+  naloxone: ['Gave naloxone into a nostril', 'It reverses the opioid. Breaths keep them alive until it works.', 13, (l) => (l.mfr ? l.first('naloxone', (e) => e.ok) : 'skip'), 240, 4],
+  clearAir: ['Cleared the mouth', 'Anything in the mouth can be breathed into the lungs.', 7, (l) => l.first('suction', (e) => e.fluid > 0.1) ?? position(l, 'recovery', 'side'), 180, 3],
+  binder: ['Put a pelvic binder on, level with the hips', 'It holds a broken pelvis together and slows the bleeding inside.', 10, (l) => l.first('binder', (e) => e.right), 600, 3],
+  coldPack: ['Put a cold pack on the injury', 'It limits pain and swelling: 15 minutes on, 15 off.', 11, (l) => (l.mfr ? l.first('cold') : 'skip'), 900, 1],
+  heatPack: ['Warmed the core with a heat pack', 'Neck, chest and armpits first. Warming the limbs first can make things worse.', 12, (l) => (l.mfr ? l.first('heat', (e) => CORE.test(e.region)) : 'skip'), 600, 2],
   others: ['Asked the people nearby what they’d noticed', 'Others can be poisoned too.', 3, (l) => l.first('moi', (e) => /bystander/i.test(e.text)) ?? l.first('crowd'), 420, 1],
   whatPoison: ['Asked what they had taken, and when', 'It decides the treatment.', 12, (l) => l.first('moi') && l.first(['when', 'sampleE', 'sampleL']), 300, 3],
 };
@@ -132,6 +139,27 @@ const HARM = {
   moved: ['Moved them without needing to', 'It can make the injury worse.', 14, (l) => l.first('move')],
   tooMuchO2: ['Gave more oxygen than they needed', 'With home oxygen for lung disease, the target is 88 to 92%.', 7, (l) => l.first('oxygen', (e) => e.flow >= 10 && e.s?.o2 >= 88)],
 };
+/** Ways the responder kit can be misused, checked in every call. [label, why, §, find, weight] */
+const MISUSE = [
+  ['Gave aspirin to someone allergic to it', 'It could start a severe reaction.', 13, (l) => allergicTo(l.sit.facts, 'aspirin|asa\\b') && l.first('aspirin'), 5],
+  ['Gave aspirin to someone who wasn’t fully alert', 'They could choke on it.', 13, (l) => l.first('aspirin', (e) => e.s && e.s.loc !== 'A'), 4],
+  ['Gave aspirin for something other than chest pain', 'It can make bleeding and some strokes worse.', 13, (l) => !CARDIAC.test(l.sit.condition) && l.first('aspirin'), 4],
+  ['Gave the wrong amount of aspirin, or didn’t have it chewed', 'The directive is 2 × 80 mg, chewed.', 13, (l) => CARDIAC.test(l.sit.condition) && l.first('aspirin', (e) => !e.right), 2],
+  ['Gave aspirin without asking about allergies first', 'Checking comes before any medication.', 13, (l) => { const a = l.first('aspirin'); return a && l.sit.base.loc === 'A' && !l.first('sampleA', (e) => e.t <= a.t) && a; }, 2],
+  ['Wasted a dose of naloxone', 'Each device holds one dose, for the nose only.', 13, (l) => l.first('naloxone', (e) => !e.ok), 2],
+  ['Gave naloxone to someone who was breathing well enough', 'It’s for someone unresponsive who breathes fewer than 10 times a minute, or not at all.', 13, (l) => l.sit.condition !== 'opioid' && l.first('naloxone', (e) => e.s && e.s.rr >= 10), 1],
+  ['Put an airway in someone awake enough to gag', 'It can make them vomit.', 7, (l) => l.first(['opa', 'npa'], (e) => e.s && /[AV]/.test(e.s.loc)), 2],
+  ['Slid the OPA straight in', 'It pushes the tongue back and blocks the throat.', 7, (l) => l.first('opa', (e) => e.result === 'tongue'), 2],
+  ['Used an NPA with a head or face injury', 'With a fracture at the base of the skull, it could go where it shouldn’t.', 7, (l) => noNose(l.sit) && l.first('npa', (e) => /in|bleed/.test(e.result)), 4],
+  ['Put the NPA in without jelly', 'It tears the lining of the nose.', 7, (l) => l.first('npa', (e) => e.result === 'bleed'), 1],
+  ['Gave oxygen they didn’t need', 'At 94% or higher, it isn’t routine.', 7, (l) => !/fumes|chlorine|copd/.test(l.sit.condition) && l.arrestAt === null && l.first('oxygen', (e) => e.device && e.flow > 0 && e.s && e.s.o2 >= 95 && e.s.shock < 0.28), 1],
+  ['Used a tourniquet where there was no severe bleeding', 'It cuts off all blood to the limb.', 8, (l) => l.first('tourniquetOn', (e) => !((l.sit.wound?.rate ?? 0) >= 120 && e.region.at(-1) === l.sit.wound.region.at(-1))), 4],
+  ['The tourniquet didn’t stop the artery', 'A loose one, or one over a joint, can make bleeding worse.', 8, (l) => { const a = l.first('tourniquetOn'); return a && !l.first('tourniquet', (e) => e.stops) && a; }, 3],
+  ['Took a tourniquet off', 'Once it’s on, only a hospital should release it.', 8, (l) => l.first('tourniquetOff'), 3],
+  ['Put the pelvic binder on too high', 'It has to sit over the hips, level with the top of the thigh bones.', 10, (l) => l.first('binder', (e) => !e.right), 2],
+  ['Put a collar on without anyone holding the head', 'The head can move while it goes on.', 10, (l) => l.case.spine && l.first('collar', (e) => !e.held), 2],
+  ['Put a cold or heat pack straight on the skin', 'It can burn. Wrap it in a cloth.', 11, (l) => l.first(['cold', 'heat'], (e) => e.onSkin), 1],
+];
 export const WEIGHTS = { scene: 15, primary: 25, secondary: 15, treatment: 25, ongoing: 10, communication: 10 };
 export const CATEGORY = { scene: 'Scene safety and consent', primary: 'Primary survey and life threats', secondary: 'Secondary survey and history', treatment: 'Treatment', ongoing: 'Ongoing care', communication: 'Communication and handover' };
 
@@ -162,10 +190,14 @@ export function mark(c) {
   if (K.call === true) add('primary', 'Called 911', 'This needed paramedics.', 3, nine, dead ? 90 : 180, 4);
 
   /* life threats belong to the primary survey, whatever caused them */
-  const LIFE = ['cpr', 'breaths', 'openAir', 'bleed', 'cspine', 'aed'], care = [...new Set([...K.care, ...(dead ? ['cpr', 'aed'] : [])])].filter((k) => !(l.sit.condition === 'drowning' && k === 'breaths' && s0.rr > 0 && !l.sit.arrest));
+  const low = l.mfr && !dead && (s0.o2 ?? 98) < 90 && l.sit.condition !== 'copd', more = [...(l.sit.fluid && !(l.sit.arrest && !l.mfr) ? ['clearAir'] : []), ...(l.mfr && l.sit.internal && l.sit.injury?.region === 'pelvis' ? ['binder'] : []), ...(low && !K.care.includes('oxygenHigh') ? ['oxygenLow'] : [])];
+  const LIFE = ['cpr', 'breaths', 'openAir', 'bleed', 'cspine', 'aed', 'clearAir'], care = [...new Set([...K.care, ...more, ...(dead ? ['cpr', 'aed'] : [])])].filter((k) => !(l.sit.condition === 'drowning' && k === 'breaths' && s0.rr > 0 && !l.sit.arrest));
   for (const k of care) { const [label, why, src, find, late, w] = CARE[k]; add(LIFE.includes(k) ? 'primary' : 'treatment', label, why, src, find(l), late, w, /^(cpr|aed)$/.test(k) && dead ? l.arrestAt : l.t0); }
   if (dead) { const last = l.all('compressions').reduce((n, e) => n + e.count, 0) + (l.first('partnerCPR') ? 200 : 0); add('treatment', 'Kept compressions going', 'Every pause lets blood flow drop.', 7, last >= 150 ? true : null, 9999, 4); const rate = l.all('compressions', (e) => e.count > 20 && e.rate); if (rate.length) add('treatment', 'Kept a rate of 100 to 120 a minute', 'Too fast or too slow moves less blood.', 7, rate.at(-1).rate >= 98 && rate.at(-1).rate <= 123 ? true : null, 9999, 3); if (l.first('shock')) add('treatment', 'Cleared everyone before the shock', 'A shock can hurt anyone touching the patient.', 7, l.all('shock').every((e) => !/without/.test(e.text)) || null, 9999, 3); }
   for (const e of l.all('bandage')) if (e.tight) { add('treatment', 'Kept bandages loose enough for blood flow', 'One was tight enough to cut off circulation.', 11, null, 9999, 2); break; }
+  if (dead && l.mfr) add('treatment', 'Gave high-flow oxygen with the breaths', 'Cardiac arrest needs 10 to 15 litres.', 7, l.after(l.arrestAt).find((e) => e.id === 'oxygen' && e.device === 'bvm' && e.flow >= 10) ?? l.first('oxygen', (e) => e.flow >= 10), 360, 2, l.arrestAt);
+  if (l.first('tourniquet')) { const at = l.first('tourniquet'); add('treatment', 'Wrote the time on the tourniquet', 'The hospital needs to know how long it’s been on.', 8, l.first('tourniquetTime'), 120, 2, at.t); }
+  if (l.mfr) for (const [label, why, src, find, w] of MISUSE) { const e = find(l); if (e) { const it = add('treatment', label, why, src, null, 9999, w); it.harm = true; it.at = e.t; } }
   for (const k of K.avoid ?? []) { const [label, why, src, find] = HARM[k], e = find(l); if (e) { const it = add('treatment', label, why, src, null, 9999, 3); it.harm = true; it.at = e.t; } }
 
   /* secondary: not expected while someone is in cardiac arrest */
@@ -223,7 +255,7 @@ export function claimTrue(claim, s) {
 export const PARTS = ['Head', 'Face', 'Neck', 'Chest', 'Abdomen', 'Pelvis or hip', 'Back', 'Left arm', 'Right arm', 'Left leg', 'Right leg'];
 export const partOf = (r) => { if (!r) return null; const k = r.replace(/[LR]$/, ''), side = r.endsWith('L') ? 'Left' : 'Right'; return /shoulder|upperArm|forearm|hand/.test(k) ? `${side} arm` : /thigh|knee|shin|foot/.test(k) ? `${side} leg` : k === 'pelvis' ? 'Pelvis or hip' : k[0].toUpperCase() + k.slice(1); };
 /** Everything that could have been done. The same list in every call. */
-export const GIVEN = [['pressure', 'Direct pressure', ['pressure']], ['dressing', 'Dressing or bandage', ['dressing', 'bandage']], ['splint', 'Splint or sling', ['splint', 'sling', 'pad']], ['head', 'Head held still', ['cspine', 'handHead']], ['airway', 'Airway opened', ['airway']], ['breaths', 'Breaths', ['breath', 'bvm']], ['cpr', 'CPR', ['compressions', 'partnerCPR']], ['aed', 'AED used', ['aedAnalyse']], ['oxygen', 'Oxygen', ['oxygen']], ['warm', 'Blanket', ['warm']], ['cool', 'Cooling', ['rinse']], ['position', 'Repositioned', ['move']]];
+export const GIVEN = [['pressure', 'Direct pressure', ['pressure']], ['dressing', 'Dressing or bandage', ['dressing', 'bandage', 'eyepad']], ['splint', 'Splint or sling', ['splint', 'sling', 'pad']], ['head', 'Head held still', ['cspine', 'handHead']], ['airway', 'Airway opened', ['airway']], ['breaths', 'Breaths', ['breath', 'bvm']], ['adjunct', 'OPA or NPA', ['opa', 'npa']], ['suction', 'Suction', ['suction']], ['cpr', 'CPR', ['compressions', 'partnerCPR']], ['aed', 'AED used', ['aedAnalyse']], ['oxygen', 'Oxygen', ['oxygen']], ['tourniquet', 'Tourniquet', ['tourniquet']], ['collar', 'Spinal collar', ['collar']], ['binder', 'Pelvic binder', ['binder']], ['naloxone', 'Naloxone', ['naloxone']], ['aspirin', 'Aspirin', ['aspirin']], ['warm', 'Blanket or heat pack', ['warm', 'heat']], ['cool', 'Cooling or cold pack', ['rinse', 'cold']], ['position', 'Repositioned', ['move']]];
 const small = new Set('the and for that this was were with from they them have has had her his she him you your about been just some none not any its it’s im i’m out off are but one two'.split(' ')), words = (t) => `${t ?? ''}`.toLowerCase().replace(/[^a-z0-9’' ]/g, ' ').split(/\s+/).filter((w) => w.length > 2 && !small.has(w)).map((w) => w.replace(/(ies|es|s)$/, ''));
 const nothing = (t) => /^\W*(no|none|nothing|nil|nope|not that)\b/i.test(`${t ?? ''}`);
 /** Do these say the same thing? Loose on purpose: one shared, meaningful word is enough. */

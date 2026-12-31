@@ -61,7 +61,8 @@ export const sfx = {
   beep: () => tone(980, 980, 0.12, 0.12, 'square'), charge: () => tone(300, 1500, 1.6, 0.05, 'sawtooth'),
   shock: () => { tone(160, 38, 0.22, 0.8, 'sawtooth'); hiss(0.12, 0.3, 1800); }, write: () => hiss(0.16, 0.05, 3000, 2),
   grind: () => { for (let i = 0; i < 5; i++) hiss(0.045, 0.16, 900 + Math.random() * 900, 4, i * 0.045 + Math.random() * 0.02); tone(130, 70, 0.1, 0.12, 'triangle'); },
-  gasp: () => hiss(0.35, 0.09, 1500),
+  gasp: () => hiss(0.35, 0.09, 1500), thud: () => { tone(88, 60, 0.07, 0.34); hiss(0.04, 0.05, 240, 0.8, 0, 'lowpass'); }, click: () => { hiss(0.025, 0.2, 3400, 2); tone(420, 260, 0.03, 0.08, 'triangle', 0.01); }, ratchet: () => { for (let i = 0; i < 4; i++) hiss(0.022, 0.13, 2600, 4, i * 0.075); }, leak: (l) => hiss(0.3, l > 1 ? 0.3 : 0.09, 4600, 0.7),
+  gag: () => { hiss(0.22, 0.16, 640, 2.2); tone(150, 85, 0.18, 0.09, 'sawtooth', 0.05); }, slurp: () => { for (let i = 0; i < 5; i++) hiss(0.05, 0.13, 500 + Math.random() * 700, 3, i * 0.05); }, suck: () => hiss(0.2, 0.05, 1500, 1.2), spray: () => hiss(0.14, 0.2, 5200, 1),
   horn: () => { for (const f of [392, 494]) tone(f, f, 0.7, 0.13, 'sawtooth'); }, crash: () => { hiss(0.5, 0.3, 2600, 1.5); hiss(0.25, 0.7, 260, 0.6, 0.45, 'lowpass'); tone(80, 30, 0.3, 0.7, 'triangle', 0.45); }, radio: () => { hiss(0.14, 0.12, 2300, 1.2); tone(1150, 1150, 0.06, 0.05, 'square', 0.15); }, drop: () => { hiss(0.16, 0.16, 300, 0.7, 0, 'lowpass'); hiss(0.1, 0.05, 2200, 1, 0.03); },
 };
 import { speak as claudeVoice, quiet } from './voice.js';

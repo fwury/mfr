@@ -587,15 +587,46 @@ export class Human {
     } });
   }
   onHead(rest) { this.group.updateMatrixWorld(true); const v = this.vert(rest), p = this.skin.geometry.attributes.position; return V3(p.getX(v), p.getY(v), p.getZ(v)).sub(this.J[this.id.head]); }
-  addMask() {
-    const m = new THREE.Mesh(new THREE.SphereGeometry(0.058, 24, 14, 0, 6.3, 0, 1.45).rotateX(Math.PI / 2).scale(0.85, 1.12, 0.8), new THREE.MeshPhysicalMaterial({ color: '#dff1f5', transparent: true, opacity: 0.42, roughness: 0.1, side: THREE.DoubleSide }));
-    m.position.copy(this.onHead(MARK.mouth)).add(V3(0, 0.012, -0.012)); const v = solid(new THREE.CylinderGeometry(0.011, 0.013, 0.035, 14).rotateX(Math.PI / 2), '#3b6fb0'); v.position.z = 0.045; m.add(v); this.bone('head').add(m); this.put('mask', m);
+  addMask(size = 1) {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.058, 24, 14, 0, 6.3, 0, 1.45).rotateX(Math.PI / 2).scale(0.85 * size, 1.12 * size, 0.8 * size), new THREE.MeshPhysicalMaterial({ color: '#dff1f5', transparent: true, opacity: 0.42, roughness: 0.1, side: THREE.DoubleSide }));
+    m.position.copy(this.onHead(MARK.mouth)).add(V3(0, 0.012 * size, -0.012)); const v = solid(new THREE.CylinderGeometry(0.011, 0.013, 0.035, 14).rotateX(Math.PI / 2), '#3b6fb0'); v.position.z = 0.045 * size; m.add(v); this.bone('head').add(m); this.put('mask', m);
+  }
+  /** Something modelled elsewhere, fixed to the head at a named mark. */
+  addToHead(key, model, mark, [x, y, z] = [0, 0, 0], rx = 0) { const h = holder(model); h.position.copy(this.onHead(MARK[mark])).add(V3(x, y, z)); h.rotation.x = rx; this.bone('head').add(h); return this.put(key, h); }
+  /** Prongs under the nose, with tubing over both ears and down to the chest. */
+  addCannula() {
+    const n = this.onHead(MARK.mouth).add(V3(0, 0.017, 0.004)), mat = new THREE.MeshPhysicalMaterial({ color: '#cfeedd', roughness: 0.15, transparent: true, opacity: 0.75, clearcoat: 1 }), g = holder(), tube = (pts, r) => { const t = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, r, 8), mat); t.castShadow = true; g.add(t); };
+    for (const s of [1, -1]) { const e = this.onHead(side([0.088, 1.552, 0.03], s > 0 ? 'L' : 'R')), c = this.onHead(side([0.06, 1.503, 0.108], s > 0 ? 'L' : 'R')); c.add(V3(0.006 * s, 0, 0.004)); tube([n, n.clone().add(V3(0.014 * s, 0.001, -0.002)), c, e.clone().add(V3(0.004 * s, 0.026, 0)), e.clone().add(V3(0.001 * s, 0.012, -0.024)), e.clone().add(V3(-0.006 * s, -0.045, -0.002)), this.onHead([0.016 * s, 1.43, 0.13]).add(V3(0, -0.018, 0.012))], 0.0019); tube([n.clone().add(V3(0.006 * s, 0, 0)), n.clone().add(V3(0.006 * s, 0.009, -0.004))], 0.002); }
+    this.bone('head').add(g); this.put('cannula', g);
+  }
+  boneOf(r) { return this.bone(boneFor(r)); }
+  /** The top of a limb, in the middle of the part, where a tourniquet's rod sits. */
+  bandTop(r) { const s = seg(r), m = (s.a + s.b) / 2; return this.chartWorld([0, 1, 2].map((j) => s.o[j] + s.d[j] * m + s.n[j] * 0.09)); }
+  /** A nostril bleeding a little. */
+  addNoseBlood() { const g = holder(), m = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), new THREE.MeshPhysicalMaterial({ color: '#6a0c09', roughness: 0.15, clearcoat: 1 })); m.scale.set(0.0035, 0.009, 0.003); m.position.copy(this.onHead(MARK.mouth)).add(V3(0.008, 0.014, 0.002)); g.add(m); this.bone('head').add(g); this.put('noseblood', g); }
+  /** Fluid in and around an open mouth. amount: 0 to 1. */
+  addFluid(kind, amount) {
+    for (const k of ['fluid', 'fluid1', 'fluid2']) this.remove(k); if (amount < 0.05) return; const g = holder(), blood = kind === 'blood', color = blood ? '#5c0a08' : '#a08a4c', k = 0.55 + 0.45 * amount;
+    const m = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12), new THREE.MeshPhysicalMaterial({ color, roughness: 0.12, clearcoat: 1 })); m.scale.set(0.019 * k, 0.009 * k, 0.012); m.position.copy(this.onHead(MARK.mouth)).add(V3(0, -0.009, -0.021)); g.add(m); this.bone('head').add(g); this.put('fluid', g);
+    if (amount > 0.35) [[[0.024, 1.478, 0.142], 0.011], [[0.036, 1.47, 0.128], 0.013]].forEach(([c, r], i) => this.put('fluid' + (i + 1), this.shell([this.skin], (p, n, reg) => reg === 'face' && Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]) < r + 0.012, 0.0012, { pad: [...c, r * k], color, kind: 'plain', roughness: 0.12 })));
+  }
+  /** A soft pack resting on the front of a part. */
+  addPack(key, r, color, off = 0.024) {
+    const g = new THREE.BoxGeometry(0.115, 0.15, 0.022, 14, 18, 3), A = g.attributes.position; for (let i = 0; i < A.count; i++) { const x = A.getX(i) / 0.0575, y = A.getY(i) / 0.075, k = Math.max(Math.abs(x), Math.abs(y)); A.setZ(i, A.getZ(i) * (1.15 - 0.85 * k ** 5) + 0.0012 * Math.sin(x * 9 + y * 5) - 0.017 * x * x); } g.computeVertexNormals();
+    const s = seg(r), m = (s.a + s.b) / 2, rest = [0, 1, 2].map((j) => s.o[j] + s.d[j] * m + s.n[j] * 0.12), n = V3(...s.n), y = V3(...s.d).negate(), x = y.clone().cross(n).normalize(), b = this.boneOf(r), o = solid(g, color); b.updateWorldMatrix(true, false);
+    o.position.copy(b.worldToLocal(this.chartWorld(rest))).addScaledVector(n, off); if (r === 'neck') o.scale.setScalar(0.62); o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, n.clone().cross(x), n)); b.add(o); this.put(key, o);
+  }
+  /** A strip around a part: tourniquet, binder. at: how far along the part, in metres from its middle. */
+  addBand(key, r, { at = 0, wide = 0.02, color = '#1b1d1f', off = 0.012, over = true } = {}) {
+    const trunk = r === 'pelvis' || r === 'abdomen', s = trunk ? { o: [0, at, 0], d: [0, 1, 0], n: Z } : seg(r), m = trunk ? 0 : (s.a + s.b) / 2 + at, a = m - wide, b = m + wide;
+    this.put(key, this.shell(over ? [this.skin, ...this.cloth.filter((c) => c.visible)] : this.layers(r), (p, n, reg) => (trunk ? !/upperArm|forearm|hand/.test(reg) : sameBit(reg, r)) && ((t) => t > a - 0.03 && t < b + 0.03)(dot3([p[0] - s.o[0], p[1] - s.o[1], p[2] - s.o[2]], s.d)), off, { band: { seg: s, a, b }, color, kind: 'plain', roughness: 0.8 }));
   }
   addAedPad(key, spot) {
     const { C } = chart(), v = nearest(AED_SPOTS[spot]) * 3, c = [C[v], C[v + 1], C[v + 2]];
     this.put(key, this.shell([this.skin], (p) => Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]) < 0.1, 0.008, { pad: [...c, 0.052], color: '#f2f0e6', kind: 'plain', roughness: 0.5 }));
   }
 }
+const holder = (model) => { const h = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial()); h.frustumCulled = false; if (model) h.add(model); return h; }; // an empty mesh, so it's removed like everything else
 const PROXY_MAT = new THREE.MeshBasicMaterial();
 const solid = (g, color) => { const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, roughness: 0.85 })); m.castShadow = m.receiveShadow = true; return m; };
 let FR;
