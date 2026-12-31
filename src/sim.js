@@ -40,6 +40,7 @@ export function step(p, dt, env = {}) {
     p.volume = Math.max(1500, p.volume - (w.flow * dt) / 60);
     w.spread = Math.min(1, (w.spread ?? 0.15) + (w.flow * dt) / 9000);
   }
+  for (const w of p.cuts ?? []) { const c = Math.max(env.at?.[w.region] ?? 0, dressingEffect(p.dressings[w.region]).control, bandControl(bandAbove(p.bands, w.region))); w.held = c; w.flow = w.rate * (1 - c) * (p.arrest ? 0.1 : clamp(p.volume / 5000, 0.4)); p.volume = Math.max(1500, p.volume - (w.flow * dt) / 60); w.spread = Math.min(1, (w.spread ?? 0.15) + (w.flow * dt) / 9000); }
   tickRelief(p, dt); tickTemperature(p, dt); p.beat = (p.beat ?? 0) + (p.arrest ? 0 : (p.hr / 60) * dt); // one whole number for each heartbeat, so blood can spurt in time
   p.clock += dt; if (p.internal && !p.arrest) p.volume = Math.max(1500, p.volume - (p.internal * (1 - 0.7 * p.binder) * dt) / 60);
   if (env.drain) p.fluid = Math.max(0, p.fluid - dt * 0.12);

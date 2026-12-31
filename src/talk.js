@@ -9,7 +9,7 @@ export const COVERS = {
   pain: 'asks about pain, where or how bad', breathQ: 'asks about breathing or chest pain', fast: 'asks for a smile, raised arms or a repeated phrase, to check for stroke',
   csmFeel: 'asks which finger or toe is being touched, or whether the patient can feel a touch', csmMove: 'asks the patient to wiggle, squeeze or push with their hands or feet',
   coach: 'coaches slow, deep breathing', cough: 'tells the patient to cough or keep coughing', edQ: 'asks about erectile dysfunction drugs',
-  reassure: 'reassures the patient', advise: 'advises seeing a doctor or calling back if it gets worse', clear: 'tells everyone to stand clear', crowd: 'asks for people to be kept back',
+  calm: 'speaks calmly to a bystander who is upset or angry, or asks them to stand back', reassure: 'reassures the patient', advise: 'advises seeing a doctor or calling back if it gets worse', clear: 'tells everyone to stand clear', crowd: 'asks for people to be kept back',
 };
 const DOES = {
   call911: 'agrees to call 911 now', getAED: 'agrees to go and get an AED now', holdHead: 'agrees to hold the patient’s head still now', shown: 'was shown or told how to hold the head, as well as being asked', pressHere: 'agrees to take over pressing on the wound now', stopTraffic: 'agrees to go and stop the traffic, sleds or other people coming through', stop: 'was told to stop what they are doing',

@@ -50,6 +50,8 @@ const PLANS = {
   chlorine: (r) => [drift('o2', -between(r, 0.4, 1.4), 80, 'oxygen'), ...maybe(r, 0.3, ev('vomit', between(r, 60, 260)))],
   overdoseHome: (r) => [...maybe(r, 0.6, ev('vomit', between(r, 40, 260))), ...maybe(r, 0.5, ev('worse', between(r, 150, 380))), ...maybe(r, 0.15, ev('seize', between(r, 200, 460)))],
   pesticide: (r) => [...maybe(r, 0.6, ev('vomit', between(r, 40, 220))), ...maybe(r, 0.45, ev('worse', between(r, 160, 360))), ...maybe(r, 0.2, ev('seize', between(r, 240, 460)))],
+  gunshot: (r) => inside(r, 0.6, 170), stab: (r) => inside(r, 0.55, 150),
+  tension: (r) => [drift('o2', -between(r, 1.6, 3), 62, null, 20), drift('bp', -between(r, 3, 6), 62), drift('hr', 4, 152), ev('say', between(r, 60, 130), { say: ['Can’t… breathe…'] }), ...maybe(r, 0.6, ev('worse', between(r, 180, 340))), ...maybe(r, 0.2, ev('arrest', between(r, 480, 700)))],
   electricBurn: (r) => maybe(r, 0.25, ev('arrest', between(r, 110, 420), { shockable: true })),
   evisceration: (r) => inside(r, 0.5), amputation: (r) => maybe(r, 0.3, ev('say', between(r, 60, 160), { say: ['I feel faint.'] }), ev('worse', between(r, 200, 300))),
 };
