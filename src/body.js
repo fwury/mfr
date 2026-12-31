@@ -691,6 +691,16 @@ export class Human {
     const p = this.poseTarget, q = new THREE.Quaternion(); this.hipsY += (this.hipTo - this.hipsY) * a; this.q.slerp(p.q, a);
     this.bones.forEach((b, i) => b.quaternion.slerp(this.local(i, p, q), a));
   }
+  /** Bend each arm so that the palm is at a point in the scene: { L, R }. Set this.grip to keep hold while they move. As close as the arm is long; elbows out and down. */
+  hold(at) {
+    const A = V3(0, 0, 0), B = V3(0, 0, 0), C = V3(0, 0, 0), q = new THREE.Quaternion(), w = new THREE.Quaternion(), aim = (b, from, to) => { q.setFromUnitVectors(from.normalize(), to.normalize()); b.getWorldQuaternion(w); b.parent.getWorldQuaternion(b.quaternion).invert().multiply(q.multiply(w)); b.updateMatrixWorld(true); };
+    this.group.updateMatrixWorld(true); for (const [S, s] of [['L', 'l'], ['R', 'r']]) { const p = at[S]; if (!p) continue; const [up, low, hand] = ['upperarm_', 'lowerarm_', 'hand_'].map((k) => this.bone(k + s)); up.getWorldPosition(A); low.getWorldPosition(B); hand.getWorldPosition(C);
+      const a = A.distanceTo(B), b = B.distanceTo(C), palm = 0.085 * this.scale, wrist = p.clone().add(A.clone().sub(p).setY(0).multiplyScalar(0.12)); wrist.y += palm; const to = wrist.clone().sub(A), d = Math.min(a + b - 0.004, Math.max(Math.abs(a - b) + 0.02, to.length())); to.normalize();
+      const out = V3(S === 'L' ? 1 : -1, -0.6, -0.5).applyQuaternion(new THREE.Quaternion().setFromAxisAngle(V3(0, 1, 0), this.yaw)); out.addScaledVector(to, -out.dot(to)).normalize(); const x = (a * a - b * b + d * d) / (2 * d), e = A.clone().addScaledVector(to, x).addScaledVector(out, Math.sqrt(Math.max(0, a * a - x * x)));
+      aim(up, B.clone().sub(A), e.clone().sub(A)); low.getWorldPosition(B); hand.getWorldPosition(C); aim(low, C.clone().sub(B), A.clone().addScaledVector(to, d).sub(B));
+      hand.getWorldPosition(C); const f = this.bone('middle_01_' + s)?.getWorldPosition(V3(0, 0, 0)); if (f) aim(hand, f.sub(C), V3(0, -1, 0).addScaledVector(p.clone().sub(C).setY(0), 3)); // fingers down and round the edge
+    }
+  }
   /** People who are only watching breathe, shift their weight, change how they stand and look about. Patients never do: it would say something about them. */
   live(dt) {
     const L = this.life, I = this.idle, t = this.time + L.phase, calm = CALM ? 0.25 : 1, still = this.poseTarget === POSES.stand && !Object.keys(this.over).length; L.still = still ? L.still + dt : 0; this.breath = 0.3 + 0.3 * Math.sin(t * 1.55);
@@ -709,6 +719,7 @@ export class Human {
     this.time += dt; if (this.life && dt > 0) this.live(Math.min(dt, 0.3)); this.settle(1 - Math.exp(-dt * 4.2));
     const q = new THREE.Quaternion().setFromAxisAngle(V3(0, 1, 0), this.yaw).multiply(this.q);
     this.group.quaternion.copy(q); this.group.position.copy(this.J[0]).negate().applyQuaternion(q).add(this.pos); this.group.position.y += this.hipsY;
+    if (this.grip) this.hold(this.grip);
     this.timers = this.timers.filter((t) => (t.s -= dt) > 0 || (t.f(), false));
     if (this.fl) { const f = this.fl; f.s -= dt; if (f.s <= 0) this.fl = null; else for (const [b, k] of [[f.bone, 1], ['neck_01', 0.5]]) this.bone(b)?.quaternion.multiply(E(-1.5 * k * dt * f.s, 0, 1.1 * k * dt * f.s * Math.sin(this.time * 9))); }
     if (this.fits) { // stiff first, then jerking that slows down as it ends
