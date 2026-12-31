@@ -5,6 +5,11 @@
 ## Decisions
 
 1. **First places to build:** main street, waterfront, then fairground. Building waits for the user's go-ahead.
+2. **Standard First Aid mix:** half everyday places, half events attended as a guest.
+
+Suggested alongside these, with no objection but not explicitly confirmed:
+- MFR calls are nearly all at events.
+- At an event, an SFA player can send someone for the event's own first aiders. They arrive after a few minutes and take a handover as paramedics would.
 
 Open questions are at the end.
 
@@ -258,6 +263,6 @@ With the existing park dressed as a Canada Day festival using the same event kit
 
 Asked one at a time, in this order:
 1. ~~Which places come first?~~ Decided, see the top.
-2. **How should events and everyday places be split?** Suggestion: MFR nearly always at events; SFA about half everyday places, half events you're attending as a guest.
+2. ~~How should events and everyday places be split?~~ Decided, see the top.
 3. **How does an MFR call start?** Suggestion: usually at the first aid post, with a radio call and a short walk, so that finding the way and bringing the right equipment matter. Sometimes a person runs up, or it happens in front of you.
 4. **How dangerous can hazards get?** Suggestion: ignoring one can hurt your partner, a bystander or you, shown without gore, and ends an exam call.
