@@ -46,7 +46,8 @@ Target length: 5–10 minutes of play.
   - *Bandages and AED pads:* pictures of each way to use them
   - *AED:* the front of the machine, with its screen and buttons
   - *Phone:* only when picking from lists. Out loud, a small card shows the call instead
-- **Menu (Esc):** new calls and all the keys, choosing a place, and settings, as three tabs
+- **Menu (Esc):** the same pages as the main menu: your next call, kinds of call, places, your results, settings and keys. It opens from anywhere, including the handover and the debrief, and always has a way back to the main menu. Time stands still while it's open.
+- **Kinds of call:** turn any kind on or off, one by one or by group, plus children, people who are trapped, carrying people out, and refusals. A change applies from the next call.
 - No health bar, objective list, or highlighted "next" item
 
 ### Working on the body
@@ -354,7 +355,7 @@ Teaching mode flags only real errors, not a different but valid order.
 ### Technical shape
 - 3D in a laptop browser. Phones and tablets aren't supported.
 - Talking uses Claude through the published page, on the player's own Claude usage. Run locally, the game uses the lists. Fuller sound may come later.
-- There is no music and no steady background noise in any place, because it covers breathing and pulse sounds. Only sounds that mean something are left: cars, running machines, alarms and a few birds. They fade back while you feel a pulse, watch the chest or use the cuff.
+- There is no music. Each place has its own background sound (traffic, birds, waves, a crowd indoors), with its own volume in Settings. It fades when you listen to the chest, feel a pulse, take a blood pressure or talk. A siren gets closer over the last 34 seconds before paramedics arrive. The recordings are real, by Joseph Sardin (BigSoundBank.com, CC0); the siren is made in the browser.
 - Runs entirely in the browser, with no account; progress is stored on the device.
 - Clinical rules live in data files, separate from the code, so corrections don't need programming.
 - The simulation runs without graphics, so automated tests can play thousands of generated calls and check that signs and scoring make sense.
