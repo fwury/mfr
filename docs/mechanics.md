@@ -357,3 +357,19 @@ Teaching mode flags only real errors, not a different but valid order.
 - Runs entirely in the browser, with no account; progress is stored on the device.
 - Clinical rules live in data files, separate from the code, so corrections don't need programming.
 - The simulation runs without graphics, so automated tests can play thousands of generated calls and check that signs and scoring make sense.
+
+## Tutorial
+Off by default. Turn it on from the start screen: **Tutorial: show me each step**.
+- A card shows the next step of emergency scene management, why it matters, and the keys for it. A ring marks the place, and the right choice in a list is outlined
+- It reads the same marking sheet as the debrief (`src/tutorial.js`), so it only asks for things that are marked, in the order they matter
+- It never names a finding. A step that depends on one only appears once you've made that check
+- **J** skips a step. When the patient changes, it goes back to breathing, just as you should
+- If an alert adult refuses care, it switches to explaining the risk, checking they understand, and staying nearby
+
+## Getting someone out of danger
+Some calls have a fire near the patient that keeps spreading and can't be switched off (`src/extricate.js`).
+- **M, Drag them clear:** hands under the shoulders, with the head held between your forearms. **S** walks backwards, **A** and **D** steer, **Esc** lowers them
+- Alone you manage about half a metre a second. With a partner or helper beside you, it's faster. Large people are slower
+- Left too long, the fire reaches the patient, which ends the call as a critical error
+- The time limits for everything else start once they're clear
+- Dragging someone when nothing threatens them loses marks, more so if the spine may be injured
