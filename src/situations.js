@@ -1,0 +1,240 @@
+// Situations: what is wrong, where it happens, and how the patient is found. No graphics, so it can be tested on its own.
+// Claude can write one (askPrompt/readAnswer); roll() makes one without Claude. Both choose from the same lists, and the clinical limits always come from here.
+
+/* ---------- places ----------
+   spot: d = how Claude sees it, tags = what can happen there, seat = something to sit on, do = what a person was doing there. */
+const s = (d, tags, act, seat) => ({ d, tags: tags.split(' '), act, seat });
+export const PLACES = {
+  street: { name: 'Main street', event: ['a charity road race'], daily: ['an ordinary day downtown'], where: 'on Main Street, outside the bakery', aed: 'there is one in the pharmacy across the street', aedSay: 'The pharmacy has one. I’ll run.', times: ['morning', 'day', 'evening'], weathers: ['clear', 'cloudy', 'rain'], hazards: ['traffic'], spots: {
+    road: s('lying or sitting on the road in the near lane, behind a stopped car', 'road', 'I was crossing the street.'),
+    sidewalk: s('on the sidewalk by the shops', 'walk fall food', 'I was walking past the shops.'),
+    shelter: s('on the bench in the bus shelter', 'quiet walk', 'I was waiting for the bus.', 'bench'),
+    alley: s('in an alley beside bins and broken glass', 'alley glass', 'I was cutting through the alley.'),
+    ladder: s('on the sidewalk at the foot of a ladder leaning on a shop sign', 'height', 'I was up the ladder fixing the sign.'),
+    curb: s('sitting on the curb', 'walk sport heat fall', 'I was heading home.') } },
+  waterfront: { name: 'Waterfront', event: ['a dragon boat festival', 'a fishing derby'], daily: ['a public beach'], where: 'at the beach, near the dock', aed: 'there is one at the canteen', aedSay: 'The canteen has one. Back in a minute.', times: ['morning', 'day', 'evening'], weathers: ['clear', 'cloudy', 'rain'], hazards: ['water'], spots: {
+    sand: s('on the sand', 'water heat sting sport', 'I was swimming.'),
+    edge: s('on wet sand at the edge of the water, pulled out by others', 'drown dive water cold', 'I was in the water.'),
+    dock: s('on the wooden dock', 'drown dive water fall sport', 'I was getting out of a boat.'),
+    canteen: s('at a picnic table by the canteen', 'food quiet heat sting', 'I was having lunch.', 'bench'),
+    grass: s('on the grass behind the beach', 'heat sting sport walk', 'I was watching the boats.') } },
+  fair: { name: 'Fairground', event: ['a fall fair', 'a tractor pull', 'a car show'], daily: null, where: 'at the fairgrounds, by the main barn', aed: 'there is one in the fair office', aedSay: 'The fair office has one. I’ll get it.', times: ['morning', 'day', 'evening'], weathers: ['clear', 'cloudy', 'rain'], hazards: ['machine', 'electric'], spots: {
+    midway: s('on the gravel between the stalls', 'walk crowd heat fall sting', 'I was looking around the stalls.'),
+    food: s('at a picnic table by the food trucks', 'food quiet heat sting', 'I was eating.', 'bench'),
+    tractor: s('on the ground beside a running tractor', 'machine crush glass', 'I was hooking up the machine.'),
+    generator: s('beside a generator and its cables', 'electric', 'I was plugging in a cable.'),
+    stands: s('on the ground at the foot of the grandstand', 'height fall crowd', 'I was up in the stands.'),
+    cars: s('on the ground beside a display car with its hood up', 'machine glass walk fumes', 'I was working on the car.') } },
+  concert: { name: 'Outdoor concert', event: ['a night concert in a field'], daily: null, where: 'at the concert field, left of the stage', aed: 'there is one in the first aid tent', aedSay: 'The first aid tent has one. I’ll go.', times: ['night', 'evening'], weathers: ['clear', 'cloudy', 'rain'], hazards: ['electric'], spots: {
+    barrier: s('on the grass just behind the front barrier, in the crowd', 'crowd heat drugs crush sport', 'I was up near the front.'),
+    field: s('on the grass at the back of the crowd', 'drugs heat walk crowd fall', 'I was dancing.'),
+    toilets: s('beside the portable toilets', 'drugs alley quiet glass', 'I was in line for the toilet.'),
+    stage: s('on the ground below the side of the stage', 'height electric', 'I was working up on the stage.'),
+    bench: s('at a picnic table near the food stalls', 'food quiet drugs heat', 'I was taking a break.', 'bench') } },
+  arena: { name: 'Community arena', event: ['a hockey tournament', 'a figure skating competition'], daily: ['a public skate'], where: 'at the community arena, by the players’ benches', aed: 'there is one on the wall in the lobby', aedSay: 'There’s one in the lobby. I’ll grab it.', times: ['indoor'], weathers: ['indoor'], hazards: ['fumes'], spots: {
+    ice: s('on the ice, near the blue line', 'ice sport fall skate', 'I was skating.'),
+    boards: s('on the ice against the boards', 'ice sport skate boards', 'I was going for the puck.'),
+    bench: s('on the players’ bench', 'quiet sport skate fumes', 'I’d just come off the ice.', 'bench'),
+    stairs: s('at the foot of the stairs of the stands', 'stairs fall crowd height', 'I was coming down the stairs.'),
+    lobby: s('on the lobby floor by the snack counter', 'food walk fumes', 'I was getting a coffee.') } },
+  winter: { name: 'Winter festival', event: ['a winter festival'], daily: ['a snowy day at the toboggan hill'], where: 'at the toboggan hill in the park', aed: 'there is one in the warming tent', aedSay: 'The warming tent has one. I’ll go.', times: ['morning', 'day', 'evening'], weathers: ['cloudy', 'snow', 'clear'], hazards: ['sleds', 'fire'], spots: {
+    hill: s('in the snow at the bottom of the toboggan hill, beside a sled', 'sled fall cold sport', 'I was going down the hill.'),
+    rink: s('on the outdoor rink', 'ice skate fall cold', 'I was skating.'),
+    firepit: s('on a bench by the fire pit', 'fire quiet cold food', 'I was warming up.', 'bench'),
+    path: s('on the icy path', 'fall walk cold', 'I was walking to the car.'),
+    stalls: s('in the snow by the hot chocolate stall', 'food crowd cold', 'I was in line for a hot chocolate.') } },
+  park: { name: 'Park', event: ['a Canada Day festival', 'a charity walk'], daily: ['a quiet afternoon in the park'], where: 'in the park, by the community hall', aed: 'there is one on the wall of the community hall', aedSay: 'There’s one at the hall. I’ll run.', times: ['day'], weathers: ['clear'], hazards: [], spots: {
+    plaza: s('on the paving in the middle of the plaza', 'walk crowd heat fall', 'I was walking through the park.'),
+    bench: s('on a park bench', 'quiet heat food sting', 'I was resting on the bench.', 'bench'),
+    path: s('on the path to the community hall', 'walk heat sport fall', 'I was out for a walk.'),
+    grass: s('on the grass under a tree', 'heat sting quiet height', 'I was sitting in the shade.') } },
+  hall: { name: 'Community hall', event: ['a wedding reception', 'a cultural festival dinner', 'a bingo night'], daily: ['a family party'], where: 'in the main room of the community hall', aed: 'there is one in the entrance', aedSay: 'I saw one by the entrance. I’ll get it.', times: ['indoor'], weathers: ['indoor'], hazards: ['stove'], spots: {
+    table: s('at a dinner table', 'food quiet', 'I was eating dinner.', 'chair'),
+    dance: s('on the dance floor', 'crowd sport heat fall', 'I was dancing.'),
+    stairs: s('at the foot of the stage steps', 'stairs fall', 'I was coming down the steps.'),
+    kitchen: s('on the kitchen floor', 'kitchen glass fire fall', 'I was helping in the kitchen.') } },
+  pool: { name: 'Indoor pool', event: ['a swim meet'], daily: ['a public swim'], where: 'at the community pool, on the deck', aed: 'there is one on the wall by the lifeguard office', aedSay: 'The guards have one. I’ll get it.', times: ['indoor'], weathers: ['indoor'], hazards: ['chlorine', 'water'], spots: {
+    deck: s('on the wet deck beside the pool, lifted out by the lifeguards', 'drown dive water fall', 'I was swimming lengths.'),
+    board: s('on the deck by the starting blocks', 'dive sport drown fall', 'I was warming up for my race.'),
+    bench: s('on a bench at the side', 'quiet heat crowd water', 'I was watching the swimmers.', 'bench'),
+    pump: s('on the floor outside the pump room', 'chemical walk', 'I was moving some pool chemicals.') } },
+  home: { name: 'Apartment', event: null, daily: ['a visit to a neighbour’s apartment'], where: 'at 40 King Street, apartment 302, third floor', aed: 'there is one in the building lobby', aedSay: 'There’s one down in the lobby. I’ll be quick.', times: ['indoor'], weathers: ['indoor'], hazards: ['stove', 'fumes'], spots: {
+    living: s('on the living room floor', 'home quiet fall drugs fumes', 'I was watching TV.'),
+    sofa: s('on the sofa', 'home quiet drugs fumes', 'I was watching TV.', 'sofa'),
+    kitchen: s('on the kitchen floor', 'kitchen home food glass', 'I was making something to eat.'),
+    bathroom: s('on the bathroom floor beside a full bathtub', 'drown home quiet fall', 'I was having a bath.'),
+    stairs: s('at the foot of the stairwell outside the apartment', 'stairs fall', 'I was coming down the stairs.') } },
+  trail: { name: 'Ravine trail', event: ['a charity trail run'], daily: ['a weekend hike'], where: 'on the ravine trail, by marker 7', aed: 'there is one at the trailhead kiosk, about ten minutes away', aedSay: 'There’s one back at the trailhead. It’ll take me a while.', far: true, times: ['morning', 'day', 'evening'], weathers: ['clear', 'cloudy', 'rain'], hazards: ['slope'], spots: {
+    cliff: s('at the bottom of a steep rocky drop', 'height nature', 'I was near the edge at the top.'),
+    path: s('on the trail', 'nature walk sport fall sting heat', 'I was hiking.'),
+    creek: s('on stones beside the creek', 'nature water fall cold', 'I was crossing the creek.'),
+    log: s('on a log bench beside the trail', 'nature quiet sport sting', 'I’d stopped for a rest.', 'bench') } },
+};
+
+/* ---------- how a patient can be found ---------- */
+export const POSE = {
+  supine: 'on their back', prone: 'face down', curled: 'on their side', crumpled: 'on their back with a leg folded under, as they landed',
+  sit: 'sitting upright on the seat', sitLean: 'sitting, leaning forward with a fist to the chest', tripod: 'sitting forward with hands on the knees, working to breathe', slump: 'slumped on the seat with the head hanging',
+  floorSit: 'sitting on the ground, propped on their hands', floorHold: 'sitting on the ground, hunched over and holding the injured part', stand: 'standing', choke: 'standing with both hands at the throat',
+};
+export const SEATED = ['sit', 'sitLean', 'tripod', 'slump'], UP = ['stand', 'choke'], LYING = ['supine', 'prone', 'curled', 'crumpled'];
+const FLOOR = { sit: 'floorSit', sitLean: 'floorHold', tripod: 'floorSit', slump: 'curled' }, RAISE = { floorSit: 'sit', floorHold: 'sit' };
+
+/* ---------- conditions ----------
+   at: spot tags where it makes sense. st: states as [weight, response, poses, changes]. Ranges are [low, high]. */
+const LEGS = ['thigh', 'shin'], both = (k) => [k + 'L', k + 'R'];
+const C = (name, at, st, o = {}) => ({ name, at: at.split(' '), st, w: 3, age: [18, 84], hr: [76, 98], rr: [14, 19], ...o });
+export const CONDITIONS = {
+  mi: C('Heart attack', 'quiet walk food crowd cold stairs home', [[8, 'A', 'sitLean floorHold'], [2, 'V', 'slump supine']], { w: 5, age: [45, 84], hr: [92, 118], rr: [20, 26], o2: [93, 96], look: { pale: 0.7, wet: 0.8 }, symptom: 'There’s a heavy weight on my chest. I feel sick.', pain: 'The middle of my chest, and down my left arm.', score: 'Eight.', story: 'It just came on. This awful pressure.', chest: 'Yes, like something’s squeezing it.', breath: 'A little, yes.', meds: 'A blood pressure pill, and a cholesterol one.', hx: 'High blood pressure.', saw: 'They went grey, grabbed their chest and sat down.' }),
+  angina: C('Angina', 'quiet walk cold sport stairs', [[1, 'A', 'sitLean floorSit']], { age: [50, 84], hr: [84, 104], rr: [16, 22], look: { pale: 0.3, wet: 0.2 }, symptom: 'My chest feels tight. I get this sometimes.', pain: 'Across my chest.', score: 'Five.', story: 'I was hurrying, and my chest went tight.', chest: 'Yes, tight.', breath: 'A bit.', meds: 'Nitroglycerin spray. It’s in my pocket.', hx: 'Angina, for about four years.', saw: 'They slowed down and said their chest hurt.' }),
+  arrest: C('Cardiac arrest', 'crowd sport walk food home electric quiet ice', [[1, 'U', 'supine prone slump curled', { arrest: true }]], { w: 4, age: [35, 84], look: { pale: 0.6 }, saw: 'They just dropped. No warning at all.' }),
+  electric: C('Electrical injury with cardiac arrest', 'electric', [[1, 'U', 'supine prone', { arrest: true }]], { w: 5, age: [20, 65], saw: 'There was a bang by the cables and they went down.' }),
+  stroke: C('Stroke', 'quiet food walk home crowd', [[5, 'A', 'sit floorSit slump'], [3, 'V', 'slump curled']], { w: 4, age: [55, 88], hr: [78, 100], symptom: 'My arm feels… wrong. Heavy.', pain: 'It doesn’t hurt.', score: 'Zero.', story: 'I couldn’t… hold my cup.', meds: 'Something for my… heart.', hx: 'An irregular heartbeat.', fast: ['Like… this?', 'This one… won’t stay up.', 'The shky ish… blue in Ottawa.'], saw: 'They dropped what they were holding and started slurring their words.' }),
+  asthma: C('Asthma attack', 'sport cold crowd nature water fumes fire', [[7, 'A', 'tripod floorSit'], [2, 'V', 'slump floorSit', { rr: [30, 36], o2: [84, 88] }]], { w: 4, age: [18, 60], hr: [104, 128], rr: [26, 34], o2: [88, 92], look: { wet: 0.3 }, symptom: 'Can’t… catch… my breath.', pain: 'Just… tight.', score: 'Four.', story: 'Started… wheezing.', chest: 'It’s… tight.', breath: 'Yes… really hard.', meds: 'A blue puffer… in my bag.', hx: 'Asthma.', saw: 'They were coughing, then they couldn’t catch their breath.' }),
+  copd: C('Flare-up of lung disease', 'quiet walk home stairs', [[1, 'A', 'tripod']], { age: [60, 88], hr: [92, 112], rr: [24, 30], o2: [84, 88], look: { cyan: 0.2 }, symptom: 'I’m so short of breath.', pain: 'Nothing hurts.', score: 'Zero.', story: 'I walked too far, and now I can’t get my breath back.', breath: 'Yes. Worse than usual.', meds: 'Two puffers, and oxygen at home.', hx: 'COPD.', saw: 'They were breathing hard and had to stop.' }),
+  anaphylaxis: C('Anaphylaxis', 'food sting', [[7, 'A', 'tripod floorSit sit'], [2, 'V', 'curled slump']], { w: 6, age: [18, 70], hr: [112, 136], rr: [24, 32], o2: [89, 93], look: { flush: 0.7, wet: 0.4 }, symptom: 'My throat’s closing up. I’m itchy everywhere.', pain: 'My stomach’s cramping.', score: 'Four.', story: { food: 'I took a few bites and my mouth started tingling.', sting: 'Something stung me, and then my throat went tight.' }, breath: 'Yes, it’s getting harder.', allergy: { food: 'Peanuts. It must have been in the food.', sting: 'Wasps.' }, meds: 'An EpiPen. It’s in my jacket.', hx: 'Just the allergy.', saw: 'Their face went red and blotchy, and they started scratching.' }),
+  allergy: C('Mild allergic reaction', 'food sting', [[1, 'A', 'sit floorSit stand']], { w: 2, look: { flush: 0.4 }, symptom: 'My arms are really itchy.', pain: 'It just stings a bit.', score: 'Two.', story: { food: 'I ate something and came out in a rash.', sting: 'I got stung on the arm.' }, allergy: 'I’m not sure. Maybe this.', saw: 'They were scratching their arms.' }),
+  sugar: C('Low blood sugar', 'walk sport quiet food home crowd nature', [[4, 'A', 'sit floorSit stand'], [4, 'V', 'slump curled floorSit']], { w: 4, age: [18, 80], hr: [98, 118], look: { pale: 0.5, wet: 0.8 }, symptom: 'Shaky. I can’t think straight.', pain: 'My head, a bit.', score: 'Two.', story: 'I don’t know. I feel all wobbly.', meds: 'Insulin.', hx: 'Diabetes.', meal: 'I skipped lunch. I took my insulin, though.', saw: 'They were acting oddly, almost like they were drunk.' }),
+  seizure: C('After a seizure', 'crowd drugs quiet walk water home sport', [[5, 'V', 'curled supine'], [3, 'P', 'supine curled']], { w: 4, age: [18, 65], hr: [96, 118], rr: [16, 24], look: { wet: 0.3 }, story: 'What happened?', hx: 'Epilepsy.', saw: 'They went stiff, fell and shook all over for about two minutes.' }),
+  opioid: C('Opioid emergency', 'drugs alley', [[4, 'P', 'slump curled supine', { rr: [6, 8] }], [5, 'U', 'supine curled slump', { rr: [3, 6] }]], { w: 6, age: [18, 60], hr: [52, 68], rr: [4, 7], o2: [74, 84], look: { cyan: 0.5, pale: 0.4 }, pin: true, saw: 'I thought they were asleep. I can’t wake them up.' }),
+  drunk: C('Intoxication', 'drugs crowd alley', [[3, 'V', 'curled slump floorSit'], [2, 'A', 'floorSit sit']], { w: 2, age: [19, 60], hr: [88, 106], look: { flush: 0.3 }, symptom: 'I’m fine. The ground’s moving.', pain: 'Nowhere.', score: 'Zero.', story: 'Had a few drinks, that’s all.', meal: 'Beer. A few of them.', saw: 'They’ve been drinking all evening.' }),
+  exhaustion: C('Heat exhaustion', 'heat', [[1, 'A', 'floorSit sit supine']], { w: 5, hr: [104, 124], rr: [20, 26], look: { pale: 0.4, wet: 1 }, symptom: 'Dizzy, and I feel sick.', pain: 'My head, and my legs are cramping.', score: 'Four.', story: 'I’ve been out here for hours and came over all weak.', meal: 'A coffee this morning. Not much water.', saw: 'They were sweating a lot, then went wobbly.' }),
+  heatstroke: C('Heat stroke', 'heat', [[5, 'V', 'supine curled'], [2, 'U', 'supine curled']], { w: 4, hr: [128, 150], rr: [26, 34], look: { flush: 1, hot: true }, saw: 'They were talking nonsense, then they collapsed.' }),
+  hypothermia: C('Hypothermia', 'cold', [[4, 'V', 'curled supine'], [3, 'A', 'floorHold sit']], { w: 5, hr: [54, 70], rr: [9, 13], look: { pale: 0.8, cool: true, cyan: 0.15 }, symptom: 'So c-cold. Can’t feel my hands.', pain: 'My hands.', score: 'Three.', story: 'I got soaked, and I couldn’t warm up.', saw: 'They were shivering hard, and now they’ve stopped.' }),
+  faint: C('Fainting', 'heat crowd quiet food walk home', [[1, 'A', 'supine floorSit slump']], { w: 3, hr: [58, 76], look: { pale: 0.5, wet: 0.4 }, symptom: 'A bit light-headed, but better already.', pain: 'Nowhere, really.', score: 'One.', story: 'Everything went dark, and then I was down here.', out: 'I think so, for a few seconds.', meal: 'I haven’t eaten today.', saw: 'They went pale and folded up. They came round pretty fast.' }),
+  panic: C('Panic attack', 'crowd walk quiet home sport', [[1, 'A', 'floorHold sit stand']], { w: 3, age: [18, 60], hr: [106, 128], rr: [28, 38], look: { wet: 0.3 }, symptom: 'I can’t breathe. My fingers are tingling. I think I’m dying.', pain: 'My chest feels tight.', score: 'Five.', story: 'It got loud, and I just… I had to get out.', chest: 'It’s tight, yes.', breath: 'I can’t get enough air.', hx: 'Anxiety.', saw: 'They started breathing really fast and crying.' }),
+  choking: C('Choking', 'food', [[4, 'A', 'choke', { mute: true, rr: [4, 8], o2: [82, 88] }], [3, 'U', 'supine curled', { rr: [0, 0], o2: [68, 76] }]], { w: 5, hr: [112, 130], look: { cyan: 0.4 }, saw: 'They were eating, and then they couldn’t talk.' }),
+  drowning: C('Drowning', 'drown', [[5, 'U', 'supine', { rr: [0, 0], o2: [58, 68] }], [4, 'U', 'supine', { arrest: true }], [3, 'V', 'curled', { rr: [24, 32], o2: [84, 90] }]], { w: 12, hr: [58, 80], look: { cyan: 0.6, pale: 0.5, cool: true, soaked: true }, saw: 'They were under the water. We pulled them out just now.' }),
+  dive: C('Diving injury', 'dive', [[5, 'A', 'supine'], [2, 'V', 'supine']], { w: 6, age: [18, 45], hr: [58, 72], look: { soaked: true }, injury: ['neck', 'bruise'], symptom: 'My neck. And my legs feel numb.', pain: 'The back of my neck.', score: 'Seven.', story: 'I dove in and hit the bottom.', hit: 'Yes. The top of my head.', saw: 'They dove in where it’s shallow. We floated them out.' }),
+  height: C('Fall from a height', 'height', [[4, 'U', 'supine crumpled prone', { rr: [9, 13] }], [3, 'V', 'crumpled curled prone'], [3, 'A', 'supine crumpled']], { w: 9, hr: [98, 124], rr: [18, 26], look: { pale: 0.3 }, wound: [['head'], 60, 130], injury: [['thighL', 'thighR', 'shinL', 'shinR', 'pelvis', 'chest'], 'fracture'], symptom: 'Everything hurts. I can’t move my leg.', pain: '$part, and my head.', score: 'Nine.', story: 'I lost my footing and fell. All the way down.', hit: 'I think so, yes.', out: 'I don’t know.', saw: 'They fell from up there. I heard them land.' }),
+  stairs: C('Fall down stairs', 'stairs', [[5, 'A', 'crumpled floorHold curled'], [2, 'V', 'curled crumpled']], { w: 7, hr: [88, 108], injury: [['forearmL', 'forearmR', 'shinL', 'shinR', 'upperArmL', 'upperArmR', 'pelvis'], 'fracture'], symptom: '$Part really hurts.', pain: '$part.', score: 'Seven.', story: 'I missed a step and went down.', hit: 'I might have. I’m not sure.', saw: 'They tumbled down the last few steps.' }),
+  struck: C('Struck by a vehicle', 'road', [[4, 'A', 'crumpled supine'], [3, 'V', 'curled crumpled'], [2, 'U', 'prone supine']], { w: 14, hr: [102, 126], rr: [20, 28], look: { pale: 0.4 }, wound: [['head', 'thighL', 'thighR', 'forearmL', 'forearmR'], 90, 210], injury: [['thighL', 'thighR', 'shinL', 'shinR', 'pelvis', 'chest'], 'fracture'], symptom: 'My leg. I can’t feel… it hurts so much.', pain: '$part.', score: 'Nine.', story: 'The car came out of nowhere.', hit: 'I don’t know. I think I hit the hood.', saw: 'The car hit them and they went over the hood.' }),
+  sled: C('Sledding crash', 'sled', [[5, 'A', 'crumpled floorHold supine'], [3, 'V', 'curled']], { w: 9, age: [18, 60], hr: [92, 114], injury: [['shinL', 'shinR', 'thighL', 'thighR', 'chest', 'abdomen', 'forearmL', 'forearmR'], 'fracture'], symptom: '$Part. I heard it crack.', pain: '$part.', score: 'Eight.', story: 'The sled hit a post and I flew off.', hit: 'I don’t think so.', saw: 'They hit the post at full speed.' }),
+  wrist: C('Broken forearm', 'fall ice sport', [[1, 'A', 'floorHold']], { w: 4, injury: [['forearmL', 'forearmR'], 'fracture'], symptom: 'My arm. I think it’s broken.', pain: '$part.', score: 'Seven, if I move it.', story: 'I slipped and put my hand out.', saw: 'They slipped and landed on their arm.' }),
+  ankle: C('Ankle injury', 'walk sport fall nature', [[1, 'A', 'floorHold floorSit']], { w: 4, injury: [['footL', 'footR'], 'bruise'], symptom: 'My ankle’s throbbing.', pain: '$part.', score: 'Six.', story: 'I rolled it. I heard a pop.', saw: 'They stepped badly and went down.' }),
+  leg: C('Broken lower leg', 'sport nature ice machine fall', [[1, 'A', 'floorHold supine crumpled']], { w: 3, hr: [88, 108], injury: [['shinL', 'shinR'], 'fracture'], symptom: 'My leg’s broken. I know it is.', pain: '$part.', score: 'Nine.', story: 'My foot got caught and the rest of me kept going.', saw: 'Their leg bent the wrong way.' }),
+  shoulder: C('Shoulder or collarbone injury', 'sport ice fall boards', [[1, 'A', 'floorHold sit']], { w: 3, age: [18, 65], injury: [['shoulderL', 'shoulderR'], 'fracture'], symptom: 'My shoulder. I can’t lift my arm.', pain: '$part.', score: 'Seven.', story: 'I landed right on my shoulder.', saw: 'They went down hard on one side.' }),
+  hip: C('Broken hip', 'fall home stairs', [[1, 'A', 'curled supine crumpled']], { w: 2, age: [68, 88], hr: [84, 104], injury: [['pelvis'], 'fracture'], symptom: 'My hip. I can’t get up.', pain: 'My hip, right here.', score: 'Eight.', story: 'My foot caught and down I went.', meds: 'A blood thinner, and something for my bones.', hx: 'Osteoporosis.', saw: 'They just toppled over sideways.' }),
+  concussion: C('Head injury', 'fall sport ice boards alley kitchen', [[5, 'A', 'floorSit sit supine'], [4, 'V', 'curled supine']], { w: 5, hr: [68, 88], wound: [['head'], 30, 80], symptom: 'My head’s pounding. The light hurts.', pain: 'My head.', score: 'Six.', story: 'I hit my head. I think.', hit: 'Yes, on the way down.', out: 'Maybe. I don’t remember falling.', saw: 'Their head hit the ground. They were out for a few seconds.' }),
+  spine: C('Possible spine injury', 'boards height sled dive', [[1, 'A', 'supine prone']], { w: 3, hr: [66, 88], injury: [['neck', 'back'], 'bruise'], symptom: 'My neck hurts, and my hands are tingling.', pain: 'My neck.', score: 'Six.', story: 'I went in head first.', hit: 'Yes, pretty hard.', saw: 'They went head first and didn’t get up.' }),
+  bleed: C('Severe bleeding', 'glass machine skate kitchen road nature', [[7, 'A', 'floorHold supine sit'], [2, 'V', 'supine curled', { volume: [3700, 4100] }]], { w: 7, hr: [90, 110], wound: [['forearmL', 'forearmR', 'thighL', 'thighR', 'shinL', 'shinR'], 170, 290], symptom: 'There’s so much blood. I feel dizzy.', pain: '$part.', score: 'Six.', story: { skate: 'Someone’s skate caught me.', machine: 'It caught me before I could pull away.', kitchen: 'The knife slipped.', '': 'I fell on broken glass.' }, saw: 'There was blood everywhere, all of a sudden.' }),
+  cut: C('Minor cut', 'glass kitchen skate nature machine', [[1, 'A', 'sit floorSit stand']], { w: 2, wound: [['handL', 'handR', 'forearmL', 'shinR'], 12, 30], symptom: 'It’s just a cut. Stings, though.', pain: '$part.', score: 'Two.', story: 'I caught it on something sharp.', saw: 'They cut themselves. It didn’t look too bad.' }),
+  assault: C('Assault', 'alley drugs', [[4, 'A', 'floorHold floorSit'], [3, 'V', 'curled']], { w: 3, age: [18, 50], hr: [96, 116], wound: [['head'], 40, 100], injury: [['chest', 'abdomen'], 'bruise'], symptom: 'My head, and it hurts to breathe in.', pain: 'My ribs and my head.', score: 'Seven.', story: 'Some guy jumped me. He ran off.', hit: 'He hit me in the head.', breath: 'It hurts when I breathe in.', saw: 'There was a fight. The other one ran off that way.' }),
+  crush: C('Crush injury', 'machine crush', [[4, 'A', 'supine crumpled'], [1, 'V', 'supine']], { w: 6, age: [18, 70], hr: [100, 122], rr: [20, 26], look: { pale: 0.4 }, injury: [['shinL', 'shinR', 'thighL', 'thighR', 'forearmL', 'forearmR'], 'fracture'], symptom: 'It’s crushed. I can’t feel it properly.', pain: '$part.', score: 'Nine.', story: 'It rolled onto me before anyone could stop it.', saw: 'It rolled right onto them. We got it off.' }),
+  ribs: C('Broken ribs', 'machine crush ice height boards', [[1, 'A', 'floorHold floorSit']], { w: 3, hr: [94, 112], rr: [24, 30], o2: [92, 95], injury: [['chest'], 'fracture'], symptom: 'It’s like a knife when I breathe.', pain: 'My ribs, on this side.', score: 'Eight.', story: 'I got slammed into it, right in the ribs.', chest: 'My ribs do, yes.', breath: 'It hurts too much to breathe in.', saw: 'They took it right in the chest.' }),
+  belly: C('Abdominal pain with internal bleeding', 'sled machine quiet home', [[4, 'A', 'curled floorHold sitLean'], [2, 'V', 'curled slump']], { w: 3, hr: [104, 124], rr: [20, 26], volume: [3700, 4200], look: { pale: 0.5 }, injury: [['abdomen'], 'bruise'], symptom: 'My stomach. I feel faint.', pain: 'My belly, on the left.', score: 'Seven.', story: 'I took a knock there earlier. It’s been getting worse.', saw: 'They’ve been holding their stomach and getting paler.' }),
+  fumes: C('Carbon monoxide', 'fumes', [[4, 'A', 'sit floorSit slump'], [4, 'V', 'slump curled']], { w: 8, hr: [98, 118], rr: [18, 24], look: { flush: 0.2 }, others: true, symptom: 'A splitting headache, and I feel sick.', pain: 'My whole head.', score: 'Six.', story: 'I just got a headache and felt weak.', saw: 'I’ve got a headache too, now that you ask.' }),
+  chlorine: C('Breathed in chlorine gas', 'chemical', [[5, 'A', 'tripod floorSit'], [2, 'V', 'curled']], { w: 14, hr: [104, 122], rr: [26, 34], o2: [87, 92], symptom: 'My eyes… and my throat… burning.', pain: 'My throat and chest.', score: 'Six.', story: 'Two of the chemicals mixed, and there was this cloud.', breath: 'Yes… it burns.', saw: 'They came out coughing. It stinks of bleach in there.' }),
+  overdoseHome: C('Swallowed poison', 'home', [[3, 'V', 'curled slump'], [3, 'A', 'floorSit sit']], { w: 3, hr: [100, 120], look: { wet: 0.4, pale: 0.3 }, symptom: 'Sick. Really sick.', pain: 'My stomach.', score: 'Five.', story: 'I drank from the wrong bottle. It wasn’t juice.', saw: 'There’s an open bottle of cleaner on the counter.' }),
+};
+/** In scope, but the body can't show or treat them yet, so they are never drawn at random. */
+export const LATER = ['Burns', 'Frostbite', 'Embedded object', 'Evisceration', 'Amputation', 'Eye injury', 'Nosebleed', 'Knocked-out tooth', 'Open chest wound'];
+
+/* ---------- random helpers ---------- */
+export function maker(seed) { let a = seed >>> 0; const r = () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; return r; }
+const pick = (r, a) => a[Math.floor(r() * a.length)];
+const weigh = (r, list, w) => { let n = r() * list.reduce((t, x) => t + w(x), 0); return list.find((x) => (n -= w(x)) <= 0) ?? list.at(-1); };
+const span = (r, [a, b]) => a + r() * (b - a);
+const PART = { thigh: 'upper leg', shin: 'lower leg', forearm: 'arm', upperArm: 'upper arm', hand: 'hand', foot: 'ankle', shoulder: 'shoulder', knee: 'knee', pelvis: 'hip', chest: 'ribs', abdomen: 'belly', head: 'head', neck: 'neck', back: 'back' };
+const partOf = (g) => { const k = g.replace(/[LR]$/, ''), side = k === g ? '' : g.endsWith('L') ? 'left ' : 'right '; return `my ${side}${PART[k] ?? 'side'}`; };
+const cap = (t) => t[0].toUpperCase() + t.slice(1);
+const fits = (c, sp) => c.at.some((t) => sp.tags.includes(t));
+/** Every spot where a condition could happen. */
+export function homes(id, { event } = {}) {
+  const c = CONDITIONS[id], out = [];
+  for (const [p, P] of Object.entries(PLACES)) if (event === undefined || (event ? P.event : P.daily)) for (const [k, sp] of Object.entries(P.spots)) if (fits(c, sp) && !(P.far && id === 'arrest')) out.push({ place: p, spot: k, n: c.at.filter((t) => sp.tags.includes(t)).length });
+  return out;
+}
+/** A pose that suits both the state and the spot: seats need something to sit on, and nobody unresponsive is upright. */
+export function fitPose(pose, spot, loc) {
+  let p = POSE[pose] ? pose : loc === 'A' ? 'floorSit' : 'supine';
+  if (loc === 'P' || loc === 'U') { if (UP.includes(p) || p.startsWith('floor')) p = 'curled'; else if (SEATED.includes(p)) p = 'slump'; }
+  if (loc === 'V' && UP.includes(p)) p = 'floorSit';
+  if (SEATED.includes(p) && !spot.seat) p = FLOOR[p]; if (spot.seat && RAISE[p]) p = RAISE[p];
+  return (loc === 'P' || loc === 'U') && p === 'floorSit' ? 'curled' : p;
+}
+
+/**
+ * A complete situation. Anything in `want` (condition, place, spot, pose, response, age, sex, time, weather, words…) is used when it makes sense and quietly replaced when it doesn't.
+ * recent: situations played lately, so the next one is different.
+ */
+export function roll({ seed = Math.floor(Math.random() * 2 ** 31), level = 'sfa', want = {}, recent = [] } = {}) {
+  const r = maker(seed), old = (k) => recent.slice(-4).map((x) => x[k]);
+  let event = level === 'mfr' ? r() < 0.93 : r() < 0.5;
+  if (PLACES[want.place]) { const P = PLACES[want.place]; if (typeof want.event === 'boolean') event = want.event; if (event && !P.event) event = false; if (!event && !P.daily) event = true; }
+  // What happened
+  let id = CONDITIONS[want.condition] ? want.condition : null; const inPlace = (c) => homes(c, { event }).filter((h) => !PLACES[want.place] || h.place === want.place);
+  if (id && !inPlace(id).length && PLACES[want.place] && !want.fixed) want = { ...want, place: null };
+  if (!id) id = weigh(r, Object.keys(CONDITIONS).filter((c) => inPlace(c).length && !old('condition').includes(c)), (c) => CONDITIONS[c].w);
+  const c = CONDITIONS[id]; if (!inPlace(id).length) event = !event;
+  // The place that suits it best: a close match, somewhere not seen lately
+  const spots = inPlace(id), named = spots.find((h) => h.place === want.place && h.spot === want.spot);
+  const at = named ?? (() => { const by = [...new Set(spots.map((h) => h.place))], place = weigh(r, by, (p) => (old('place').includes(p) ? 0.08 : 1) * Math.max(...spots.filter((h) => h.place === p).map((h) => h.n))); return weigh(r, spots.filter((h) => h.place === place), (h) => h.n * (recent.some((x) => x.place === place && x.spot === h.spot) ? 0.2 : 1)); })();
+  const P = PLACES[at.place], sp = P.spots[at.spot], tag = c.at.find((t) => sp.tags.includes(t));
+  // How they are
+  const st = c.st.find((x) => x[1] === want.response) ?? weigh(r, c.st, (x) => x[0]), [, loc, poses, ch = {}] = st, k = { ...c, ...ch }, options = poses.split(' ').map((p) => fitPose(p, sp, loc));
+  const pose = options.includes(want.pose) ? want.pose : POSE[want.pose] && fitPose(want.pose, sp, loc) === want.pose && !UP.includes(want.pose) ? want.pose : pick(r, options);
+  const num = (x, w) => { const v = span(r, x); return Number.isFinite(w) && w >= x[0] && w <= x[1] ? w : Math.round(v); };
+  const region = (a, w) => { const l = [a].flat(); return l.includes(w) ? w : pick(r, l); };
+  const wound = k.wound && { region: region(k.wound[0], want.wound), rate: num(k.wound.slice(1)) }, injury = k.injury && { region: region(k.injury[0], want.injury), kind: k.injury[1] };
+  if (wound && injury && wound.region === injury.region) injury.region = [k.injury[0]].flat().find((x) => x !== wound.region) ?? injury.region;
+  const part = partOf((injury ?? wound)?.region ?? 'head'), word = (t) => t && (typeof t === 'object' ? t[tag] ?? t[''] ?? Object.values(t)[0] : t).replaceAll('$part', part).replaceAll('$Part', cap(part)).replace(/^my /, 'My ');
+  const said = (key, base) => (typeof want[key] === 'string' && want[key].trim() ? want[key].trim().slice(0, 160) : word(base));
+  const version = event ? P.event : P.daily, title = version.find((v) => v === want.occasion) ?? pick(r, version), sex = /^(female|male)$/.test(want.sex) ? want.sex : r() < 0.5 ? 'female' : 'male', age = num(c.age, want.age);
+  const time = P.times.includes(want.time) ? want.time : pick(r, P.times); let weather = P.weathers.includes(want.weather) ? want.weather : pick(r, P.weathers); if (c.at.includes('heat') && tag === 'heat' && weather !== 'indoor' && P.weathers.includes('clear') && time !== 'night') weather = 'clear';
+  const hazards = P.hazards.filter((h) => (h === 'traffic' ? !event : h === 'fumes' ? id === 'fumes' : h === 'chlorine' ? id === 'chlorine' : h === 'electric' ? sp.tags.includes('electric') : h === 'machine' ? sp.tags.includes('machine') && id !== 'fumes' : h === 'stove' ? at.spot === 'kitchen' && r() < 0.6 : h === 'sleds' ? at.spot === 'hill' : h === 'fire' ? at.spot === 'firepit' : true));
+  const them = sex === 'female' ? 'woman' : 'man', calls = [`Someone’s down ${near(sp.d)}. No other details.`, `Person unwell at ${P.name.toLowerCase()}, ${near(sp.d)}.`, `We’ve got a ${them} ${near(sp.d)}. The caller sounded worried.`];
+  return {
+    seed, level, condition: id, place: at.place, spot: at.spot, event, occasion: title, time, weather, crowd: event ? 0.45 + r() * 0.55 : r() * 0.4, hazards, others: !!c.others,
+    pose, sex, age, base: { loc, hr: num(k.hr, want.pulse), rr: num(k.rr, want.breathing), ...(k.o2 && { o2: Math.round(span(r, k.o2)) }) }, arrest: !!k.arrest, volume: k.volume ? num(k.volume) : 5000, look: k.look ?? {}, mute: !!k.mute, pin: !!k.pin,
+    wound: wound || null, injury: injury || null, dispatch: said('dispatch', pick(r, calls)),
+    facts: { place: `${cap(title)}. We’re ${P.where}.`, story: said('story', c.story ?? 'I don’t really know.'), symptom: said('symptom', c.symptom ?? 'Not great.'), pain: said('pain', c.pain ?? 'Nowhere, really.'), score: said('score', c.score ?? 'Three.'), when: said('when', pick(r, ['About five minutes ago.', 'Ten minutes, maybe.', 'Just now.'])), allergies: said('allergies', c.allergy ?? pick(r, ['Penicillin. It gives me a rash.', 'None that I know of.', 'None.'])), medications: said('medications', c.meds ?? pick(r, ['Nothing.', 'Just vitamin D.', 'The odd Advil.'])), history: said('history', c.hx ?? pick(r, ['No. I’m usually healthy.', 'Nothing much.'])), lastMeal: said('lastMeal', c.meal ?? pick(r, ['A sandwich, about two hours ago.', 'Breakfast, around eight.', 'Some water just now, and toast this morning.'])), doing: said('doing', sp.act), hit: word(c.hit) ?? 'No.', out: word(c.out) ?? 'No, I don’t think so.', breath: word(c.breath) ?? 'No, my breathing’s fine.', chest: word(c.chest) ?? 'No.', fast: c.fast ?? null },
+    saw: said('saw', c.saw ?? 'I didn’t see it. They were like this when I got here.'), name: P.name, where: P.where, aed: P.aed, aedSay: P.aedSay, far: !!P.far,
+  };
+}
+const near = (d) => d.replace(/^lying or sitting /, '').split(',')[0];
+
+/* ---------- asking Claude ---------- */
+/** Claude writes the situation. A short random list of conditions keeps it from always choosing the same few. */
+export function askPrompt({ level = 'sfa', recent = [], seed = 1, place } = {}) {
+  const r = maker(seed), event = level === 'mfr' ? true : r() < 0.5, seen = recent.slice(-6);
+  const able = Object.keys(CONDITIONS).filter((c) => homes(c, { event }).some((h) => !place || h.place === place) && !seen.slice(-4).some((x) => x.condition === c)), short = []; while (short.length < Math.min(7, able.length)) { const c = weigh(r, able.filter((x) => !short.includes(x)), (x) => CONDITIONS[x].w); short.push(c); }
+  const maps = Object.entries(PLACES).filter(([p, P]) => (event ? P.event : P.daily) && (!place || p === place));
+  return `Write one realistic call for a first aid training simulator, for a St. John Ambulance volunteer in Ontario, Canada. First decide what happened to whom. Then choose the map and spot where that would most naturally happen, and the position the patient would really be found in.
+
+The setting is ${event ? 'an event with first aid cover' : 'everyday life, not an event'}. Patients are adults. Nothing gory, sexual or self-inflicted.
+
+CONDITIONS (choose one id):
+${short.map((c) => { const x = CONDITIONS[c]; return `${c}: ${x.name}. Age ${x.age.join('-')}. Response and position: ${x.st.map((q) => `${q[1]} (${q[2].split(' ').join(', ')})`).join('; ')}. Spots tagged: ${x.at.join(', ')}`; }).join('\n')}
+
+MAPS AND SPOTS (place/spot: where the patient is [tags]):
+${maps.map(([p, P]) => `${p} = ${P.name}. Occasion: ${(event ? P.event : P.daily).join(' or ')}. Times: ${P.times.join(', ')}. Weather: ${P.weathers.join(', ')}.\n${Object.entries(P.spots).map(([k, x]) => `  ${p}/${k}: ${x.d} [${x.tags.join(' ')}]${x.seat ? ' has a seat' : ''}`).join('\n')}`).join('\n')}
+
+POSITIONS:
+${Object.entries(POSE).map(([k, v]) => `${k}: ${v}`).join('\n')}
+Seat positions (${SEATED.join(', ')}) need a spot with a seat. Examples of the thinking: a heart attack on a bench is sitLean; a fall from a ladder found unresponsive is supine or crumpled at its foot; breathing trouble is tripod.
+
+RESPONSE: A alert, V responds to voice, P responds to pain, U unresponsive.
+${seen.length ? `\nALREADY PLAYED, so make this one clearly different: ${seen.map((x) => `${x.condition} at ${x.place}/${x.spot}`).join('; ')}\n` : ''}
+Words must sound like ordinary people, one or two short sentences each, and must describe what they feel or saw, never naming the condition. "dispatch" is what the radio or caller says: short, vague, sometimes a little wrong, never a diagnosis. Keep every fact consistent with the condition, the place and each other.
+
+Reply with only this JSON:
+{"condition":"","place":"","spot":"","occasion":"","pose":"","response":"","sex":"female or male","age":0,"time":"","weather":"","dispatch":"","story":"","symptom":"","pain":"","score":"","when":"","allergies":"","medications":"","history":"","lastMeal":"","doing":"","saw":"what a bystander saw"}`;
+}
+/** Claude's answer as a checked situation, or null if it can't be read. */
+export function readAnswer(text, o = {}) {
+  const a = text.indexOf('{'), b = text.lastIndexOf('}'); if (a < 0 || b < a) return null;
+  let w; try { w = JSON.parse(text.slice(a, b + 1)); } catch { return null; }
+  if (!CONDITIONS[w.condition]) return null; const [p, q] = `${w.spot ?? ''}`.includes('/') ? w.spot.split('/') : [w.place, w.spot], P = PLACES[p];
+  const naming = new RegExp(CONDITIONS[w.condition].name.split(' ').slice(-2).join(' '), 'i');
+  for (const k of ['dispatch', 'saw', 'story', 'symptom']) if (naming.test(w[k] ?? '')) delete w[k];
+  return { ...roll({ ...o, want: { ...w, place: p, spot: q, age: +w.age, event: P?.event?.includes(w.occasion) ? true : P?.daily?.includes(w.occasion) ? false : undefined } }), by: 'claude' };
+}
+
+/** What the patient says to a line from the talk list, or undefined to use the usual reply. */
+export function answer(sit, line) {
+  const f = sit?.facts; if (!f) return undefined;
+  const MAP = { 'Do you know where we are?': f.place, 'What happened?': f.story, 'Did you fall or hit your head?': f.hit, 'Did you black out at any point?': f.out, 'When did this start?': f.when, 'What are you feeling right now?': f.symptom, 'Do you have any allergies?': f.allergies, 'Do you take any medications?': f.medications, 'Do you have any medical conditions?': f.history, 'When did you last eat or drink, and what was it?': f.lastMeal, 'What were you doing just before this?': f.doing, 'Where does it hurt?': f.pain, 'Does it hurt when I press here?': f.pain, 'How bad is it, from zero to ten?': f.score, 'Is it hard to breathe?': f.breath, 'Does your chest hurt?': f.chest };
+  if (f.fast) Object.assign(MAP, { 'Smile for me.': f.fast[0], 'Hold both arms up and close your eyes.': f.fast[1], 'Repeat after me: “The sky is blue in Ottawa.”': f.fast[2] });
+  return MAP[line.t];
+}
