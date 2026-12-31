@@ -16,6 +16,7 @@ import * as foodcourt from './foodcourt.js';
 import * as curling from './curling.js';
 import * as aquarium from './aquarium.js';
 import * as backyard from './backyard.js';
+import * as ballpark from './ballpark.js';
 import * as carnival from './carnival.js';
 import * as cathedral from './cathedral.js';
 import * as chinatown from './chinatown.js';
@@ -29,6 +30,7 @@ import * as library from './library.js';
 import * as market from './market.js';
 import * as mosque from './mosque.js';
 import * as museum from './museum.js';
+import * as nuitblanche from './nuitblanche.js';
 import * as ruralroad from './ruralroad.js';
 import * as skatepark from './skatepark.js';
 import * as stadium from './stadium.js';
@@ -54,6 +56,7 @@ const ALL = {
   curling,
   aquarium,
   backyard,
+  ballpark,
   carnival,
   cathedral,
   chinatown,
@@ -67,6 +70,7 @@ const ALL = {
   market,
   mosque,
   museum,
+  nuitblanche,
   ruralroad,
   skatepark,
   stadium,

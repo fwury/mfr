@@ -16,6 +16,7 @@ import { place as foodcourt } from './foodcourt.data.js';
 import { place as curling } from './curling.data.js';
 import { place as aquarium } from './aquarium.data.js';
 import { place as backyard } from './backyard.data.js';
+import { place as ballpark } from './ballpark.data.js';
 import { place as carnival } from './carnival.data.js';
 import { place as cathedral } from './cathedral.data.js';
 import { place as chinatown } from './chinatown.data.js';
@@ -29,6 +30,7 @@ import { place as library } from './library.data.js';
 import { place as market } from './market.data.js';
 import { place as mosque } from './mosque.data.js';
 import { place as museum } from './museum.data.js';
+import { place as nuitblanche } from './nuitblanche.data.js';
 import { place as ruralroad } from './ruralroad.data.js';
 import { place as skatepark } from './skatepark.data.js';
 import { place as stadium } from './stadium.data.js';
@@ -54,6 +56,7 @@ export const TORONTO = {
   curling,
   aquarium,
   backyard,
+  ballpark,
   carnival,
   cathedral,
   chinatown,
@@ -67,6 +70,7 @@ export const TORONTO = {
   market,
   mosque,
   museum,
+  nuitblanche,
   ruralroad,
   skatepark,
   stadium,
