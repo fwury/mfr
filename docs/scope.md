@@ -1,0 +1,238 @@
+# Scope of practice and interventions (draft v2)
+
+This is the rulebook the game will be built from. Nothing here is a medical protocol for real use.
+
+**Tags**
+
+| Tag | Meaning |
+|---|---|
+| *(no tag)* | In scope for both Standard First Aid (SFA) and Medical First Responder (MFR) |
+| **(MFR)** | MFR only |
+| **(SFA solo)** | Game exception: allowed for the off-duty first aider, though not in the SJA apprentice scope |
+| **(none)** | In neither scope. Off by default, and can be switched on in settings |
+
+**Which source wins:** 1. your explicit rulings; 2. the Ontario MFR supplement (2019); 3. the national MFR manual (2015); 4. the SJA First Aid Reference Guide (2025).
+
+Items marked **[?]** are assumptions still to be confirmed.
+
+---
+
+## 1. Roles and modes
+
+| | SFA | MFR |
+|---|---|---|
+| Player | Off-duty first aider with an apprentice kit | On-duty MFR, leading an AI MFR partner |
+| Help available | Bystanders, who must be recruited and told what to do | Partner, optional third rescuer, bystanders |
+| AED | Not in the kit; send someone, and they return quickly | Carried |
+
+- **Exam mode:** no hints. The patient reacts to what you do or miss, followed by a full debrief.
+- **Teaching mode:** wrong actions are flagged immediately with the reason, and hints are available.
+- **Scope settings:** SFA and MFR presets, with individual skills switchable. EMR and paramedic presets may come later.
+
+## 2. Equipment
+
+### SFA kit
+Gloves, CPR mask, triangular bandages, roller bandages, gauze pads and dressings (various sizes), trauma shears, thermal blanket, one SAM splint, BZK antiseptic wipes. **On the body:** notebook, pen, phone.
+
+**Not in the kit:** penlight, AED, any medication, cold packs, tape, rigid leg splints, sterile water.
+These must be found, improvised or sent for: ice, clean water, a sugary drink, boards, pillows, coats, plastic bags. Scenes must therefore contain searchable objects.
+
+### MFR kit
+Based on the manual's sample vehicle checklist, plus your rulings.
+- **Everything in the SFA kit**, plus tape, cold packs, eye pads, pressure dressings, burn kit, sterile water, rigid splints
+- **PPE:** masks, gowns, eye protection
+- **Assessment:** BP cuff, stethoscope, pulse oximeter, thermometer, penlight, pupil gauge
+- **Airway and oxygen:** cylinder and regulator, nasal cannula, simple mask, non-rebreather, BVMs and masks by size, OPA set, NPA set with lubricant, manual suction (electric with training)
+- **Trauma:** commercial tourniquet, pelvic binder, traction splint, cervical collars, long board, scoop, straps, head blocks or towel rolls, KED
+- **Movement:** stretcher, stair chair
+- **Extrication:** simple trauma multi-tool
+- **Medications:** ASA (in the AED kit), intranasal naloxone, glucose tablets
+- **AED**
+
+---
+
+## 3. Scene survey
+- Hazards: identify, control if safe, otherwise stay back and call for the right service
+- PPE: gloves
+- PPE: mask, gown and eye protection as needed **(MFR)**
+- Number of casualties
+- Approach from the feet and call "Don't move!" if head/spinal injury is possible
+- Identify yourself
+- Responsiveness (AVPU); if alert, orientation to person, place and time
+- Consent
+  - Alert and capable: ask explicitly
+  - Minor who understands the condition and treatment: may consent or refuse personally
+  - Child too young to understand: ask the parent or guardian; implied if none is present
+  - Unresponsive or not capable: implied
+- Refusal: explain risks, confirm understanding by repeat-back, advise when to seek care, keep observing, still call 911
+- Consent withdrawn after care began: all of the above, plus the patient's signature and two witnesses
+- Mechanism of injury, by observation and questions
+- Manual in-line stabilization, handed to a bystander or partner
+- Call 911 and send for an AED or other resources
+- START / JumpSTART triage **(MFR)**
+
+## 4. Primary survey
+- Airway: head tilt–chin lift; jaw thrust if spinal injury is suspected
+- Finger sweep of visible debris only
+- Breathing: 10 seconds; rate, rhythm, depth
+- Circulation: radial/carotid (brachial for infants), 10 seconds; rate, rhythm, quality
+- Skin: colour, temperature, condition
+- Rapid body survey, exposing as needed; medical alert jewellery
+- Treat life threats as they are found
+- Update EMS
+
+## 5. Secondary survey
+- SAMPLE history
+- OPQRST **(MFR)**
+- Vitals: AVPU and orientation; respirations and pulse for 30 seconds each; skin
+- Pupils: equality, without a penlight
+- Pupils: size in mm and reactivity, with a penlight **(MFR)**
+- Glasgow Coma Scale **(MFR)**
+- Blood pressure by auscultation and palpation **(MFR)**
+- SpO2 **(MFR)**
+- Temperature with a thermometer **(MFR)**
+- Head-to-toe exam (DCAP-BTLS), in your order:
+  head, orbits, eyes, nose, face, mouth, ears, neck (trachea, JVD, subcutaneous emphysema), C-spine, clavicles and shoulders, chest, four abdominal quadrants, pelvis, legs, CSM of feet, arms, CSM of hands, back only if safe
+- Treat non-life-threatening findings
+
+## 6. Ongoing care
+- Repeat vitals: **every 5 minutes if unstable, every 15 minutes if stable**
+- Compare trends
+- Recheck treatments, including CSM below any bandage or splint
+- Return to the primary survey if the patient worsens
+- Timed notes of findings and interventions
+- Handover: ATMIST, plus allergies, medications and history
+- Discharge advice if there is no EMS handover
+- Recognize suspected abuse or neglect, and the duty to report
+
+---
+
+## 7. Airway, breathing and circulation
+- Choking, mild: encourage coughing
+- Choking, severe, adult or child: 5 back blows, 5 abdominal thrusts, repeat
+- Choking, pregnant or large: chest thrusts instead of abdominal thrusts
+- Choking, infant: 5 back blows, 5 chest thrusts with the heel of one hand
+- Choking, player alone: self-administered thrusts
+- Choking, becomes unresponsive: lower to the ground, CPR, check the mouth before breaths
+- Rescue breaths by pocket mask, with a pulse but ineffective breathing. Guide rates: adult every 5–6 s, child/infant every 3–5 s
+- One-rescuer CPR 30:2: two hands for adults, one or two for children, **two thumbs for infants** (heel of one hand if depth is inadequate)
+- Two-rescuer CPR: 30:2 adult, 15:2 child/infant, swap about every 2 minutes **(MFR)**
+- Three-rescuer CPR with two-person BVM **(MFR)**
+- AED: expose, dry, shave, remove patches, avoid implanted devices, pediatric pads, follow prompts
+- Drowning (casualty already out of the water): 2 rescue breaths, then CPR and AED **[?]**
+- Pulse returns: reassess ABCs, take vitals, position, monitor for re-arrest
+- Recovery position, including a log roll with 2–3 people for spinal injury
+- OPA **(MFR)**
+- NPA; not with signs of facial trauma **(MFR)**
+- Suction **(MFR)**
+- BVM ventilation, one- and two-person **(MFR)**
+- Oxygen setup, safety and remaining supply **(MFR)**
+- Oxygen by cannula, simple mask, non-rebreather or BVM **(MFR)**
+  - Target 92–96%
+  - COPD **and** home oxygen: 88–92%
+  - High flow (10–15 L/min) regardless of SpO2: cardiac/respiratory arrest, carbon monoxide/cyanide/noxious gas, upper airway burns, diving emergencies
+  - Not routine for chest pain, stroke symptoms or trauma unless SpO2 is below 94%
+  - No reliable SpO2 reading: high flow for the above and for critical findings
+
+## 8. Bleeding and shock
+- Severe external bleeding: direct pressure, add dressings without removing soaked ones, bandage, circulation check before and after
+- Internal bleeding: recognize, position, treat for shock, 911
+- Shock: treat the cause, position, keep warm, nothing by mouth
+- Commercial tourniquet; record the time **(MFR)**
+- Wound packing **(none)**
+- Hemostatic gauze **(none)** **[?]**
+- Improvised tourniquet **(none)** **[?]**
+
+## 9. Wounds and burns
+- Cleaning, dressing and bandaging minor wounds
+- Embedded object: leave in place, build up dressings around it ("log cabin")
+- Embedded object in the eye, and extruded eyeball: no pressure on the eye, moist dressing for an extruded eye
+- Evisceration: moist dressing, loosely bandaged with two broad bandages; never push organs back
+- Thermal burn: cool with water, remove jewellery, loose non-adherent dressing, watch for hypothermia
+- Chemical, electrical and inhalation burns **(MFR)**
+- Nosebleed, knocked-out tooth, ear bleeding **(MFR)**
+- Amputation and care of the part **(MFR)**
+- Crush injury **(MFR)**
+
+## 10. Chest, head, spine and pelvis
+- Head/spinal injury: manual stabilization in the position found
+- Collar, long board, scoop; only if the patient must move and there are enough people **(MFR)**
+- KED **(MFR)**
+- Full-face helmet removal, only for an airway emergency **(MFR)**
+- Head injury and concussion **(MFR)**
+- Open chest wound: leave uncovered or use a non-occlusive dressing, semi-sitting toward the injured side **(MFR)**
+- Rib fracture and flail chest **(MFR)**
+- Tension pneumothorax recognition **(MFR)**
+- Chest seal **(none)**
+- Pelvic fracture recognition, padding either side **(MFR)**
+- Pelvic binder **(MFR)**
+
+## 11. Bones and joints
+General: support, check CSM, immobilize in the position found, recheck CSM. Rest, immobilize, cold (15 minutes on, 15 off), elevate if it doesn't cause more pain.
+- Collarbone/shoulder: tubular sling, broad bandage
+- Upper arm: arm sling, two broad bandages
+- Elbow: arm sling and broad bandage if bent; support at the wrist if it won't bend
+- Forearm, wrist, hand: padded splint, arm sling
+- Finger: splint or secure to the next finger, tubular sling
+- Femur: long and short padded splints, 7 bandages from chest to ankle
+- Knee: straight, 3 bandages; bent, 6 bandages; both counts include the figure-8 at the ankle
+- Lower leg: splint, 5 bandages from thigh to ankle
+- Ankle: pillow or blanket splint, two broad bandages, figure-8 at the ankle
+- Open fracture: dress and pad around the bone end, never push it back
+- Sprains and dislocations: immobilize as above, never reduce
+- Traction splint: closed mid-shaft femur only **(MFR)**
+
+## 12. Medical
+- Angina / heart attack: recognize, rest, semi-sitting, 911, AED nearby, medications below
+- Stroke/TIA: FAST, onset time, nothing by mouth, no ASA; if unresponsive, recovery position with the **unaffected side down**
+- Asthma and respiratory distress: remove the trigger, position, coach breathing, inhaler
+- Allergic reaction: tell mild from anaphylaxis; epinephrine for anaphylaxis
+- Diabetic emergency: sugar only if able to swallow safely; repeat after 15 minutes if no better. High and low sugar are not distinguished
+- Seizure: protect, don't restrain, nothing in the mouth, time it; recovery position afterward or if vomiting
+- Opioid emergency: 911, airway, rescue breaths, naloxone, CPR if needed
+- Hypothermia: passive **and** active warming, gentle handling
+- Frostbite: passive warming, remove restrictive items, dry dressings; don't thaw if it may refreeze
+- Heat illness: passive and active cooling, fluids only if conscious and not vomiting
+- Poisoning: swallowed, inhaled, absorbed, injected **(MFR)**
+- Fainting **(MFR)**
+- Bites and stings **(MFR)**
+- Abdominal pain **(MFR)**
+- Pediatric illness, including febrile seizure and croup **(MFR)**
+- Panic attack, after considering a cardiac cause **(MFR)**
+- Emergency childbirth and miscarriage **(none)**
+
+## 13. Medications
+
+All need the rights of medication administration: person, medication, amount, route, time, documentation, and the right to refuse.
+
+| Medication | SFA | MFR | Key rules |
+|---|---|---|---|
+| ASA | Assist; not in kit | Carries and gives | Age 18+; 2 × 80/81 mg, chewed. Not with ASA allergy, GI bleed or recent major trauma |
+| Nitroglycerin | Assist with patient's own | Assist with patient's own | Up to 3 doses, 5 minutes apart. Not with erectile dysfunction drugs. Sequence: nitro, ASA, nitro, nitro |
+| Epinephrine auto-injector | Give **(SFA solo)**; not in kit | Assist, or give if patient can't | Patient's own, or an authorized venue supply. MFRs never use a bystander's. Mid-outer thigh |
+| Salbutamol inhaler | Assist with patient's own | Assist with patient's own | Shake, exhale, inhale slowly, hold; spacer if available |
+| Oral glucose | Assist, or sugary food/drink from the scene | Carries and gives | 15 g = 4 tablets; must be able to swallow safely |
+| Naloxone, intranasal | Give **(SFA solo)**; not in kit | Carries and gives | MFR: age 12+, unresponsive, breathing absent or under 10/min; repeat after 2–3 minutes |
+
+## 14. Moving patients
+- Emergency drags and carries, when there is immediate danger or CPR needs a firm surface **[?]**
+- Lifts, carries, stretcher, stair chair **(MFR)**
+- Simple extrication: cutting a seatbelt, breaking a window **(MFR)**
+
+---
+
+## 15. When an SFA player meets an MFR-only problem
+These cases still appear in SFA. The player is scored on recognizing the problem, calling 911, and basic care: scene safety, ABCs, direct pressure, manual stabilization, positioning, warmth, monitoring and handover. They are not penalized for lacking MFR skills or equipment.
+
+## 16. Excluded from both levels
+Glucometry, lung sounds, spinal rule-out criteria, supraglottic airways, tracheostomy care, vacuum splints, helmet removal without an airway emergency, 12-lead ECG, carried epinephrine, epinephrine for asthma, painkillers, antihistamines, antiemetics, sepsis recognition, suicide risk assessment, swimming rescues.
+
+**Death and DNR:** neither level pronounces death or acts on a DNR. Start resuscitation unless death is obvious beyond any doubt, such as decapitation.
+
+---
+
+## Sources
+- SJA *Medical First Response Services Administration Manual* (2013, revised 2015), with the Ontario supplement (2019)
+- SJA *First Aid Reference Guide* (April 2025 upload)
+- Heart & Stroke *2025 Interim Training Materials* (infant compressions and chest thrusts)
+- User rulings, including tourniquets and pelvic binders as recent additions to MFR scope
