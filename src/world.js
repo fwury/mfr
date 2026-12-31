@@ -10,6 +10,7 @@ import { rain, snow, puddles } from './weather.js';
 import { blazeLook, reach, START, SAFE, HOOD } from './extricate.js';
 import { createCar } from './car.js';
 import { createWheelchair } from './wheelchair.js';
+import { wreckOf, placeWreck } from './wreck.js';
 
 const V3 = THREE.Vector3, PI = Math.PI, BUILD = { ...OWN.BUILD, ...TORONTO_BUILD }, NEEDS = { ...OWN.NEEDS, ...TORONTO_NEEDS };
 export const setPlaces = setBase;
@@ -169,6 +170,11 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
   /** Open the driver's door. It's in the way from then on. */
   W.openDoor = (k) => { const d = car.doors.FL, was = d.solid; d.open = k; W.bake = true; if (d.solid && !was) { const q = d.solid; solids.push({ x: q.x - car.seat.FL.x, z: q.z, hw: q.hw, hd: q.hd, c: Math.cos(q.yaw), s: Math.sin(q.yaw) }); flood = null; } };
   const far = (p) => { const q = out(...p); return new V3(q.x, 0, q.z); }; W.post = far(d.post); W.entryAt = () => far(d.entry).sub(W.shift); W.aedAt = () => { const p = far(d.aed).sub(W.shift); return p; };
+  if (/^(stand|tent|crash)$/.test(sit.mciId ?? '')) { // several casualties: what hurt them stands off to one side
+    for (const k of sit.mciId === 'crash' ? [1] : [1, 0.8, 0.62]) { const w = wreckOf(sit.mciId, { seed: sit.seed, low }), at = placeWreck({ hw: w.size.hw * k, hd: w.size.hd * k }, free, [[W.post.x, W.post.z]]); if (!at) { w.group.traverse((o) => { o.geometry?.dispose(); o.material?.dispose?.(); }); continue; }
+      const q = into(at.x, at.z), c = Math.cos(at.yaw), s = Math.sin(at.yaw); w.group.scale.setScalar(k); w.group.position.set(q.x, sy + level(at.x, at.z), q.z); w.group.rotation.y = at.yaw + yaw; group.add(w.group); w.group.traverse((o) => { if (o.castShadow && W.fixed) { W.fixed().push(o); o.castShadow = false; o.layers.enable(1); } });
+      for (const b of w.solids) solids.push({ x: at.x + (b.x * c + b.z * s) * k, z: at.z + (-b.x * s + b.z * c) * k, hw: b.hw * k, hd: b.hd * k, c, s }); W.wreck = { ...at, size: k }; W.bake = true; break; }
+  }
   { // where the player walks in from: a clear line, as far off as the place allows, preferably from the first aid post
     const pa = Math.atan2(W.post.x, W.post.z); let best = null; for (let i = 0; i < 36; i++) { const a = (i / 36) * PI * 2; let r = 1.5; while (r < (d.indoor ? 13 : 20) && free(Math.sin(a) * (r + 0.4), Math.cos(a) * (r + 0.4), 0.3)) r += 0.4; while (r > 2 && !free(Math.sin(a) * r, Math.cos(a) * r, 0.75)) r -= 0.4; const k = Math.cos(a - pa) * 4 + (sit.pose.startsWith('sit') || /tripod|slump/.test(sit.pose) ? Math.cos(a) * 3 : 0), inLane = d.lanes?.some((L) => L.kind === 'car' && Math.abs(into(Math.sin(a) * r, Math.cos(a) * r).z - L.a[1]) < 2.4); if (inLane) continue; if (!best || r + k > best.v) best = { v: r + k, r, a }; } W.start = { x: Math.sin(best.a) * best.r, z: Math.cos(best.a) * best.r, yaw: best.a };
   }
