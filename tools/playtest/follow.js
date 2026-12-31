@@ -7,12 +7,12 @@ window.playGuide = async ({ cond, level, seed, firm, diff, sit: given }) => {
   const esc = () => O.escape('key'), rowsAt = (r) => O.ui.keyed(O.bodyRows(r)), find = (l, re) => l.find((x) => re.test(x[0])), T = O.player;
   const aim = (p) => { O.unfocus(); dispatchEvent(new PointerEvent('pointermove', { clientX: 683, clientY: 384 })); const e = O.camera.position, dx = p.x - e.x, dy = p.y - e.y, dz = p.z - e.z; T.yaw = Math.atan2(-dx, -dz); T.pitch = Math.atan2(dy, Math.hypot(dx, dz)); };
   /** Look at a part, moving the dot around until it's really on it, as anyone would. */
-  const sight = (r, p) => { for (const [x, y, z] of [[0, 0, 0], ...[0.03, 0.06, 0.1].flatMap((d) => [[0, d, 0], [0, -d, 0], [d, 0, 0], [-d, 0, 0], [0, 0, d], [0, 0, -d]])]) { aim({ x: p.x + x, y: p.y + y, z: p.z + z }); R(0.05); if (O.pick()?.region === r) return true; } aim(p); R(0.05); return false; };
+  const sight = (r, p) => { O.scene.updateMatrixWorld(true); for (const [x, y, z] of [[0, 0, 0], ...[0.03, 0.06, 0.1].flatMap((d) => [[0, d, 0], [0, -d, 0], [d, 0, 0], [-d, 0, 0], [0, 0, d], [0, 0, -d]])]) { aim({ x: p.x + x, y: p.y + y, z: p.z + z }); R(0.05); if (O.pick()?.region === r) return true; } aim(p); R(0.05); return false; };
   const at = async (r, fn, secs = 1.6) => { O.near(r, fn); let n = 0; do O.run(0.2); while ((n += 0.2) < secs || ((S.task || O.walking) && n < 16)); await sleep(2); };
   const press = (k, d) => { const h = S.holds.findLast((h) => h.key && h.keys?.some((x) => x[0] === k)); if (!h) return false; h.key(d, k); return true; };
   const LIMB = { upperArm: 'upperArm', lowerArm: 'forearm', hand: 'hand', upperLeg: 'thigh', lowerLeg: 'shin', foot: 'foot' };
   /** Which clickable part of the body the ring is on. */
-  const region = (s) => { const [w, id] = (s.at ?? '').split(':'); if (w === 'eyes') return 'face'; if (w === 'mark') return (/toe/.test(id) ? 'foot' : 'hand') + id.at(-1); if (w !== 'spot' && w !== 'area') return O.S.exposed && /^(head|face|neck|chest|abdomen|pelvis|back)$|[LR]$/.test(w) ? w : w + (T.x >= 0 ? 'L' : 'R'); return id; };
+  const region = (s) => { const [w, id] = (s.at ?? '').split(':'); if (w === 'eyes') return 'face'; if (w === 'artery') return 'neck'; if (w === 'mark') return (/toe/.test(id) ? 'foot' : 'hand') + id.at(-1); if (w !== 'spot' && w !== 'area') return O.S.exposed && /^(head|face|neck|chest|abdomen|pelvis|back)$|[LR]$/.test(w) ? w : w + (T.x >= 0 ? 'L' : 'R'); return id; };
   let popup = 0;
   const act = async (s) => {
     const h = s.timer && O.hold(s.timer[0]); if (h) { if (h.secs >= s.timer[1]) { esc(); R(0.3); return 'let go'; } F(Math.min(12, s.timer[1] - h.secs + 0.5)); return 'count'; }
@@ -33,14 +33,15 @@ window.playGuide = async ({ cond, level, seed, firm, diff, sit: given }) => {
     const pull = O.hold('drag'); if (pull && s.id === 'drag') { for (let i = 0; i < 20; i++) { pull.go(-1, 0, 0.1); O.run(0.1); } return 'pull'; }
     for (const [k, t, re] of s.how) {
       if (k === 'Mouse') { for (let i = 0; i < 24; i++) { T.yaw += 0.3; R(0.04); } return 'look'; }
-      if (s.id === 'backOff') { const n = S.angry.n.h.pos, d = Math.hypot(n.x, n.z) || 1, q = O.world.near((-n.x / d) * 3.4, (-n.z / d) * 3.4, 0.25, 2.8); T.kneel = false; T.x = q.x; T.z = q.z; R(0.5); return 'back off'; }
+      if (s.id === 'back') { for (const [x, z] of [[5, 3], [-5, 3], [5, -3], [-5, -3], [0, 5.5]]) { const q = O.world.resolve(x, z); T.x = q.x; T.z = q.z; R(1); if (S.angry?.backed) break; } return 'back off'; }
       if (k === 'W A S D') { T.x = T.x < 0 ? -0.95 : 0.95; T.z = 0.3; R(1.5); if (!S.walked) { T.x *= -1; R(1.5); } T.kneel = true; R(0.3); return 'walk'; }
       if (k === 'R' && s.id === 'cuffOn') { F(15); return 'fall'; } if (k === 'F') { await sleep(30); F(12); return 'wait'; } if (k === 'Esc') { esc(); R(0.4); return 'esc'; } if (k === 'Tab') { O.command('Tab'); return 'tab'; }
       if (/^[TBMPN]$/.test(k)) {
         if (k === 'N') { S.notes.push({ time: '14:1' + S.notes.length, text: 'vitals' }); return 'note'; } if (hands && /[BM]/.test(k)) { esc(); R(0.3); }
         if (k === 'T') S.talkTo = s.at === 'partner' ? O.partner?.id : s.at?.startsWith('who:') ? s.at.slice(4) : s.at === 'bystander' ? O.npcs.find((n) => !n.partner)?.id : 'patient'; O.command(k); R(0.1); if (k === 'P') { await sleep(150); R(0.2); } return 'open ' + k;
       }
-      if (re) { const r = region(s), o = find(rowsAt(r), re); if (o) { await at(r, () => {}, 1.2); if (act.tries) { T.x = (act.tries % 2 ? 1 : -1) * Math.sign(T.x || 1) * (act.tries > 4 ? 0.95 : 0.6); T.z = [0, 0.4, -0.4][act.tries % 3]; } O.S.sel = r; const p = G.place(s.at); if (p) sight(r, p); R(0.1); find(rowsAt(r), re)?.[1](); R(1.2); free(); return `${o[4]} ${o[0]} on ${r}`; } continue; }
+      if (re) { const r = region(s), o = find(rowsAt(r), re); if (o) { await at(r, () => {}, 1.2); if (act.tries) { T.x = (act.tries % 2 ? 1 : -1) * Math.sign(T.x || 1) * (act.tries > 4 ? 0.95 : 0.6); T.z = [0, 0.4, -0.4][act.tries % 3]; } O.S.sel = r; let p = G.place(s.at); const sd = Math.sign(T.x || 1); // if something is in the way, move around them until it's in plain view
+        if (p && !sight(r, p)) for (const [x, z] of [[-0.95 * sd, 0], [0.8 * sd, 0.7], [-0.8 * sd, 0.7], [0.8 * sd, -0.5], [-0.8 * sd, -0.5]]) { T.x = x; T.z = p.z + z * 0.8; R(0.3); p = G.place(s.at); if (sight(r, p)) break; } R(0.1); find(rowsAt(r), re)?.[1](); R(1.2); free(); return `${o[4]} ${o[0]} on ${r}`; } continue; }
       if (k === '5' && S.item) { const r = region(s); await at(r, () => O.useItem(S.item, r)); return 'use on ' + r; }
       if (k === 'Click') {
         const [w, id] = (s.at ?? '').split(':'), p = G.place(s.at);
@@ -58,7 +59,7 @@ window.playGuide = async ({ cond, level, seed, firm, diff, sit: given }) => {
     if (/^(wait|done)$/.test(s.id) || (s.id === 'keep' && same > 5)) break; if (s.id === 'skin' && O.hold('skin')) { R(2.5); esc(); R(0.3); trail.push('skin→felt'); continue; } const sig = s.id + '|' + (s.n ?? '') + '|' + (s.spot ?? '') + '|' + s.do; if (sig === was) { same++; act.tries++; } else { same = 0; act.tries = 0; was = sig; }
     let did; try { did = await act(s); } catch (e) { did = 'ERR ' + e.message; notes.push(`${s.id}: ${e.message}`); }
     trail.push(`${s.id}→${did}${same ? ` {${S.holds.map((h) => h.id)}${' ' + ([...document.querySelectorAll('.no')].at(-1)?.textContent ?? '')}}` : ''}`); R(0.2);
-    if (same > (s.timer ? 14 : /^oxygen/.test(s.id) ? 18 : 9)) { notes.push(`STUCK on “${s.do}” (${s.id}) after ${trail.slice(-5).join(', ')}`); if (!G.skip()) break; same = 0; }
+    if (same > (s.timer ? 14 : /^oxygen/.test(s.id) ? 18 : 9)) { notes.push(`STUCK on “${s.do}” (${s.id}) after ${[...new Set(trail.slice(-5))].join(', ')} [${[...document.querySelectorAll('#caps p')].slice(-2).map((x) => x.textContent).join(' / ')}] holds ${S.holds.map((h) => h.id)} at ${T.x.toFixed(1)},${T.z.toFixed(1)} ${S.pose}`); if (!G.skip()) break; same = 0; }
   }
   const last = G.step?.id, end = S.t; if (S.ended) return { cond, level, seed, dead: 'ended early', notes }; O.ui.active?.close?.();
   const now = window.__snap(O.P); if (S.over) return { cond, level, seed, dead: 'got hurt: ' + JSON.stringify(S.over).slice(0, 200), notes }; O.openHandover(); await sleep(20); Object.assign(S.handing.f, window.__truth(sit).form(now, S.events)); O.finish(); await sleep(20);

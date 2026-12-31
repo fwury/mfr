@@ -6,9 +6,9 @@
 import { painStory } from './pain.js';
 import { plan } from './course.js';
 import { refusal } from './refuse.js';
+import { trapFor } from './extricate.js';
 import { plan as trouble } from './trouble.js';
 import { moreInjuries, pace, weightAt, levelOf } from './hard.js';
-import { trapFor } from './extricate.js';
 import { belongings } from './treat.js';
 import { TORONTO } from './toronto/data.js';
 const s = (d, tags, act, seat) => ({ d, tags: tags.split(' '), act, seat });
