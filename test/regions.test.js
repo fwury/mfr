@@ -30,3 +30,10 @@ test('every region has a tissue the close-up can draw, and bone gives less than 
   assert.ok(calls.every(([, a]) => a.flat().every((v) => typeof v !== 'number' || Number.isFinite(v)))); assert.ok(!calls.some(([k]) => /text/i.test(k)), 'no words');
   assert.ok(dent('skull', 1) < dent('belly', 1) / 2);
 });
+test('the quick areas hold every small region once, and each middle point is where it says', async () => {
+  const { AREAS, areaKeys, areaOf, areaName, MIDDLE, SPOTS, spotAt } = await import('../src/regions.js'), { RAPID } = await import('../src/sim.js');
+  const all = Object.values(AREAS).flatMap((a) => a.of); assert.deepEqual([...all].sort(), Object.keys(SPOTS).sort());
+  for (const [id, p] of Object.entries(MIDDLE)) assert.equal(spotAt(p).id, id, id);
+  for (const r of RAPID) { assert.ok(areaName(r)); assert.ok(areaKeys(r).length); }
+  assert.equal(areaOf(spotAt([0.18, 0.3, 0.05])), 'lowerLegL'); assert.equal(areaOf(spotAt([0.05, 1.04, 0.13])), 'abdomen');
+});

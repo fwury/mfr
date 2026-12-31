@@ -13,13 +13,12 @@ test('the responder kits hold exactly what was listed', () => {
   assert.deepEqual(Object.keys(q('oxygen')).sort(), ['binder', 'bvm', 'cannula', 'collar', 'cuff', 'maskAdult', 'maskChild', 'maskInfant', 'naloxone', 'npa', 'nrb', 'opa', 'oximeter', 'penlight', 'stethoscope', 'suction', 'tank']); assert.equal(q('oxygen').nrb, 2);
   assert.deepEqual(Object.keys(q('aed')), ['aspirin']); assert.equal(supply('mfr').gauze4, 10); assert.equal(supply('sfa').tank, undefined); assert.ok(lasts('bvm') && !lasts('opa')); for (const k of Object.values(KITS).flat()) assert.ok(ITEM_NAME[k.id]);
 });
-test('the oxygen tank only works when it’s put together', () => {
-  const o = R.newTank(1800); assert.equal(R.gauge(o), 0); assert.match(R.handle(o, 'flow', 10), /isn’t on yet/); assert.equal(R.handle(o, 'key'), null); assert.equal(R.leak(o), 2); assert.match(R.handle(o, 'seat'), /blasting/); R.tickTank(o, 5); assert.ok(o.psi < 1700);
-  R.handle(o, 'key'); assert.equal(R.handle(o, 'seat'), null); R.handle(o, 'key'); assert.equal(R.leak(o), 1); assert.ok(R.gauge(o) > 1600); R.handle(o, 'flow', 10); assert.equal(R.delivered(o), 5); assert.match(R.handle(o, 'seat'), /won’t budge/); R.handle(o, 'handle'); assert.equal(R.delivered(o), 10); assert.equal(R.leak(o), 0);
-  R.handle(o, 'tube', 'nrb'); assert.equal(o.full, 0); R.handle(o, 'fill'); assert.equal(o.full, 1);
+test('the regulator is already on the tank, and nothing flows until the valve and the dial are opened', () => {
+  const o = R.newTank(1800); assert.equal(R.gauge(o), 0); assert.equal(R.handle(o, 'flow', 10), null); assert.equal(R.delivered(o), 0); R.handle(o, 'key'); assert.equal(R.gauge(o), 1800); assert.equal(R.delivered(o), 10);
+  R.handle(o, 'tube', 'nrb'); assert.equal(o.full, 0); assert.equal(R.handle(o, 'fill'), null); assert.equal(o.full, 1); R.handle(o, 'key'); assert.equal(R.delivered(o), 0); assert.match(R.handle(o, 'fill'), /Nothing/);
 });
 test('a full tank lasts a believable time, and a reservoir collapses at low flow', () => {
-  const o = Object.assign(R.newTank(2000), { seated: true, tight: true, open: true, tube: 'nrb', flow: 15, full: 1, on: true }); assert.ok(R.minutesLeft(o) > 17 && R.minutesLeft(o) < 21); for (let i = 0; i < 600; i++) R.tickTank(o, 1); assert.ok(o.psi > 900 && o.psi < 1200); assert.equal(o.full, 1);
+  const o = Object.assign(R.newTank(2000), { open: true, tube: 'nrb', flow: 15, full: 1, on: true }); assert.ok(R.minutesLeft(o) > 17 && R.minutesLeft(o) < 21); for (let i = 0; i < 600; i++) R.tickTank(o, 1); assert.ok(o.psi > 900 && o.psi < 1200); assert.equal(o.full, 1);
   o.flow = 4; for (let i = 0; i < 60; i++) R.tickTank(o, 1); assert.equal(o.full, 0); assert.ok(oxygenGain({ device: 'nrb', flow: 4, full: 0 }) < oxygenGain({ device: 'nrb', flow: 12, full: 1 }) / 3); o.psi = 0; assert.equal(R.delivered(o), 0);
 });
 test('airways: who tolerates them, and what goes wrong', () => {

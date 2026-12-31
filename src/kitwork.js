@@ -12,7 +12,7 @@ const FACE = (r) => kind(r) === 'face';
 
 export function createGear(G) {
   const { S, ui, sfx, log, say, no, near, task, startHold, endHold, getHold, spend, choose, show, hidePanels } = G;
-  let T, tankProp = null, hose = null, hiss = 0, glow = null;
+  let T, tankProp = null, hose = null, glow = null;
   const count = (id) => S.bag[id] ?? 0, loc = () => (G.P.arrest ? 'U' : G.P.loc);
 
   function reset(o = {}) {
@@ -32,11 +32,10 @@ export function createGear(G) {
     show('X', { title: 'Oxygen tank', cls: 'tankp', make: (b) => PANEL.tank(b, {
       o: T, svg: tankPicture(), parts: [
         ['The valve', [{ label: T.open ? 'Turn the key: close the valve' : 'Turn the key: open the valve', run: act('key', 'Turning the key', 3, () => sfx.ratchet()) }]],
-        ['The regulator', [{ label: T.seated ? 'Lift it off the valve' : 'Slide it onto the valve, pins in the holes', run: act('seat', T.seated ? 'Lifting the regulator off' : 'Lining up the pins', 6, sfx.click) }, { label: T.tight ? 'Loosen the T-handle' : 'Tighten the T-handle', run: act('handle', T.tight ? 'Loosening it' : 'Tightening it', 4, () => sfx.ratchet()) }]],
         ['The tubing', TUBES.map(([id, n]) => ({ label: n, img: id, on: T.tube === id, run: swap(id) }))],
         ['The reservoir bag', [{ label: 'Hold the valve inside the mask shut', run: act('fill', 'Watching the bag', 5, sfx.breathIn) }]],
       ],
-      flows: R.FLOWS.map((f) => ({ label: `${f}`, on: T.seated && T.flow === f, nokey: true, run: () => { const bad = R.handle(T, 'flow', f); if (bad) return no(bad); sfx.click(); sync(); if (on) log('oxygen', f ? `Set the oxygen to ${f} litres` : 'Turned the oxygen flow off', state()); drawTank(); } })),
+      flows: R.FLOWS.map((f) => ({ label: `${f}`, on: T.flow === f, nokey: true, run: () => { const bad = R.handle(T, 'flow', f); if (bad) return no(bad); sfx.click(); sync(); if (on) log('oxygen', f ? `Set the oxygen to ${f} litres` : 'Turned the oxygen flow off', state()); drawTank(); } })),
       go: { label: on ? 'Take it off them' : 'Put it on them', run: () => { if (S.task) return; on ? (takeOff(), drawTank()) : putOn(); } },
     }) }).enter = () => { if (!S.task && !on) putOn(); };
     if (!g) sfx.zip();
@@ -64,12 +63,12 @@ export function createGear(G) {
   }
   const tankPicture = () => {
     const a = (v) => (-130 + (Math.min(3000, v) / 3000) * 260) * Math.PI / 180, dial = Array.from({ length: 13 }, (_, i) => { const t = a(i * 250), x = Math.sin(t), y = -Math.cos(t); return `<line x1="${x * 40}" y1="${y * 40}" x2="${x * (i % 2 ? 36 : 33)}" y2="${y * (i % 2 ? 36 : 33)}"/>${i % 2 ? '' : `<text x="${x * 25}" y="${y * 25 + 3}">${i * 250}</text>`}`; }).join('');
-    const reg = T.seated ? 'translate(0 0)' : 'translate(112 40) rotate(10 170 110)', flow = Math.max(0, R.FLOWS.indexOf(T.flow)) * 32;
+    const flow = Math.max(0, R.FLOWS.indexOf(T.flow)) * 32;
     return `<svg viewBox="0 0 420 330" aria-hidden="true"><defs><linearGradient id="tk" x1="0" x2="1"><stop offset="0" stop-color="#8d969a"/><stop offset=".3" stop-color="#eef1f1"/><stop offset=".62" stop-color="#b9c1c4"/><stop offset="1" stop-color="#747d81"/></linearGradient><linearGradient id="br" x1="0" x2="1"><stop offset="0" stop-color="#8a6a25"/><stop offset=".4" stop-color="#e3c271"/><stop offset="1" stop-color="#7c5d1c"/></linearGradient><linearGradient id="gn" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#4fae7f"/><stop offset="1" stop-color="#256b49"/></linearGradient></defs>
       <path d="M58 330V246q0-52 58-60h24q58 8 58 60v84z" fill="url(#tk)"/><path d="M58 262v-16q0-52 58-60h24q58 8 58 60v16q-70 20-140 0z" fill="#f6f6f1"/><rect x="58" y="284" width="140" height="34" fill="#1f7a4d"/><text x="128" y="308" class="lb">OXYGEN</text>
       <rect x="112" y="92" width="32" height="98" rx="4" fill="url(#br)"/><circle cx="128" cy="132" r="5" fill="#4d3a10"/><circle cx="122" cy="152" r="2.600" fill="#4d3a10"/><circle cx="134" cy="152" r="2.600" fill="#4d3a10"/><rect x="118" y="78" width="20" height="16" rx="2" fill="#c9a24d"/>
       <g class="tkey ${T.open ? 'open' : ''}"><path d="M78 62h100a7 7 0 0 1 0 14H78a7 7 0 0 1 0-14z" fill="#aab2b5" stroke="#6b7377"/><rect x="119" y="60" width="18" height="20" rx="3" fill="#8b9498"/></g>
-      <g transform="${reg}"><path d="M98 112h60v62H98zM112 122h32v44h-32z" fill-rule="evenodd" fill="url(#gn)" stroke="#1c4f37"/><rect x="${T.tight ? 60 : 46}" y="138" width="${T.tight ? 38 : 52}" height="9" fill="#c4cacc" stroke="#7c8588"/><rect x="${T.tight ? 52 : 38}" y="120" width="10" height="46" rx="5" fill="#d3d8d9" stroke="#7c8588"/><path d="M158 128h34v30h-34z" fill="#2b7f57"/>
+      <g><path d="M98 112h60v62H98zM112 122h32v44h-32z" fill-rule="evenodd" fill="url(#gn)" stroke="#1c4f37"/><rect x="60" y="138" width="38" height="9" fill="#c4cacc" stroke="#7c8588"/><rect x="52" y="120" width="10" height="46" rx="5" fill="#d3d8d9" stroke="#7c8588"/><path d="M158 128h34v30h-34z" fill="#2b7f57"/>
         <g transform="translate(236 118)"><circle r="49" fill="#20282b"/><circle r="44" fill="#fbfaf4"/><path d="M${Math.sin(a(0)) * 42} ${-Math.cos(a(0)) * 42}A42 42 0 0 1 ${Math.sin(a(500)) * 42} ${-Math.cos(a(500)) * 42}" stroke="#c33a2c" stroke-width="4" fill="none"/><g class="ticks">${dial}</g><text y="26" class="u">psi</text><g id="tneedle" transform="rotate(${(a(R.gauge(T)) * 180) / Math.PI})"><path d="M-2 8L0-36 2 8z" fill="#c33a2c"/></g><circle r="4" fill="#20282b"/></g>
         <rect x="186" y="158" width="34" height="26" fill="#2b7f57"/><g transform="translate(216 206)"><circle r="31" fill="#1d5f40"/><circle r="24" fill="#e9eceb"/><g transform="rotate(${flow})"><path d="M-3-22h6v20h-6z" fill="#1d5f40"/></g></g><rect x="244" y="200" width="24" height="10" fill="#c4cacc"/>${T.tube ? '<path d="M268 205c34 0 24 60 60 66s18 40 32 48" fill="none" stroke="#a9dcc3" stroke-width="7" opacity=".9"/>' : ''}</g></svg>`;
   };
@@ -231,7 +230,7 @@ export function createGear(G) {
   /* ---------- what your partner does with the same things ---------- */
   function partnerDid(id, who, o) {
     const p = G.P;
-    if (id === 'oxygen') { if (!open(o.device)) return `We’re out of ${OXYGEN[o.device].name}s.`; if (!tankProp?.group.visible) placeTank(); Object.assign(T, { open: true, seated: true, tight: true, tube: o.device, flow: o.flow, full: 1 }); if (o.device === 'bvm') { if (S.face === 'bvm') T.on = true; sync(); return `Bag’s hooked up, ${o.flow} litres. Tank’s at ${Math.round(T.psi / 50) * 50}.`; } wear(o.device); return `Oxygen’s on, ${o.flow} litres. Tank’s at ${Math.round(T.psi / 50) * 50}.`; }
+    if (id === 'oxygen') { if (!open(o.device)) return `We’re out of ${OXYGEN[o.device].name}s.`; if (!tankProp?.group.visible) placeTank(); Object.assign(T, { open: true, tube: o.device, flow: o.flow, full: 1 }); if (o.device === 'bvm') { if (S.face === 'bvm') T.on = true; sync(); return `Bag’s hooked up, ${o.flow} litres. Tank’s at ${Math.round(T.psi / 50) * 50}.`; } wear(o.device); return `Oxygen’s on, ${o.flow} litres. Tank’s at ${Math.round(T.psi / 50) * 50}.`; }
     if (id === 'opa') { if (S.opa) return 'There’s one in already.'; if (!count('opa')) return 'We’ve used it.'; return setOPA('turn', who) === 'gag' ? 'They’re gagging. It’s out.' : 'OPA’s in.'; }
     if (id === 'npa') { if (S.npa) return 'There’s one in already.'; if (!count('npa')) return 'We’ve used it.'; return /gag|refused/.test(setNPA('floor', true, who)) ? 'They won’t tolerate it. It’s out.' : 'NPA’s in.'; }
     if (id === 'suction') { const was = p.fluid; if (loc() === 'A') return 'They’re pushing it away.'; p.fluid = 0; log('suction', `${who} suctioned the mouth`, { fluid: was }); return was > 0.05 ? 'Got a lot out. Mouth looks clear now.' : 'Nothing in there to get.'; }
@@ -244,9 +243,8 @@ export function createGear(G) {
   /* ---------- every frame ---------- */
   let shown = -1, shownKind = null;
   function tick(gdt, dt) {
-    const p = G.P; R.tickTank(T, gdt); if (T.on) sync(); const l = R.leak(T); hiss -= dt; if (l && hiss <= 0 && gdt > 0) { hiss = 0.22; sfx.leak(l); }
+    const p = G.P; R.tickTank(T, gdt); if (T.on) sync();
     if (S.panel === 'X') { const n = ui.$('tneedle'); if (n) n.setAttribute('transform', `rotate(${-130 + (Math.min(3000, R.gauge(T)) / 3000) * 260})`); } drawHose(); if (S.sac) { const k = 0.35 + 0.65 * T.full * (1 - 0.16 * Math.max(0, G.patient.breath)); S.sac.scale.z = k; }
-    if (tankProp?.group.userData.regulator) tankProp.group.userData.regulator.visible = T.seated;
     const sees = Math.round(p.fluid * 5) / 5; if (sees !== shown || shownKind !== S.sit?.seed + G.patient.group.uuid) { shown = sees; shownKind = S.sit?.seed + G.patient.group.uuid; G.patient.addFluid(S.sit?.fluid ?? 'vomit', p.fluid); }
     if (S.opa && loc() !== 'U') { pullOut('opa'); gag('opa'); } if (S.npa && loc() === 'A') { pullOut('npa'); gag('npa'); }
   }

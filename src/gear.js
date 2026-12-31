@@ -6,28 +6,21 @@ const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 /** A D cylinder: about 0.16 litres for every psi on the gauge. Nobody uses the last 200. */
 export const LITRES_PER_PSI = 0.16, FULL = 2000;
 export const FLOWS = [0, 1, 2, 3, 4, 6, 8, 10, 12, 15];
-export const newTank = (psi = FULL) => ({ psi, seated: false, tight: false, open: false, tube: null, flow: 0, full: 0, on: false });
-/** The gauge only shows pressure with the regulator on and the valve open. */
-export const gauge = (o) => (o.open && o.seated ? Math.max(0, o.psi) : 0);
+export const newTank = (psi = FULL) => ({ psi, open: false, tube: null, flow: 0, full: 0, on: false });
+/** The gauge only shows pressure with the valve open. */
+export const gauge = (o) => (o.open ? Math.max(0, o.psi) : 0);
 /** Litres a minute that really come out of the tubing. */
-export const delivered = (o) => (o.open && o.seated && o.psi > 0 ? o.flow * (o.tight ? 1 : 0.5) : 0);
-/** Gas getting out where it shouldn't: 0 none, 1 a loose regulator, 2 an open valve with nothing on it. */
-export const leak = (o) => (!o.open || o.psi <= 0 ? 0 : !o.seated ? 2 : o.tight ? 0 : 1);
-/** One hands-on step. Returns null when it worked, or what gets in the way. */
+export const delivered = (o) => (o.open && o.psi > 0 ? o.flow : 0);
+/** One hands-on step. Returns null when it worked, or what gets in the way. The regulator stays on the tank for the whole shift. */
 export function handle(o, what, v) {
   if (what === 'key') { o.open = !o.open; return null; }
-  if (what === 'seat') {
-    if (o.seated) { if (o.open) return 'The pressure holds it on. It won’t budge.'; o.seated = o.tight = false; return null; }
-    if (o.open) return 'Gas is blasting out of the valve. You can’t get it on.'; o.seated = true; return null;
-  }
-  if (what === 'handle') { if (!o.seated) return 'There’s nothing on the valve to tighten.'; o.tight = !o.tight; return null; }
-  if (what === 'tube') { if (!o.seated) return 'There’s nowhere to plug it in.'; o.tube = o.tube === v ? null : v; o.full = 0; o.on = false; return null; }
-  if (what === 'flow') { if (!o.seated) return 'The dial is on the regulator, and that isn’t on yet.'; o.flow = v; return null; }
+  if (what === 'tube') { o.tube = o.tube === v ? null : v; o.full = 0; o.on = false; return null; }
+  if (what === 'flow') { o.flow = v; return null; }
   if (what === 'fill') { if (o.tube !== 'nrb') return 'There’s no bag to fill.'; if (delivered(o) < 1) return 'Nothing’s coming through. The bag stays flat.'; o.full = 1; return null; }
 }
-/** Gas used and lost, and the bag of a non-rebreather filling or emptying. */
+/** Gas used, and the bag of a non-rebreather filling or emptying. */
 export function tickTank(o, dt) {
-  const l = leak(o), f = delivered(o); if (l) o.psi -= (l === 2 ? 28 : 5) * dt; if (f) o.psi -= (f * dt) / 60 / LITRES_PER_PSI; o.psi = Math.max(0, o.psi);
+  const f = delivered(o); if (f) o.psi -= (f * dt) / 60 / LITRES_PER_PSI; o.psi = Math.max(0, o.psi);
   if (o.on) o.full = clamp(o.full + ((f - 8.5) / 120) * dt); else if (o.tube !== 'nrb') o.full = 0;
 }
 /** Minutes left at the present flow, keeping the last 200 psi. */
