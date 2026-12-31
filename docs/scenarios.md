@@ -14,6 +14,8 @@ Heart attack, angina, cardiac arrest, electrocution, stroke, TIA, asthma, COPD, 
 ## To add
 
 ### Batch 1: trauma
+**Built** in `src/more/trauma.js`: 30 conditions. A torn-off flap, larger amputations, splinter, fish hook, pinched fingernail and helmets are **not in**: they need art from the Graphics chat. A collapsed lung can be heard with a stethoscope and felt, but one side of the chest barely rising can't be seen yet.
+
 | Scenario | What shows it | Level |
 |---|---|---|
 | Flail chest | A section of ribs moving the wrong way | Both; named at MFR |

@@ -49,6 +49,7 @@ const TREAT = {
   sampleAll: () => null, breathCheck: () => ['Watch their breathing again', { how: [['Q', 'On the chest: watch it rise and fall', /^Watch the chest/]], at: 'chest', timer: ['watch', 10] }],
   splint: (c) => ['Splint the injury', c.splinted ? use(c, 'triangular', c.injury, 'the splint, twice', [['', 'Fold it broad and tie it around'], ['Space', 'Pull it snug']], [/^Fold into a broad/]) : use(c, 'sam', c.injury, 'the injury')],
   sling: (c) => ['Support the arm in a sling', use(c, 'triangular', c.injury ?? c.site, 'the arm', [['', 'Pick a sling']], [/^Arm sling/])],
+  splintToe: (c) => ['Strap the toe to the one beside it', use(c, 'roller', c.injury, 'the toes', [['Space', 'Pull it snug']])],
   splintHand: (c) => ['Splint or strap the finger', use(c, 'triangular', c.injury ?? c.site, 'the hand', [], [/^Arm sling/])],
   csm: (c) => { // someone who can't answer still has circulation to check
     const foot = /thigh|knee|shin|foot|hip|pelvis/.test(c.injury ?? ''), s = /R$/.test(c.injury ?? '') ? 'R' : 'L', name = 'Check circulation, sensation and movement beyond the injury';

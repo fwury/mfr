@@ -1,6 +1,7 @@
 // How a patient changes during the call. Seeded, so the same call unfolds the same way. No graphics, so it can be tested on its own.
 // Times are seconds after you reach them. Nothing here is certain: most conditions sometimes do nothing at all, so a quiet patient is never proof of anything.
 import { makeBlock, relieve } from './treat.js';
+import { MORE } from './more/index.js';
 
 const between = (r, a, b) => a + r() * (b - a);
 /* What a plan can hold.
@@ -55,6 +56,7 @@ const PLANS = {
   electricBurn: (r) => maybe(r, 0.25, ev('arrest', between(r, 110, 420), { shockable: true })),
   evisceration: (r) => inside(r, 0.5), amputation: (r) => maybe(r, 0.3, ev('say', between(r, 60, 160), { say: ['I feel faint.'] }), ev('worse', between(r, 200, 300))),
 };
+{ const h = { ev, drift, maybe, between, headInjury, inside }; for (const [id, x] of Object.entries(MORE)) if (x.plan) PLANS[id] = (r) => x.plan(r, h); }
 /** Conditions that can change, for the tests and the docs. */
 export const CHANGES = Object.keys(PLANS);
 export function plan(id, r) { return (PLANS[id]?.(r) ?? []).flat().sort((a, b) => (a.at ?? 0) - (b.at ?? 0)); }
@@ -86,6 +88,7 @@ function happen(p, e, where) {
     case 'better': if (p.arrest || p.base.loc === 'A') return null; p.base.loc = UP[p.base.loc]; return { kind: 'better' };
     case 'say': return p.arrest || p.loc !== 'A' || (p.block && !p.block.mild) ? null : { kind: 'say', say: e.say[Math.floor(p.time) % e.say.length] };
     case 'severe': if (!p.block?.mild) return null; if (p.did.has('cough') && p.block.need < 17) { p.block = null; p.cleared = true; return { kind: 'cleared' }; } p.block.mild = false; return { kind: 'severe' };
+    case 'sign': return p.arrest ? null : { kind: 'sign', seen: e.seen }; // something new can be seen
     case 'ease': relieve(p, e.id, e.most, e.over); return null;
   }
   return null;

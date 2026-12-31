@@ -22,7 +22,7 @@ export function lungsFor(s, { seen = {}, tissue = {} } = {}) {
   if (id === 'tension') v.air = 0.8;
   if (id === 'pesticide') v.kind = 'rhonchi';
   const hole = (seen.marks ?? []).find((m) => m.kind === 'hole'); if (hole && seen.suck) v[hole.at[0] >= 0 ? 'L' : 'R'] = { air: 0.12 };
-  for (const q of ['L', 'R']) { const t = tissue['ribs' + q]; if (t?.air) v[q] = { air: tissue.trachea?.dev ? 0 : 0.25 }; else if (t?.flail) v[q] = { air: 0.4 }; }
+  for (const q of ['L', 'R']) { const t = tissue['ribs' + q]; if (t?.quiet) v[q] = { air: 0.2 }; else if (t?.air) v[q] = { air: tissue.trachea?.dev ? 0 : 0.25 }; else if (t?.flail) v[q] = { air: 0.4 }; }
   return { ...v, ...structuredClone(s?.lungs ?? {}) };
 }
 

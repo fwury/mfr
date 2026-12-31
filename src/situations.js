@@ -8,6 +8,7 @@ import { painStory } from './pain.js';
 import { plan } from './course.js';
 import { refusal } from './refuse.js';
 import { trapFor } from './extricate.js';
+import { MORE, pointAt } from './more/index.js';
 import { plan as trouble } from './trouble.js';
 import { moreInjuries, pace, weightAt, levelOf } from './hard.js';
 import { belongings } from './treat.js';
@@ -176,6 +177,7 @@ const PART = { thigh: 'upper leg', shin: 'lower leg', forearm: 'arm', upperArm: 
 const partOf = (g) => { const k = g.replace(/[LR]$/, ''), side = k === g ? '' : g.endsWith('L') ? 'left ' : 'right '; return `my ${side}${PART[k] ?? 'side'}`; };
 const cap = (t) => t[0].toUpperCase() + t.slice(1);
 const CASED = { anaphylaxis: 'epi', asthma: 'inhaler', copd: 'inhaler', angina: 'nitro' };
+for (const [id, x] of Object.entries(MORE)) CONDITIONS[id] = C(...x.c);
 const fits = (c, sp) => c.at.some((t) => sp.tags.includes(t));
 /** Every spot where a condition could happen. */
 export function homes(id, { event } = {}) {
@@ -216,7 +218,8 @@ export function roll({ seed = Math.floor(Math.random() * 2 ** 31), level = 'sfa'
   const region = (a, w) => { const l = [a].flat(); return l.includes(w) ? w : pick(r, l); };
   const wound = k.wound && { region: region(k.wound[0], want.wound), rate: num(k.wound.slice(1)) }, injury = k.injury && { region: region(k.injury[0], want.injury), kind: k.injury[1] };
   if (wound && k.woundAt) wound.at = k.woundAt; if (wound && k.object) wound.object = k.object[tag] ?? Object.values(k.object)[0]; if (wound && k.open) wound.open = true;
-  if (wound && injury && wound.region === injury.region) injury.region = [k.injury[0]].flat().find((x) => x !== wound.region) ?? injury.region;
+  if (injury && (k.site || k.signs)) { const s = /[LR]$/.test(injury.region) ? injury.region : maker(seed ^ 0x99)() < 0.5 ? 'L' : 'R'; Object.assign(injury, k.site && { at: pointAt(k.site, s) }, k.signs && { signs: k.signs }, k.bone && { bone: true }); }
+  if (wound && injury && k.together) wound.region = injury.region; else if (wound && injury && wound.region === injury.region) injury.region = [k.injury[0]].flat().find((x) => x !== wound.region) ?? injury.region;
   const byTag = (o) => o && (typeof o === 'object' && !Array.isArray(o) ? o[tag] ?? Object.values(o)[0] : o), burnt = k.mark && { region: region(k.mark[0], want.injury), kind: k.mark[1] };
   const part = partOf((injury ?? wound ?? burnt)?.region ?? 'head'), word = (t) => t && (typeof t === 'object' ? t[tag] ?? t[''] ?? Object.values(t)[0] : t).replaceAll('$part', part).replaceAll('$Part', cap(part)).replace(/^my /, 'My ');
   const said = (key, base) => (typeof want[key] === 'string' && want[key].trim() ? want[key].trim().slice(0, 160) : word(base));
@@ -226,9 +229,10 @@ export function roll({ seed = Math.floor(Math.random() * 2 ** 31), level = 'sfa'
   const them = sex === 'female' ? 'woman' : 'man', here = near(sp.d), calls = level === 'mfr' ? [`Someone’s down ${here}. No other details.`, `Person unwell, ${here}. Can you take a look?`, `We’ve got a ${them} ${here}. The caller sounded worried.`] : [`Help! There’s someone ${here}!`, `Is anybody here a first aider? There’s a ${them} ${here}.`, `Excuse me, can you help? There’s someone ${here}, and they don’t look right.`];
   // Details added later have their own random numbers, so older seeds still give the same call.
   const also = refusing => (refusing ? [] : moreInjuries(id, difficulty, maker(seed ^ 0x1e35a7), { used: [wound?.region, injury?.region, burnt?.region].filter(Boolean), ground: !SEATED.includes(pose) && !UP.includes(pose) }));
-  const squash = k.squash && ((s) => ({ trachea: { dev: s === 'L' ? -1 : 1 }, ['ribs' + s]: { air: 0.7, sore: 1, swell: 0.4 }, ['collarbones' + s]: { air: 0.4 } }))(maker(seed ^ 0x99)() < 0.5 ? 'L' : 'R');
+  const caved = k.squeeze && { ['ribs' + (injury.at[0] < 0 ? 'R' : 'L')]: { ...k.signs, [k.squeeze]: k.squeeze === 'air' ? 0.7 : 1 } };
+  const squash = caved || k.squash && ((s) => ({ trachea: { dev: s === 'L' ? -1 : 1 }, ['ribs' + s]: { air: 0.7, sore: 1, swell: 0.4 }, ['collarbones' + s]: { air: 0.4 } }))(maker(seed ^ 0x99)() < 0.5 ? 'L' : 'R');
   const q = maker(seed ^ 0x5bd1e995), low = pose === 'supine' && (/[PU]/.test(loc) || k.arrest), fluid = low && q() < ({ opioid: 0.5, seizure: 0.5, arrest: 0.2, height: 0.4, struck: 0.4 }[id] ?? 0) ? (/height|struck/.test(id) ? 'blood' : 'vomit') : null;
-  const noAspirin = id === 'mi' && q() < 0.2, internal = /height|struck/.test(id) && injury?.region === 'pelvis' ? 45 : 0, opioid = id === 'opioid' ? (q() < 0.35 ? 2 : 1) : 0;
+  const noAspirin = id === 'mi' && q() < 0.2, internal = /height|struck/.test(id) && injury?.region === 'pelvis' ? 45 : k.internal ?? 0, opioid = id === 'opioid' ? (q() < 0.35 ? 2 : 1) : 0;
   const own = ['epi', 'inhaler', 'nitro'].some((m) => CASED[id] === m), meds = belongings(id, maker(seed ^ 0x51ab)), edDrug = sex === 'male' && age > 30 && r() < (/^(mi|angina)$/.test(id) ? 0.14 : 0.04), course = pace(plan(id, maker(seed ^ 0x2c9f)), difficulty, maker(seed ^ 0x7e1d));
   const no = maker(seed ^ 0x3d1f7), refuses = (soft) => (want.refuses !== undefined ? want.refuses : loc === 'A' && !k.mute ? refusal(id, soft, no, at.place !== 'home') : null), quits = 40 + maker(seed ^ 0x77ab1)() * 170;
   const won = refuses(loc === 'A' && !k.mute && r() < 0.12), rest = want.also ?? also(/firm|later/.test(won)), vague = maker(seed ^ 0x6b3)() < levelOf(difficulty).vague, limbs = rest.map((x) => partOf((x.wound ?? x.injury).region)), told = rest.length && difficulty !== 'hard' && loc === 'A' ? ` And ${limbs.join(', and ')}.` : '', fell = rest.length && !k.injury && !k.wound;

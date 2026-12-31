@@ -1,5 +1,6 @@
 // Marking a call: what was wrong, what was done and when, and whether the handover was true. No graphics, so it can be tested on its own.
 // Every rule here comes from docs/scope.md; the number after § is its section. Time limits are this game's own.
+import { MORE } from './more/index.js';
 import { SAID } from './lungs.js';
 import { signs, bloodPressure, temperature, palpated, HEAD_TO_TOE, RAPID, areaIn } from './sim.js';
 import { CONDITIONS } from './situations.js';
@@ -32,7 +33,8 @@ const D = (tell, mech, call, care, o = {}) => ({ tell, mech, call, care: care.sp
 /** Small injuries in one place, where a look at that place is enough. */
 const LOCAL = ['cut', 'finger', 'tooth', 'nose', 'bite', 'eyeObject', 'eyeSplash', 'burn', 'chemBurn', 'electricBurn', 'frostbite'];
 /** An injury that could be more than the one part. */
-export const isTrauma = (sit) => sit.also?.some((x) => x.wound || x.injury) || (/^(fall|height|vehicle|sport|cut|machine|violence)$/.test(CASES[sit.condition].mech) || sit.condition === 'dive') && !LOCAL.includes(sit.condition);
+for (const [id, x] of Object.entries(MORE)) if (x.d.at(-1)?.local) LOCAL.push(id);
+export const isTrauma = (sit) => sit.also?.some((x) => x.wound || x.injury) || (/^(fall|height|vehicle|sport|cut|machine|violence|blast)$/.test(CASES[sit.condition].mech) || sit.condition === 'dive') && !LOCAL.includes(sit.condition);
 /** Whether the whole body has to be checked, quickly and then carefully: after an injury, or when they aren't fully alert. Otherwise the part that hurts is enough. */
 export const wholeBody = (sit) => isTrauma(sit) || (sit.base.loc !== 'A' && sit.condition !== 'choking');
 /** Pain worth the full OPQRST at the responder level. For anything else it takes too long and changes nothing. */
@@ -113,9 +115,10 @@ export const CASES = {
   tension: D('A collapsed lung with air trapped under pressure. The windpipe was pushed to one side, the neck veins bulged and one side of the chest had gone quiet. Only a hospital or paramedics can release it.', 'machine', true, 'oxygenHigh sitUp breathCheck', {}),
   overdoseHome: D('They had swallowed something poisonous.', 'poison', true, 'whatPoison nilByMouth', { avoid: ['drink'] }),
 };
-export const MECHANISMS = { illness: 'Illness, no injury', fall: 'Fall', height: 'Fall from a height', vehicle: 'Hit by a vehicle', sport: 'Sports or sledding injury', water: 'In the water', cut: 'Cut', machine: 'Machine or crush', violence: 'Assault', electric: 'Electric shock', heat: 'Heat', cold: 'Cold', allergy: 'Allergy or sting', poison: 'Drugs, alcohol or poison', gas: 'Gas or fumes', choking: 'Choking', burn: 'Burn', bite: 'Bite' };
+for (const [id, x] of Object.entries(MORE)) CASES[id] = D(...x.d);
+export const MECHANISMS = { illness: 'Illness, no injury', fall: 'Fall', height: 'Fall from a height', vehicle: 'Hit by a vehicle', sport: 'Sports or sledding injury', water: 'In the water', cut: 'Cut', machine: 'Machine or crush', blast: 'Explosion', violence: 'Assault', electric: 'Electric shock', heat: 'Heat', cold: 'Cold', allergy: 'Allergy or sting', poison: 'Drugs, alcohol or poison', gas: 'Gas or fumes', choking: 'Choking', burn: 'Burn', bite: 'Bite' };
 /** Descriptions that would also be fair. */
-const ALSO = { height: ['fall'], sport: ['fall', 'height'], fall: ['sport', 'height'], water: ['cold', 'sport'], poison: ['illness'], heat: ['illness'], allergy: ['illness'], machine: ['fall', 'sport'], violence: ['fall'], cut: ['fall', 'machine', 'sport'], electric: ['illness'], gas: ['illness', 'poison'], cold: ['water'], burn: ['electric', 'machine'], bite: ['cut'] };
+const ALSO = { blast: ['machine', 'burn'], height: ['fall'], sport: ['fall', 'height'], fall: ['sport', 'height'], water: ['cold', 'sport'], poison: ['illness'], heat: ['illness'], allergy: ['illness'], machine: ['fall', 'sport'], violence: ['fall'], cut: ['fall', 'machine', 'sport'], electric: ['illness'], gas: ['illness', 'poison'], cold: ['water'], burn: ['electric', 'machine'], bite: ['cut'] };
 ALSO.machine.push('cut'); ALSO.poison.push('gas'); ALSO.electric.push('burn'); ALSO.sport.push('vehicle', 'machine');
 
 /* ---------- reading the record ---------- */
@@ -196,6 +199,7 @@ export const CARE = {
   nitro: ['Helped them take their own nitroglycerin', 'Sitting down, once you’ve checked that it’s safe.', 13, (l) => (!l.sit.meds?.nitro || nitroOut(l.sit) || l.sit.condition !== 'angina' ? 'skip' : l.first('nitro')), 600, 4],
   sugar: ['Gave them sugar', 'Fifteen grams by mouth, only while they can swallow safely.', 12, (l) => (l.awake < 90 ? 'skip' : l.first('sugar')), 360, 5],
   splintHand: ['Splinted the finger or strapped it to the next one', 'It stops it moving.', 11, (l) => l.first(['splint', 'bandage', 'sling']), 900, 3],
+  splintToe: ['Strapped the toe to the one beside it', 'The good toe holds the sore one still.', 11, (l) => l.first(['splint', 'bandage'], (e) => /^foot/.test(e.region ?? '')), 900, 3],
   jewel: ['Took off rings and watch', 'Swelling can turn a ring into a tourniquet.', 9, (l) => (/hand|forearm/.test(l.site ?? '') ? l.first('jewel') : 'skip'), 420, 2],
   coolBurn: ['Cooled the burn with water', 'As soon as possible, and for several minutes.', 9, (l) => l.first('rinse', (e) => e.region === l.site), 120, 5],
   flush: ['Rinsed the chemical off with plenty of water', 'It keeps doing harm until it’s gone.', 9, (l) => l.all('rinse', (e) => e.region === l.site)[1] ?? null, 300, 5],
