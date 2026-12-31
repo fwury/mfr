@@ -21,3 +21,6 @@ test('spoken conversations are told how open they are', () => {
   const p = scenePrompt({ patient: { name: 'A', age: 40, sex: 'male', loc: 'A', facts: [], stance: mindStance({ condition: 'darkThoughts' }, []) }, people: [], lookingAt: '', hands: 'free', aed: '', chat: [], said: 'Hi' }); assert.match(p, /Never mention, hint at or describe any way/);
 });
 test('the list mixes lines that help with lines that don’t', () => { assert.ok(LISTENING.lines.filter((l) => l.id === 'mindBad').length >= 3); for (const c of all) assert.equal(CONDITIONS[c].pack, 'mind'); });
+test('with the pregnancy pack on, someone late in pregnancy can choke, and only then', () => {
+  let n = 0; for (let seed = 0; seed < 400; seed++) { assert.ok(!roll({ seed, want: { condition: 'choking' } }).weeks); const x = roll({ seed, packs: ['birth'], want: { condition: 'choking' } }); if (x.weeks) { n++; assert.ok(x.weeks >= 28 && x.sex === 'female' && x.age < 42 && !x.large && !x.kid); } } assert.ok(n > 3, String(n));
+});

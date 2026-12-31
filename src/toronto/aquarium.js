@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvasTex } from '../park.js';
-import { parts as P, water, choose } from '../kit.js';
+import { parts as P, water, choose, sitters } from '../kit.js';
 import { Shell, words, sheet } from './parts-halls.js';
 
 const PI = Math.PI, { sin, cos } = Math, W = 34, D = 24, H = 5, V3 = THREE.Vector3; export const needs = ['boards', 'concrete', '../toronto/terrazzo'];
@@ -112,5 +112,5 @@ export function build(b, v, scene, o = {}) {
   if (v.event) { if (/concert/.test(v.occasion)) b.at(5.6, 1.2, PI, () => { b.box(4, 0.3, 2.4, '#20262b', 0, 0, 0, { solid: true }); for (const e of [-1, 1]) b.at(e * 1.75, -0.7, 0, () => { b.box(0.45, 1.3, 0.4, '#15181a', 0, 0.3, 0); b.put(new THREE.CylinderGeometry(0.16, 0.16, 0.02, 18).rotateX(PI / 2), '#33393d', 0, 0.9, 0.21); }); b.bar([0, 0.3, 0.5], [0, 1.75, 0.5], 0.014, '#8d9396'); b.ball(0.035, '#1a1c1e', 0, 1.78, 0.52); b.at(-0.9, 0, 0.3, () => { b.box(0.42, 0.06, 0.4, '#1a1c1e', 0, 0.75, 0); for (const x of [-0.16, 0.16]) b.bar([x, 0.3, 0.15], [x, 0.76, 0.12], 0.012, '#8d9396'); }); }); else for (let i = 0; i < 6; i++) b.at(3 + (i % 3) * 1.5, 0.2 + Math.floor(i / 3) * 2.1, 0.1 * (i % 2), () => { b.round(0.72, 0.09, 1.75, 0.045, ['#d9522a', '#2f8f6a', '#5a4a9a', '#e0a82a'][i % 4], 0, 0, 0, { mat: 'cloth' }); b.round(0.5, 0.1, 0.32, 0.045, '#eef0ea', 0, 0.07, -0.68, { mat: 'cloth' }); }); }
 
   s.finish({ calm: 0.35, max: 1.5, ambient: () => 0.3 });
-  return { spots: { reef: [-3.4, -8.2, 1.5], tunnel: [-3.8, TZ, PI / 2], bench: [1.1, -5.2, PI], touch: [-10.9, 1.3, 1.5], jelly: [11.6, 1.6, 1.4], steps: [13.2, -5.9, 1.55] }, post: [-15.6, -3.4], entry: [-16.2, 0], aed: [16.2, 3], bounds: [-X + 0.3, X - 0.3, -Z + 0.6, Z - 0.4], indoor: { key: 0.8, env: 0.72, warm: 0.3 }, moving, sound: {}, hazards: [], crowd: [{ x: 3.5, z: -9.4, w: 8, d: 1.6, n: Math.round(3 + v.crowd * 9), face: 'z-' }, { x: -12, z: -4, w: 5, d: 1, n: 3, face: 'z+' }], walkers: [{ path: [[-16, 2.8], [16, 0.4]], n: 4, speed: 0.9 }] };
+  return { spots: { reef: [-3.4, -8.2, 1.5], tunnel: [-3.8, TZ, PI / 2], bench: [1.1, -5.2, PI], touch: [-10.9, 1.3, 1.5], jelly: [11.6, 1.6, 1.4], steps: [13.2, -5.9, 1.55] }, post: [-15.6, -3.4], entry: [-16.2, 0], aed: [16.2, 3], bounds: [-X + 0.3, X - 0.3, -Z + 0.6, Z - 0.4], indoor: { key: 0.8, env: 0.72, warm: 0.3 }, moving, sound: {}, hazards: [], crowd: [...sitters([-1.7, -1, 0.1, 1.9].map((x) => [x, -5.2, -1]), Math.round(1 + v.crowd * 3), b.rnd), { x: 3.5, z: -9.4, w: 8, d: 1.6, n: Math.round(3 + v.crowd * 9), face: 'z-' }, { x: -12, z: -4, w: 5, d: 1, n: 3, face: 'z+' }], walkers: [{ path: [[-16, 2.8], [16, 0.4]], n: 4, speed: 0.9 }] };
 }

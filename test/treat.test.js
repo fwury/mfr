@@ -67,7 +67,7 @@ export const COVERAGE = {
   // batch 4
   'Heat cramps': 'cramps', 'Hypothermia in stages': 'coldMild coldSevere', 'Cold skin': 'frostnip deepFrost trenchFoot', 'Lightning': 'lightning lightningHurt', 'Stings, ticks and leeches': 'beeSting wasps tick leech', 'Snakebite': 'snake', 'Human bite': 'humanBite',
   // batch 5
-  'Children': 'febrile croup kidFever absence battery infantArrest infantChoke infantFever', 'Swallowed by accident': 'corrosive wrongPills berries detergent', 'Injected by accident': 'injected', 'Alcohol and drugs': 'alcohol stimulants edible', 'Poison ivy': 'ivy',
+  'Children': 'febrile croup kidFever absence battery childPills infantArrest infantChoke infantFever', 'Swallowed by accident': 'corrosive wrongPills berries detergent', 'Injected by accident': 'injected', 'Alcohol and drugs': 'alcohol stimulants edible', 'Poison ivy': 'ivy',
 };
 test('every condition in the scope can come up, at both levels, and has something to do for it', () => {
   const seen = { sfa: new Set(), mfr: new Set() }, recent = { sfa: [], mfr: [] }; for (let i = 0; i < 24000; i++) { const level = i % 2 ? 'sfa' : 'mfr', x = roll({ seed: i * 6151, level, recent: recent[level], packs: i % 4 < 2 ? ['birth', 'mind'] : [] }); recent[level].push(x); seen[level].add(x.condition); }

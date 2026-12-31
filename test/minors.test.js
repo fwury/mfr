@@ -69,7 +69,7 @@ test('dressed for the day: coats in winter, and nothing on a patient that hides 
   for (let i = 0; i < 900; i++) {
     const role = ['patient', 'bystander', 'medic'][i % 3], age = role === 'medic' ? undefined : [undefined, 6, 40, 75][i % 4], set = [{ season: 'winter', cold: true, weather: 'snow' }, { season: 'autumn', weather: 'rain' }, { season: 'summer', weather: 'clear' }, { cold: true, weather: 'indoor' }, { cold: true, weather: 'cloudy', swim: true }][i % 5];
     const p = makePerson({ role, setting: set, ...(age && { age }) }), ids = p.look.clothes.map((c) => c.id); assert.equal(new Set(ids).size, ids.length);
-    if (role === 'patient') assert.ok(!ids.some((x) => HIDES.test(x)), ids.join()); if (i % 5 === 0) { assert.ok(ids.some((x) => COAT.test(x)), ids.join()); assert.ok(!ids.some((x) => /skirt|shorts|camisole|flats/.test(x)), ids.join()); } if (i % 5 === 2 || i % 5 === 3) assert.ok(!ids.some((x) => /parka|puffer/.test(x)));
+    if (role === 'patient') assert.ok(!ids.some((x) => HIDES.test(x)), ids.join()); if (i % 5 === 0) { assert.ok(ids.some((x) => COAT.test(x)), ids.join()); assert.ok(!ids.some((x) => /skirt|shorts|camisole|flats/.test(x)), ids.join()); } if (ids.some((x) => COAT.test(x)) && role !== 'medic') assert.match(ids[0], /^(sweater|plain_tee)$/, 'other collars poke through'); if (i % 5 === 2 || i % 5 === 3) assert.ok(!ids.some((x) => /parka|puffer/.test(x)));
     if (age === 6) assert.ok(fullyDressed(p.look.clothes) && p.look.clothes.every((c) => allowed(c.id)), ids.join()); assert.ok(p.short && !/undefined/.test(p.short));
   }
 });

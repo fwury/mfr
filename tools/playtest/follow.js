@@ -2,7 +2,7 @@
 window.playGuide = async ({ cond, level, seed, firm, diff, sit: given }) => {
   const O = window.__on, S = O.S, G = O.guide, sleep = (ms) => new Promise((r) => window.__st(r, ms)), notes = [], trail = [];
   Object.assign(S.set, { level, talk: 'list', ems: 'timed', eta: 99, guide: true });
-  const many = cond === 'mci' || undefined, sit = given ?? (many && O.incident({ seed })) ?? O.roll({ seed, level, difficulty: diff ?? 'standard', want: { condition: cond, ...(firm?.startsWith('birth-') ? { birth: firm.slice(6) } : firm === 'fire' ? { trap: { kind: 'blaze', what: 'a grill', side: 1 } } : firm && { refuses: firm === 'later' ? 'later' : 'firm', response: 'A' }) } }); await O.stage(sit); S.running = true; O.draw();
+  const many = cond === 'mci' || undefined, sit = given ?? (many && O.incident({ seed })) ?? O.roll({ seed, level, difficulty: diff ?? 'standard', want: { condition: cond, ...(firm?.startsWith('birth-') ? { birth: firm.slice(6) } : firm === 'pregnant' ? { weeks: 34 } : firm === 'fire' ? { trap: { kind: 'blaze', what: 'a grill', side: 1 } } : firm && { refuses: firm === 'later' ? 'later' : 'firm', response: 'A' }) } }); await O.stage(sit); S.running = true; O.draw();
   const R = (s) => O.run(s), F = (s) => { const t = S.t; S.fast = true; let n = 0; while (S.t - t < s && n++ < 300) O.run(0.2); S.fast = false; }, free = () => { let n = 0; while ((S.task || O.walking) && n++ < 90) O.run(0.2); };
   const esc = () => O.escape('key'), rowsAt = (r) => O.ui.keyed(O.bodyRows(r)), find = (l, re) => l.find((x) => re.test(x[0])), T = window.__beside();
   const aim = (p) => { O.unfocus(); dispatchEvent(new PointerEvent('pointermove', { clientX: 683, clientY: 384 })); const e = O.camera.position, dx = p.x - e.x, dy = p.y - e.y, dz = p.z - e.z; T.yaw = Math.atan2(-dx, -dz); T.pitch = Math.atan2(dy, Math.hypot(dx, dz)); };
@@ -37,7 +37,7 @@ window.playGuide = async ({ cond, level, seed, firm, diff, sit: given }) => {
     for (const [k, t, re] of s.how) {
       if (k === 'Mouse') { for (let i = 0; i < 24; i++) { T.yaw += 0.3; R(0.04); } return 'look'; }
       if (s.id === 'back') { for (const [x, z] of [[5, 3], [-5, 3], [5, -3], [-5, -3], [0, 5.5]]) { const q = O.world.resolve(x, z); T.x = q.x; T.z = q.z; R(1); if (S.angry?.backed) break; } return 'back off'; }
-      if (k === 'W A S D') { T.x = T.x < 0 ? -0.95 : 0.95; T.z = 0.3; R(1.5); if (!S.walked) { T.x *= -1; R(1.5); } T.kneel = true; R(0.3); return 'walk'; }
+      if (k === 'W A S D') { T.x = T.x < 0 && s.id !== 'leftSide' ? -0.95 : 0.95; T.z = 0.3; R(1.5); if (!S.walked) { T.x *= -1; R(1.5); } T.kneel = true; R(0.3); return 'walk'; }
       if (k === 'R' && s.id === 'cuffOn') { F(15); return 'fall'; } if (k === 'F') { await sleep(30); F(12); return 'wait'; } if (k === 'Esc') { esc(); R(0.4); return 'esc'; } if (k === 'Tab') { O.command('Tab'); return 'tab'; }
       if (/^[TBMPN]$/.test(k)) {
         if (k === 'N') { S.notes.push({ time: '14:1' + S.notes.length, text: s.id === 'medNote' ? ['aspirin', 'nitro', 'epi', 'inhaler', 'naloxone'].filter((k) => S.events.some((e) => e.id === k)).join(', ') : 'vitals' }); return 'note'; } if (hands && /[BM]/.test(k)) { esc(); R(0.3); }

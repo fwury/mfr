@@ -1,5 +1,6 @@
 // The reference library: a tall atrium with four curved white balconies, each set further back than the one below, warm carpet, a glass elevator with little bridges, a curved stair, book stacks, long reading tables with green lamps, and a skylight.
 // x runs from the stacks (west) to the reading tables (east). The street doors are to the south, z+. Only the ground floor can be walked on; everything above is there to be looked at.
+import { sitters } from '../kit.js';
 import * as THREE from 'three';
 import { canvasTex } from '../park.js';
 import { Shell, F, line, words, choose, quads } from './parts-halls.js';
@@ -148,7 +149,7 @@ export function build(b, v, scene, o) {
   return {
     spots: { table: [...SEAT, 0], stacks: [-16, -4.75, PI / 2], stairs: [foot.cx + dir[0] * 1.35, foot.cz + dir[1] * 1.35, Math.atan2(dir[0], dir[1]) + 0.35], atrium: [2.5, 1.9, 0.6], elevator: [5.35, -2.1, 0.25], computers: [15.2, -8.95, PI / 2 + 0.08] },
     post: v.event ? [4.6, 11] : [2, 12.2], entry: [0, 14.3], aed: [-6.35, 14.2], bounds: [-X + 0.45, X - 0.45, -Z + 0.45, Z - 0.35], indoor: { key: dim ? 0.95 : 1.15, env: dim ? 0.78 : 0.94, warm: 1 }, sound: {}, hazards: [],
-    crowd: [{ x: 0, z: 9.6, w: 7, d: 3, n: Math.round(2 + v.crowd * 5) }, { x: -13.6, z: 8.8, w: 2, d: 4, n: Math.round(1 + v.crowd * 4) }, { x: 0, z: -8.9, w: 9, d: 1.4, n: Math.round(1 + v.crowd * 4) }, { x: 1, z: 5.4, w: 9, d: 1.4, n: Math.round((v.event ? 4 : 1) + v.crowd * 6), face: 'z-' }],
+    crowd: [...sitters([[1.05, [[-1.8, -1], [-0.6, -1], [0.7, -1], [1.8, -1], [-1.7, 1], [1.7, 1]]], [4.6, [[0.6, -1], [1.8, -1], [1.75, 1]]], [9.4, [[1.9, -1], [-1.8, 1], [-0.6, 1], [0.6, 1], [1.8, 1]]]].flatMap(([z, q]) => q.map(([u, e]) => [15.6 + u, z + e * 0.78, -e])), Math.round(3 + v.crowd * 8), b.rnd), { x: 0, z: 9.6, w: 7, d: 3, n: Math.round(2 + v.crowd * 5) }, { x: -13.6, z: 8.8, w: 2, d: 4, n: Math.round(1 + v.crowd * 4) }, { x: 0, z: -8.9, w: 9, d: 1.4, n: Math.round(1 + v.crowd * 4) }, { x: 1, z: 5.4, w: 9, d: 1.4, n: Math.round((v.event ? 4 : 1) + v.crowd * 6), face: 'z-' }],
     walkers: [{ path: [[0.4, 14], [0.6, 8.6], [8.8, 7.2], [10.8, 2], [11.2, -4.2], [10.4, 2.6], [8.2, 7.8], [0, 9], [0.4, 14]], n: v.event ? 4 : 2, speed: 1.05 }, { path: [[-10.9, -13], [-11, -2.6], [-10.6, 5.4], [-10.9, -2.6], [-10.9, -13]], n: 2, speed: 0.95 }],
   };
 }

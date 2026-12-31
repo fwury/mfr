@@ -280,6 +280,13 @@ def item(args):
         return a
     for _, f in faces:
         for c in f[1:]: par[find(c[0])] = find(f[0][0])
+    if id == 'polo':  # its buttons point at an empty, black part of the picture, and there is a hole behind the top one
+        dark = np.asarray(Image.open(os.path.join(path, os.path.basename(mhmat(path)['diffuseTexture']))).convert('L')).astype(float); H, W_ = dark.shape; look = lambda q: dark[np.clip(((1 - q[:, 1]) * H).astype(int), 0, H - 1), np.clip((q[:, 0] * W_).astype(int), 0, W_ - 1)]; T_ = tr.reshape(-1, 3); mid = vt[t][T_].mean(1); lum = look(mid); bad = np.unique(T_[lum < 12]); good = mid[np.argsort(np.abs(lum - np.median(lum)))[0]]; vt = np.concatenate([vt, good[None]]); t = t.copy(); t[bad] = len(vt) - 1
+        E_ = defaultdict(int); [E_.__setitem__((r[q[i]], r[q[(i + 1) % 3]]), 1) for q in T_ for i in range(3)]; nxt = {b: a for a, b in E_ if (b, a) not in E_}  # free edges, turned round
+        for s0 in list(nxt):
+            loop = [s0]
+            while nxt.get(loop[-1], s0) != s0 and len(loop) < 5: loop.append(nxt[loop[-1]])
+            if len(loop) == 4 and s0 == min(loop) and nxt.get(loop[-1]) == s0: n_ = len(r); r = np.r_[r, loop]; t = np.r_[t, [len(vt) - 1] * 4]; tr = np.r_[tr, n_, n_ + 1, n_ + 2, n_, n_ + 2, n_ + 3]
     if opt.get('tris') and len(tr) // 3 > opt['tris']:
         import ctypes as ct, meshoptimizer as mo; from meshoptimizer._loader import lib; q_, z_ = ct.c_void_p, ct.c_size_t
         lib.meshopt_simplifyWithAttributes.argtypes = [q_, q_, z_, q_, z_, z_, q_, z_, q_, z_, q_, z_, ct.c_float, ct.c_uint, q_]; lib.meshopt_simplifyWithAttributes.restype = z_  # the package leaves these out
@@ -557,6 +564,10 @@ def skin(args):
     im = Image.open(f).convert('RGBA'); bg = Image.new('RGBA', im.size, (190, 140, 115, 255)); bg.alpha_composite(im); a = np.asarray(bg.convert('RGB').resize((2048, 2048))).astype(float)
     a[np.isnan(cn[..., 0])] = np.median(a[~np.isnan(cn[..., 0])], 0)  # nothing outside the body's own mesh is kept
     x, y, z = np.abs(cn[..., 0]), cn[..., 1], cn[..., 2]; torso = x < 0.23
+    # The pictures come with short dark hair painted at the temples and over the ears, whatever hair is worn. On dark skin it caught the light and looked grey, like illness. The scalp takes the forehead's colour; the game paints the hair.
+    Y, Z = np.nan_to_num(y), np.nan_to_num(z); st = lambda a_, b_, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a_) / (b_ - a_), 0, 1)); line = 1.462 + .155 * st(-.02, .095, Z)
+    side = st(.050, .062, np.nan_to_num(x)) * st(.005, .03, Z); w = np.maximum(st(-.045, -.012, Y - line), side * st(1.505, 1.535, Y)) * (1 - st(.105, .122, Z) * (Y < 1.60)) * (1 - ((x > .080) & (Y < 1.585) & (Z < .045) & (Z > -.01))) * (Y > 1.42); w = np.asarray(Image.fromarray((np.nan_to_num(w) * 255).astype('uint8')).filter(ImageFilter.GaussianBlur(10))).astype(float)[..., None] / 255
+    brow = (Y > 1.585) & (Y < 1.612) & (Z > .125) & (x < .035); tone = np.median(a[brow], 0); low = np.asarray(Image.fromarray(np.clip(a, 0, 255).astype('uint8')).filter(ImageFilter.GaussianBlur(14))).astype(float); a = a * (1 - w) + w * tone * (1 + .3 * np.clip(a / np.maximum(low, 8) - 1, -.5, .5))
     u = torso & (y > 0.70) & (y < 0.955)
     if sex == 'f': u |= (x < 0.17) & (y > 1.105) & (y < 1.262) | (x > 0.064) & (x < 0.082) & (y >= 1.262) & (y < 1.40)
     edge = torso & ((np.abs(y - 0.94) < .013) | (np.abs(y - 0.706) < .005)) | ((sex == 'f') & (x < 0.17) & ((np.abs(y - 1.113) < .008)))

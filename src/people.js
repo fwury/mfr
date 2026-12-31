@@ -79,6 +79,7 @@ function covering(kin, sex, age, role, may) {
   return p < ({ european: 0.03, mideast: 0.05 }[kin] ?? 0) ? c('kippah', pick(['#26282c', '#1f3f66', '#6f7f8a', '#57302c'])) : null;
 }
 const seasonOf = (s) => (s.cold || s.weather === 'snow' ? 'winter' : s.season ?? 'summer');
+const COATS = /^(parka|puffer|rain_jacket|hivis_jacket)$/, SMOOTH = /^(sweater|plain_tee)$/;
 const SHOES = /shoes|boots|runners|trainers|loafers|flats/;
 /** Changes an outfit to suit the day. Children keep to what minors.js allows. */
 function dressFor(clothes, s, { role, kid, age, headed }) {
@@ -98,6 +99,7 @@ function dressFor(clothes, s, { role, kid, age, headed }) {
     if (rnd() < 0.7) { if (/hoodie|cardigan|field_jacket|business_suit/.test(clothes[0].id)) clothes = [c('sweater', pick(SHIRT)), c('jeans', null, pick(DENIM)), ...clothes.filter((x) => SHOES.test(x.id))]; add(c('rain_jacket', pick(RAIN))); }
     if (rnd() < 0.4 && !kid) clothes = shoes(pick(['work_boots', 'ankle_boots'])); if (!hatless && !headed && rnd() < 0.25) add(c('cap', pick(SHIRT)));
   } else if (!hatless && !headed && rnd() < (when === 'summer' ? 0.16 : 0.2)) add(when === 'summer' || rnd() < 0.5 ? c('cap', pick(SHIRT)) : pick([() => c('knit_hat', pick(WOOL)), () => c('flat_cap')])());
+  if (clothes.some((x) => COATS.test(x.id)) && !SMOOTH.test(clothes[0].id)) clothes = [c(kid || when === 'winter' || rnd() < 0.5 ? 'sweater' : 'plain_tee', clothes[0].top ?? pick(SHIRT)), c('jeans', null, clothes[0].bottom ?? pick(DENIM)), ...clothes.filter((x) => SHOES.test(x.id) || COATS.test(x.id) || /hat$|cap$|scarf|gloves/.test(x.id))]; // other collars poke through a coat's
   return clothes;
 }
 
@@ -128,7 +130,7 @@ export function makePerson(o = {}) {
   const head = o.look?.clothes ? null : o.helmet ? c(HELMET[o.helmet] ?? o.helmet, pick(/Cracked|_cracked/.test(o.helmet) ? HELMETS_IN.filter((x) => x !== '#26282c') : HELMETS_IN)) /* a crack has to show */ : covering(kin, sex, age, role, setting.headwear), shown = !head || !/headscarf|turban/.test(head.id);
   const beard = head?.id === 'turban' ? 'beard_viking' : role !== 'medic' && sex === 'male' && age > 21 && rnd() < 0.26 ? pick(['beard_viking', 'moustache_viking']) : null;
   const hairColor = pick(kin === 'european' ? LIGHTHAIR : DARKHAIR), feet = pick(FEET[sex]);
-  let clothes = role === 'medic' ? [c('polo', '#141d33'), c('cargo_pants', null, '#12161f'), c('black_shoes')] : pick(role === 'bystander' && sex === 'female' && rnd() < 0.4 ? SKIRTS : OUTFIT[sex])();
+  let clothes = role === 'medic' ? [c('polo', '#141d33'), c('cargo_pants', null, '#12161f'), c('black_shoes')] : pick(role === 'bystander' && sex === 'female' && !o.seated && rnd() < 0.4 ? SKIRTS : OUTFIT[sex])();
   if (kid) clothes = childClothes(age, sex);
   if (isInfant(age) && kid) void 0; else if (kid) clothes.push(c(pick(['runners', 'trainers', 'worn_shoes']))); else if (role !== 'medic') clothes.push(clothes[0].id === 'business_suit' ? c('black_shoes') : c(feet, feet === 'flats' && rnd() < 0.5 ? pick(TROUSER) : null));
   if (role === 'medic') { if (seasonOf(setting) === 'winter' && setting.weather !== 'indoor') clothes = [c('sweater', '#141d33'), ...clothes.slice(1, 2), c('work_boots'), c('hivis_jacket', '#1b2744', '#d3d6d8'), ...(rnd() < 0.6 ? [c('knit_hat', '#26282c')] : [])]; } else clothes = dressFor(clothes, setting, { role, kid, age, headed: head?.id });

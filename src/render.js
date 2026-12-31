@@ -24,6 +24,9 @@ export const REACH = { live: 12, still: 34 }; // metres each shadow map covers, 
 ${part}
 #endif
 `);
+  // Soft shadow edges with the same five places for every pixel. Three.js turns them from pixel to pixel, which leaves a woven pattern on skin.
+  { const at = [[0, 0], [0.66, 0.28], [-0.28, 0.66], [-0.66, -0.28], [0.28, -0.66]], b = C.shadowmap_pars_fragment, i = b.indexOf('float phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2;'), j = b.indexOf(') * 0.2;', i); if (i < 0 || j < 0) throw new Error('Three.js changed its shadows: look at render.js again');
+    C.shadowmap_pars_fragment = `${b.slice(0, i)}shadow = ( ${at.map(([x, y]) => `texture( shadowMap, vec3( shadowCoord.xy + vec2( ${x}, ${y} ) * radius, shadowCoord.z ) )`).join(' + ')} ) * 0.2;${b.slice(j + 8)}`; }
   // Haze glows toward the sun.
   C.fog_fragment = C.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );', `vec3 haze = fogColor;
 	#if defined( STANDARD ) && NUM_DIR_LIGHTS > 0

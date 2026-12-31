@@ -97,12 +97,12 @@ Heart attack, angina, cardiac arrest, electrocution, stroke, TIA, asthma, COPD, 
 - ~~Wet chest, hairy chest, medication patch, implanted device~~ in the game
 - ~~A necklace where the pads go~~ in the game
 - ~~Explosive gas near the AED~~ in the game: a hissing propane cylinder beside about a third of cardiac arrests at outdoor food and work places. Turn the valve off, or drag them well away. A shock beside it ends the call. A metal surface is fine for an AED, so it isn’t a hazard
-- ~~Choking in a large person, in a wheelchair, or found unresponsive~~ in the game. Still to come: a pregnant person, and the player choking alone
+- ~~Choking in a large person, in a wheelchair, or found unresponsive~~ in the game. The player choking alone is a drill on the practice ground (`src/alone.js`), and someone late in pregnancy can choke when that pack is on
 - ~~Pulse back, then lost again~~ in the game
 - ~~Found frozen solid~~ in the game: the chest won’t give, so no CPR. Call 911, leave them as found, keep people back and write down the times. Neither level pronounces death
 
 ### Batch 7: children and infants
-**Built** in `src/kids.js` and `src/more/kids.js`. About 1 call in 10 is for someone under 18, and 15 of the usual emergencies can also happen to them. Children stay fully clothed, whatever you do. Infants get back blows face down, chest thrusts, two-finger compressions and the pulse inside the upper arm. JumpSTART is in the mass-casualty mode. Still to come: swallowed medicine, and possible abuse with the duty to report.
+**Built** in `src/kids.js` and `src/more/kids.js`. About 1 call in 10 is for someone under 18, and 15 of the usual emergencies can also happen to them. Children stay fully clothed, whatever you do. Infants get back blows face down, chest thrusts, two-finger compressions and the pulse inside the upper arm. JumpSTART is in the mass-casualty mode. A small child who has swallowed an adult's medicine is in too. Possible abuse and the duty to report is left out until the user decides on it.
 
 - CPR and AED for a child and an infant, with the right ratio for one or two rescuers
 - Choking child; choking infant

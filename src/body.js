@@ -8,6 +8,7 @@ import { PALLOR, SWEAT } from './pallor.js';
 import { Headwear, HEADWEAR, HIDES_HAIR, nextStep, visorMaterial } from './headwear.js';
 import { hook, ring, swell } from './smallthings.js';
 import { necklace } from './jewellery.js';
+import { carry } from './pregnant.js';
 import { reshape, LOST_LOOK, PARTLY } from './limbs.js';
 import { LOOK, HELP, MATTED, EYE_LOOK, markNumber } from './marks.js';
 import { PAD_SPOTS } from './chest.js';
@@ -54,7 +55,7 @@ function shape(l, sex, age) {
   const build = (h) => { for (const k in T) if (!k.includes('/') && k.endsWith('height') === h) { let w = 1; for (const t of k.split('-')) w *= t.endsWith('height') ? (l.tall > 0 === (t === 'maxheight') ? Math.abs(l.tall) : 0) : F[t] ?? 0; add(k, w); } };
   build(false); build(true);
   for (const [k, w] of l.face) add(k, kid ? w * (0.35 + 0.65 * G.grown) : w);
-  if (kid) growHead(P, headShare(age));
+  if (kid) growHead(P, headShare(age)); else if (l.pregnant > 0) carry(P, chart().C, l.pregnant);
   let lo = 9, hi = -9; for (let i = 0; i < 13380; i++) { const y = P[i * 3 + 1]; if (y < lo) lo = y; if (y > hi) hi = y; }
   const s = Math.max(kid ? 0.8 : 0.9, Math.min(kid ? 1.25 : 1.12, l.height / (hi - lo)));
   for (let i = 0; i < P.length; i += 3) { P[i] *= s; P[i + 1] = (P[i + 1] - lo) * s; P[i + 2] *= s; }
@@ -255,7 +256,7 @@ const FRAG_HEAD = `
 varying vec3 vRest, vCover; varying float vPart;
 uniform vec4 uSpot; uniform float uSpotSide; uniform float uHover, uSel, uPale, uCyan, uFlush, uWet, uWoundR, uSoak, uBra, uScalp, uExposed[23], uGrey, uAnkle;
 uniform vec3 uWound, uHair, uMeanA, uMeanB, uTintA, uTintB, uLip;
-uniform vec4 uMk[12], uMt[12]; uniform vec3 uMe[12]; uniform float uVein, uTime, uFoam, uSoiled; uniform vec3 uMouthK, uInjAx; float gH = 0.0, gWet = 0.0; // height of the skin's surface, and how wet it is
+uniform vec4 uMk[12], uMt[12]; uniform vec3 uMe[12]; uniform float uVein, uTime, uFoam, uSoiled; uniform vec3 uMouthK, uInjAx; float gH = 0.0, gWet = 0.0, gScalp = 0.0; // height of the skin's surface, and how wet it is
 uniform vec4 uBand, uPad, uBruise, uMark; uniform float uMarkK; uniform vec3 uBO, uBD, uBN; uniform vec2 uPupil, uGaze;
 float h31(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f);
@@ -286,13 +287,15 @@ const FRAG = {
     if ((vCover.x > 1.5 && !openAt(p, 0)) || (vCover.y > 1.5 && !openAt(p, 1)) || (vCover.z > 1.5 && !openAt(p, 2))) discard;
     vec3 c = diffuseColor.rgb;
     float line = 1.462 + 0.155 * smoothstep(-0.02, 0.095, p.z) + 0.006 * (n3(p * 260.0) - 0.5);
-    float scalp = smoothstep(line - 0.004, line + 0.014, p.y) * uScalp * (1.0 - smoothstep(0.078, 0.084, ax) * step(p.y, 1.585));
-    c = mix(c, uHair * (0.55 + 0.6 * n3(p * vec3(900.0, 500.0, 900.0))), scalp * 0.88);
+    line -= 0.034 * step(1.5, uScalp) * smoothstep(0.050, 0.064, ax); // lower at the sides under thin styles
+    float scalp = smoothstep(line - 0.014, line + 0.018, p.y + 0.012 * (n3(p * vec3(700.0, 260.0, 700.0)) - 0.5)) * min(uScalp, 1.0) * (1.0 - smoothstep(0.078, 0.084, ax) * step(p.y, 1.585));
+    gScalp = scalp; c = mix(c, uHair * (0.55 + 0.6 * n3(p * vec3(900.0, 500.0, 900.0))), scalp * 0.96); vec3 hair0 = c;
     float face = step(1.43, p.y) * smoothstep(0.08, 0.11, p.z);
     float cheek = exp(-(pow((ax - 0.045) / 0.020, 2.0) + pow((p.y - 1.513) / 0.017, 2.0))) * face;
     c = mix(c, mix(c * vec3(1.10, 0.70, 0.66), c * vec3(1.50, 0.80, 0.86) + vec3(0.050, 0.004, 0.010), 1.0 - smoothstep(0.07, 0.30, luma(c))) /* dark skin: a deeper, warmer red, since it has little green or blue to lose */, min(1.0, cheek * 1.1 + 0.35 * face + step(p.y, 1.43) * 0.22) * uFlush * (1.0 - uPale));
     float lip = exp(-pow(pow(p.x / 0.025, 2.0) + pow((p.y - 1.4825) / 0.0092, 2.0), 1.6)) * smoothstep(0.128, 0.142, p.z);
 ${PALLOR}${SWEAT}
+    c = mix(c, hair0, 0.95 * gScalp * gScalp * gScalp); // skin goes pale, hair does not
     float tips = smoothstep(0.445, 0.475, ax) * step(0.9, p.y) + smoothstep(0.062, 0.074, ax) * step(1.49, p.y) * step(p.y, 1.60) * 0.6;
     c = mix(c, vec3(luma(c)) * vec3(0.90, 0.90, 1.14), uCyan * clamp(0.26 + 0.62 * lip + 0.5 * tips, 0.0, 0.88));
     if (uBruise.w > 0.0) {
@@ -398,7 +401,7 @@ const LIGHT = {
 void lightOnHair( const in IncidentLight L, const in vec3 P, const in vec3 N, const in vec3 V, const in vec3 C, const in PhysicalMaterial m, inout ReflectedLight R ) {
   float nl = dot( N, L.direction ), wrap = clamp( ( nl + 0.2 ) / 1.2, 0.0, 1.0 ); R.directDiffuse += L.color * wrap * wrap * BRDF_Lambert( m.diffuseColor ) * 0.72; vec3 H = normalize( L.direction + V );
   float a = dot( normalize( gStrand + N * ( gShift - 0.06 ) ), H ), b = dot( normalize( gStrand + N * ( gShift + 0.1 ) ), H ); float s1 = pow( sqrt( max( 0.0, 1.0 - a * a ) ), 130.0 ), s2 = pow( sqrt( max( 0.0, 1.0 - b * b ) ), 60.0 );
-  R.directSpecular += L.color * wrap * ( vec3( 0.03 ) * s1 + ( m.diffuseColor * 0.22 + 0.002 ) * s2 ) * gGloss; }
+  R.directSpecular += L.color * wrap * ( vec3( 0.03 ) * mix( 0.3, 1.0, smoothstep( 0.012, 0.14, luma( uHair ) ) ) * s1 + ( m.diffuseColor * 0.22 + 0.002 ) * s2 ) * gGloss; }
 #undef RE_Direct
 #define RE_Direct lightOnHair`,
 };
@@ -427,6 +430,8 @@ function material(kind, { lite = false, ...params }, uniforms) {
     s.vertexShader = VERT_HEAD + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + VERT_BODY).replace('#include <project_vertex>', GROUND);
     let fs = s.fragmentShader;
     if (kind === 'eye') fs = fs.replace('#include <map_fragment>', MAP_EYE);
+    // Shaved scalp and black hair hardly mirror the sky: on dark skin that read as grey patches. Sweat still shines.
+    if (kind === 'skin' || kind === 'hair') fs = fs.replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\n{ float dull = ${kind === 'skin' ? '1.0 - 0.85 * gScalp * (1.0 - gWet)' : 'mix(0.35, 1.0, smoothstep(0.012, 0.14, luma(uHair)))'}; material.specularColor *= dull; material.specularColorBlended *= dull; }`);
     if (LIGHT[kind]) fs = fs.replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + LIGHT[kind]);
     if (kind === 'cloth' || kind === 'hair') fs = fs.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + FUZZ(kind === 'cloth' ? 0.7 : 0.4));
     s.fragmentShader = FRAG_HEAD + fs
@@ -460,7 +465,12 @@ export const POSES = {
   kneel: { q: E(0.08, 0, 0), b: { ...pair('thigh', -0.1, 0, 0.1), ...pair('shin', 1.52, 0, 0), ...pair('foot', 0.9, 0, 0), spine: [0.32, 0, 0], chest: [0.3, 0, 0], neck: [0.2, 0, 0], ...pair('upperArm', -1.05, 0, -0.28), ...pair('forearm', -0.35, 0, -0.1) } },
 };
 /** Seats are made for grown-ups. A child sits on the same bench with their feet off the ground. */
-const SEATED = new Set([POSES.sit, POSES.sitLean, POSES.tripod, POSES.slump]), SEAT = 0.4;
+const SEATED = new Set([POSES.seated, POSES.seatedKnees, POSES.sit, POSES.sitLean, POSES.tripod, POSES.slump]), SEAT = 0.4;
+/** Sitting and watching, on a seat about 0.4 m high: hands in the lap, or on the knees. For people nobody examines. */
+POSES.seated = { q: E(0, 0, 0), b: { ...pair('thigh', -1.5, 0, 0.08), ...pair('shin', 1.42, 0, 0), spine: [0.06, 0, 0], chest: [0.05, 0, 0], ...pair('upperArm', -0.32, 0, -0.06), ...pair('forearm', -1.12, 0, -0.52) } };
+POSES.seatedKnees = { q: E(0.05, 0, 0), b: { ...pair('thigh', -1.55, 0, 0.17), ...pair('shin', 1.4, 0, 0), spine: [0.22, 0, 0], chest: [0.12, 0, 0], neck: [-0.08, 0, 0], ...pair('upperArm', -0.72, 0, -0.12), ...pair('forearm', -0.7, 0, -0.14) } };
+/** Lying back with head and shoulders raised, knees bent and feet flat, hands folded on the belly, over a sheet. */
+POSES.birth = { q: LIE, side: true, b: { spine: [0.34, 0, 0], chest: [0.26, 0, 0], neck: [0.12, 0, 0], head: [0.06, 0, 0], ...pair('upperArm', -0.45, 0, -0.2), ...pair('forearm', -0.95, 0, -0.75), ...pair('thigh', -0.98, 0, 0.24), ...pair('shin', 1.95, 0, 0), ...pair('foot', 0.5, 0, 0) } };
 /** An infant on their back, arms and knees bent up; and face down along a rescuer's forearm or lap, head lower than the chest, for back blows. */
 POSES.infant = { q: LIE, side: true, b: { ...pair('upperArm', -0.35, 0, -0.75), ...pair('forearm', -1.35, 0, 0.35), ...pair('thigh', -0.62, 0, 0.24), ...pair('shin', 0.95, 0, 0), ...pair('foot', 0.2, 0.2, 0), head: [0.02, 0, 0] } };
 POSES.infantBlows = { q: LIE.clone().multiply(E(0, Math.PI, 0)).premultiply(E(0.3, 0, 0)), side: true, b: { ...pair('upperArm', -0.7, 0, -0.3), ...pair('forearm', -0.7, 0, 0.1), ...pair('thigh', -0.3, 0, 0.18), ...pair('shin', 0.55, 0, 0), neck: [-0.05, 0.25, 0], head: [-0.05, 0.3, 0] } };
@@ -510,7 +520,7 @@ export class Human {
       uCutTop: minor ? NEVER : { value: 0 }, uCutBottom: minor ? NEVER : { value: 0 }, uBra: { value: !minor && this.person.sex === 'female' ? 1 : 0 }, uWound: { value: V3(0, 9, 0) }, uWoundR: { value: 0 }, uSoak: { value: 0 }, uBand: { value: new THREE.Vector4(0, 0, 0, 0) }, uPad: { value: new THREE.Vector4(0, 0, 0, 0) }, uBO: { value: V3(0, 0, 0) }, uBD: { value: V3(0, 1, 0) }, uBN: { value: V3(0, 0, 1) },
       uExposed: { value: new Array(23).fill(0) }, uMouth: { value: 0 }, uShut: { value: 0 }, uWince: { value: 0 }, uBruise: { value: new THREE.Vector4(0, 0, 0, 0) }, uMark: { value: new THREE.Vector4(0, 0, 0, 0) }, uMarkK: { value: 0 }, uInj: { value: new THREE.Vector4(0, 0, 0, 0) }, uInjDir: { value: V3(0, 0, 0) }, uInjAx: { value: V3(0, 1, 0) }, uFlail: { value: new THREE.Vector4(0, 0, 0, 0) }, uBelly: { value: 0 }, uVein: { value: 0 }, uTime: { value: 0 }, uFoam: { value: 0 }, uSoiled: { value: 0 }, uMouthK: { value: V3(0, 0, 0) }, uEyeA: { value: new THREE.Vector4(0, 0, 0, 0) }, uEyeB: { value: new THREE.Vector4(0, 0, 0, 0) }, uEyeC: { value: V3(0, 0, 0) }, uKnee: { value: new THREE.Vector2() }, uStill: { value: new THREE.Vector2() }, uLost: { value: new THREE.Vector4(0, 0, 0, 0) }, uShin: { value: new THREE.Vector2() },
       uMk: { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }, uMt: { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }, uMe: { value: Array.from({ length: 12 }, () => V3(0, 0, 0)) },
-      uHair: { value: col(l.hairColor) }, uScalp: { value: l.bald ? 0 : 1 }, uGrey: { value: l.grey ?? 0 }, uPupil: { value: new THREE.Vector2(0.036, 0.036) }, uAnkle: { value: 0 }, uGaze: { value: new THREE.Vector2() }, uLip: { value: V3(0, 0, 0) },
+      uHair: { value: col(l.hairColor) }, uScalp: { value: l.bald ? 0 : /short04|cornrows/.test(l.hair ?? '') ? 2 : 1 }, uGrey: { value: l.grey ?? 0 }, uPupil: { value: new THREE.Vector2(0.036, 0.036) }, uAnkle: { value: 0 }, uGaze: { value: new THREE.Vector2() }, uLip: { value: V3(0, 0, 0) },
       uMeanA: { value: V3(0.2, 0.2, 0.2) }, uMeanB: { value: V3(0.2, 0.2, 0.2) }, uTintA: { value: V3(-1, 0, 0) }, uTintB: { value: V3(-1, 0, 0) },
     };
     const lite = (this.lite = opt.lite ?? /bystander|medic/.test(opt.person.role ?? '')); this.tiers = []; this.near_ = [];
@@ -518,11 +528,11 @@ export class Human {
     // Skin
     const coverage = new Uint8Array(13380 * 3), CH_ = chart().C; this.coverFrac = new Float32Array(23); const count = new Float32Array(23), reg = chart().reg;
     const coat = l.clothes.find((c) => M.items[c.id].kind === 'coat'), boots = l.clothes.find((c) => /winter_boots/.test(c.id)), hat = l.clothes.find((c) => M.items[c.id].kind === 'hat'), inCoat = coat && Uint8Array.from(getBin(coat.id).cover, (v) => +(v > 1));
-    const vest = l.clothes.some((c) => M.items[c.id].kind === 'vest'), collar = (z) => 1.366 + 0.35 * Math.max(0, 0.045 - z), bootTop = 0.335, trousers = (this.bulky = !!coat, l.clothes).some((c) => /jeans|pants|trousers|suit|overalls/.test(c.id)), openNeck = !/bystander|medic/.test(opt.person.role ?? '') || l.clothes.some((c) => M.items[c.id].kind === 'scarf'); // nothing hides a patient's neck
+    const ragged = (id) => !minor && openNeck && !/^(sweater|plain_tee)$/.test(id), vest = l.clothes.some((c) => M.items[c.id].kind === 'vest'), collar = (z) => 1.366 + 0.35 * Math.max(0, 0.045 - z), bootTop = 0.335, trousers = (this.bulky = !!coat, l.clothes).some((c) => /jeans|pants|trousers|suit|overalls/.test(c.id)), openNeck = !/bystander|medic/.test(opt.person.role ?? '') || l.clothes.some((c) => M.items[c.id].kind === 'scarf'); // nothing hides a patient's neck
     const aboveCoat = (i) => openNeck && CH_[i * 3 + 1] > collar(CH_[i * 3 + 2]) - 0.012 && Math.abs(CH_[i * 3]) < 0.095; if (inCoat) for (let i = 0; i < 13380; i++) inCoat[i] = +(!aboveCoat(i) && (inCoat[i] || (CH_[i * 3 + 1] < 1.33 && REGIONS[chart().reg[i]].search(/chest|abdomen|back|shoulder|upperArm/) === 0)));
     for (const c of l.clothes) {
       const v = getBin(c.id).cover, k = M.items[c.id].kind; if (/hat|scarf|vest/.test(k)) continue;
-      for (let i = 0; i < 13380; i++) { const at = i * 3 + (k === 'gloves' ? 0 : k === 'bottom' ? 1 : k === 'shoes' ? 2 : CH_[i * 3 + 1] > 0.945 || (reg[i] > 6 && reg[i] < 15) ? 0 : 1); if ((k !== 'coat' || !aboveCoat(i)) && !(k === 'shoes' && !boots && trousers && CH_[i * 3 + 1] > 0.095)) coverage[at] = Math.max(coverage[at], k === 'coat' && inCoat[i] ? 2 : v[i]); }
+      for (let i = 0; i < 13380; i++) { const at = i * 3 + (k === 'gloves' ? 0 : k === 'bottom' ? 1 : k === 'shoes' ? 2 : CH_[i * 3 + 1] > 0.945 || (reg[i] > 6 && reg[i] < 15) ? 0 : 1); if ((!(k === 'coat' || (coat && /top|suit/.test(k) && ragged(c.id))) || !aboveCoat(i)) && !(k === 'shoes' && !boots && trousers && CH_[i * 3 + 1] > 0.095)) coverage[at] = Math.max(coverage[at], k === 'coat' && inCoat[i] ? 2 : v[i]); }
     }
     for (let i = 0; i < 13380; i++) { count[reg[i]]++; if (coverage[i * 3] || coverage[i * 3 + 1] || coverage[i * 3 + 2]) this.coverFrac[reg[i]]++; } for (let i = 0; i < 23; i++) this.coverFrac[i] /= count[i];
     const st = getTex(M.skins[l.skin].map); this.skinTint = col(l.tint ?? '#ffffff');
@@ -534,7 +544,7 @@ export class Human {
     this.cloth = [...l.clothes].sort((a, b) => order[M.items[a.id].kind] - order[M.items[b.id].kind]).map((c, i) => {
       const m = M.items[c.id], T = (x) => (x ? new THREE.Vector3(...col(x).toArray()) : V3(-1, 0, 0)), mean = (a) => new THREE.Vector3(...(a ? lin(a).toArray() : [0.2, 0.2, 0.2]));
       const mat = material('cloth', { lite, map: getTex(m.map), normalMap: m.normal ? getTex(m.normal) : null, bumpMap: m.bump ? getTex(m.bump) : null, bumpScale: 1.2, roughness: m.kind === 'shoes' ? 0.6 : 0.9, side: THREE.DoubleSide, alphaTest: 0.3, ...(/top|coat|vest/.test(m.kind) && { defines: { STANDARD: '', TOP_LAYER: l.clothes.some((x) => /skirt/.test(x.id)) ? (m.kind === 'coat' ? '0.12' : '0.09') : m.kind === 'coat' ? '0.05' : m.kind === 'vest' ? '0.04' : '0.022' } }), ...(m.kind === 'suit' && !/overalls|business_suit/.test(c.id) && { defines: { STANDARD: '', ONE_PIECE: '', TOP_LAYER: '0.02' } }), ...SURFACES[c.id.replace('_cracked', '')] }, { ...this.u, uLayer: { value: m.kind === 'shoes' ? 2 : /denim_shirt|overalls/.test(c.id) || /top|coat|vest/.test(m.kind) ? 1 : 0 }, uMeanA: { value: mean(m.mean[0]) }, uMeanB: { value: mean(m.mean[1]) }, uTintA: { value: T(c.top) }, uTintB: { value: T(second(c)) } });
-      const mesh = this.add(fitted(c.id, P, (m.kind === 'top' ? (coat ? -0.004 : 0.011) : m.kind === 'coat' ? 0.004 : /hat|scarf|gloves|vest/.test(m.kind) ? 0 : m.kind === 'bottom' ? 0.004 : m.kind === 'shoes' ? -0.001 : 0.0025) * k, 1, { slim: m.kind === 'coat' ? 0.66 : 1, drop: coat && /top|suit/.test(m.kind) ? (x, y, z) => y > 0.935 && !(y > collar(z) - 0.022 && Math.abs(x) < 0.095) : vest && /top|suit/.test(m.kind) ? (x, y, z) => { const a = Math.abs(x); return y > 0.955 && a < 0.135 && (z > 0.02 ? a > 0.03 + 0.36 * Math.max(0, y - 1.16) && y < 1.35 : y < 1.35); } : m.kind === 'bottom' && boots ? (x, y) => y < bootTop : m.kind === 'coat' && openNeck ? (x, y, z) => y > collar(z) && Math.abs(x) < 0.098 : m.kind === 'shoes' && !boots && trousers ? (x, y) => y > 0.105 : null }), mat); mesh.userData.kind = m.kind; Object.assign(mesh.userData, { tintA: T(c.top), tintB: T(second(c)), meanA: mean(m.mean[0]), meanB: mean(m.mean[1]) }); mesh.userData.id = c.id; mesh.userData.skirt = /skirt/.test(c.id); this.lighten(mesh, c.id); return mesh;
+      const mesh = this.add(fitted(c.id, P, (m.kind === 'top' ? (coat ? -0.004 : 0.011) : m.kind === 'coat' ? 0.004 : /hat|scarf|gloves|vest/.test(m.kind) ? 0 : m.kind === 'bottom' ? 0.004 : m.kind === 'shoes' ? -0.001 : 0.0025) * k, 1, { slim: m.kind === 'coat' ? 0.66 : 1, drop: coat && /top|suit/.test(m.kind) ? (x, y, z) => y > 0.935 && !(ragged(c.id) ? false : y > collar(z) - 0.022 && Math.abs(x) < 0.095) : vest && /top|suit/.test(m.kind) ? (x, y, z) => { const a = Math.abs(x); return y > 0.955 && a < 0.135 && (z > 0.02 ? a > 0.03 + 0.36 * Math.max(0, y - 1.16) && y < 1.35 : y < 1.35); } : m.kind === 'bottom' && boots ? (x, y) => y < bootTop : m.kind === 'coat' && openNeck ? (x, y, z) => y > collar(z) && Math.abs(x) < 0.098 : m.kind === 'shoes' && !boots && trousers ? (x, y) => y > 0.105 : null }), mat); mesh.userData.kind = m.kind; Object.assign(mesh.userData, { tintA: T(c.top), tintB: T(second(c)), meanA: mean(m.mean[0]), meanB: mean(m.mean[1]) }); mesh.userData.id = c.id; mesh.userData.skirt = /skirt/.test(c.id); this.lighten(mesh, c.id); return mesh;
     });
     if (coat && openNeck) { // a low collar in place of the coat's own
       const c = this.cloth.find((x) => x.userData.id === coat.id), d = c.userData, m = this.add(fitted('low_collar', P), material('cloth', { lite, map: getTex(M.items.low_collar.map), roughness: c.material.roughness, side: THREE.DoubleSide, alphaTest: 0.3 }, { ...this.u, uLayer: { value: 1 }, uMeanA: { value: V3(0.45, 0.45, 0.45) }, uMeanB: { value: d.meanB }, uTintA: { value: d.tintA }, uTintB: { value: d.tintB } })); Object.assign(m.userData, d, { id: 'low_collar' }); this.lighten(m, 'low_collar'); this.cloth.push(m);
@@ -673,8 +683,9 @@ export class Human {
     const s = L.side, w = still && L.still > 0.8 ? 1 : 0, sway = Math.sin(t * 0.52) * 0.012 * calm;
     if (w) Object.assign(I, { hips: [0, 0, 0.04 * s + sway], spine: [0, 0.03 * s, -0.085 * s - sway * 2], chest: [0.012 * Math.sin(t * 1.55), 0.04 * Math.sin(t * 0.23) * calm, 0.03 * s], ['thigh' + (s > 0 ? 'L' : 'R')]: [-0.1, 0, -0.04 * s - sway], ['shin' + (s > 0 ? 'L' : 'R')]: [0.2, 0, 0], ['foot' + (s > 0 ? 'L' : 'R')]: [-0.09, 0.18 * s, 0], ['thigh' + (s > 0 ? 'R' : 'L')]: [0, 0, -0.04 * s - sway], upperArmL: [0.02 * Math.sin(t * 0.7), 0, 0], upperArmR: [0.02 * Math.sin(t * 0.6 + 2), 0, 0] });
     if (t > L.look) { L.at = CALM || rand() < 0.85 ? 'patient' : 'round'; L.off = (rand() - 0.5) * 1.6; L.look = t + (L.at === 'round' ? 1.2 : 2.5) + rand() * 5; }
-    if (this.poseTarget === POSES.stand || this.poseTarget === POSES.kneel) { // eyes and head go to the patient, who is always near the middle of the place
-      const to = FOCUS, dx = to.x - this.pos.x, dz = to.z - this.pos.z, far = Math.hypot(dx, dz), y = L.at === 'round' ? L.off : Math.max(-1, Math.min(1, ((Math.atan2(dx, dz) - this.yaw + Math.PI * 5) % (Math.PI * 2)) - Math.PI)), up = this.pos.y + 1.5 * this.scale * (this.poseTarget === POSES.kneel ? 0.62 : 1) - to.y, x = L.at === 'round' ? 0.02 : Math.max(-0.2, Math.min(0.62, Math.atan2(up, Math.max(0.5, far)) - (this.poseTarget === POSES.kneel ? 0.8 : 0)));
+    const sat = this.poseTarget === POSES.seated || this.poseTarget === POSES.seatedKnees; if (sat) { I.chest = [0.012 * Math.sin(t * 1.55), 0.05 * Math.sin(t * 0.21) * calm, 0]; I.spine = [0, 0.03 * Math.sin(t * 0.17) * calm, sway]; }
+    if (this.poseTarget === POSES.stand || this.poseTarget === POSES.kneel || sat) { // eyes and head go to the patient, who is always near the middle of the place
+      const to = FOCUS, dx = to.x - this.pos.x, dz = to.z - this.pos.z, far = Math.hypot(dx, dz), y = L.at === 'round' ? L.off : Math.max(-1, Math.min(1, ((Math.atan2(dx, dz) - this.yaw + Math.PI * 5) % (Math.PI * 2)) - Math.PI)), up = this.pos.y + 1.5 * this.scale * (this.poseTarget === POSES.kneel ? 0.62 : sat ? 0.72 : 1) - to.y, x = L.at === 'round' ? 0.02 : Math.max(-0.2, Math.min(0.62, Math.atan2(up, Math.max(0.5, far)) - (this.poseTarget === POSES.kneel ? 0.8 : 0)));
       const b = (k, a) => { const q = (I[k] ??= [0, 0, 0]), n = Math.min(1, dt * 2.4); q[0] += (x * a - q[0]) * n; q[1] += (y * a - q[1]) * n; q[2] = 0.02 * Math.sin(t * 0.37); }; b('neck', 0.36); b('head', 0.42); this.gaze[0] = y * 0.2; this.gaze[1] = x * 0.2;
     }
   }

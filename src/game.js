@@ -10,7 +10,8 @@ import { SUPPLY, KITS, supply, lasts, ITEM_NAME, REGION_NAME, TALK } from './dat
 import { createGear } from './kitwork.js';
 import { createGuide } from './guide.js';
 import * as BIRTH from './birth.js';
-import { newborn } from './objects.js';
+import { createNewborn, drapeSheet } from './birthlook.js';
+import { createAlone, does, thrust, tick as tickAlone, marks as aloneMarks, fading, DOES } from './alone.js';
 import { mindSays, mindStance, NOTE as MIND_NOTE } from './mind.js';
 import { smallChest, isBaby, ageText, BACK as PAD_BACK } from './kids.js';
 import { PAD_SPOTS, PREP, inTheWay, loosePads, padPlan } from './chest.js';
@@ -573,9 +574,9 @@ let opt = null, optWait = 0;
 /** One place for everything you can do: the thing under the dot, or else whatever your hands are already doing. */
 function tickOptions(t, dt) {
   const h = S.holds.at(-1), still = S.task || ui.active || walk || drag?.moved || getHold('palms') || getHold('tie') || getHold('cuff');
-  if (still) t = null; const own = !still && h && (!t || getHold('hands') || (t.type !== 'npc' && S.holds.some((x) => /^(cpr|blow|inject|puffer)$/.test(x.id) || /^(mask|bvm|light|suction|listen)$/.test(x.id) || x.id === 'look' || x.id === 'watch')) || (t.type === 'region' && mine(t.region)));
+  if (still) t = null; const own = !still && h && (!t || getHold('hands') || (t.type !== 'npc' && S.holds.some((x) => /^(cpr|blow|inject|puffer|birth|newborn)$/.test(x.id) || /^(mask|bvm|light|suction|listen)$/.test(x.id) || x.id === 'look' || x.id === 'watch')) || (t.type === 'region' && mine(t.region)));
   if (own) t = null;
-  const id = own ? 'hold' + h.seq : t && (t.npc?.id ?? t.prop?.id ?? (t.type === 'cas' ? 'cas' + t.cas : t.region)), key = id && `${id}|` + [S.item, S.touch, player.kneel, JSON.stringify(S.exposed), S.holds.map((x) => x.id + (x.how ?? '') + (x.what ?? '')), t?.npc?.job?.type, t?.npc?.known, !!S.aed, own && getHold('hands') ? hover?.name : t?.name].join();
+  const id = own ? 'hold' + h.seq : t && (t.npc?.id ?? t.prop?.id ?? (t.type === 'cas' ? 'cas' + t.cas : t.region)), key = id && `${id}|` + [S.item, S.touch, player.kneel, JSON.stringify(S.exposed), S.holds.map((x) => x.id + (x.how ?? '') + (x.what ?? '')), t?.npc?.job?.type, t?.npc?.known, !!S.aed, S.birth && own && `${S.birth.voice}${S.birth.hand}${BIRTH.choices(S.birth).length}${!!S.birth.baby}`, own && getHold('hands') ? hover?.name : t?.name].join();
   if (key !== (opt?.key ?? null)) { optWait += dt; if (optWait > (key ? (opt?.id === id ? 0 : 0.09) : still ? 0 : 0.3)) {
     if (own) { const rows = nextOptions(), at = getHold('hands')?.touch?.region ?? (/^(look|watch)$/.test(h.id) ? h.region : null); opt = { key, id, rows, title: at ? (getHold('hands') && hover?.type === 'region' && hover.name) || REGION_NAME[at] : h.label, keys: [], none: !rows.length, far: /^(look|watch)$/.test(h.id) || !!getHold('look') }; } else opt = t ? { ...optionsAt(t), key, id, npc: t.type === 'npc' && talkMode() === 'list' } : null;
     optWait = 0; } } else optWait = 0;
@@ -954,12 +955,13 @@ function crinkle() {
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let b = 1e9, q; for (const p of pts) { const u = Math.abs(p[0] - x), v = Math.abs(p[1] - y), e = Math.min(u, n - u) ** 2 + Math.min(v, n - v) ** 2; if (e < b) { b = e; q = p; } } d.set([128 + q[2] * 130, 128 + q[3] * 130, 235, 255], (y * n + x) * 4); }
   foil = new THREE.DataTexture(d, n, n); foil.wrapS = foil.wrapT = THREE.RepeatWrapping; foil.repeat.set(3, 4); foil.magFilter = THREE.LinearFilter; foil.minFilter = THREE.LinearMipmapLinearFilter; foil.generateMipmaps = true; foil.needsUpdate = true; return foil;
 }
+let sheet_ = null, redrape = 0;
 function drape() {
-  if (blanket) { scene.remove(blanket); blanket.geometry.dispose(); blanket = null; }
-  if (!S.covered) return;
+  if (blanket) { scene.remove(blanket); blanket.geometry.dispose(); blanket = null; } sheet_?.dispose(); sheet_ = null; redrape = 0;
+  if (!S.covered) return; if (S.birth?.sheet) { sheet_ = drapeSheet(patient, { low: view.name === 'low' }); return void scene.add(sheet_.mesh); }
   const c = regionPos('chest'), nx = 64, nz = 84, w = 1.15, l = 1.5, z0 = c.z - 0.12, g = new THREE.PlaneGeometry(w, l, nx, nz).rotateX(-Math.PI / 2).translate(regionPos('pelvis').x, 0, z0 + l / 2);
   const rc = new THREE.Raycaster(), Pp = g.attributes.position, down = new V3(0, -1, 0), H = new Float32Array(Pp.count), list = patient.proxies.filter((p) => !/head|face|neck/.test(p.userData.region));
-  for (let i = 0; i < Pp.count; i++) { rc.set(new V3(Pp.getX(i), 2, Pp.getZ(i)), down); const h = rc.intersectObjects(list, false)[0]; H[i] = h ? h.point.y + 0.05 : 0.01; }
+  for (let i = 0; i < Pp.count; i++) { rc.set(new V3(Pp.getX(i), 2, Pp.getZ(i)), down); const h = rc.intersectObjects(list, false)[0]; H[i] = h ? h.point.y + 0.05 : 0.03; }
   { const G = H.slice(), W = nx + 1; for (let i = 0; i < G.length; i++) for (const d of [-1, 1, -W, W, -W - 1, W + 1, -W + 1, W - 1]) if (G[i + d] !== undefined && Math.abs(((i + d) % W) - (i % W)) < 2) H[i] = Math.max(H[i], G[i + d]); }
   for (let k = 0; k < 14; k++) for (let i = 0; i < H.length; i++) { const W = nx + 1, x = i % W, n = [x ? H[i - 1] : H[i], x < nx ? H[i + 1] : H[i], H[i - W] ?? H[i], H[i + W] ?? H[i]]; H[i] = Math.max(H[i], (n[0] + n[1] + n[2] + n[3]) / 4 - 0.004); }
   for (let i = 0; i < Pp.count; i++) { const x = Pp.getX(i), z = Pp.getZ(i); Pp.setY(i, H[i] + 0.006 + 0.0045 * (Math.sin(x * 41 + z * 23) + Math.sin(x * 27 - z * 49 + 1) * 0.8 + Math.sin(x * 90 + z * 71) * 0.4)); }
@@ -1078,10 +1080,10 @@ function now(l) {
 /* ---------- helping with a birth (only with the pregnancy pack on) ---------- */
 /** Kneel at their feet, with a sheet over them. Everything is felt or heard; nothing under the sheet is ever shown. */
 function attend() {
-  if (!claim(2)) return; dropHands(); endHold(getHold('birth')); const q = world.near(0.12, 1.32, 0.25, 1), go = () => {
-    player.kneel = true; const start = () => { focus = () => new V3(0, 0.3, 0.55); startHold({ id: 'birth', hands: 2, short: S.birth.baby ? 'with the baby' : 'under the sheet', label: S.birth.baby ? 'With both of them' : 'Helping with the birth', region: 'pelvis', endLabel: 'Leave them',
-      place: () => (S.birth.hand || S.birth.baby ? [{ p: new V3(0.05, 0.22, 0.72) }] : []) }); log('birth', 'Got into place to help with the birth', { do: 'ready' }); };
-    if (S.covered || S.birth.sheet) return start(); task('Covering them with a sheet', 1.6, 10, 2, () => { S.birth.sheet = S.covered = true; if (S.pose !== 'on their back' && S.pose !== 'supine') reposition('on their back', POSES.supine); S.covered = true; drape(); sfx.cloth(); start(); });
+  if (!claim(2)) return; dropHands(); endHold(getHold('birth')); const q = world.near(0.12, 1.45, 0.25, 1), go = () => {
+    player.kneel = true; const start = () => { focus = () => (S.birth.baby ? cradle() : new V3(0, 0.35, 0.5)); startHold({ id: 'birth', hands: 2, short: S.birth.baby ? 'with the baby' : 'under the sheet', label: S.birth.baby ? 'With both of them' : 'Helping with the birth', region: 'pelvis', endLabel: 'Leave them',
+      place: () => (S.birth.baby && !S.birth.baby.chest ? [{ p: cradle().add(new V3(0.08, 0, 0.06)) }] : []) }); log('birth', 'Got into place to help with the birth', { do: 'ready' }); };
+    if (S.covered || S.birth.sheet) return start(); task('Covering them with a sheet', 1.6, 10, 2, () => { S.birth.sheet = S.covered = true; if (S.pose !== 'birth') reposition('birth', POSES.birth, 'Helped them lie back, with their knees bent'); S.covered = true; drape(); redrape = 1.2; sfx.cloth(); start(); });
   };
   player.kneel = false; walk = { x: q.x, z: q.z, then: go }; focus = () => regionPos('pelvis');
 }
@@ -1091,14 +1093,14 @@ function birthDo(id) {
   const b = S.birth, live = P, run = () => {
     if (P !== live || S.birth !== b) return; const r = BIRTH.act(b, id); log('birth', DID[id], { do: id, ...(r.harm && { harm: r.harm }), ...(id === 'hand' && { on: b.hand }) }); if (r.text) say(r.text);
     if (id === 'push') say('Push, with this one! Chin down, keep going!', 'You'); if (id === 'pant') { say('Don’t push. Pant for me, short breaths.', 'You'); setTimeout(() => P === live && patientSays('Hoo, hoo, hoo…'), 1200); } if (id === 'nurse') say('You can try nursing them, if you’d like.', 'You');
-    if (id === 'back' || (id === 'pull' && r.harm)) patientSays('Aah! Stop, stop!'); if (id === 'time') { sfx.write(); S.notes.push({ time: ui.time(S.t), text: 'Baby born', at: S.t }); } if (id === 'cpr') newbornCPR(); drawHolds();
+    if (id === 'back' || (id === 'pull' && r.harm)) patientSays('Aah! Stop, stop!'); if (id === 'time') { sfx.write(); S.notes.push({ time: ui.time(S.t), text: 'Baby born', at: S.t }); } if (id === 'cpr') newbornCPR(); if (id === 'chest') focus = () => patient.mark('sternum').clone(); drawHolds();
   };
   const t = TASKS_[id]; if (!t || (id === 'slip' && !(b.loop && b.stage === 'head')) || (id === 'bag' && b.placenta !== 'out')) return run(); if (S.task) return; S.task = { label: t[0], play: t[1], game: t[2], hands: 0, done: run, f: 0 }; sfx.cloth();
 }
 /** Two fingers and tiny puffs. */
 function newbornCPR() {
   endHold(getHold('birth')); const b = S.birth, tell = () => { if (b.baby.cries) { endHold(getHold('newborn')); attend(); } };
-  startHold({ id: 'newborn', hands: 2, short: 'doing CPR on the baby', label: 'CPR on the baby', region: 'pelvis', keys: [['Space', 'Push down, two fingers'], ['R', 'Give a tiny puff']], n: 0, press: 0, at: S.t, endLabel: 'Stop', place() { return [{ p: new V3(0, 0.2 - this.press * 0.012, 0.74), tip: true }]; },
+  startHold({ id: 'newborn', hands: 2, short: 'doing CPR on the baby', label: 'CPR on the baby', region: 'pelvis', keys: [['Space', 'Push down, two fingers'], ['R', 'Give a tiny puff']], n: 0, press: 0, at: S.t, endLabel: 'Stop', place() { return [{ p: cradle().add(new V3(0, 0.07 - this.press * 0.012, 0.03)), tip: true }]; },
     key(d, k) { if (!d) return; if (k === 'R') { sfx.breathIn(); BIRTH.revive(b, 'breath'); } else { this.n++; this.press = 1; sfx.compress(); BIRTH.revive(b, 'push'); } tell(); }, update(dt) { this.press = Math.max(0, this.press - dt * 6); }, end() { if (this.n) log('birth', `Did ${this.n} compressions on the baby`, { do: 'pushes', count: this.n, t: this.at }); } });
 }
 const CRY = ['Ohh… here’s another one!', 'It’s coming, it’s coming!', 'Aaah! I can’t do this!', 'Oh… oh no… here it comes!'];
@@ -1106,12 +1108,14 @@ const CRY = ['Ohh… here’s another one!', 'It’s coming, it’s coming!', 'A
 function birthing(dt) {
   const b = S.birth; if (!b || P.arrest) return; for (const e of BIRTH.tick(b, dt)) {
     if (e === 'tight') { patientSays(rand(CRY)); P.hr += 8; } if (e === 'show') { turned('babyShows', 'The baby started to show'); patientSays('I have to push. I have to push!'); } if (e === 'head') { turned('babyHead', 'The head was born', { torn: b.torn }); patientSays('It burns! Aah, it burns!'); }
-    if (e === 'born') { turned('born', 'The baby was born'); sfx.cloth(); baby_ ??= newborn(); baby_.userData.tint(0); scene.add(baby_); setTimeout(() => S.birth === b && patientSays(b.baby.cries ? 'Oh! Oh, hi, baby…' : 'Is it okay? Why isn’t it crying?'), 2600); }
+    if (e === 'born') { turned('born', 'The baby was born'); sfx.cloth(); setTimeout(() => S.birth === b && patientSays(b.baby.cries ? 'Oh! Oh, hi, baby…' : 'Is it okay? Why isn’t it crying?'), 2600); }
     if (e === 'cry') { sfx.wail(0.9); turned('babyCry', 'The baby cried'); } if (e === 'placenta') { turned('placenta', 'The placenta came out'); patientSays('Something else is coming… oh. It’s out.'); } if (e === 'gush') { turned('gush', 'Heavy bleeding started after the birth'); patientSays('I feel… really dizzy.'); }
   }
-  if (b.lost) { P.volume -= b.lost; b.lost = 0; } if (baby_?.parent && b.baby) { const n = b.baby, p = n.chest ? patient.mark('sternum').add(new V3(0, 0.07, 0.03)) : new V3(0, getHold('birth') || getHold('newborn') ? 0.16 : 0.09, 0.74); baby_.position.lerp(p, Math.min(1, dt * 5) || 1); baby_.userData.tint(n.cries ? Math.min(1, (n.pink = (n.pink ?? 0) + dt / 8)) : 0); if (n.cries && S.t - (n.last ?? 0) > (n.chest ? 26 : 11)) { n.last = S.t; sfx.wail(n.chest ? 0.25 : 0.6); } }
+  if (b.lost) { P.volume -= b.lost; b.lost = 0; } if (baby_ && b.baby) { const n = b.baby, g = baby_.group, p = n.chest ? patient.mark('sternum').add(new V3(0, 0.1, 0.02)) : cradle(); if (!g.parent) { g.position.copy(p); scene.add(g); } g.position.lerp(p, Math.min(1, dt * 5)); g.rotation.x = -Math.PI / 2 + (n.chest ? 0.6 : 0.12); baby_.blue = n.cries ? 1 - Math.min(1, (n.pink = (n.pink ?? 0) + dt / 8)) : 1; baby_.crying = !!n.cries && S.t - (n.last ?? 0) < 3; baby_.tick(dt); if (n.cries && S.t - (n.last ?? 0) > (n.chest ? 26 : 11)) { n.last = S.t; sfx.wail(n.chest ? 0.25 : 0.6); } }
 }
 let baby_ = null;
+/** Where the baby lies while you look after them: on the end of the sheet, or a little higher in your hands. */
+const cradle = () => new V3(0, getHold('birth') ? 0.2 : 0.1, Math.max(patient.worldOf('footL').z, patient.worldOf('footR').z) + 0.2);
 
 /* ---------- blows, thrusts and what's in the mouth ---------- */
 const BLOW = { back: ['blows', 'Back blows', 'back', 'back blow'], belly: ['belly', 'Abdominal thrusts', 'abdomen', 'abdominal thrust'], chest: ['thrust', 'Chest thrusts', 'chest', 'chest thrust'] };
@@ -1526,13 +1530,25 @@ function openNotes() {
   $('nf').onsubmit = (e) => { e.preventDefault(); if (!$('nx').value.trim()) return $('nx').focus(); S.notes.push({ time: $('nt').value.trim() || '--:--', text: $('nx').value.trim(), at: S.t }); S.draft = null; sfx.write(); openNotes(); };
   setTimeout(() => $('nt')?.focus(), 0);
 }
+/* ---------- the drill where you're the one choking ---------- */
+let alone = null;
+function startAlone() { alone = createAlone(); sfx.choke(); drawAlone(); }
+function endAlone() { alone = null; $('faint').hidden = true; hidePanels(); }
+function pushAlone() { if (!alone || alone.over || !alone.at) return; thrust(alone); jolt = 0.6; if (alone.over) { sfx.cough(); setTimeout(sfx.gasp, 700); } else sfx.thump(); drawAlone(); }
+function drawAlone() {
+  const a = alone, m = a.over && aloneMarks(a);
+  show('ALONE', { title: a.over ? (a.over === 'clear' ? 'You can breathe again' : 'You passed out') : 'You can’t breathe, and nobody is near you', cls: 'alone', close: endAlone, make: (b) => (m
+    ? `<ul>${m.map(([label, why, ok]) => `<li class="st-${ok ? 'done' : 'missed'}"><b>${ok ? '✓' : '✗'} ${label}</b><br><span>${why}</span></li>`).join('')}</ul><p class="txt">See a doctor afterwards. Thrusts can cause injuries inside that you don’t feel.</p>${b({ label: 'Again', run: startAlone })}${b({ label: 'Back to the practice ground', run: endAlone })}`
+    : `<p class="feel" aria-live="polite">${a.last}</p>${DOES.map(([id, label]) => b({ label, on: a.at === id, run: () => { does(a, id); if (id === 'cough') sfx.choke(); drawAlone(); } })).join('')}${a.at ? b({ nokey: true, html: `${ui.kbd('Space')}<span>Push hard, inward and upward</span>`, run: pushAlone }) : ''}`) });
+  ui.active.outside = () => {};
+}
 function openPractice() {
   const pre = (label, o) => ({ label, on: S.preset === label, run: () => { S.preset = label; resetPatient(o); openPractice(); } });
   const seq = sequence(S.events, { alert: P.loc === 'A', trauma: !S.sit || wholeBody(S.sit) }), sg = signs(P);
   show('K', { title: 'Practice patient', cls: 'side', rows: [
     { text: 'Change the patient to try different things. This panel won’t be in the real game.' },
     ...(S.sit ? [] : [pre('Healthy and alert', {})]), pre('Bleeding forearm', { wound: 'forearmL' }), pre('Closed fracture, right forearm', { injury: 'forearmR' }), { label: 'Hidden injury, somewhere random', on: S.preset === 'hidden', run: () => { S.preset = 'hidden'; resetPatient(hidden()); openPractice(); } }, pre('Unresponsive, breathing', { base: { loc: 'U', rr: 11 } }), pre('Not breathing, has a pulse', { base: { loc: 'U', rr: 0 }, o2: 82 }), pre('Cardiac arrest', { arrest: true }),
-    { sec: 'Things to feel' }, ...DRILLS.map(([label, o]) => pre(label, o)), { label: 'Any of these, without telling you', on: S.preset === 'drill', run: () => { S.preset = 'drill'; resetPatient(randomDrill()); openPractice(); } }, { sec: 'Things to see or hear' }, ...SIGHTS.map(([label, o]) => pre(label, o)), { label: 'Any of these, without telling you ', on: S.preset === 'sight', run: () => { S.preset = 'sight'; resetPatient(rand(SIGHTS)[1]); openPractice(); } }, ...(lungsOn() ? [{ sec: 'Things to hear with a stethoscope' }, ...LISTENS.map(([label, o]) => pre(label, o)), { label: 'Any of these, without telling you  ', on: S.preset === 'listen', run: () => { S.preset = 'listen'; resetPatient(rand(LISTENS)[1]); openPractice(); } }] : []), { sec: 'Change them' },
+    ...(S.sit ? [] : [{ sec: 'Yourself' }, { label: 'You’re choking, alone', run: startAlone }]), { sec: 'Things to feel' }, ...DRILLS.map(([label, o]) => pre(label, o)), { label: 'Any of these, without telling you', on: S.preset === 'drill', run: () => { S.preset = 'drill'; resetPatient(randomDrill()); openPractice(); } }, { sec: 'Things to see or hear' }, ...SIGHTS.map(([label, o]) => pre(label, o)), { label: 'Any of these, without telling you ', on: S.preset === 'sight', run: () => { S.preset = 'sight'; resetPatient(rand(SIGHTS)[1]); openPractice(); } }, ...(lungsOn() ? [{ sec: 'Things to hear with a stethoscope' }, ...LISTENS.map(([label, o]) => pre(label, o)), { label: 'Any of these, without telling you  ', on: S.preset === 'listen', run: () => { S.preset = 'listen'; resetPatient(rand(LISTENS)[1]); openPractice(); } }] : []), { sec: 'Change them' },
     { label: 'Someone new', run: () => { S.preset = 'Healthy and alert'; resetPatient({ person: nextPerson() }); openPractice(); } },
     { label: 'Randomize pulse and breathing', run: () => { P.base.hr = P.hr = Math.round(52 + Math.random() * 80); if (P.base.rr) P.base.rr = P.rr = Math.round(9 + Math.random() * 20); say('New values set. Count them yourself, then check.'); openPractice(); } },
     { label: S.truth ? 'Hide the true values' : 'Show the true values', run: () => { S.truth = !S.truth; openPractice(); } },
@@ -1594,10 +1610,11 @@ function resetPatient(o) {
   hush(); S.chat = []; [...S.holds].forEach(endHold); S.task = null; { const n = S.rolled; S.rolled = null; if (n && npcs.includes(n)) give(n, null); } S.feel = S.felt = null; hover = null; S.blood = [0, 0]; zoom = null; S.mouthUntil = S.breaths = 0;
   S.level = S.sit?.level ?? S.set.level; P = createPatient({ solid: o.solid, base: o.base, age: o.age, volume: o.volume, internal: o.internal, opioid: o.opioid, fluid: o.fluid ? 1 : 0, look: { ...o.look, pin: o.pin } }); S.sized = null; S.jelly = false; S.popped = null; S.opened = {}; if (o.o2) P.o2 = o.o2;
 if (o.arrest) { P.arrest = true; P.loc = 'U'; P.o2 = 90; }
-  baby_?.removeFromParent(); S.birth = S.sit?.birth && o.birth ? BIRTH.createBirth(S.sit.birth) : null; S.covered = false; drape(); S.pads = []; S.prep = new Set(); S.splints = {}; S.slings = {}; S.maskOn = false; S.item = null; S.exposed = {}; S.events = S.events.filter((e) => ['scan', 'gloves', '911'].includes(e.id));
+  baby_?.dispose(); baby_ = null; S.birth = S.sit?.birth && o.birth ? BIRTH.createBirth(S.sit.birth) : null; S.covered = false; drape(); S.pads = []; S.prep = new Set(); S.splints = {}; S.slings = {}; S.maskOn = false; S.item = null; S.exposed = {}; S.events = S.events.filter((e) => ['scan', 'gloves', '911'].includes(e.id));
   if (S.building) patient = null;
   { let person = o.person ?? patient.person; for (let i = 0; o.short && i < 60 && /long|bob|braid|bangs|pony/.test(person.look.hair ?? ''); i++) person = nextPerson(); // so the ears show
     patient?.dispose(); patient = new Human({ person, pose: poseOf(o.pose ?? 'supine') }); scene.add(patient.group); if (o.chest?.chain) patient.addNecklace?.({ metal: o.chest.chain }); }
+  if (S.birth) { const b = S.birth; createNewborn({ kin: patient.person.look.kin }).then((n) => { if (S.birth === b) baby_ = n; else n.dispose(); }).catch(console.error); }
   const wr = o.wound?.region ?? o.wound, ij = o.injury?.region ?? o.injury;
   if (o.wound) { P.wound = { region: wr, rate: o.wound.rate ?? o.rate ?? 230, spread: 0.16, pooled: 0, pt: o.wound.spot ? { region: wr, rest: o.wound.spot } : patient.surface(wr, o.wound.at), at: o.wound.at, object: o.wound.object, open: o.wound.open }; P.wound.vessel = o.wound.vessel ?? vesselOf(P.wound.rate); patient.setWound(P.wound.pt); }
   if (o.injury) { P.injury = { region: ij, kind: o.injury.kind ?? o.kind ?? 'fracture', bone: o.injury.bone, pt: o.injury.at ? { region: ij, rest: o.injury.at } : patient.surface(ij) }; if (P.injury.bone && P.wound) { P.wound.pt = P.injury.pt = { ...P.wound.pt }; } }
@@ -1776,6 +1793,7 @@ addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key.length === 1 ? (e.key === ' ' ? 'Space' : e.key.toUpperCase()) : e.key;
   if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Backspace', "'", '/'].includes(k)) e.preventDefault();
+  if (alone && k === 'Space') { if (!e.repeat) pushAlone(); return; }
   if (k === 'F') { S.fast = true; return; }
   if (['Space', 'R', 'U', 'Enter'].includes(k)) { if (!e.repeat && holdKey(k, true)) { e.preventDefault(); return; } if (k === 'Space') return; }
   if (e.repeat) return;
@@ -2014,6 +2032,8 @@ function tick(dt, ms) {
   if (T) { rate = T.game / T.play; T.f = Math.min(1, T.f + dt / T.play); T.on?.(T.f); ui.task(T); if (T.f >= 1) { S.task = null; ui.task(null); T.done(); drawHolds(); } } else if (S.fast) rate = 20;
   $('fast').hidden = !(S.fast && !T); const gdt = S.running && !paused() && !S.over && !S.handing ? dt * rate : 0; S.t += gdt;
   if (S.running && S.over) { player.eye += (0.4 - player.eye) * Math.min(1, dt * 5); camera.position.y = player.y + player.eye; } else if (S.running) { movePlayer(dt); if (!T) for (const h of [...S.holds]) { h.t += gdt; h.update?.(h.id === 'cpr' || h.id === 'tie' || h.id === 'cap' ? dt : gdt); } } else { const a = ms / 9000; camera.position.set(Math.cos(a * 0.35 + 0.7) * 3.4, 1.55, Math.sin(a * 0.35 + 0.7) * 3.4); camera.lookAt(0.2, 0.25, -0.1); }
+  if (redrape > 0 && (redrape -= dt) <= 0) drape();
+  if (alone) { const was = alone.over; if (S.panel !== 'ALONE') alone = null; else tickAlone(alone, dt); $('faint').hidden = !alone; if (alone) { $('faint').style.setProperty('--f', fading(alone).toFixed(3)); if (alone.over !== was) drawAlone(); } }
   simulate(gdt, dt); mci.tick(S.running && S.walked ? gdt : 0, dt); patient.update(dt); patient.group.updateMatrixWorld(true);
   npcs.forEach((n) => { tickNPC(n, S.fast ? Math.min(0.3, dt * 6) : T ? Math.min(0.3, dt * Math.min(6, rate)) : dt); n.h.update(dt); }); tickMedics(dt);
   if (S.running && S.sit) tickTrouble(gdt); world.held = !!helperHas('traffic'); const live = S.running && !S.ended && !S.over && gdt > 0; world.tick(ms / 1000, live || !S.running ? dt : 0, live ? player : null, camera.position); if (live && world.lanes.length) audio.passing(world.loudest); audio.listening(S.holds.some((h) => /^(pulse|watch|cuff|listen)$/.test(h.id)), getHold('listen')?.held ? 0.35 : 0.12); flashT = Math.max(0, flashT - dt); tickFeel(dt); drawClose(dt); if (S.running) placeHands(dt);
