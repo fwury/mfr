@@ -256,6 +256,12 @@ export const CARE = {
   flush: ['Rinsed the chemical off with plenty of water', 'It keeps doing harm until it’s gone.', 9, (l) => l.all('rinse', (e) => e.region === l.site)[1] ?? null, 300, 5],
   undress: ['Moved contaminated clothing out of the way', 'It holds the chemical against the skin.', 9, (l) => (/hand|face/.test(l.site ?? '') ? 'skip' : l.first('expose', (e) => e.region === l.site || e.regions?.includes(l.site)) ?? (l.first('rinse', (e) => e.region === l.site) ? 'skip' : null)), 180, 2], // water only goes on bare skin, so there was nothing in the way
   burnCover: ['Covered it with a loose, dry dressing', 'It protects the skin without sticking or squeezing.', 9, (l) => l.first('dressing', (e) => e.region === l.site), 900, 3],
+  leaveLoad: ['Left the weight on their leg', 'On an arm or leg, it stays until paramedics are there. Letting go suddenly can start bleeding and send poisons to the heart.', 10, (l) => !l.first('lift') || null, 9999, 5],
+  liftLoad: ['Got the weight off their chest', 'They can’t breathe in under it. On the head, neck, chest or belly, it comes off as soon as it’s safe.', 10, (l) => l.first('lift'), 90, 7],
+  onFeet: ['Let them stay on their feet', 'Someone who is already up and walking doesn’t need to be laid down.', 10, (l) => (l.turn('worse').length ? 'skip' : !l.first('move', (e) => /back|side|recovery/.test(e.text)) || null), 9999, 4],
+  solidFelt: ['Found that they were frozen stiff', 'A chest too stiff to push down is one of the few reasons not to start CPR.', 7, (l) => l.first(['solidFelt', 'feel']), 240, 5],
+  solidLeave: ['Left them as they were found', 'Moving them or working on them can’t help, and whoever investigates needs to see how they were.', 7, (l) => !l.first(['move', 'drag', 'breath', 'shock', 'partnerCPR']) || null, 9999, 6],
+  solidBack: ['Kept people back', 'Nothing should be touched, and they deserve some dignity.', 3, (l) => l.first(['crowd', 'warm']), 400, 3],
   leaveIn: ['Left the object where it was', 'Pulling it out can start heavy bleeding.', 9, (l) => !l.first('pull') || null, 9999, 3],
   around: ['Built up dressings around the object', 'It steadies the object and presses beside the wound.', 9, (l) => l.first('dressing', (e) => e.around), 420, 4],
   eyeCover: ['Covered the eye without pressing on it', 'Padding goes around the object, not on it.', 9, (l) => l.first('dressing', (e) => e.region === 'face' && e.around), 480, 4],
@@ -322,7 +328,7 @@ export const CATEGORY = { scene: 'Scene safety and consent', primary: 'Primary s
 
 /** The marking sheet for one call. c: { sit, events, notes, end, kit, hazards, handover, turns } */
 export function mark(c) {
-  const l = new Log(c), K = l.case, items = [], crit = [], s0 = l.sit.base, dead = l.arrestAt !== null && (!!l.sit.arrest || l.end - l.arrestAt > 45) /* no time to act on one in the last moments */, early = dead && l.arrestAt - l.t0 < 90;
+  const l = new Log(c), K = l.case, items = [], crit = [], s0 = l.sit.base, solid = !!l.sit.solid, dead = !solid && l.arrestAt !== null && (!!l.sit.arrest || l.end - l.arrestAt > 45) /* no time to act on one in the last moments */, early = dead && l.arrestAt - l.t0 < 90;
   /** Alone with someone who needs a breath every 5 seconds, there's no time for anything else. */
   const choked = !dead && !!l.sit.block && !l.turn('cleared').length && l.ev.length > 1 && /[PU]/.test(l.ev.at(-1).s?.loc ?? ''); // CPR until it comes out leaves no time for the rest
   const whole = wholeBody(l.sit), breathing = !l.mfr && !dead && K.care.includes('breaths') && s0.rr < 10;
@@ -340,7 +346,7 @@ export function mark(c) {
     if (dead) add('primary', 'Got them out of the car', 'CPR only works on a flat, firm surface.', 3, out, 100, 7, l.came); else if (out && !l.blaze) { const it = add('treatment', 'Took them out of the car when nothing was threatening them', 'With a possible spinal injury, they stay where they are, with the head held still, until paramedics come. Only danger, or a need for CPR, makes it worth moving them.', 3, null, 9999, 5); it.harm = true; it.at = out.t; }
   }
   { const pull = l.first('drag'); if (l.blaze) add('scene', 'Got them away from the fire', 'It was spreading, and nothing nearby could stop it. Danger is the one good reason to move someone first.', 3, l.first(['drag', 'move'], (e) => e.clear), inCar ? 110 : 80, 6, l.came); else if (pull && !dead) { const it = add('treatment', 'Dragged them when nothing was threatening them', 'Moving someone can make an injury worse. Only danger makes it worth it.', 3, null, 9999, K.spine ? 5 : 3); it.harm = true; it.at = pull.t; } }
-  for (const h of l.hazards ?? []) { const e = h.control ? l.first('control', (x) => x.text.toLowerCase().includes(h.control.toLowerCase())) : /traffic|sleds/.test(h.kind) ? l.first('guard') : 'skip'; add('scene', HAZARD_DONE[h.kind] ?? 'Made the hazard safe', 'You can’t help if you’re hurt, and it still threatened everyone there.', 3, e, 90, 4, h.from); }
+  for (const h of l.hazards ?? []) { let e = h.control ? l.first('control', (x) => x.text.toLowerCase().includes(h.control.toLowerCase())) : /traffic|sleds/.test(h.kind) ? l.first('guard') : 'skip'; if (h.kind === 'leak') e ??= l.first('drag', (x) => x.dist > 3); add('scene', HAZARD_DONE[h.kind] ?? 'Made the hazard safe', 'You can’t help if you’re hurt, and it still threatened everyone there.', 3, e, 90, 4, h.from); }
   for (const w of l.turn('worried').slice(0, 1)) if (l.end - w.t > 45) add('scene', 'Settled the upset bystander', 'Calm words or a small job usually do it, and then you can get on with helping.', 3, l.after(w.t).find((e) => /^(calm|aedSent|crowd|guard|handHead)$/.test(e.id) || (e.id === '911' && /bystander/.test(e.text))), 60, 4, w.t);
   for (const w of l.turn('hostile').slice(0, 1)) { if (l.end - w.t > 30) add('scene', 'Kept your distance from the aggressive bystander', 'You can’t help anyone if you’re hurt.', 3, l.after(w.t).find((e) => e.id === 'backedOff'), 60, 4, w.t); if (l.end - w.t > 60) add('scene', 'Asked for the police', 'They’re the right service for this.', 3, l.first('police'), 90, 4, w.t); }
   for (const w of l.turn('lash').slice(0, 1)) { const on = l.after(w.t).filter((e) => e.t < w.t + 14 && e.t > w.t + 2 && isHands(e)); add('scene', 'Gave them room when they lashed out', 'Confused people calm faster when nobody is holding them.', 3, on.length ? null : true, 9999, 3); }
@@ -372,7 +378,7 @@ export function mark(c) {
 
   /* life threats belong to the primary survey, whatever caused them */
   const low = l.mfr && !dead && (s0.o2 ?? 98) < 90 && l.sit.condition !== 'copd' && l.sit.condition !== 'choking', more = [...(l.sit.fluid && !(l.sit.arrest && !l.mfr) ? ['clearAir'] : []), ...(l.mfr && l.sit.internal && l.sit.injury?.region === 'pelvis' ? ['binder'] : []), ...(low && !K.care.includes('oxygenHigh') ? ['oxygenLow'] : [])];
-  const LIFE = ['cpr', 'breaths', 'openAir', 'bleed', 'cspine', 'aed', 'thrusts', 'chokeCPR', 'cough', 'epi', 'clearAir'], care = [...new Set([...K.care, ...more, ...(dead ? ['cpr', 'aed'] : [])])].filter((k) => !(l.sit.condition === 'drowning' && k === 'breaths' && s0.rr > 0 && !l.sit.arrest) && !(dead && k === 'warm') && !l.refused);
+  const LIFE = ['cpr', 'breaths', 'openAir', 'bleed', 'cspine', 'aed', 'thrusts', 'chokeCPR', 'cough', 'epi', 'clearAir'], care = [...new Set([...K.care, ...more, ...(dead ? ['cpr', 'aed'] : [])])].filter((k) => !(l.sit.condition === 'drowning' && k === 'breaths' && s0.rr > 0 && !l.sit.arrest) && !(dead && k === 'warm') && !(dead && early && (k === 'cspine' || k === 'bleed' && (l.sit.wound?.rate ?? 0) < 100)) /* CPR leaves no hands for them */ && !l.refused);
   for (const k of care) { const [label, why, src, find, late, w] = CARE[k]; if (l.awake < 100 && s0.loc === 'A' && /^(fast|onset|chestQ|headQ|askSugar|calm|coach|whatPoison|inhaler|nitro)$/.test(k)) continue; const e = find(l); const it = add(LIFE.includes(k) ? 'primary' : 'treatment', label, why, src, e, late, w, e?.from ?? (/^(cpr|aed)$/.test(k) && dead ? l.cprFrom : l.t0)); if (it) it.key = k; }
   /* the chest under the pads */
   if (dead) {
@@ -455,6 +461,7 @@ export function mark(c) {
   const told = l.all('report').map((e) => [e, claimTrue(e.claim, e.s, l.sit.age)]).filter((x) => x[1] !== null); if (told.length) { const bad = told.filter((x) => !x[1]); add('communication', bad.length ? `Told 911 something that wasn’t right: ${bad[0][0].claim}` : 'What you told 911 was right', 'Paramedics plan around it.', 9, bad.length ? null : true, 9999, 2); }
   if (c.handover) { const h = c.handover, it = add('communication', `Handover to paramedics (${h.right} of ${h.of} right${h.wrong ? `, ${h.wrong} wrong` : ''})`, 'A wrong fact does more harm than “I didn’t check”.', 6, h.score >= 0.8 || null, 9999, 6); it.part = h.score; }
 
+  if (solid) items.splice(0, items.length, ...items.filter((i) => i.key || i.cat === 'scene' && !/consent|who you are|not to move/.test(i.label) || /^(Checked if they respond|Checked breathing for|Checked the pulse for|Called 911|Wrote timed notes|Handover|What you told|Told 911)/.test(i.label))); // nothing else applies to someone who can’t be helped
   /* critical errors */
   const hurt = l.first('hurt'); if (hurt) crit.push({ label: /patient/.test(hurt.text) ? 'Left them in danger' : 'Walked into danger', why: hurt.text, at: hurt.t });
   const need = (k) => items.find((i) => i.label === CARE[k][0]), slow = (k, secs) => { const i = need(k); return i && (i.state === 'missed' || i.secs > secs); };
@@ -464,7 +471,7 @@ export function mark(c) {
     if (!dead && s0.rr <= 6 && l.end - l.t0 > 180 && care.includes('breaths') && slow('breaths', 180)) crit.push({ label: 'No breaths for someone who wasn’t breathing properly', why: CARE.breaths[1] });
     if ((l.sit.wound?.rate ?? 0) >= 150 && l.end - l.t0 > 180 && care.includes('bleed') && slow('bleed', 180)) crit.push({ label: 'Severe bleeding left for more than 3 minutes', why: CARE.bleed[1] });
     if ((K.call === true || l.stands) && !nine && l.end - l.t0 > 180) crit.push({ label: 'Didn’t call 911', why: 'This needed paramedics.' });
-    const mv = l.first('move'), held = mv?.s?.head; if (K.spine && s0.loc === 'A' && mv && !mv.car && !held && !dead && !l.blaze && !(/[PU]/.test(mv.s?.loc) && /side|recovery/.test(mv.text))) crit.push({ label: 'Moved a possible spinal injury without holding the head', why: 'There was no danger that made it necessary.', at: mv.t });
+    const mv = l.first('move'), held = mv?.s?.head; if (K.spine && s0.loc === 'A' && mv && !mv.car && !mv.sat && !held && !dead && !l.blaze && !(/[PU]/.test(mv.s?.loc) && /side|recovery/.test(mv.text))) crit.push({ label: 'Moved a possible spinal injury without holding the head', why: 'There was no danger that made it necessary.', at: mv.t });
     { const b = l.born('born'), cry = l.born('babyCry'), did = b && l.birth('cpr', b.t); if (b && l.sit.birth?.kind === 'flat' && (cry?.t ?? l.end) - b.t > 120 && !(did && did.t - b.t < 120)) crit.push({ label: 'No CPR for a newborn who wasn’t breathing', why: CARE.birthCPR[1], at: b.t }); }
     const dr = l.first('drink'); if (dr && dr.s && (dr.s.loc !== 'A' || dr.s.blocked)) crit.push({ label: 'Gave a drink to someone who couldn’t swallow safely', why: 'It can go into the lungs.', at: dr.t });
   }
@@ -479,7 +486,7 @@ const BIRTH_HARM = {
   pull: ['Pulled on the baby or the cord', 'Never pull. It can tear the cord or hurt the baby.', 15], back: ['Tried to push it back inside', 'It can cut off the baby’s blood.', 15], touch: ['Put pressure on the cord or the arm', 'Touching it can cut off the baby’s blood, or start them breathing too soon.', 15],
   strain: ['Told them to push with the cord or an arm showing', 'Pushing squeezes the cord. They need to pant until help comes.', 15], tie: ['Tied the cord when nothing called for it', 'With paramedics on the way and no heavy bleeding, leave it alone.', 15], cpr: ['Started compressions on a baby who was breathing', 'A crying baby is breathing.', 15],
 };
-const HAZARD_DONE = { traffic: 'Had the traffic stopped', sleds: 'Had the sleds stopped', gas: 'Got rid of the gas', fire: 'Turned off the stove', electric: 'Turned off the power', machine: 'Stopped the machine' };
+const HAZARD_DONE = { leak: 'Shut off the leaking gas, or moved well away from it', traffic: 'Had the traffic stopped', sleds: 'Had the sleds stopped', gas: 'Got rid of the gas', fire: 'Turned off the stove', electric: 'Turned off the power', machine: 'Stopped the machine' };
 
 /** Was something told to 911 true at the time? null if it can't be judged. */
 export function claimTrue(claim, s, age = 40) {
@@ -523,6 +530,7 @@ export function gradeHandover(f, c, now) {
   const did = GIVEN.filter(([k, , ids]) => k !== 'refused' || (!l.stands && f.given?.includes('refused'))).filter(([, , ids]) => l.ev.some((e) => ids.includes(e.id) || (e.id === 'partner' && ids.includes(e.task)))).map((g) => g[0]), said = f.given ?? [], name = (a) => a.map((k) => GIVEN.find((g) => g[0] === k)?.[1] ?? k).join(', '); row('Treatment', said.includes('none') ? 'Nothing given' : name(said), name(did) || 'Nothing given', said.includes('none') ? !did.length : said.every((k) => did.includes(k)) && did.filter((k) => !said.includes(k)).length <= Math.floor(did.length / 3), 2);
   if (l.sit.base.loc === 'A' && !l.sit.mute && !l.sit.arrest) for (const [k, label, id] of [['allergies', 'Allergies', 'sampleA'], ['medications', 'Medications', 'sampleM'], ['history', 'Medical history', 'sampleP']]) row(label, f[k], l.sit.facts[k], matches(f[k], l.sit.facts[k]), 1, !!l.first(id));
   if (l.stands) for (let i = rows.length; i--;) if (/^(Pulse|Skin|Blood pressure|SpO₂|Allergies|Medications|Medical history)$/.test(rows[i].name) && /missing|unknown/.test(rows[i].state)) rows.splice(i, 1); // you can't check what they won't let you
+  if (l.sit.solid) for (let i = rows.length; i--;) if (/^(Skin|Blood pressure|SpO₂|GCS)$/.test(rows[i].name)) rows.splice(i, 1); // nothing there to measure
   const val = { right: 1, unknown: 0.25, missing: 0, unchecked: -0.5, wrong: -1 }, of = rows.reduce((n, r) => n + r.w, 0), got = rows.reduce((n, r) => n + r.w * val[r.state], 0);
   return { rows, right: rows.filter((r) => r.state === 'right').length, wrong: rows.filter((r) => /wrong|unchecked/.test(r.state)).length, of: rows.length, score: Math.max(0, Math.min(1, got / (of * 0.92))) };
 }
