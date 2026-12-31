@@ -716,7 +716,8 @@ export class Human {
     if (this.mouthful === kind) return; this.mouthful = kind; if (!kind) return this.remove('inMouth'); const m = solid(new THREE.SphereGeometry(kind === 'food' ? 0.0095 : 0.0165, 16, 10).scale(1, kind === 'food' ? 0.8 : 0.42, 0.7), kind === 'food' ? '#8a5230' : '#a08a4c'); m.material.roughness = 0.25; m.castShadow = false; m.scale.setScalar(this.faceSize);
     m.position.copy(this.onHead(MARK.mouth)).add(V3(0, kind === 'food' ? -0.004 : -0.008, -0.016)); this.bone('head').add(m); this.put('inMouth', m);
   }
-  setSigns(s) { Object.assign(this.signs, s); }
+  /** How their skin looks. The first call sets it at once, because it was like that before you came. After that it changes gradually. */
+  setSigns(s) { Object.assign(this.signs, s); if (this.signed) return; this.signed = true; for (const [n, k] of [['uPale', 'pale'], ['uCyan', 'cyan'], ['uWet', 'wet'], ['uFlush', 'flush']]) this.u[n].value = this.signs[k] ?? 0; }
   flinch(region) { this.fl = { bone: boneFor(region), s: 1 }; }
   gesture(kind, strength, secs) {
     const [l, r] = [strength].flat().length > 1 ? strength : [strength, strength].flat(); // each side can differ
