@@ -72,7 +72,7 @@ async function stage(sit) {
   if (S.duty) await joinPartner();
   if (!bagProp) { bagProp = prop('bag', 'First aid bag', firstAidBag(), 1.02, 0.72, 0.4); prop('jacket', 'Folded jacket', jacket(), 0, 0, 0.75); prop('bottle', 'Water bottle', bottle(), 0, 0); prop('boards', 'Two wooden boards', boards(), 0, 0, 0.5); }
   bagProp.group.position.set(1.02, 0, 0.72); bagProp.group.visible = !sit; for (const [id, x, z] of [['jacket', -2.6, -1.6], ['bottle', -3, 1.9], ['boards', 2.9, -2.6]]) { const p = world.near(x, z, 0.35, 1.7), o = props.find((q) => q.id === id).group; o.position.set(p.x, world.height(p.x, p.z), p.z); o.visible = true; }
-  for (const c of world.controls) prop('control', c.name, c.group, c.group.position.x, c.group.position.z, c.group.rotation.y, c.group.position.y).use = () => { if (c.off()) sfx.key(); log('control', `Used the ${c.name.toLowerCase()}`); };
+  for (const c of world.controls) prop('control', c.name, c.group, c.group.position.x, c.group.position.z, c.group.rotation.y, c.group.position.y).use = () => { if (c.off()) { sfx.key(); if (!world.hazards.some((h) => h.kind === 'machine' && h.on)) audio.machineOff(); } log('control', `Used the ${c.name.toLowerCase()}`); };
   if (sit) Object.assign(player, { x: world.start.x, z: world.start.z, yaw: S.duty ? Math.atan2(world.start.x - world.packs.x, world.start.z - world.packs.z) : world.start.yaw, pitch: S.duty ? -0.72 : -0.08 }); else Object.assign(player, { x: 1.5, z: 3.7, yaw: 0.36, pitch: -0.24 });
   Object.assign(player, { kneel: false, vx: 0, vz: 0, eye: 1.62, y: world.height(player.x, player.z) }); walk = focus = hover = null;
   world.hit = hurtBy; world.sound = (k) => sfx[k](); audio.ambience(world.sounds); drawHolds();
@@ -237,7 +237,7 @@ function drawHolds() {
   const it = S.item && !S.holds.some((h) => h.hands > 1) ? { label: `${ITEM_NAME[S.item]} in hand`, cue: ['5', 'Use it where the dot is'], endLabel: 'Put away', seq: S.itemSeq, item: true, fresh: drawHolds.drawn !== S.itemSeq } : null; if (it) drawHolds.drawn = S.itemSeq;
   const list = [...S.holds, ...(it ? [it] : [])].sort((a, b) => a.seq - b.seq);
   if (list.length) S.intro = 0;
-  ui.holds(list.length ? list : S.intro ? [{ label: '', cue: ['W A S D', 'Walk'], extra: [['Mouse', 'Look around'], ['Q E R 1–7', 'Do what’s listed beside the dot']], locked: true, fresh: S.intro === 1 }] : []); if (S.intro) S.intro = 2;
+  ui.holds(list.length ? list : S.intro ? [{ label: '', cue: ['W A S D', 'Walk'], extra: [['Mouse', 'Look around'], ['Q 1', 'Do what’s listed beside the dot']], locked: true, fresh: S.intro === 1 }] : []); if (S.intro) S.intro = 2;
   drawKit();
 }
 
@@ -372,7 +372,7 @@ function nextOptions() {
   if (!h || h.id === 'tie' || h.id === 'palms' || h.id === 'cuff') return [];
   if (h.id === 'cpr') return S.aed ? [['Open the AED', openAED, false, 'aed']] : [];
   const top = has('head') || jaw || has('mask');
-  const opt_ = (label, id, on, run, ic) => [label, on ? () => endHold(has(id)) : run, !!on, ic];
+  const opt_ = (label, id, on, run, ic, key) => [label, on ? () => endHold(has(id)) : run, !!on, ic, key];
   if (top) {
     const a = [], neck = !!has('pulse')?.neck;
     if (!has('head')) a.push(opt_('Tilt the head, lift the chin', 'airway', jaw?.how === 'tilt', () => airway('tilt'), 'tilt', 'E'));
@@ -1444,7 +1444,7 @@ function tick(dt, ms) {
   if (S.running && S.over) { player.eye += (0.4 - player.eye) * Math.min(1, dt * 5); camera.position.y = player.y + player.eye; } else if (S.running) { movePlayer(dt); if (!T) for (const h of [...S.holds]) { h.t += gdt; h.update?.(h.id === 'cpr' || h.id === 'tie' || h.id === 'cap' ? dt : gdt); } } else { const a = ms / 9000; camera.position.set(Math.cos(a * 0.35 + 0.7) * 3.4, 1.55, Math.sin(a * 0.35 + 0.7) * 3.4); camera.lookAt(0.2, 0.25, -0.1); }
   simulate(gdt, dt); patient.update(dt); patient.group.updateMatrixWorld(true);
   npcs.forEach((n) => { tickNPC(n, S.fast ? Math.min(0.3, dt * 6) : T ? Math.min(0.3, dt * Math.min(6, rate)) : dt); n.h.update(dt); }); tickMedics(dt);
-  world.held = !!helperHas('traffic'); const live = S.running && !S.ended && !S.over && gdt > 0; world.tick(ms / 1000, live || !S.running ? dt : 0, live ? player : null, camera.position); if (live && world.lanes.length) audio.passing(world.loudest); flashT = Math.max(0, flashT - dt); tickFeel(dt); drawClose(dt); if (S.running) placeHands(dt);
+  world.held = !!helperHas('traffic'); const live = S.running && !S.ended && !S.over && gdt > 0; world.tick(ms / 1000, live || !S.running ? dt : 0, live ? player : null, camera.position); if (live && world.lanes.length) audio.passing(world.loudest); audio.listening(S.holds.some((h) => /^(pulse|watch|cuff)$/.test(h.id))); flashT = Math.max(0, flashT - dt); tickFeel(dt); drawClose(dt); if (S.running) placeHands(dt);
   const lid = bagProp.group.userData.lid; lid.rotation.x += ((S.panel === 'B' ? -1.9 : 0) - lid.rotation.x) * Math.min(1, dt * 7);
   if (S.running) {
     hover = drag?.moved || T ? null : pick(); const by = getHold('hands'); const plain = by || (zoom && S.t < zoom.until) || S.feel, sp = spotUnderDot(ms), lit = sp && !plain && !SPOTS[sp.id].limb; patient.setSpotGlow(lit ? SPOTS[sp.id].at ?? sp.rest : null, /head|face|neck/.test(sp?.region) ? 0.032 : 0.055, lit && (!SPOTS[sp.id].pair && !SPOTS[sp.id].at || free() < 2) ? (sp.side === 'L' ? 1 : -1) : 0); patient.setRegionGlow(plain || lit ? null : hover?.region, !plain && S.sel && (T || S.panel === 'PICK') ? S.sel : null); canvas.classList.toggle('hot', !!hover && !by); canvas.classList.toggle('touch', !!by?.touch);

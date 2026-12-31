@@ -32,7 +32,7 @@ Target length: 5–10 minutes of play.
 - Laptop only, in 3D from the rescuer's own eyes
 - Every action has a key shown on screen, and can also be clicked
 - The cursor is hidden: moving the mouse turns your head, and a dot in the centre marks what you're pointing at. Click to act on it
-- **Options on screen:** whatever the dot is on lists its options beside it, each with a key. For the patient, the list is the same for every body part, so it never hints at what to check
+- **Options on screen:** whatever the dot is on lists its options beside it, each with a key. Techniques for that part come first, on letters; the numbers keep their meaning everywhere, and options that can't work on that part are left out. CSM is never listed
 - **While you're holding something,** the same spot beside the dot lists what you can do from there. A prompt at the bottom shows the one key that hold needs and how to stop. With the head held still: jaw thrust, look in the mouth, watch the chest, feel the neck pulse, check the pupils, or hand over. These run together.
 - **Switching:** starting something new lets go of light holds (pulse, nail bed, open airway, mask). Holding the head, pressing on a wound, tying and compressions are only let go with Esc.
 - **Esc** undoes the latest thing: go back, close a list, stop, let go, or put an item away. With nothing left to undo, it pauses and opens the menu. The cursor appears for the menu and notebook. A setting switches to drag-to-look
@@ -50,18 +50,21 @@ Target length: 5–10 minutes of play.
 - No health bar, objective list, or highlighted "next" item
 
 ### Working on the body
-Look at a body part. Its options appear beside the dot. A number always means the same thing, and options that can't work there are left out:
+Look at a body part. The numbers are the same everywhere:
 
 | Key | Action | What it covers |
 |---|---|---|
-| Click | Palpate | The whole region, with a close-up of the tissue. 36 regions make a full head-to-toe |
+| Q, E, R | Techniques for that part | Head, face and neck: hold the head still, head tilt, jaw thrust. Shoulders: tap and call out, pinch. Chest: watch it, compressions |
+| Click | Palpate | The whole region, with a close-up of the tissue under your fingers. 36 regions make a full head-to-toe |
 | 1 | Look closely | Aim at an eye to check the pupils, or at the mouth to look inside |
 | 2 | Rest your fingers here | A pulse beats only if you're over an artery. Also skin temperature |
 | 3 | Press firmly and hold | Direct pressure, or cap refill on a fingertip or bare toe |
 | 4 | Slide a hand underneath | Feels the back of the head, the C-spine or a limb. Under the torso it only picks up blood; feeling along the back takes a roll |
-| 5 | Use the item | Only listed while you're holding one |
+| 5 | Use the item in your hand | Shown only while you hold one |
 | 6 | Move clothing | Lift, roll up, take off a shoe, or cover again |
 | 7 | Cut clothing off | The whole piece |
+
+Techniques come first in the list, only for the part you're looking at. The list never depends on the patient's condition, so it doesn't hint at what's right. CSM is never listed.
 
 **The close-up** appears on every palpation, normal or not, with no words. Paired regions use both hands and show a slice for each; with one hand busy you feel one side. Sweeping with H never shows it.
 
@@ -71,7 +74,7 @@ Look at a body part. Its options appear beside the dot. A number always means th
 - **In calls:** broken ribs sometimes bring a flail section or air under the skin. An injured belly guards, or turns firm if it's bleeding inside. A windpipe off the midline is only a practice patient so far.
 - **Practice patients (Esc, then K):** one for each finding, and one that picks at random without telling you.
 
-**G** lifts your hands, palms toward you, to check for blood. CSM questions are ordinary lines in Talk: the patient names the finger or toe you're really touching. For a survey, use **hands-on mode** (H).
+**M** turns or moves the whole patient. **G** lifts your hands, palms toward you, to check for blood. CSM questions are ordinary lines in Talk: the patient names the finger or toe you're really touching. For a survey, use **hands-on mode** (H).
 - Clothing hides findings until you move or cut it. Exposure affects warmth and privacy. Shears take off the whole piece: the shirt, one pant leg, or the whole skirt.
 - You get only what that action would reveal. Looking at a leg shows swelling; it doesn't reveal a missing pulse.
 - Findings are never written out. They are drawn on the body, heard, or felt through your hands, and you have to recognize them.
@@ -316,6 +319,7 @@ Teaching mode flags only real errors, not a different but valid order.
 ### Technical shape
 - 3D in a laptop browser. Phones and tablets aren't supported.
 - Talking uses Claude through the published page, on the player's own Claude usage. Run locally, the game uses the lists. Fuller sound may come later.
+- There is no steady background noise in any place, because it covers breathing and pulse sounds. Only sounds that mean something are left: cars, running machines, alarms, music and a few birds. They fade back while you feel a pulse, watch the chest or use the cuff.
 - Runs entirely in the browser, with no account; progress is stored on the device.
 - Clinical rules live in data files, separate from the code, so corrections don't need programming.
 - The simulation runs without graphics, so automated tests can play thousands of generated calls and check that signs and scoring make sense.

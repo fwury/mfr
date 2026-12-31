@@ -186,7 +186,7 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
     if (h.off) { const o = new THREE.Group(), red = new THREE.MeshStandardMaterial({ color: '#c4261d', roughness: 0.4 }), plate = new THREE.MeshStandardMaterial({ color: '#d9b63a', roughness: 0.6 }); if (/knob/.test(h.off[3])) o.add(new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.05, 14).rotateX(PI / 2), red)); else if (h.off[3] === 'Window') o.add(new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.06, 0.06), new THREE.MeshStandardMaterial({ color: '#d8d8d2' }))); else o.add(new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.26, 0.05), plate), new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.16, 0.12), red)); const p = out(h.off[0], h.off[1]); o.position.set(p.x, h.off[2] - sy, p.z); o.rotation.y = -yaw; z.control = h.off[3]; W.controls.push({ name: h.off[3], group: o, off() { if (!z.on) return false; z.on = false; if (kind === 'machine') look.userData.tick = null; else look.visible = false; return true; } }); }
   }
   flood = null; // the crowd is standing in some of those places now
-  W.sounds = { ...d.sound, engine: sit.hazards.includes('machine') ? 1 : d.sound?.engine, alarm: W.hazards.some((h) => h.alarm), wind: Math.max(d.sound?.wind ?? 0, sit.weather === 'snow' ? 0.8 : 0), rain: sit.weather === 'rain' ? 1 : 0, music: d.music ?? 0 };
+  W.sounds = { ...d.sound, engine: sit.hazards.includes('machine') ? 1 : 0, alarm: W.hazards.some((h) => h.alarm), music: d.music ?? 0 };
 
   W.tick = (t, dt = 0, me = null, cam = null) => { // me: the player, once they are in the scene
     W.loudest = 0; W.native?.tick(t); if (W.sky) W.sky.material.uniforms.uT.value = t; if (cam) { if (W.sky) W.sky.position.copy(cam); W.falling?.userData.tick(t, dt, cam); }

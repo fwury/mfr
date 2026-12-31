@@ -5,7 +5,7 @@ export const ACTIONS = [
   ['look', 'Look closely', '1'], ['rest', 'Rest your fingers here', '2'], ['press', 'Press firmly and hold', '3'], ['under', 'Slide a hand underneath', '4'],
   ['item', 'Use an item', '5'], ['expose', 'Move clothing', '6'], ['cut', 'Cut clothing off', '7'],
 ];
-/** Techniques belong to a part of the body and are listed first when you look at it, on the keys beside W A S D: [id, label, key, where]. */
+/** Techniques, on letter keys, listed first on the part of the body they belong to. */
 export const TECHNIQUES = [
   ['hold', 'Hold the head still', 'Q', 'head face neck'], ['tilt', 'Tilt the head, lift the chin', 'E', 'head face neck'], ['jaw', 'Jaw thrust', 'R', 'head face neck'],
   ['tap', 'Tap the shoulder and call out', 'Q', 'shoulder'], ['pinch', 'Pinch the shoulder muscle', 'E', 'shoulder'],
