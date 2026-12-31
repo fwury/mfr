@@ -11,6 +11,7 @@ import { plan } from './course.js';
 import { refusal } from './refuse.js';
 import { trapFor, carFor } from './extricate.js';
 import { leakFor } from './heavy.js';
+import { evacFor } from './evac.js';
 import { MORE, pointAt } from './more/index.js';
 import { plan as trouble } from './trouble.js';
 import { chestFor } from './chest.js';
@@ -262,6 +263,7 @@ export function roll({ seed = Math.floor(Math.random() * 2 ** 31), level = 'sfa'
   out.chest = want.chest ?? chestFor(out, maker(seed ^ 0x2b7e1));
   out.trap = want.trap !== undefined ? want.trap : c.pack ? null : (id === 'crash' ? carFor : trapFor)({ ...out, loc }, maker(seed ^ 0x77e13));
   { const leak = want.leak !== undefined ? want.leak : leakFor(out, maker(seed ^ 0x3ac5)); if (leak) out.leak = leak; }
+  { const evac = evacFor(out, maker(seed ^ 0x2be11), want.evac); if (evac) out.evac = evac; }
   out.trouble = trouble(out, maker(seed ^ 0x4c1d), { ...(/firm|later/.test(won) && { lash: false }), ...((out.trap || out.leak || out.load || out.solid) && { angry: false, late: false }), ...((kid || c.pack === 'mind') && { angry: false, lash: false }), ...want.trouble }); return out;
 }
 const near = (d) => d.replace(/^lying or sitting /, '').split(',')[0];

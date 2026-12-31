@@ -163,17 +163,30 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
   }
   const [x0, x1, z0, z1] = d.bounds, keep = (x, z) => { const p = into(x, z), X = Math.min(x1, Math.max(x0, p.x)), Z = Math.min(z1, Math.max(z0, p.z)); return X === p.x && Z === p.z ? { x, z } : out(X, Z); };
   const free = (x, z, r = 0.3) => { const p = push(x, z, r), k = keep(x, z); return Math.hypot(p.x - x, p.z - z) < 0.02 && Math.hypot(k.x - x, k.z - z) < 0.02; };
+  let fallen = null;
   Object.assign(W, {
     height: (x, z) => level(x + W.shift.x, z + W.shift.z), free: (x, z, r) => free(x + W.shift.x, z + W.shift.z, r), /* room to lie down with the hips here */ bed: (x, z) => [-0.85, -0.4, 0, 0.4, 0.85].every((k) => W.free(x, z + k, 0.24) && !(b.softs ?? []).some((s) => { const p = out(s[0], s[1]); return Math.hypot(p.x - W.shift.x - x, p.z - W.shift.z - z - k) < s[2] + 0.22; })),
     resolve: (x, z, r = 0.28) => { const p = push(x + W.shift.x, z + W.shift.z, r), k = keep(p.x, p.z); return { x: k.x - W.shift.x, z: k.z - W.shift.z }; },
     /** The closest clear place to stand, with a clear line to the patient if possible. */
-    near(x, z, r = 0.35, away = 0) { for (let R = 0; R < 6; R += 0.3) for (let i = 0; i < (R ? 14 : 1); i++) { const a = i * 0.449 + R, X = x + Math.cos(a) * R, Z = z + Math.sin(a) * R; if (Math.hypot(X, Z) >= away && W.free(X, Z, r) && W.sees(X, Z)) return new V3(X, 0, Z); } return new V3(x, 0, z); },
+    near(x, z, r = 0.35, away = 0) { for (let R = 0; R < 6; R += 0.3) for (let i = 0; i < (R ? 14 : 1); i++) { const a = i * 0.449 + R, X = x + Math.cos(a) * R, Z = z + Math.sin(a) * R; if (Math.hypot(X, Z) >= away && W.free(X, Z, r) && W.offLog(X, Z, r) && W.sees(X, Z)) return new V3(X, 0, Z); } return new V3(x, 0, z); },
+    /** Something long lying across the ground, { a: [x, z], b: [x, z], half }. near() keeps people and things off it. lay(null) forgets it. */
+    lay(q) { fallen = q && { ...q, a: [q.a[0] + W.shift.x, q.a[1] + W.shift.z], b: [q.b[0] + W.shift.x, q.b[1] + W.shift.z] }; },
+    offLog: (x, z, r = 0) => { if (!fallen) return true; const { a, b, half } = fallen, X = x + W.shift.x - a[0], Z = z + W.shift.z - a[1], dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, (X * dx + Z * dz) / (dx * dx + dz * dz))); return Math.hypot(X - dx * t, Z - dz * t) > half + r + 0.05; },
+    /** What really lies on the ground within R of a place, drawn things that block nobody included: answers how high it stands there. Overhead things don't count. */
+    tops(x0, z0, R = 3) {
+      const g = 0.05, n = Math.ceil((2 * R) / g), H = new Float32Array(n * n), v = [new V3(), new V3(), new V3()]; group.updateMatrixWorld(true);
+      group.traverse((o) => { if (!o.isMesh || o.isInstancedMesh || !o.visible || o.material.transparent || o.material.alphaTest) return; const P = o.geometry.attributes.position, ix = o.geometry.index, N = (ix ?? P).count;
+        for (let t = 0; t < N; t += 3) { let far = false; for (let k = 0; k < 3; k++) { v[k].fromBufferAttribute(P, ix ? ix.getX(t + k) : t + k).applyMatrix4(o.matrixWorld); }
+          const lx = Math.min(v[0].x, v[1].x, v[2].x), hx = Math.max(v[0].x, v[1].x, v[2].x), lz = Math.min(v[0].z, v[1].z, v[2].z), hz = Math.max(v[0].z, v[1].z, v[2].z); far = lx > x0 + R || hx < x0 - R || lz > z0 + R || hz < z0 - R; if (far) continue; const [a, b, c] = v, D = (b.z - c.z) * (a.x - c.x) + (c.x - b.x) * (a.z - c.z); if (Math.abs(D) < 1e-9) continue;
+          for (let i = Math.max(0, Math.floor((lx - x0 + R) / g)); i < n && x0 - R + i * g <= hx; i++) for (let j = Math.max(0, Math.floor((lz - z0 + R) / g)); j < n && z0 - R + j * g <= hz; j++) { const x = x0 - R + (i + 0.5) * g, z = z0 - R + (j + 0.5) * g, p = ((b.z - c.z) * (x - c.x) + (c.x - b.x) * (z - c.z)) / D, q = ((c.z - a.z) * (x - c.x) + (a.x - c.x) * (z - c.z)) / D; if (p < -0.02 || q < -0.02 || p + q > 1.02) continue; const y = p * a.y + q * b.y + (1 - p - q) * c.y - W.height(x, z); if (y < 0.45 && y > H[i * n + j]) H[i * n + j] = y; } } });
+      return (x, z, r = 0) => { let m = 0; const k = Math.ceil(r / g), i = Math.floor((x - x0 + R) / g), j = Math.floor((z - z0 + R) / g); for (let a = -k; a <= k; a++) for (let b = -k; b <= k; b++) m = Math.max(m, H[(i + a) * n + j + b] ?? 0); return m; };
+    },
     sees(x, z) { const l = Math.hypot(x, z); for (let q = 1.1; q < l; q += 0.35) if (!W.free((x / l) * q, (z / l) * q, 0.16)) return false; return true; },
     /** Moving the patient off a seat: the whole place slides, so that they stay at the centre. */
     slide(dx, dz) { W.shift.x += dx; W.shift.z += dz; group.position.x -= dx; group.position.z -= dz; W.bake = true; },
   });
-  /** Open the driver's door. It's in the way from then on. */
-  W.openDoor = (k) => { const d = car.doors.FL, was = d.solid; d.open = k; W.bake = true; if (d.solid && !was) { const q = d.solid; solids.push({ x: q.x - car.seat.FL.x, z: q.z, hw: q.hw, hd: q.hd, c: Math.cos(q.yaw), s: Math.sin(q.yaw) }); flood = null; } };
+  /** Open the driver's door, or shut it with 0. It's in the way while it's open. */
+  W.openDoor = (k) => { const d = car.doors.FL, was = d.solid; d.open = k; W.bake = true; if (d.solid && !was) { const q = d.solid; solids.push((W.door = { x: q.x - car.seat.FL.x, z: q.z, hw: q.hw, hd: q.hd, c: Math.cos(q.yaw), s: Math.sin(q.yaw) })); flood = null; } else if (!d.solid && W.door) { solids.splice(solids.indexOf(W.door), 1); W.door = null; flood = null; } };
   const far = (p) => { const q = out(...p); return new V3(q.x, 0, q.z); }; W.post = far(d.post); W.entryAt = () => far(d.entry).sub(W.shift); W.aedAt = () => { const p = far(d.aed).sub(W.shift); return p; };
   if (/^(stand|tent|crash)$/.test(sit.mciId ?? '')) { // several casualties: what hurt them stands off to one side
     for (const k of sit.mciId === 'crash' ? [1] : [1, 0.8, 0.62]) { const w = wreckOf(sit.mciId, { seed: sit.seed, low }), at = placeWreck({ hw: w.size.hw * k, hd: w.size.hd * k }, free, [[W.post.x, W.post.z]]); if (!at) { w.group.traverse((o) => { o.geometry?.dispose(); o.material?.dispose?.(); }); continue; }
