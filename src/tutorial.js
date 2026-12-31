@@ -198,7 +198,7 @@ function* steps(c) {
   if (missed(/^Said who you are/)) yield step('identify', 0, 'Say who you are', { why: 'People need to know who’s helping them.', ...ask(c, 'Hi, I’m a first aider with St. John Ambulance.') });
   if (missed(/^Asked their parent for consent/)) yield step('consent', 0, 'Ask their parent if you can help', { why: 'A parent or guardian decides for a child. If none is there, consent is implied.', ...ask(c, 'Can I help your child?', 'parent') });
   if (!did('voice', 'answered', 'tap', ...(c.kid?.young ? [] : ['consent']))) yield step('voice', 0, 'Check if they respond', { why: 'Start with your voice.', ...ask(c, 'Can you hear me? Open your eyes.') });
-  if (c.loc !== 'A' && !(c.block && c.loc === 'V') && !did('tap') && !did('compressions', 'cprStart', 'partnerCPR')) yield c.cuff ? step('cuffOff', 0, 'Let go of the cuff', { why: 'They’re less responsive than before. That matters more than a blood pressure.', how: [['Esc', 'Let go']] }) : step('tap', 0, 'Tap their shoulder and call out', { why: 'If they don’t answer your voice, try touch.', how: [['Q', 'On the shoulder', /^Tap the shoulder/]], at: 'shoulder' });
+  if (c.loc !== 'A' && !(c.block && c.loc === 'V') && !did('tap') && !did('compressions', 'cprStart', 'partnerCPR')) yield step('tap', 0, 'Tap their shoulder and call out', { why: 'If they don’t answer your voice, try touch.', how: [['Q', 'On the shoulder', /^Tap the shoulder/]], at: 'shoulder' });
   if (/[PU]/.test(c.loc) && !c.arrest && !did('pinch')) yield step('pinch', 0, 'Pinch the shoulder muscle', { why: 'Voice, then touch, then pain: that’s how you find their level of response.', how: [['E', 'On the shoulder', /^Pinch the shoulder/]], at: 'shoulder' });
   { const ok = c.oriented ?? [], q = [['person', 'What’s your name?'], ['place', 'Do you know where we are?'], ['time', ORIENT]].filter(([k]) => !ok.includes(k)); if (missed(/^Checked if they know/) && q.length && c.loc === 'A') yield step('orient3', 0, 'Check they know who and where they are, and the day', { why: 'Alert and oriented to person, place and time. Only then can they properly consent.', n: `${3 - q.length} of 3`, ...ask(c, q[0][1]) }); }
   if (missed(/^Asked for consent/)) yield step('consent', 0, 'Ask if you can help', { why: `${c.kid ? 'They’re old enough to understand, so they' : 'An alert adult'} ${c.kid ? 'decide for themselves' : 'decides for themselves'}.`, ...ask(c, 'Can I help you?') });
@@ -417,6 +417,7 @@ function* triage(c, { step, call, watch, helped }) {
 
 /** The step to show now. c.skipped: the ids of steps the player chose to skip. */
 export function nextStep(c) { for (const s of steps(c)) if (s && !c.skipped?.has(s.id) && !(c.car && s.id !== 'getOut' && s.how?.[0]?.[0] === 'M')) { // nobody can be turned or laid down in a car seat
+  if (c.cuff && s.phase < 2 && /^(Q|E|R|V|\d|Space|M|B)$/.test(s.how?.[0]?.[0])) return { id: 'cuffOff', phase: s.phase, do: 'Let go of the cuff', why: `${s.do.replace(/[.?!]$/, '')}: that comes before a blood pressure.`, how: [['Esc', 'Let go']] };
   const h = handsFirst(c, s); return h === s ? away(c, s) : h; } return null; }
 /** While you're looking closely at one part, the keys belong to it. Say so before a step somewhere else. */
 const SAME = (r) => (/^(head|face|eyes)$/.test(r) ? 'face' : r);

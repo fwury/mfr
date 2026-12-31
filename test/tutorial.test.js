@@ -75,3 +75,9 @@ test('a birth is coached one moment at a time, for every way it can go', () => {
     assert.ok(seen.has('birthLook'), `${kind}: ${[...seen]}`); if (/prolapse|limb/.test(kind)) assert.ok(seen.has('birthNoPush') && !b.baby); else assert.ok(b.baby?.cries && seen.has('birthHand') && seen.has('birthDry'), `${kind}: ${[...seen]}`); if (kind === 'cord') assert.ok(seen.has('birthSlip')); if (kind === 'flat') assert.ok(seen.has('birthCPR'));
   }
 });
+
+test('if they get worse during a blood pressure, the cuff goes first', () => {
+  const sit = roll({ seed: 6, level: 'mfr', want: { condition: 'stab' } }), at = (more) => nextStep(context(sit, { cuff: { mm: 150, up: 170 }, skipped: new Set(), ...more }));
+  for (const loc of ['V', 'P', 'U']) { const c = context(sit, { loc, lay: true, cuff: { mm: 150, up: 170 } }), seen = new Set(); for (let i = 0; i < 40; i++) { const s = nextStep(c); if (!s) break; if (s.id === 'cuffOff') { seen.add(s.id); break; } assert.ok(!(s.phase < 2 && /^[QERV2-9]$/.test(s.how[0][0])), `${loc}: ${s.id} needs both hands`); c.skipped.add(s.id); } assert.ok(seen.size, loc); }
+  assert.notEqual(at({ cuff: null })?.id, 'cuffOff');
+});
