@@ -33,7 +33,7 @@ After changing any mesh in `assets/people/`, run `node tools/light-bodies.mjs`, 
 - Hijab, turban and kippah are worn by bystanders and never by patients, for the reason above.
 
 ## Things worn on the head
-Patients wear nothing on the head unless asked: `setScene({ …, headwear: true })` lets them wear hats, hijabs and turbans, and `makePerson({ helmet })` takes `bike`, `bikeCracked`, `openFace` or `fullFace`.
+Patients wear nothing on the head unless asked: `setScene({ …, headwear: true })` lets them wear hats, hijabs and turbans, and `makePerson({ helmet })` takes `bike`, `hockey`, `openFace` or `fullFace` (both motorcycle), or any of them with `Cracked` added, such as `hockeyCracked`. A full-face visor lifted with `takeOff('face')` shows the face and lets breathing be checked, but the chin bar still blocks a mask or suction: `takeOff('mouth')` takes the helmet off.
 
 - `h.takeOff(part)`, with `head`, `face`, `mouth` (the airway) or `neck`, moves it only as far as that part needs. It answers `{ id, what, how, shows, prop }`, or `null` if nothing is in the way. `prop` is the piece to put down beside them.
 - `how` is `off`, `visor` (lifted), `loosened` (a hijab opened at the neck) or `back` (a hijab eased onto the shoulders).
