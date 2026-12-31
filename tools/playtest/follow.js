@@ -37,7 +37,7 @@ window.playGuide = async ({ cond, level, seed, firm, diff, sit: given }) => {
     for (const [k, t, re] of s.how) {
       if (k === 'Mouse') { for (let i = 0; i < 24; i++) { T.yaw += 0.3; R(0.04); } return 'look'; }
       if (s.id === 'back') { for (const [x, z] of [[5, 3], [-5, 3], [5, -3], [-5, -3], [0, 5.5]]) { const q = O.world.resolve(x, z); T.x = q.x; T.z = q.z; R(1); if (S.angry?.backed) break; } return 'back off'; }
-      if (k === 'W A S D') { T.x = T.x < 0 ? -0.95 : 0.95; T.z = 0.3; R(1.5); if (!S.walked) { T.x *= -1; R(1.5); } T.kneel = true; R(0.3); return 'walk'; }
+      if (k === 'W A S D') { T.x = T.x < 0 && s.id !== 'leftSide' ? -0.95 : 0.95; T.z = 0.3; R(1.5); if (!S.walked) { T.x *= -1; R(1.5); } T.kneel = true; R(0.3); return 'walk'; }
       if (k === 'R' && s.id === 'cuffOn') { F(15); return 'fall'; } if (k === 'F') { await sleep(30); F(12); return 'wait'; } if (k === 'Esc') { esc(); R(0.4); return 'esc'; } if (k === 'Tab') { O.command('Tab'); return 'tab'; }
       if (/^[TBMPN]$/.test(k)) {
         if (k === 'N') { S.notes.push({ time: '14:1' + S.notes.length, text: s.id === 'medNote' ? ['aspirin', 'nitro', 'epi', 'inhaler', 'naloxone'].filter((k) => S.events.some((e) => e.id === k)).join(', ') : 'vitals' }); return 'note'; } if (hands && /[BM]/.test(k)) { esc(); R(0.3); }

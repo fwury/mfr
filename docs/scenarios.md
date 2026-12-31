@@ -97,7 +97,7 @@ Heart attack, angina, cardiac arrest, electrocution, stroke, TIA, asthma, COPD, 
 - ~~Wet chest, hairy chest, medication patch, implanted device~~ in the game
 - ~~A necklace where the pads go~~ in the game
 - Still to come for the AED: metal surface, explosive gas nearby
-- ~~Choking in a large person, in a wheelchair, or found unresponsive~~ in the game. Still to come: a pregnant person, and the player choking alone
+- ~~Choking in a large person, in a wheelchair, or found unresponsive~~ in the game. The player choking alone is a drill on the practice ground (`src/alone.js`). Still to come: a pregnant person
 - ~~Pulse back, then lost again~~ in the game
 - Obvious death: frozen solid, or beyond any doubt. Neither level pronounces death
 
