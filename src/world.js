@@ -6,6 +6,7 @@ import { TORONTO_BUILD, TORONTO_NEEDS } from './toronto/build.js';
 import { Human, POSES, EYE, SHADE, setDetail } from './body.js';
 import { REACH } from './render.js';
 import { maker, PLACES } from './situations.js';
+import { rain, puddles } from './weather.js';
 import { blazeLook, reach, START, SAFE } from './extricate.js';
 
 const V3 = THREE.Vector3, PI = Math.PI, BUILD = { ...OWN.BUILD, ...TORONTO_BUILD }, NEEDS = { ...OWN.NEEDS, ...TORONTO_NEEDS };
@@ -17,13 +18,13 @@ const SKY = {
   morning: ['#3f7fc4', '#dfe4e2', '#8f8b7c', '#ffd9ab', 4.4, 0.52, 0.35, 0.0045, 0.95, 1.02], day: ['#2f74c4', '#c9dbe8', '#8f8b7c', '#fff1de', 4.7, 0.92, 0.35, 0.0032, 0.95, 0.92],
   evening: ['#3f62a0', '#f0b67c', '#7d6656', '#ffa964', 4.2, 0.27, 0.42, 0.005, 1.0, 1.1], night: ['#070d1c', '#18233a', '#15181f', '#e9ecf6', 1.9, 1.0, 0.2, 0.008, 3.6, 1.25],
 };
-const COVER = { clear: null, cloudy: ['#8f9aa3', '#ccd2d4', 0.95, 1.1, 0.006], rain: ['#6d777f', '#a7b0b4', 1, 0.75, 0.014], snow: ['#a9b2ba', '#dfe4e8', 1, 0.9, 0.017] };
+const COVER = { clear: null, cloudy: ['#8f9aa3', '#ccd2d4', 0.95, 1.1, 0.006, 1.28], rain: ['#6d777f', '#a7b0b4', 1, 0.75, 0.014, 1.5], snow: ['#a9b2ba', '#dfe4e8', 1, 0.9, 0.017, 1] };
 /** Colour grading by time and weather: tint of the shadows, tint of the lights, colour strength. Small, so skin can still be read. */
-const MOOD = { morning: { shade: [0.97, 1, 1.05], light: [1.02, 1, 0.97], sat: 1 }, day: { shade: [0.97, 1, 1.04], light: [1.01, 1, 0.985], sat: 1 }, evening: { shade: [0.98, 0.98, 1.06], light: [1.03, 1, 0.95], sat: 0.97 }, night: { shade: [0.94, 0.99, 1.1], light: [1.01, 1, 0.98], sat: 0.92, bloom: 0.85, vig: 0.3 } };
+const MOOD = { morning: { shade: [0.97, 1, 1.05], light: [1.02, 1, 0.97], sat: 1 }, day: { shade: [0.97, 1, 1.04], light: [1.01, 1, 0.985], sat: 1 }, evening: { shade: [0.98, 0.98, 1.06], light: [1.03, 1, 0.95], sat: 0.97 }, night: { shade: [0.94, 0.99, 1.1], light: [1.01, 1, 0.98], sat: 0.8, bloom: 0.85, vig: 0.3 } };
 function sky(time, weather, az) {
-  const s = SKY[time] ?? SKY.day, c = COVER[weather], dim = time === 'night' ? 0.16 : time === 'evening' ? 0.62 : 1, col = (x) => new THREE.Color(x), m = (a, k) => col(a).multiplyScalar(k);
+  const s = SKY[time] ?? SKY.day, c = COVER[weather], dim = time === 'night' ? 0.16 : time === 'evening' ? 0.78 : 1, col = (x) => new THREE.Color(x), m = (a, k) => col(a).multiplyScalar(k);
   const top = c ? m(c[0], dim) : col(s[0]), hor = c ? m(c[1], dim) : col(s[1]), h = s[5], dir = new V3(Math.cos(h) * Math.sin(az), Math.sin(h), Math.cos(h) * Math.cos(az));
-  return { top, hor, gnd: m(s[2], c ? dim : 1), key: col(s[3]).lerp(col('#ffffff'), c && time !== 'night' ? 0.7 : 0), power: s[4] * (c && time !== 'night' ? 0.2 * c[3] : 1), fill: s[8] * (c && time !== 'night' ? 1.3 * c[3] : 1), exposure: s[9] * (c && time !== 'night' ? 1.08 : 1), dir, cover: c ? c[2] : s[6], fog: Math.max(s[7], c ? c[4] : 0), sun: c ? 0 : time === 'night' ? 0 : 1, night: time === 'night' };
+  return { top, hor, gnd: m(s[2], c ? dim : 1), key: col(s[3]).lerp(col('#ffffff'), c && time !== 'night' ? 0.7 : 0), power: s[4] * (c && time !== 'night' ? 0.2 * c[3] : 1), fill: s[8] * (c && time !== 'night' ? 1.3 * c[3] * c[5] : 1), exposure: s[9] * (c && time !== 'night' ? 1.08 : 1), dir, cover: c ? c[2] : s[6], fog: Math.max(s[7], c ? c[4] : 0), sun: c ? 0 : time === 'night' ? 0 : 1, night: time === 'night' };
 }
 const SKY_V = 'varying vec3 vD; void main() { vD = position; vec4 p = projectionMatrix * mat4(mat3(modelViewMatrix)) * vec4(position, 1.0); gl_Position = p.xyww; }';
 const SKY_F = `varying vec3 vD; uniform vec3 uTop, uHor, uGnd, uDir, uSunC; uniform float uCover, uSun, uNight, uGrey, uT;
@@ -45,10 +46,10 @@ export function surround(renderer, s, warm) {
   const sc = new THREE.Scene(); if (s) sc.add(dome(s, 0.8)); else { const m = (c, k) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.BackSide }); sc.add(new THREE.Mesh(new THREE.BoxGeometry(30, 12, 30), [m('#dedbd4', 0.72), m('#dedbd4', 0.5), m(warm ? '#fff0dc' : '#f4f7f8', 2.3), m('#cfc6b8', 0.42), m('#dedbd4', 0.62), m('#dedbd4', 0.5)])); }
   const p = new THREE.PMREMGenerator(renderer), rt = p.fromScene(sc, 0.03, 0.1, 200); p.dispose(); sc.traverse((o) => { o.geometry?.dispose(); [o.material].flat().forEach((x) => x?.dispose()); }); return rt;
 }
-function falling(kind) {
-  const n = kind === 'rain' ? 900 : 1300, R = 13, H = 9, pos = new Float32Array(n * (kind === 'rain' ? 6 : 3)), at = Array.from({ length: n }, () => [(Math.random() - 0.5) * 2 * R, Math.random() * H, (Math.random() - 0.5) * 2 * R, Math.random() * 6]);
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); const o = kind === 'rain' ? new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#c5d0d6', transparent: true, opacity: 0.32, fog: false })) : new THREE.Points(g, new THREE.PointsMaterial({ color: '#ffffff', size: 0.045, transparent: true, opacity: 0.85, map: dot(), alphaTest: 0.1, fog: false })); o.frustumCulled = false;
-  o.userData.tick = (t, dt, cam) => { const wrap = (v, c) => ((((v - c + R) % (2 * R)) + 2 * R) % (2 * R)) + c - R; at.forEach((p, i) => { p[1] -= dt * (kind === 'rain' ? 8.5 : 0.95); if (p[1] < -0.2) p[1] += H; if (kind === 'snow') p[0] += Math.sin(t + p[3]) * dt * 0.25; const x = wrap(p[0], cam.x), z = wrap(p[2], cam.z); if (kind === 'rain') pos.set([x, p[1], z, x + 0.02, p[1] + 0.3, z], i * 6); else pos.set([x, p[1], z], i * 3); }); g.attributes.position.needsUpdate = true; };
+function snowfall() {
+  const n = 1300, R = 13, H = 9, pos = new Float32Array(n * 3), at = Array.from({ length: n }, () => [(Math.random() - 0.5) * 2 * R, Math.random() * H, (Math.random() - 0.5) * 2 * R, Math.random() * 6]);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); const o = new THREE.Points(g, new THREE.PointsMaterial({ color: '#ffffff', size: 0.045, transparent: true, opacity: 0.85, map: dot(), alphaTest: 0.1, fog: false })); o.frustumCulled = false;
+  o.userData.tick = (t, dt, cam) => { const wrap = (v, c) => ((((v - c + R) % (2 * R)) + 2 * R) % (2 * R)) + c - R; at.forEach((p, i) => { p[1] -= dt * 0.95; if (p[1] < -0.2) p[1] += H; p[0] += Math.sin(t + p[3]) * dt * 0.25; pos.set([wrap(p[0], cam.x), p[1], wrap(p[2], cam.z)], i * 3); }); g.attributes.position.needsUpdate = true; };
   return o;
 }
 let DOT; const dot = () => (DOT ??= (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), r = g.createRadialGradient(16, 16, 1, 16, 16, 15); r.addColorStop(0, '#fff'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c); })());
@@ -128,7 +129,7 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
   } else {
     const k = sky(sit.time, sit.weather, rnd() * PI * 2); env = surround(renderer, k); scene.environment = env.texture; scene.environmentIntensity = k.fill; W.grade = { ...MOOD[sit.time] ?? MOOD.day, exposure: k.exposure }; const m = dome(k, 0); own.push(m); W.sky = m; scene.fog = new THREE.FogExp2(k.hor.clone().multiplyScalar(k.night ? 0.7 : 0.95), k.fog);
     W.sun = new THREE.DirectionalLight(k.key, k.power); W.sun.position.copy(k.dir).multiplyScalar(16); own.push(W.sun); if (d.skyline !== false) { const far = skyline(d.skyline ?? 'trees', new THREE.Color(PLACES[sit.place].cold ? '#8d99a0' : d.skyline ? '#7d8890' : '#55694a').multiplyScalar(k.night ? 0.35 : 1)); group.add(far); } /* skyline: false when a place draws its own background */
-    if (sit.weather === 'rain' || sit.weather === 'snow') { const f = falling(sit.weather); own.push(f); W.falling = f; }
+    if (sit.weather === 'rain' || sit.weather === 'snow') { const f = sit.weather === 'snow' ? snowfall() : null; if (f) { own.push(f); W.falling = f; } }
   }
   { // Two shadow maps for the one sun: people and cars, and everything that stands still, which is drawn only once (see render.js).
     const dir = W.sun.position.clone().normalize(), wide = d.indoor ? 15 : REACH.still, fit = (l, r, back) => { l.position.copy(dir).multiplyScalar(back); Object.assign(l.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 1, far: back * 2 + 10 }); l.shadow.camera.updateProjectionMatrix(); l.shadow.bias = -0.0004; l.shadow.normalBias = 0.025; };
@@ -142,6 +143,10 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
   const solids = b.solids.map((q) => ({ ...out(q.x, q.z), hw: q.hw, hd: q.hd, c: Math.cos(q.yaw - yaw), s: Math.sin(q.yaw - yaw) }));
   const level = (x, z) => { const p = into(x, z); return floorAt(d, b, p.x, p.z) - sy; };
   const push = (x, z, r) => { for (let n = 0; n < 2; n++) for (const q of solids) { const dx = x - q.x, dz = z - q.z, X = dx * q.c - dz * q.s, Z = dx * q.s + dz * q.c, ex = q.hw + r - Math.abs(X), ez = q.hd + r - Math.abs(Z); if (ex <= 0 || ez <= 0) continue; let nx = X, nz = Z; if (ex < ez) nx = Math.sign(X || 1) * (q.hw + r); else nz = Math.sign(Z || 1) * (q.hd + r); x = q.x + nx * q.c + nz * q.s; z = q.z - nx * q.s + nz * q.c; } return { x, z }; };
+  if (sit.weather === 'rain' && !d.indoor) { // rings only where the ground is flat enough for them to lie on
+    let flat = true; for (let i = 0; i < 24 && flat; i++) flat = Math.abs(level(Math.cos(i * 2.4) * i * 0.3, Math.sin(i * 2.4) * i * 0.3)) < 0.02;
+    const f = rain({ low, level: flat, glow: sit.time === 'night' ? 0.35 : sit.time === 'evening' ? 0.75 : 1 }); own.push(f); scene.add(f); W.falling = f; puddles(group, low); const wet = group.userData.wet, tick = f.userData.tick; if (wet) f.userData.tick = (t, dt, cam) => { tick(t, dt, cam); wet.value = t % 3600; };
+  }
   const [x0, x1, z0, z1] = d.bounds, keep = (x, z) => { const p = into(x, z), X = Math.min(x1, Math.max(x0, p.x)), Z = Math.min(z1, Math.max(z0, p.z)); return X === p.x && Z === p.z ? { x, z } : out(X, Z); };
   const free = (x, z, r = 0.3) => { const p = push(x, z, r), k = keep(x, z); return Math.hypot(p.x - x, p.z - z) < 0.02 && Math.hypot(k.x - x, k.z - z) < 0.02; };
   Object.assign(W, {

@@ -31,7 +31,7 @@ People differ from run to run, so small differences mean little. The street and 
 3. **Paleness, sweat and bleeding.** Bleeding is built (`src/blood.js`). Paleness and sweat are in the skin shader (`src/pallor.js`).
 4. **Healthy skin.** Done: medium-brown skin no longer comes out orange.
 5. **Clothes that fit the weather.** Bystanders stand on winter ice in a tank top or a skirt. Add coats, hats, boots and rain jackets, chosen by season and weather.
-6. **Light and weather.** Cloudy scenes are flat and dark, and rain is a few long lines. Add brighter cloudy light, wet reflective ground, splashes, and pools of lamplight at night.
+6. **Light and weather.** Rain, splashes, puddles and brighter cloudy days are done (`src/weather.js`). Still to do: snow that is easier to see, pools of lamplight at night, and keeping rain out from under roofs.
 7. **Places that look lived in.** Shop windows are flat black, cars are boxes, walls are bare and distant trees are paper cut-outs. Add window interiors, better cars, street furniture, signs and layered backgrounds. Do this for the Toronto places first.
 8. **Ground.** Grass and floors visibly repeat, and the trail's hillside shows stripes. Mix two scales of texture, and add edges, leaves, dirt and cracks.
 9. **Hair and cloth.** Hair edges are hard and folds are painted on.
@@ -46,7 +46,7 @@ People differ from run to run, so small differences mean little. The street and 
 ## Who is doing what
 | Chat and branch | Files |
 |---|---|
-| Graphics, `claude/graphics` | `src/render.js`, `src/world.js`, `src/park.js`, `src/blood.js`, `src/pallor.js`, `src/car.js`, `src/fire.js`, and in `src/body.js` only `material()`, `FRAG`, `Human.update` and lighter bystanders |
+| Graphics, `claude/graphics` | `src/render.js`, `src/world.js`, `src/park.js`, `src/blood.js`, `src/pallor.js`, `src/car.js`, `src/fire.js`, `src/weather.js`, and in `src/body.js` only `material()`, `FRAG`, `Human.update` and lighter bystanders |
 | People, `claude/graphics-people` | `src/people.js`, `assets/people/`, `tools/build_people.py`, and in `src/body.js` everything else: shape, clothing, hair, children |
 | Toronto places, `claude/graphics-places` | `src/toronto/`, `src/kit.js`, `src/places.js`, `assets/places/` |
 
