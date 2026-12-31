@@ -75,7 +75,7 @@ Everything here goes in `P.seen` and is drawn by `patient.setSeen(P.seen, MARKS)
 |---|---|
 | `deep` | Deep bruise: swollen, dark in the middle, red at the edge |
 | `laceration` | Ragged tear, deep and wet |
-| `flap` | Skin torn and folded back, as on the scalp |
+| `flap` | Skin torn and folded back, as on the scalp. Hair over a `flap`, `laceration`, `blast`, `cut` or the main wound is matted with blood |
 | `blast` | Many small wounds |
 | `bite` | Two arcs of tooth marks |
 | `sunburn`, `blisters` | Red skin; red skin with clear blisters |
