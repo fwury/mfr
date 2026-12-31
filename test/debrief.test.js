@@ -90,3 +90,7 @@ test('a whole-body check is asked for after an injury, and never for an illness 
   for (const c of ['mi', 'stroke', 'asthma', 'sugar', 'opioid', 'cut', 'nose', 'burn']) assert.ok(!has(c), c);
   for (const c of ['height', 'struck', 'stairs', 'ribs', 'dive', 'assault', 'belly', 'wrist']) assert.ok(has(c), c);
 });
+
+test('every call that can hurt the spine asks for the head to be held', async () => {
+  const { CASES } = await import('../src/debrief.js'); for (const [k, v] of Object.entries(CASES)) if (v.spine) assert.ok(v.care.includes('cspine'), k);
+});

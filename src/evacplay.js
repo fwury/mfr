@@ -32,7 +32,7 @@ export function createEvac(G) {
   /* ---------- the message, and the gear ---------- */
   function tick() {
     if (!S.sit?.evac || !E) return; const P = G.P;
-    if (!E.told && S.walked && !P.arrest && !S.ended) { const c = S.events.find((e) => e.id === '911'); if (c && S.t - c.t > (S.call?.live ? 40 : 7) && G.partner && !(P.fit > 0)) { E.told = S.t; G.turned('evac', 'Dispatch said the ambulance couldn’t get to you'); npcSay(G.partner, `Dispatch just called back. ${E.why}. The paramedics are bringing the stretcher as close as they can, back the way we came. We have to carry them out to it.`); cot(); } }
+    if (!E.told && S.walked && !P.arrest && !S.ended) { const c = S.events.find((e) => e.id === '911'); if (c && S.t - c.t > (S.call?.live ? 40 : 7) && G.partner && !(P.fit > 0)) { E.told = S.t; G.turned('evac', 'Dispatch said the ambulance couldn’t get to you'); npcSay(G.partner, `Dispatch just called back. ${E.why}. The paramedics are bringing the stretcher as close as they can, back the way we came. We have to carry them out to it.${G.world.lanes?.length ? ' They’ve closed this off, so nothing else is coming through.' : ''}`); if (G.world.lanes?.length) { E.shut = true; for (const n of G.npcs) if (n.job?.type === 'traffic') G.give(n, null); } cot(); } }
   }
   /** How high they are: on the ground, on the board, or carried. */
   function height(dt) { if (!E?.on) return E?.lifted ? ground() : 0; const want = E.done ? E.rest : getHold('carry') ? (E.on === 'chair' ? 0.22 : 0.66) : 0; E.up = (E.up ?? 0) + (want - (E.up ?? 0)) * Math.min(1, dt * 3.5); return ground() + E.up + (E.on === 'board' ? BOARD.thick : 0); }
@@ -115,5 +115,5 @@ export function createEvac(G) {
   function outOfCar() { if (E?.flat) { E.p_ked.group.removeFromParent(); E.p_ked.group = E.flat; E.flat = null; } if (E?.told || E?.ked) G.world.openDoor(0); if (E?.got.board && !E.on) boardUnder(true); }
   /** For the tutorial and for tests. */
   const view = () => E && { way: E.way, told: !!E.told, on: E.on, ked: E.ked, straps: [...E.straps], kedStraps: [...(E.kedStraps ?? [])], got: { ...E.got }, coming: E.coming ?? null, done: E.done, carrying: !!getHold('carry'), free: free().length, held: held(), heading: G.npcs.some((n) => n.job?.type === 'head' && !n.at), tied: !!G.partner?.job && (!!G.partner.job.keep || /^(head|press|roll)$/.test(G.partner.job.type)), collar: !!S.collar, rolled: !!S.rolled, next: getHold('carry') ? E.map.at(0, 0) : null, left: left() };
-  return { reset, tick, height, follow, get on() { return E?.on ?? null; }, send, arrive, open, post, fixed, off, outOfCar, view, get waiting() { return !!E && !!S.sit?.evac && !E.done && !G.P.arrest && !(E.told && S.t - E.told > 1800); }, get there() { return !!E?.done; }, get ked() { return !!E?.ked; } };
+  return { reset, tick, height, follow, get on() { return E?.on ?? null; }, send, arrive, open, post, fixed, off, outOfCar, view, get waiting() { return !!E && !!S.sit?.evac && !E.done && !G.P.arrest && !(E.told && S.t - E.told > 1800); }, get shut() { return !!E?.shut; }, get there() { return !!E?.done; }, get ked() { return !!E?.ked; } };
 }
