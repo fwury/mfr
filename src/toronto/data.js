@@ -9,6 +9,7 @@ import { place as greathall } from './greathall.data.js';
 import { place as kensington } from './kensington.data.js';
 import { place as bluffs } from './bluffs.data.js';
 import { place as condo } from './condo.data.js';
+import { place as rouge } from './rouge.data.js';
 
 export const TORONTO = {
   nathan,
@@ -21,4 +22,5 @@ export const TORONTO = {
   kensington,
   bluffs,
   condo,
+  rouge,
 };
