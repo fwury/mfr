@@ -28,6 +28,7 @@ import * as exhibition from './exhibition.js';
 import * as ferry from './ferry.js';
 import * as gurdwara from './gurdwara.js';
 import * as highpark from './highpark.js';
+import * as highway from './highway.js';
 import * as library from './library.js';
 import * as market from './market.js';
 import * as mosque from './mosque.js';
@@ -72,6 +73,7 @@ const ALL = {
   ferry,
   gurdwara,
   highpark,
+  highway,
   library,
   market,
   mosque,
