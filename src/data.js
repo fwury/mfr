@@ -12,7 +12,7 @@ export const ITEMS = [
   { id: 'shears', name: 'Trauma shears', qty: 1, reusable: true },
   { id: 'blanket', name: 'Thermal blanket', qty: 1 },
 ];
-export const ITEM_NAME = { ...Object.fromEntries(ITEMS.map((i) => [i.id, i.name])), jacket: 'Folded jacket', bottle: 'Water bottle', boards: 'Wooden board', pads: 'AED pads' };
+export const ITEM_NAME = { ...Object.fromEntries(ITEMS.map((i) => [i.id, i.name])), jacket: 'Folded jacket', bottle: 'Water bottle', boards: 'Wooden board', pads: 'AED pads', epi: 'Epinephrine auto-injector', inhaler: 'Blue inhaler', nitro: 'Nitroglycerin spray', pills: 'Pill bottle', juice: 'Juice box' };
 
 const side = (n) => ({ [n + 'L']: 1, [n + 'R']: 1 });
 export const REGION_NAME = {
@@ -47,6 +47,7 @@ export const TALK = [
     { id: 'sampleS', t: 'What are you feeling right now?', key: 'symptom' },
     { id: 'sampleA', t: 'Do you have any allergies?', a: 'Penicillin. It gives me a rash.' },
     { id: 'sampleM', t: 'Do you take any medications?', a: 'Just vitamin D. Nothing else.' },
+    { id: 'edQ', t: 'Have you taken anything for erectile dysfunction in the last two days?', a: 'No.' },
     { id: 'sampleP', t: 'Do you have any medical conditions?', a: 'No. I’m usually healthy.' },
     { id: 'sampleL', t: 'When did you last eat or drink, and what was it?', a: 'A sandwich and a coffee, around noon.' },
     { id: 'sampleE', t: 'What were you doing just before this?', a: 'Walking through the park on my way home.' },
@@ -60,8 +61,8 @@ export const TALK = [
   ] },
   { topic: 'Instructions', lines: [
     { id: 'say', t: 'Stay still and keep your head where it is.', a: 'Okay.' },
-    { id: 'say', t: 'Take slow, deep breaths with me.', a: 'Okay… okay.' },
-    { id: 'say', t: 'Cough as hard as you can.', a: 'Hrrgh, hrrgh.' },
+    { id: 'coach', t: 'Take slow, deep breaths with me.', a: 'Okay… okay.' },
+    { id: 'cough', t: 'Cough as hard as you can.', a: 'Hrrgh, hrrgh.' },
     { id: 'fast', t: 'Smile for me.', a: 'Like this?' },
     { id: 'fast', t: 'Hold both arms up and close your eyes.', a: 'Okay.' },
     { id: 'fast', t: 'Repeat after me: “The sky is blue in Ottawa.”', a: 'The sky is blue in Ottawa.' },

@@ -49,6 +49,29 @@ function faceMask(bag) {
 const spiral = (r0, r1, turns, tail) => { const a = []; for (let i = 0; i <= turns * 40; i++) { const t = i / 40, q = r0 + ((r1 - r0) * t) / turns, th = -t * Math.PI * 2 - Math.PI / 2 + turns * Math.PI * 2; a.push([Math.cos(th) * q, Math.sin(th) * q + r1]); } for (let i = 1; i <= 24; i++) a.push([-(tail * i) / 24, 0.0016 + 0.002 * Math.sin(i / 3.2) ** 2]); return a; };
 
 const ITEMS = {
+  epi() {
+    const t = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#f3d23b'; g.fillRect(0, 0, w, h); for (const x of [30, 286]) { g.save(); g.translate(x, 470); g.rotate(-Math.PI / 2); put(g, 'EPINEPHRINE', 0, 80, 62, '#1c1c1c'); put(g, 'auto-injector 0.3 mg', 0, 130, 36, '#333', 400); g.restore(); } });
+    const one = (z, ry) => at(G(at(mesh(new THREE.CapsuleGeometry(0.0118, 0.1, 8, 28), std('#ffffff', { map: t, roughness: 0.35 })), 0, 0.012, 0, 0, 0, Math.PI / 2), at(mesh(new THREE.CylinderGeometry(0.0122, 0.0112, 0.022, 28), std('#e8671f', { roughness: 0.4 })), 0.066, 0.012, 0, 0, 0, Math.PI / 2), at(mesh(new THREE.CylinderGeometry(0.009, 0.0122, 0.018, 28), std('#2c5fb8', { roughness: 0.4 })), -0.066, 0.012, 0, 0, 0, Math.PI / 2)), 0, 0, z, ry);
+    return { o: G(one(-0.02, 0.35), one(0.026, 0.25)), size: 0.19 };
+  },
+  inhaler() {
+    const blue = std('#3f86cf', { roughness: 0.38 }), dark = std('#2b62a0', { roughness: 0.4 }), can = std('#cfd4d6', { metalness: 0.9, roughness: 0.25 });
+    const g = G(at(mesh(new THREE.CapsuleGeometry(0.0145, 0.042, 8, 28).scale(1, 1, 0.92), blue), 0, 0.0145, 0, 0, Math.PI / 2 - 0.1), at(mesh(new THREE.CylinderGeometry(0.0108, 0.0108, 0.034, 28), can), 0, 0.0175, -0.05, 0, Math.PI / 2 - 0.1), at(mesh(box(0.026, 0.021, 0.03, 0.007), blue), 0.021, 0.013, 0.026, -0.25), at(mesh(box(0.012, 0.024, 0.032, 0.006), dark), 0.036, 0.013, 0.022, -0.25));
+    return { o: at(g, 0, 0, 0.012, 0.5), size: 0.15 };
+  },
+  nitro() {
+    const t = canvasTex(512, 256, (g, w, h) => { g.fillStyle = '#f5f3ee'; g.fillRect(0, 0, w, h); g.fillStyle = '#b3262b'; g.fillRect(0, 0, w, 60); put(g, 'NITRO', 150, 140, 78, '#b3262b'); put(g, '0.4 mg spray', 150, 190, 38, '#333', 400); }), red = std('#b3262b', { roughness: 0.4 });
+    return { o: G(mesh(new THREE.CylinderGeometry(0.0125, 0.0125, 0.056, 36), std('#ffffff', { map: t, roughness: 0.35 }), 0, 0.028, 0), mesh(new THREE.CylinderGeometry(0.0075, 0.0125, 0.008, 36), std('#d3d7d9', { metalness: 0.8, roughness: 0.3 }), 0, 0.06, 0), mesh(new THREE.CylinderGeometry(0.0088, 0.0098, 0.016, 28), red, 0, 0.072, 0), mesh(new THREE.CylinderGeometry(0.0022, 0.0022, 0.004, 12).rotateX(Math.PI / 2), std('#ffffff'), 0, 0.074, 0.0095)), size: 0.13 };
+  },
+  pills() {
+    const amber = new THREE.MeshPhysicalMaterial({ color: '#d9832a', roughness: 0.12, transparent: true, opacity: 0.72, clearcoat: 1, side: THREE.DoubleSide }), t = canvasTex(512, 256, (g, w, h) => { g.fillStyle = '#fbfbf8'; g.fillRect(0, 0, w, h); put(g, 'PHARMACY', 140, 70, 44, '#1d5a86'); g.fillStyle = '#444'; for (let i = 0; i < 5; i++) g.fillRect(140, 100 + i * 26, 190 - (i % 3) * 34, 9); });
+    const g = G(mesh(new THREE.CylinderGeometry(0.0165, 0.0165, 0.05, 40), amber, 0, 0.025, 0), mesh(new THREE.CylinderGeometry(0.0168, 0.0168, 0.03, 40, 1, true), std('#ffffff', { map: t, roughness: 0.6 }), 0, 0.024, 0), mesh(new THREE.CylinderGeometry(0.0185, 0.0185, 0.014, 40), std('#f4f5f3', { roughness: 0.45 }), 0, 0.057, 0));
+    for (let i = 0; i < 9; i++) g.add(at(mesh(new THREE.SphereGeometry(0.0042, 14, 8).scale(1, 0.55, 1), std('#f7f4ec', { roughness: 0.5 })), Math.cos(i * 2.4) * 0.009, 0.006 + i * 0.002, Math.sin(i * 2.4) * 0.009)); return { o: g, size: 0.12 };
+  },
+  juice() {
+    const t = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#7fb53c'; g.fillRect(0, 0, w, h); g.fillStyle = '#d9382c'; g.beginPath(); g.arc(256, 300, 105, 0, 7); g.fill(); g.fillStyle = '#4b2d17'; g.fillRect(250, 170, 12, 50); put(g, 'APPLE', 96, 110, 108, '#fff'); put(g, 'JUICE 200 mL', 100, 470, 50, '#fff'); });
+    return { o: G(mesh(box(0.05, 0.095, 0.035, 0.002), std('#ffffff', { map: t, roughness: 0.4 }), 0, 0.0475, 0), at(mesh(new THREE.CylinderGeometry(0.0026, 0.0026, 0.07, 12), std('#ffffff', { roughness: 0.4 })), 0.013, 0.112, 0, 0, 0, -0.25)), size: 0.21 };
+  },
   gloves() {
     const m = new THREE.MeshPhysicalMaterial({ color: '#3b68c8', roughness: 0.42, sheen: 0.4, sheenColor: new THREE.Color('#9fc0ff'), side: THREE.DoubleSide });
     const one = (s, x, z, ry) => {

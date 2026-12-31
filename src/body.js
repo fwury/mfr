@@ -152,7 +152,7 @@ const FRAG_HEAD = `
 varying vec3 vRest, vCover; varying float vPart;
 uniform vec4 uSpot; uniform float uSpotSide; uniform float uHover, uSel, uPale, uCyan, uFlush, uWet, uWoundR, uSoak, uBra, uScalp, uExposed[23], uGrey, uAnkle;
 uniform vec3 uWound, uHair, uMeanA, uMeanB, uTintA, uTintB, uLip;
-uniform vec4 uBand, uPad, uBruise; uniform vec3 uBO, uBD, uBN; uniform vec2 uPupil;
+uniform vec4 uBand, uPad, uBruise, uMark; uniform float uMarkK; uniform vec3 uBO, uBD, uBN; uniform vec2 uPupil;
 float h31(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f);
   return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),
@@ -196,6 +196,15 @@ const FRAG = {
       float b = distance(p, uBruise.xyz) + 0.018 * (n3(p * 45.0) - 0.5);
       c = mix(c, c * vec3(0.52, 0.38, 0.56) + vec3(0.018, 0.0, 0.028), uBruise.w * (1.0 - smoothstep(0.008, 0.042, b)) * (0.55 + 0.55 * n3(p * 120.0)));
       c = mix(c, c * vec3(1.05, 0.72, 0.66), uBruise.w * 0.5 * (1.0 - smoothstep(0.03, 0.06, b)));
+    }
+    if (uMark.w > 0.0) { // burns, frozen skin, soot and splashes. uMarkK: 1 heat, 2 chemical, 3 electric, 4 frost, 5 soot, 6 splashed eyes
+      vec3 mp = p; if (uMarkK > 4.5) mp.x = ax; float d = distance(mp, uMark.xyz) + uMark.w * (0.5 * (n3(p * 38.0) - 0.5) + 0.25 * (n3(p * 110.0) - 0.5)), in_ = 1.0 - smoothstep(uMark.w * 0.7, uMark.w, d), mid = 1.0 - smoothstep(uMark.w * 0.3, uMark.w * 0.55, d), bl = smoothstep(0.55, 0.62, n3(p * 85.0));
+      if (uMarkK < 1.5) { c = mix(c, vec3(0.52, 0.09, 0.07), in_ * 0.72); c = mix(c, vec3(0.80, 0.55, 0.42), mid * bl * 0.7); }
+      else if (uMarkK < 2.5) { c = mix(c, vec3(0.50, 0.16, 0.08), in_ * 0.6); c = mix(c, vec3(0.62, 0.50, 0.26), mid * (0.35 + 0.4 * bl)); }
+      else if (uMarkK < 3.5) { c = mix(c, vec3(0.72, 0.62, 0.52), in_ * 0.75); c = mix(c, vec3(0.10, 0.07, 0.06), mid * 0.85); }
+      else if (uMarkK < 4.5) { c = mix(c, vec3(0.80, 0.80, 0.80), in_ * 0.8); c = mix(c, vec3(0.62, 0.66, 0.74), mid * bl * 0.5); }
+      else if (uMarkK < 5.5) c = mix(c, mix(vec3(0.02), vec3(0.17, 0.165, 0.16), smoothstep(0.45, 0.6, n3(p * 60.0))), in_ * (0.5 + 0.4 * n3(p * 90.0)));
+      else c = mix(c, vec3(0.60, 0.12, 0.10), in_ * 0.6);
     }
     if (uWoundR > 0.0) {
       float w = distance(p, uWound) + uWoundR * (0.75 * (n3(p * 34.0) - 0.5) + 0.35 * (n3(p * 95.0) - 0.5)) + 0.004 * (n3(p * 260.0) - 0.5);
@@ -311,7 +320,7 @@ export class Human {
     this.u = {
       uBreath: { value: 0 }, uPress: { value: 0 }, uSpot: { value: new THREE.Vector4() }, uSpotSide: { value: 0 }, uHover: { value: -1 }, uSel: { value: -1 }, uPale: { value: 0 }, uCyan: { value: 0 }, uFlush: { value: 0 }, uWet: { value: 0 },
       uCutTop: { value: 0 }, uCutBottom: { value: 0 }, uBra: { value: this.person.sex === 'female' ? 1 : 0 }, uWound: { value: V3(0, 9, 0) }, uWoundR: { value: 0 }, uSoak: { value: 0 }, uBand: { value: new THREE.Vector4(0, 0, 0, 0) }, uPad: { value: new THREE.Vector4(0, 0, 0, 0) }, uBO: { value: V3(0, 0, 0) }, uBD: { value: V3(0, 1, 0) }, uBN: { value: V3(0, 0, 1) },
-      uExposed: { value: new Array(23).fill(0) }, uMouth: { value: 0 }, uShut: { value: 0 }, uWince: { value: 0 }, uBruise: { value: new THREE.Vector4(0, 0, 0, 0) }, uInj: { value: new THREE.Vector4(0, 0, 0, 0) }, uInjDir: { value: V3(0, 0, 0) }, uInjAx: { value: V3(0, 1, 0) },
+      uExposed: { value: new Array(23).fill(0) }, uMouth: { value: 0 }, uShut: { value: 0 }, uWince: { value: 0 }, uBruise: { value: new THREE.Vector4(0, 0, 0, 0) }, uMark: { value: new THREE.Vector4(0, 0, 0, 0) }, uMarkK: { value: 0 }, uInj: { value: new THREE.Vector4(0, 0, 0, 0) }, uInjDir: { value: V3(0, 0, 0) }, uInjAx: { value: V3(0, 1, 0) },
       uHair: { value: col(l.hairColor) }, uScalp: { value: l.bald ? 0 : 1 }, uGrey: { value: l.grey ?? 0 }, uPupil: { value: new THREE.Vector2(0.036, 0.036) }, uAnkle: { value: 0 }, uLip: { value: V3(0, 0, 0) },
       uMeanA: { value: V3(0.2, 0.2, 0.2) }, uMeanB: { value: V3(0.2, 0.2, 0.2) }, uTintA: { value: V3(-1, 0, 0) }, uTintB: { value: V3(-1, 0, 0) },
     };
@@ -435,6 +444,10 @@ export class Human {
     this.group.quaternion.copy(q); this.group.position.copy(this.J[0]).negate().applyQuaternion(q).add(this.pos); this.group.position.y += this.hipsY;
     this.timers = this.timers.filter((t) => (t.s -= dt) > 0 || (t.f(), false));
     if (this.fl) { const f = this.fl; f.s -= dt; if (f.s <= 0) this.fl = null; else for (const [b, k] of [[f.bone, 1], ['neck_01', 0.5]]) this.bone(b)?.quaternion.multiply(E(-1.5 * k * dt * f.s, 0, 1.1 * k * dt * f.s * Math.sin(this.time * 9))); }
+    if (this.fits) { // stiff first, then jerking that slows down as it ends
+      const t = (this.fitT = (this.fitT ?? 0) + dt), k = Math.min(1, t / 9), w = 19 - Math.min(5, t * 0.07), j = (b, ax, a, ph) => { const q = this.bone(b); if (q) { const v = a * k * dt * w * Math.cos(t * w + ph); q.quaternion.multiply(E(ax === 0 ? v : 0, 0, ax === 2 ? v : 0)); } };
+      for (const [s, ph] of [['l', 0], ['r', 0.5]]) { j('upperarm_' + s, 0, 0.3, ph); j('lowerarm_' + s, 0, 0.45, ph + 0.4); j('thigh_' + s, 0, 0.17, ph + 0.2); j('calf_' + s, 0, 0.26, ph + 0.6); } j('neck_01', 0, 0.16, 0.3); j('spine_02', 0, 0.06, 0);
+    } else this.fitT = 0;
     if (this.ges && (this.ges.s -= dt) <= 0) { for (const k in this.ges.over) if (this.over[k] === this.ges.over[k]) delete this.over[k]; this.ges = null; } else this.ges?.wave?.(this.ges.over, (this.ges.t += dt));
     const u = this.u, e = Math.min(1, dt * 1.5), g = this.signs;
     for (const [n, v] of [['uPale', g.pale], ['uCyan', g.cyan], ['uWet', g.wet], ['uFlush', g.flush]]) u[n].value += (v - u[n].value) * e;
@@ -471,7 +484,8 @@ export class Human {
   }
   regionRadius(region) { return this.radius[region]; }
   /** A point on the skin: front of a limb or the trunk, or the back for 'back'. */
-  surface(region) {
+  surface(region, at) {
+    if (at) { const s = 1, p = { ear: [0.066, 1.452, 0.034], nose: [0.006, 1.507, 0.168], mouth: [0.006, 1.478, 0.158], eye: [0.031 * s, 1.547, 0.145] }[at], v = nearest(p, null), { C } = chart(); return { region, rest: [C[v * 3], C[v * 3 + 1], C[v * 3 + 2]] }; }
     const k = region.replace(/[LR]$/, ''), m = region.endsWith('R') && k !== region ? -1 : 1, [x, y, z] = SURFACE[k], v = nearest([x * m, y, z], R[region]), { C } = chart();
     return { region, rest: [C[v * 3], C[v * 3 + 1], C[v * 3 + 2]] };
   }
@@ -516,6 +530,20 @@ export class Human {
     const br = i.kind === 'fracture', s = seg(i.region), m = Math.sign(i.rest[0]) || 1, lb = limb(i.region) && !/shoulder/.test(i.region);
     u.uInj.value.set(...i.rest, br ? 1 : 0.55); u.uBruise.value.set(...i.rest, br ? 0.7 : 0.95); u.uInjAx.value.set(...s.d);
     u.uInjDir.value.copy(V3(...s.n).multiplyScalar(0.5).add(V3(...s.d).cross(V3(...s.n)).multiplyScalar(0.8 * m))).multiplyScalar(br && lb ? 0.02 : 0);
+  }
+  /** Skin changes from heat, chemicals, current, cold, smoke or a splash. */
+  setMark(m) { const K = { burn: [1, 0.062], chemical: [2, 0.066], electric: [3, 0.022], frost: [4, 0.058], soot: [5, 0.05], splash: [6, 0.036] }, u = this.u; if (!m) { u.uMark.value.w = 0; return; } const [k, r] = K[m.kind], p = m.kind === 'soot' ? [0.012, 1.497, 0.155] : m.kind === 'splash' ? [0.031, 1.547, 0.14] : m.pt.rest; u.uMark.value.set(...p, r); u.uMarkK.value = k; }
+  /** Fix something to the skin at a chart point, pointing straight out (+y of the object). */
+  attach(key, rest, o, { sink = 0, tilt = 0.25 } = {}) {
+    const v = this.vert(rest), g = this.skin.geometry.attributes, b = [0, 1, 2, 3].reduce((a, k) => (g.skinWeight.getComponent(v, k) > g.skinWeight.getComponent(v, a) ? k : a), 0), i = g.skinIndex.getComponent(v, b), n = V3(g.normal.getX(v), g.normal.getY(v), g.normal.getZ(v)).normalize();
+    const w = new THREE.Group(); w.add(o); w.position.set(g.position.getX(v), g.position.getY(v), g.position.getZ(v)).sub(this.J[i]).addScaledVector(n, -sink); w.quaternion.setFromUnitVectors(V3(0, 1, 0), n.add(V3(0, tilt, 0)).normalize()); this.bones[i].add(w); const all = []; w.traverse((m) => m.isMesh && all.push(m)); this.put(key, all); return w;
+  }
+  /** An index finger that's gone: its bone shrinks to nothing at the knuckle. */
+  loseFinger(s) { for (const n of ['01']) this.bone(`index_${n}_${s.toLowerCase()}`).scale.setScalar(0.02); }
+  /** Something you can see with the mouth open: sick, or a piece of food. */
+  inMouth(kind) {
+    if (this.mouthful === kind) return; this.mouthful = kind; if (!kind) return this.remove('inMouth'); const m = solid(new THREE.SphereGeometry(kind === 'food' ? 0.0095 : 0.0165, 16, 10).scale(1, kind === 'food' ? 0.8 : 0.42, 0.7), kind === 'food' ? '#8a5230' : '#a08a4c'); m.material.roughness = 0.25; m.castShadow = false;
+    m.position.copy(this.onHead(MARK.mouth)).add(V3(0, kind === 'food' ? -0.004 : -0.008, -0.016)); this.bone('head').add(m); this.put('inMouth', m);
   }
   setSigns(s) { Object.assign(this.signs, s); }
   flinch(region) { this.fl = { bone: boneFor(region), s: 1 }; }

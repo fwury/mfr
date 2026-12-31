@@ -5,6 +5,9 @@ const { esc, icon, kbd } = ui;
 /** The open bag: every item in its pocket, as it really looks. */
 export const bag = (b, items) => `<div class="tray">${items.map((i) => b({ cls: 'pocket', off: i.left === 0, on: i.held, run: i.run, html: `<i class="pic"><img src="assets/ui/items/${i.id}.webp" alt="" draggable="false"></i><span>${esc(i.name)}</span>${i.left === undefined ? '' : `<em>${i.left ? `× ${i.left}` : 'None left'}</em>`}` })).join('')}</div>`;
 
+/** Someone's own bag. Labels are there to be read; nothing says what's worth taking out. */
+export const theirs = (b, items) => `<div class="tray labels">${items.map((i) => b({ cls: 'pocket', off: i.left === 0, on: i.held, run: i.run, html: `<i class="pic"><img src="assets/ui/items/${i.id}.webp" alt="" draggable="false"></i><span>${esc(i.name)}</span><small>${esc(i.label)}</small>${i.left ? '' : '<em>Empty</em>'}` })).join('')}</div>`;
+
 /** The bags laid out at the first aid post. Taking one lifts it off the table. */
 export const post = (b, kit, go) => `<div class="kits">${kit.map((k) => b({ cls: 'kit', on: k.on, run: k.run, html: `<i class="pic"><img src="assets/ui/items/kit_${k.id}.webp" alt="" draggable="false"></i><span>${esc(k.name)}</span><small>${esc(ui.cap(k.has))}</small><em>${k.on ? 'Taking' : ''}</em>` })).join('')}</div><div class="foot">${b({ ...go, nokey: true, cls: 'btn main', html: `Set off ${kbd('Enter')}` })}</div>`;
 
