@@ -1,7 +1,7 @@
 // Airport departures. West (x-) is the check-in hall, open to the street side (z+); three security lanes cross the middle; east (x+) is a gate, with tall windows on the airfield (z-) and a jet parked nose-in outside them.
 // This floor is one storey up: the airfield is at -APRON. The moving walkway is switched off and fenced, so nothing here moves underfoot.
 import * as THREE from 'three';
-import { parts as P } from '../kit.js';
+import { parts as P, sitters } from '../kit.js';
 import { F, line, words, choose, quads, sheet } from './parts-halls.js';
 import { Hall, carpet, dice, frond, screen } from './library.js';
 
@@ -106,7 +106,7 @@ export function build(b, v, scene, o) {
   return {
     spots: { checkin: [-12.9, -5.2, PI / 2 - 0.1], security: [5.1, -0.9, 0.35], gate: [...PSEAT, PI], window: [10.4, -10.9, PI / 2 + 0.12], walkway: [6.0, 7.6, 0.5], cafe: [...CS, 0] },
     post: v.event ? [-3.0, 9.3] : [-13, 7.6], entry: [-20, 10.4], aed: [-1.2, -7.2], bounds: [-X + 0.4, X - 0.4, N + 0.35, S - 0.4], indoor: { key: dim ? 0.95 : 1.12, env: dim ? 0.8 : 0.95, warm: 0 }, sound: {}, hazards: [],
-    crowd: [{ x: -20.5, z: -3.6, w: 7, d: 1.2, n: Math.round((v.event ? 5 : 1) + v.crowd * 6), face: 'z-' }, { x: -7.4, z: -3.6, w: 4.6, d: 1.2, n: Math.round((v.event ? 3 : 1) + v.crowd * 5), face: 'z-' }, { x: -12, z: 6, w: 14, d: 4, n: Math.round(2 + v.crowd * 9) }, { x: 14, z: -2, w: 10, d: 2, n: Math.round(1 + v.crowd * 6) }, { x: 14, z: -11.6, w: 9, d: 0.8, n: Math.round(1 + v.crowd * 4), face: 'z-' }, { x: 10, z: 10, w: 9, d: 0.8, n: Math.round(v.crowd * 5), face: 'z+' }, { x: 21.4, z: 9, w: 0.7, d: 3, n: Math.round(1 + v.crowd * 3) }],
+    crowd: [...sitters([[6.2, 3, SZ, -1], [13.2, 4, SZ, -1], [16.4, 4, SZ, -1], [6.2, 3, SZ + 0.85, 1], [9.7, 4, SZ + 0.85, 1], [13.2, 4, SZ + 0.85, 1], [16.4, 4, SZ + 0.85, 1], [7.4, 4, -4, -1], [11.2, 4, -4, -1], [15, 4, -4, -1]].flatMap(([x, n, z, f]) => Array.from({ length: n }, (_, i) => [x + (i + 0.5 - n / 2) * 0.6, z, f])), Math.round(5 + v.crowd * 18), b.rnd), { x: -20.5, z: -3.6, w: 7, d: 1.2, n: Math.round((v.event ? 5 : 1) + v.crowd * 6), face: 'z-' }, { x: -7.4, z: -3.6, w: 4.6, d: 1.2, n: Math.round((v.event ? 3 : 1) + v.crowd * 5), face: 'z-' }, { x: -12, z: 6, w: 14, d: 4, n: Math.round(2 + v.crowd * 9) }, { x: 14, z: -2, w: 10, d: 2, n: Math.round(1 + v.crowd * 6) }, { x: 14, z: -11.6, w: 9, d: 0.8, n: Math.round(1 + v.crowd * 4), face: 'z-' }, { x: 10, z: 10, w: 9, d: 0.8, n: Math.round(v.crowd * 5), face: 'z+' }, { x: 21.4, z: 9, w: 0.7, d: 3, n: Math.round(1 + v.crowd * 3) }],
     walkers: [{ path: [[-22, 7.6], [-13, 8.6], [-4.6, 7.2], [-4.2, 1.5], [-4.6, 7.0], [-13, 8.0], [-22, 7.6]], n: v.event ? 5 : 3, speed: 1.2 }, { path: [[4.6, 4.6], [12, 4.8], [20, 5.4], [12, 4.3], [4.6, 4.6]], n: v.event ? 4 : 2, speed: 1.2 }],
   };
 }
