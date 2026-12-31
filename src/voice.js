@@ -11,8 +11,8 @@ export function init(changed) {
   use('sample', (x) => (voice.ai = x)); use('tts', (x) => (voice.tts = x));
   use('dictation', (d) => {
     voice.mic = d;
-    d.onPartial(({ text }) => { if (!cur?.began) return; guess = text; if (text) wait(9000); cur.update(heard + guess); });
-    d.onFinal(({ text }) => { if (!cur?.began) return; heard += text; guess = ''; cur.update(heard); wait(1500); });
+    d.onPartial(({ text }) => { if (!cur?.began) return; guess = text; if (text) wait(cur.pause ?? 9000); cur.update(heard + guess); });
+    d.onFinal(({ text }) => { if (!cur?.began) return; heard += text; guess = ''; cur.update(heard); wait(cur.pause ?? 1500); });
     d.onState(({ state, reason }) => {
       if (!cur) return; if (state === 'starting' || state === 'listening') cur.began = true; if (!cur.began) return; // still closing the last one
       if (state === 'listening') { allow(); cur.ready(); wait(cur.patience ?? 9000); }
@@ -22,7 +22,7 @@ export function init(changed) {
 }
 const wait = (ms) => { clearTimeout(timer); timer = setTimeout(finish, ms); };
 function drop(reason) { clearTimeout(timer); const c = cur; cur = null; voice.listening = false; c?.fail(reason); }
-/** Start listening. Must be called straight from a key press or click. on: {ready, update(text), done(text), fail(reason), patience: ms to wait for the first word} */
+/** Start listening. Must be called straight from a key press or click. on: {ready, update(text), done(text), fail(reason), patience: ms to wait for the first word, pause: ms of silence that ends it} */
 export function listen(on) {
   heard = guess = ''; cur = on; voice.listening = true; quiet();
   voice.mic.start({ language: 'en' }).catch((e) => { if (cur === on) { if (/not_granted|unavailable/.test(e?.code)) voice.mic = null; drop(e?.code ?? 'upstream_error'); } });

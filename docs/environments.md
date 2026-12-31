@@ -53,7 +53,7 @@ Suggested alongside these, with no objection but not explicitly confirmed:
 - The partner’s white shirt and dark trousers are a guess at the uniform.
 
 **Handover and debrief** (`src/debrief.js`)
-- *Handover:* you tell the paramedic in your own words, spoken or typed, and they ask at most one question. From lists, or without Claude, it's a form that is the same in every call. Claude only writes down what you said; the game does the marking.
+- *Handover:* you tell the paramedic in your own words, spoken or typed, in the scene. They ask once if there's anything else. Claude only writes down what you said. If Claude can't be reached, `src/handover.js` reads your words instead, and the debrief says so. The form is only for *From a list*, and is the same in every call.
 - A wrong fact costs more than leaving it out, and leaving it out costs more than "I didn't check". Reporting a number nobody measured is marked "never checked".
 - *Debrief:* the result and critical errors, a marking sheet with the reason and scope section for each item, a timeline beside the patient's true condition, and your handover beside the truth. Then the next call, a similar one, or the same one again.
 - Marking uses the weights in `mechanics.md`. Each condition has its own list of what it needs. A category with nothing in it passes its weight to the others. And SFA players are never marked on MFR equipment.

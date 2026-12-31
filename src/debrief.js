@@ -541,24 +541,23 @@ export function gradeHandover(f, c, now) {
 }
 
 /* ---------- handing over out loud ---------- */
-export function handoverPrompt({ said, before = [], asked, mfr, lungs }) {
-  return `You are an Ontario paramedic arriving at a scene, in a first aid training simulator. A St. John Ambulance ${mfr ? 'medical first responder' : 'first aider'} is handing a patient over to you out loud, through speech recognition, so allow for misheard words.
-Write down only what they actually said. Never guess, correct, or fill in anything they left out.
-${before.length ? `\nEARLIER IN THIS HANDOVER:\n${before.join('\n')}\n` : ''}
-THEY NOW SAY: “${said}”
+export function handoverPrompt({ said, mfr, lungs }) {
+  return `This is a first aid training simulator. A St. John Ambulance ${mfr ? 'medical first responder' : 'first aider'} has just handed a patient over to Ontario paramedics in their own words, out loud through speech recognition or typed, so allow for misheard words and spelling.
+Write down only what they actually said. Never guess, correct, or fill in anything they left out. If they corrected themselves, use the correction. For vital signs taken more than once, use the latest.
 
-Reply with only this JSON. Leave out a field that wasn't mentioned in any part of the handover. If they said they didn't check or don't know something, put "unknown".
-{"say":"${asked ? 'a brief thanks; you are taking over now, no question' : 'one short follow-up question about something important they left out, or a brief thanks if nothing is missing'}","done":${asked ? 'true' : 'true if you asked nothing, otherwise false'},
-"age":number,"when":"when it started or what time","mech":"one of ${Object.keys(MECHANISMS).join(', ')}","injuries":[any of ${PARTS.map((p) => `"${p}"`).join(', ')}],
+THEY SAID: “${said}”
+
+Reply with only this JSON. Leave out a field that wasn’t mentioned. If they said they didn’t check or don’t know something, put "unknown".
+{"age":number,"when":"when it started or what time","mech":"one of ${Object.keys(MECHANISMS).join(', ')}","injuries":[any of ${PARTS.map((p) => `"${p}"`).join(', ')}],
 "response":"A alert, V voice, P pain or U unresponsive: just the letter","breathing":breaths a minute, 0 if not breathing,"pulse":beats a minute, 0 if none,"skin":"one of ${Object.keys(SKIN).join(', ')}","bp":"120/80","spo2":number,"gcs":Glasgow Coma Scale total,"temp":number,${lungs ? `"lungs":[any of ${Object.entries(SAID).map(([k, v]) => `"${k}" (${v.toLowerCase()})`).join(', ')}],` : ''}
-"given":[any of ${GIVEN.map((g) => `"${g[0]}"`).join(', ')}, or "none" if they said nothing was given],"allergies":"their words","medications":"their words","history":"their words"}
-Never comment on whether they are right, and never suggest a diagnosis.`;
+"given":[any of ${GIVEN.map((g) => `"${g[0]}"`).join(', ')}, or "none" if they said nothing was given],"allergies":"their words","medications":"their words","history":"their words"}`;
 }
+/** Only the fields that make sense, or null if it can't be read. */
 export function readHandover(text) {
   const a = text.indexOf('{'), b = text.lastIndexOf('}'); let j; try { j = JSON.parse(text.slice(a, b + 1)); } catch { return null; }
   const f = {}, keep = (k, ok) => { const v = j[k]; if (v === 'unknown' || (v !== undefined && v !== null && v !== '' && ok(v))) f[k] = v; }, str = (v) => typeof v === 'string', num = (v) => Number.isFinite(+v);
   keep('age', num); keep('when', str); keep('mech', (v) => v in MECHANISMS); keep('response', (v) => v in RESPONSE); keep('breathing', num); keep('pulse', num); keep('skin', (v) => v in SKIN); keep('bp', (v) => /\d/.test(v)); keep('spo2', num); keep('gcs', num); keep('temp', num); for (const k of ['allergies', 'medications', 'history']) keep(k, str);
   if (Array.isArray(j.injuries)) f.injuries = j.injuries.filter((x) => PARTS.includes(x)); if (Array.isArray(j.given)) f.given = j.given.filter((x) => x === 'none' || GIVEN.some((g) => g[0] === x));
   if (Array.isArray(j.lungs)) f.lungs = j.lungs.filter((x) => x in SAID);
-  return { fields: f, say: str(j.say) ? j.say.slice(0, 200) : 'Thanks. We’ll take it from here.', done: j.done !== false };
+  return f;
 }

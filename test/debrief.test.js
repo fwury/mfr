@@ -1,7 +1,8 @@
+import { hear } from '../src/handover.js';
 import { aspirinOut, nitroOut, labelOut } from '../src/rights.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mark, gradeHandover, CASES, snapshot, claimTrue, matches, readHandover, handoverPrompt, turning, partOf, MECHANISMS, lookAt } from '../src/debrief.js';
+import { mark, gradeHandover, CASES, snapshot, claimTrue, matches, readHandover, turning, partOf, MECHANISMS, lookAt } from '../src/debrief.js';
 import { CONDITIONS, roll } from '../src/situations.js';
 import { createPatient, step, RAPID, HEAD_TO_TOE } from '../src/sim.js';
 
@@ -68,9 +69,12 @@ test('part of a head-to-toe earns part of the marks', () => { const sit = roll({
 test('naming only one of two injured limbs isn’t enough', () => { const x = ideal(roll({ seed: 1, want: { condition: 'struck' } })); x.sit.wound.region = 'thighL'; x.sit.injury.region = 'shinR'; const st = (injuries) => gradeHandover({ ...x.f, injuries }, x, x.now).rows.find((r) => r.name === 'Injuries').state; assert.equal(st(['Left leg']), 'wrong'); assert.equal(st(['Left leg', 'Right leg']), 'right'); });
 test('claims to 911 are judged against the truth at that moment', () => { const s = { loc: 'A', rr: 28, hr: 120, arrest: false, skin: 'paleWet' }; assert.equal(claimTrue('Breathing: fast', s), true); assert.equal(claimTrue('Pulse: normal', s), false); assert.equal(claimTrue('Skin: pale, cool and damp', s), true); assert.equal(claimTrue('bleeding, left arm', s), null); });
 test('loose matching of what the patient said', () => { assert.ok(matches('allergic to penicillin', 'Penicillin. It gives me a rash.')); assert.ok(matches('none', 'None that I know of.')); assert.ok(!matches('peanuts', 'Penicillin.')); assert.ok(!matches('none', 'Peanuts.')); });
-test('a spoken handover is read safely', () => {
-  const r = readHandover('Sure {"say":"Any allergies?","done":false,"age":61,"mech":"illness","response":"A","pulse":104,"breathing":"unknown","skin":"grey","given":["aed","magic"]}'); assert.deepEqual(r.fields, { age: 61, mech: 'illness', response: 'A', pulse: 104, breathing: 'unknown', given: ['aed'] }); assert.equal(r.done, false); assert.equal(readHandover('nope'), null);
-  assert.match(handoverPrompt({ said: 'x' }), /Never guess/); assert.match(handoverPrompt({ said: 'x', asked: true }), /no question/);
+test('Claude’s notes on a spoken handover are read safely', () => {
+  const r = readHandover('Sure {"age":61,"mech":"illness","response":"A","pulse":104,"breathing":"unknown","skin":"grey","given":["aed","magic"]}'); assert.deepEqual(r, { age: 61, mech: 'illness', response: 'A', pulse: 104, breathing: 'unknown', given: ['aed'] }); assert.equal(readHandover('nope'), null);
+});
+test('the same facts said out loud score like the form', () => {
+  const x = ideal(roll({ seed: 4, level: 'mfr', want: { condition: 'mi' } })), n = x.now, did = x.f.given, said = `${x.sit.age} year old with chest pain. ${n.loc === 'A' ? 'Alert' : 'Responds to voice'}. Pulse ${n.hr}, breathing ${n.rr}, blood pressure ${n.bp.join(' over ')}, sats ${n.o2}. Skin ${/pale/.test(n.skin) ? 'pale and clammy' : 'normal'}. Allergies ${x.sit.facts.allergies} Medications ${x.sit.facts.medications} History of ${x.sit.facts.history}`, f = { ...hear(said), given: did };
+  const g = gradeHandover(f, x, n); assert.equal(g.wrong, 0, JSON.stringify(g.rows.filter((r) => /wrong|unchecked/.test(r.state)))); assert.ok(g.score > 0.85, `${g.score}`);
 });
 test('the timeline notices when the patient changes', () => { const a = snapshot(createPatient()); assert.equal(turning(a, { ...a }), null); assert.match(turning(a, { ...a, arrest: true, loc: 'U' }), /heart stopped/); assert.match(turning(a, { ...a, loc: 'V' }), /voice/); });
 test('a heart that stops in the last moments of a call isn’t held against you, but one with time to act on is', () => {

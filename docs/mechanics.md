@@ -283,7 +283,7 @@ A **seed code** recreates a call exactly, given the same actions.
 
 - **911:** you choose who calls. Out loud, you decide what to report. From the lists, you build each report yourself: response, breathing, pulse, skin, or an injury and where it is. Every option is always listed, right or wrong. The dispatcher takes it down without saying whether it's correct, and the debrief compares it with the truth. Update them if things change.
 - **Notebook:** you decide what to record. Choose from your own actions and findings, or type freely, then enter the time from your watch. Nothing is logged for you.
-- **Handover:** build ATMIST from your notes and memory. The paramedic may ask a follow-up question. Wrong statements count more heavily than an honest "I didn't check".
+- **Handover:** when paramedics walk up, you tell them everything in your own words, in the scene, out loud or typed. Nothing lists what to mention. Your notebook stays in view. Pause as often as you like, switch between speaking and typing with Tab, and press Enter when that's everything. They ask once if there's anything else, never about something you left out. Only the tutorial shows an order to follow. The form with choices is only for players who set *How you talk* to *From a list*. A wrong statement counts more heavily than an honest "I didn't check".
 
 ## 10. Scoring
 
