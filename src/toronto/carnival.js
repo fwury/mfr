@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { parts as P, water } from '../kit.js';
 import { stones } from '../nature.js';
-import { Dress, needs as fetches, street, streetTrees, litter, stain, block, cnTower, dropFar, join, fit, dice } from './parts-downtown.js';
+import { Dress, needs as fetches, street, streetTrees, litter, stain, block, cnTower, join, fit, dice } from './parts-downtown.js';
 import { fresh, fence, booth, bunting, cable, canopy, Sheet, bulbs, treeline } from './village.js';
 
 const PI = Math.PI, V2 = THREE.Vector2, V3 = THREE.Vector3, EDGE = 8, Y = 0.12;
@@ -95,10 +95,10 @@ export function build(b, v, scene, { quality } = {}) {
   for (const x of [-34, 10]) { const w = 40; D.box('matte', w, 9, 14, '#e9e4d6', x, 0, -36, { zone: 'far' }); D.box('matte', w + 1, 0.5, 15, '#f7f3e8', x, 9, -36, { zone: 'far' }); D.box('matte', w + 0.4, 0.3, 14.4, '#f7f3e8', x, 7.6, -36, { zone: 'far' }); D.box('stone', w + 0.4, 1.2, 14.4, '#e6dcc8', x, 0, -36, { zone: 'far' }); for (let i = 0; i < 11; i++) { const X = x - w / 2 + 1.4 + (i * (w - 2.8)) / 10; D.box('matte', 0.8, 9.4, 0.7, '#fbf8ef', X, 0, -28.9, { zone: 'far' }); if (i < 10) { const m = X + (w - 2.8) / 20; D.put('dark', new THREE.PlaneGeometry(2.2, 4.4), '#46606e', m, 3.8, -28.96, { zone: 'far' }); D.put('dark', new THREE.CircleGeometry(1.1, 14, 0, PI), '#5b7886', m, 6, -28.96, { zone: 'far' }); for (const q of [-0.37, 0.37]) D.box('matte', 0.09, 5.2, 0.06, '#fbf8ef', m + q, 1.6, -28.93, { zone: 'far' }); D.box('matte', 2.3, 0.1, 0.06, '#fbf8ef', m, 4.6, -28.93, { zone: 'far' }); } } for (let i = 0; i < 6; i++) { const X = x - 17 + i * 6.8; D.cyl('metal', 0.06, 4.6, '#e4e2da', X, 9.4, -29.6, { n: 5, zone: 'far' }); D.put('cloth', new THREE.PlaneGeometry(1.9, 1.1, 5, 1), HOT[i], X + 0.98, 13.3, -29.6, { zone: 'far', ry: 0.2 }); } }
   for (const [k, w, h, d, x, z, c] of [['glass', 16, 62, 16, 150, -52, '#c4d6de'], ['band', 16, 50, 16, 134, -74, '#efeae0'], ['glass', 15, 70, 15, 172, -30, '#c9d9e2'], ['black', 15, 78, 15, 178, -66, '#ffffff'], ['grid', 15, 38, 15, 118, -92, '#d9d3c6'], ['glass', 14, 44, 14, 190, -6, '#a9c0cc'], ['band', 14, 34, 14, 128, -110, '#e4ddd0']]) block(D, k, w, h, d, x, z, { color: c }); cnTower(D, 150, -14, 96);
 
-  const out = { moving, post: [-29.8, -8.8], entry: [37, 5.8], aed: [-31.6, -9.2], bounds: [-36, 38.4, -13.2, 24], skyline: 'none', sound: {}, lights: [[-14, 4.6, 4, '#ffdcb0', 26], [4, 3.4, 13.6, '#ffdcb0', 30], [-8, 5, 18.4, '#ffdcb0', 26]],
+  const out = { moving, post: [-29.8, -8.8], entry: [37, 5.8], aed: [-31.6, -9.2], bounds: [-36, 38.4, -13.2, 24], skyline: false, sound: {}, lights: [[-14, 4.6, 4, '#ffdcb0', 26], [4, 3.4, 13.6, '#ffdcb0', 30], [-8, 5, 18.4, '#ffdcb0', 26]],
     spots: { route: [1.4, 1.2, 1.2], truck: [-20.4, -4.3, 1.5], stands: [6.8, -11.2, 1.5, Y], food: [1.2, 17.62, 0, Y], shade: [-17, 16.2, 0.4, Y], path: [-6, 21.8, 1.45, Y] },
     hazards: [{ kind: 'electric', x: -22.8, z: -4.6, r: 0.75, off: [-24.4, -3.75, 0.62, 'Generator switch'] }] }; cable(D, [[-24, -3.9], [-23.4, -4.3], [-22.8, -4.6], [-22.2, -3.9], [-22.4, -2.4]]);
   const N = (a, k) => Math.round(a + v.crowd * k); out.crowd = [-17, 3, 23].map((x) => ({ x, z: -15.2, w: 13.4, d: 4, n: N(16, 26), face: 'z+', kind: 'cheer', rise: [-13.3] })); for (const x of [-25, 0, 26]) out.crowd.push({ x, z: 8.4, w: 17, d: 1.2, n: N(5, 11), face: 'z-', kind: 'cheer' }, { x, z: -8.7, w: 17, d: 1, n: N(3, 8), face: 'z+', kind: 'cheer' }); out.crowd.push({ x: 7, z: 10, w: 24, d: 0.9, n: N(6, 9), face: 'z+' }, { x: -13.6, z: 9.8, w: 4, d: 0.8, n: 3, face: 'z+' });
   out.walkers = [{ path: [[-36, 5.6], [38, 5.8]], n: 9, speed: 0.75 }, { path: [[-8, -4.6], [38, -5.4]], n: 7, speed: 0.7 }, { path: [[9, 1.6], [20, -0.8], [38, -0.6]], n: 6, speed: 0.7 }, { path: [[-36, 22.4], [38, 22.4]], n: 4, speed: 1.3 }, { path: [[38, 21], [-36, 21]], n: 4, speed: 1.2 }, { path: [[-36, 14.7], [38, 14.7]], n: 4, speed: 1 }];
-  if (dim) for (const x of [-4, 5.2, 14.4]) bulbs(D, [x - 4, Y + 3.2, 14.3], [x + 5, Y + 3.2, 14.3], 0.4); let far = 0; out.tick = () => { if (!far) dropFar(b), (far = 1); }; D.finish(); return out;
+  if (dim) for (const x of [-4, 5.2, 14.4]) bulbs(D, [x - 4, Y + 3.2, 14.3], [x + 5, Y + 3.2, 14.3], 0.4); D.finish(); return out;
 }

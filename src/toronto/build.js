@@ -17,6 +17,7 @@ import * as curling from './curling.js';
 import * as carnival from './carnival.js';
 import * as exhibition from './exhibition.js';
 import * as stadium from './stadium.js';
+import * as chinatown from './chinatown.js';
 import * as cathedral from './cathedral.js';
 import * as distillery from './distillery.js';
 import * as gurdwara from './gurdwara.js';
@@ -45,6 +46,7 @@ const ALL = {
   carnival,
   exhibition,
   stadium,
+  chinatown,
   cathedral,
   distillery,
   gurdwara,
