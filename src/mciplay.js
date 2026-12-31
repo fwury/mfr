@@ -6,7 +6,7 @@ import { start, TAG, ORDER, markMCI } from './mci.js';
 import { box, std, mesh, canvasTex } from './park.js';
 
 const V3 = THREE.Vector3, COLOR = { green: '#1f8a3f', yellow: '#e2b21c', red: '#c8261c', black: '#17191b' };
-const KEEP = ['pose', 'exposed', 'splints', 'slings', 'maskOn', 'covered', 'pads', 'rolled', 'opa', 'npa', 'collar', 'binderAt', 'bandTimes', 'face', 'fluidKind', 'mouthUntil', 'touch', 'touchSet'];
+const KEEP = ['pose', 'exposed', 'splints', 'slings', 'maskOn', 'covered', 'pads', 'prep', 'rolled', 'opa', 'npa', 'collar', 'binderAt', 'bandTimes', 'face', 'fluidKind', 'mouthUntil', 'touch', 'touchSet'];
 /** A card on a loop of string. */
 function card(tag) {
   const t = canvasTex(128, 192, (g, w, h) => { g.fillStyle = '#f4f1e6'; g.fillRect(0, 0, w, h); g.fillStyle = COLOR[tag]; g.fillRect(0, h * 0.42, w, h * 0.58); g.fillStyle = tag === 'yellow' ? '#1b1b1b' : '#fff'; g.font = '700 25px Arial'; g.textAlign = 'center'; g.fillText(TAG[tag][0].toUpperCase().slice(0, 9), w / 2, h * 0.76); g.fillStyle = '#17191b'; g.font = '700 26px Arial'; g.fillText('TRIAGE', w / 2, h * 0.27); });

@@ -43,6 +43,7 @@ window.playGuide = async ({ cond, level, seed, firm, diff, sit: given }) => {
         if (k === 'T') S.talkTo = s.at === 'partner' ? O.partner?.id : s.at?.startsWith('who:') ? s.at.slice(4) : s.at === 'bystander' ? O.npcs.find((n) => !n.partner)?.id : 'patient'; O.command(k); R(0.1); if (k === 'P') { await sleep(150); R(0.2); } return 'open ' + k;
       }
       if (O.hold('puffer') && /^(R|U|Enter)$/.test(k)) { press(k, true); R(1.2); return 'puffer ' + k; }
+      if (k === 'R' && !re && O.hold('cpr')) { press('R', true); R(0.8); return 'breath'; }
       if (re) { let r = region(s); const near_ = /^mark:radial/.test(s.at ?? '') ? 0.07 : /^mark:/.test(s.at ?? '') ? 0.045 : 0, o = find(rowsAt(r), re); if (o) { await at(r, () => {}, 1.2); if (act.tries) { T.x = (act.tries % 2 ? 1 : -1) * Math.sign(T.x || 1) * (act.tries > 4 ? 0.95 : 0.6); T.z = [0, 0.4, -0.4][act.tries % 3]; } O.S.sel = r; let p = G.place(s.at); const sd = Math.sign(T.x || 1); // if something is in the way, move around them until it's in plain view
         let on = p && sight(r, p, near_); if (p && !on) for (const [x, z] of [[-0.95 * sd, 0], [0.8 * sd, 0.7], [-0.8 * sd, 0.7], [0.8 * sd, -0.5], [-0.8 * sd, -0.5]]) { T.x = x; T.z = p.z + z * 0.8; R(0.3); p = G.place(s.at); if ((on = sight(r, p, near_))) break; } if (on) { r = on; O.S.sel = r; } R(0.1); find(rowsAt(r), re)?.[1](); R(1.2); free(); return `${o[4]} ${o[0]} on ${r}`; } continue; }
       if (k === '5' && S.item) { const r = region(s); await at(r, () => O.useItem(S.item, r)); return 'use on ' + r; }

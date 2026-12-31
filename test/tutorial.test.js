@@ -19,6 +19,11 @@ function context(sit, x = {}) {
 function all(c) { const out = []; for (let n = 0; n < 120; n++) { const s = nextStep(c); if (!s) return out; assert.ok(!out.some((q) => q.id === s.id), `${s.id} came twice`); out.push(s); c.skipped.add(s.id); } assert.fail('it never ends'); }
 const sound = (s, name) => { assert.ok(s.do && s.how?.length && s.phase in PHASES, `${name}: ${s.id}`); for (const [k, t] of s.how) assert.ok(typeof k === 'string' && t && !/undefined|null|\[object/.test(k + t), `${name}: ${s.id}: ${k} ${t}`); assert.ok(!/undefined|\[object/.test(`${s.do}${s.why ?? ''}${s.n ?? ''}`), `${name}: ${s.id}`); };
 
+test('alone in an arrest, 30 compressions lead to the mask and 2 breaths, then back to the chest', () => {
+  const sit = roll({ seed: 3, level: 'sfa', want: { condition: 'arrest' } }), at = (more, x) => nextStep(context(sit, { arrestAt: 0, flat: true, call: { sent: 1 }, aed: null, bag: { mask: 1 }, events: [{ id: 'arrived', t: 10, text: '' }, { id: 'scan', t: 5, text: '' }, { id: 'gloves', t: 11, text: '' }, { id: 'introduced', t: 12, text: '' }, { id: 'voice', t: 13, text: '' }, { id: 'tap', t: 14, text: '' }, { id: 'breathing', t: 20, secs: 8, text: '' }, { id: '911', t: 25, text: '' }, { id: 'aedSent', t: 30, text: '' }, { id: 'whatHappened', t: 31, text: '' }, ...more], skipped: new Set(['identify', 'consent', 'moi', '911', 'reach', 'scan', 'voice', 'tap', 'spine', 'check']), ...x })).id;
+  const set = { id: 'compressions', t: 690, count: 30, text: '' }, breath = (t) => ({ id: 'breath', t, good: true, text: '' });
+  assert.equal(at([]), 'cpr'); assert.equal(at([set]), 'breaths'); assert.equal(at([set, breath(695)], { mask: true }), 'breaths'); assert.equal(at([{ ...set, t: 600 }]), 'cpr'); assert.equal(at([{ ...set, count: 12 }]), 'cpr');
+});
 test('every kind of care has an instruction', () => { for (const c in CASES) for (const k of CASES[c].care) assert.ok(COVERED.includes(k), `${c}: ${k}`); });
 test('there is a sound next step for every condition, at both levels, whatever is in their hands', () => {
   for (const level of LEVELS) for (const condition in CONDITIONS) for (const seed of [3, 8]) for (const x of [{}, { partnerBusy: true, holding: ['tie', 'cap'], tying: true, bareSite: true }, { loc: 'P', lay: true, bareFoot: { L: true, R: true } }]) {

@@ -7,6 +7,7 @@ import { createPatient, step, signs, shock, shockable, chokeAt, dressingEffect, 
 import { SUPPLY, KITS, supply, lasts, ITEM_NAME, REGION_NAME, TALK } from './data.js';
 import { createGear } from './kitwork.js';
 import { createGuide } from './guide.js';
+import { PAD_SPOTS, PREP, inTheWay, loosePads, padPlan } from './chest.js';
 import { ACTIONS, TECHNIQUES, techniquesFor, nearest, whichDigit } from './exam.js';
 import { SPOTS, spotAt, spotName, spotKey, spotUnder, feltAt, along, AREAS, MIDDLE, areaOf, areaName, areaKeys } from './regions.js';
 import { drawCloseup, drawSkin, SIZE } from './closeup.js';
@@ -159,7 +160,7 @@ function work(n, j, dt) {
   if (j.task === 'bvm') { if (off || !flat()) return; gear.partnerBag(); const gap = P.arrest ? 9 : 5.5; j.next ??= S.t + 2; if (S.t >= j.next) { j.next = S.t + gap; { const w = Math.min(1, gear.breathWorth(true)); S.breaths = (S.breaths ?? 0) + w; airIn(w); } } if (P.arrest && !j.wasOut && !j.said) { j.said = true; if (j.had) npcSay(n, 'I’ve lost the pulse.'); } if (!P.arrest) j.had = true; return; }
   if (s < t.secs) return;
   if (j.task === 'oxygen' || GEAR_JOBS.includes(j.task)) npcSay(n, gear.partnerDid(j.task, 'Your partner', j.o));
-  else if (j.task === 'aedOn') { const a = S.aed; if (!bare('chest')) { const c = patient.cut('chest'); c.regions.forEach((x) => (S.exposed[x] = 'cut')); sfx.snip(); } if (!a.on) { a.on = true; sfx.beep(); a.prop.group.userData.screen.material.emissiveIntensity = 0.9; } for (const p of ['Upper right chest', 'Lower left side'].slice(S.pads.length)) { S.pads.push(p); patient.addAedPad('aed' + S.pads.length, p); } log('pads', 'Your partner put the AED pads on'); npcSay(n, 'Pads are on.'); aedReady(); }
+  else if (j.task === 'aedOn') { const a = S.aed; if (!bare('chest')) { const c = patient.cut('chest'); c.regions.forEach((x) => (S.exposed[x] = 'cut')); sfx.snip(); } if (!a.on) { a.on = true; sfx.beep(); a.prop.group.userData.screen.material.emissiveIntensity = 0.9; } const WHO = { dry: 'Your partner dried the chest', shave: 'Your partner shaved the chest', peel: 'Your partner took a patch off the chest' }; for (const k of inTheWay(S.sit?.chest, S.prep)) prepped(k, WHO[k]); for (const p of padPlan(S.sit?.chest).slice(S.pads.length)) { S.pads.push(p); patient.addAedPad('aed' + S.pads.length, p); log('pads', 'Your partner put an AED pad on', { spot: p }); } npcSay(n, 'Pads are on.'); aedReady(); }
   else if (j.task === 'radio') { if (!S.call?.sent) S.call = Object.assign(S.call ?? { told: {}, reports: [] }, { sent: S.t, by: n.id }); log('911', 'Your partner radioed for an ambulance'); npcSay(n, t.report(P)); }
   else { const r = t.report(P); log('partnerReport', `Your partner ${t.did}: “${r}”`, { task: j.task }); npcSay(n, r); }
   const q = n.queue.shift(); give(n, q ?? null);
@@ -335,7 +336,7 @@ function act(id) {
   const t = onWound(target(), id); if (!t) return no('Look at the part you mean first.');
   near(t.region, () => { S.sel = t.region; DO[id](t.region, t.p); }, t.p);
 }
-const TECH = { skin: ['head', foreheadSkin], hold: ['head', holdHead], tilt: ['face', () => airway('tilt')], jaw: ['face', () => airway('jaw')], tap: ['shoulder', () => stim('tap')], pinch: ['shoulder', () => stim('pinch')], watch: ['chest', watchBreath], cpr: ['chest', compressions], blows: ['back', () => blow('back')], belly: ['abdomen', () => blow('belly')], thrust: ['chest', () => blow('chest')], rings: ['hand', offRings], nose: ['face', pinchNose], sweep: ['face', sweepOut] };
+const TECH = { skin: ['head', foreheadSkin], hold: ['head', holdHead], tilt: ['face', () => airway('tilt')], jaw: ['face', () => airway('jaw')], tap: ['shoulder', () => stim('tap')], pinch: ['shoulder', () => stim('pinch')], watch: ['chest', watchBreath], cpr: ['chest', compressions], blows: ['back', () => blow('back')], belly: ['abdomen', () => blow('belly')], thrust: ['chest', () => blow('chest')], rings: ['hand', offRings], nose: ['face', pinchNose], prep: ['chest', prepChest], sweep: ['face', sweepOut] };
 function technique(id) { if (S.task) return; const [at, run] = TECH[id]; near(/^(shoulder|hand)$/.test(at) ? (target()?.region?.startsWith(at) ? target().region : sideNear(at)) : at, run); }
 /** Which of the palpation regions is at a spot on the skin. */
 const locate = (r, p) => { const rest = patient.locate(camera.position, p, r); return { rest, ...spotAt(rest) }; };
@@ -787,13 +788,23 @@ function useItem(id, r, p) {
     if (!bare('chest')) return no('There’s clothing in the way.');
     return show('PICK', { title: 'Where does the pad go?', make: (b) => PANEL.chest(b, AED_SPOTS.map(([n, x, y]) => ({ label: n, x, y, on: S.pads.includes(n), run: () => task('Pressing the pad on', 1, 4, 2, () => {
       S.pads.push(n); patient.addAedPad('aed' + S.pads.length, n);
-      log('pads', `AED pad: ${n.toLowerCase()}`); if (S.pads.length >= 2) { S.item = null; drawHolds(); aedReady(); }
+      log('pads', `AED pad: ${n.toLowerCase()}`, { spot: n }); if (S.pads.length >= 2) { S.item = null; drawHolds(); aedReady(); }
     }) }))) });
   }
 }
-const AED_SPOTS = [['Upper right chest', 29, 27], ['Upper left chest', 71, 27], ['Centre of the chest', 50, 48], ['Lower right side', 31, 72], ['Lower left side', 69, 72]]; // where each sits on the picture, in percent
+const AED_SPOTS = PAD_SPOTS;
 /** Pads go over the wound if there's one here, whether or not you noticed it. */
 const padPoint = (r) => (wounded(r) ? woundAt(r).pt : patient.surface(r));
+/** Getting the skin ready for pads. The same choices for everyone, whatever's there. */
+function prepChest() {
+  if (!bare('chest')) return no('There’s clothing in the way.');
+  choose('Get the skin ready', Object.entries(PREP).map(([k, [label]]) => [label, k === 'shave' ? 'item:pads' : 'pad', () => { if (k === 'shave' && !S.aed) return no('The razor is in the AED case.'); task(label, 1.6, k === 'shave' ? 10 : 6, 2, () => prepped(k)); }]));
+}
+function prepped(k, who = '') {
+  const need = inTheWay(S.sit?.chest, S.prep).includes(k); S.prep.add(k); sfx.cloth();
+  if (k === 'dry') P.look = { ...P.look, soaked: false, wet: Math.min(P.look.wet ?? 0, 0.1) }; else if (need) { P.seen.marks = P.seen.marks.filter((m) => (k === 'shave' ? m.kind !== 'hair' : !(m.kind === 'patch' && m.at[1] > 1.25 && Math.abs(m.at[0]) < 0.15))); patient.setSeen(P.seen, MARKS); }
+  log('prep', who || (k === 'peel' && !need ? 'Checked the chest for anything stuck to it' : PREP[k][1]), { how: k, need });
+}
 function choose(title, opts) { show('PICK', { title, make: (b) => PANEL.pick(b, opts.map(([label, pic, run]) => ({ label, pic, run: () => { closeMenu(); run(); } }))) }); }
 function maskHold() {
   if (!startHold({ id: 'mask', hands: 2, short: 'sealing the mask', label: 'Mask sealed, airway open', region: 'face', keys: [['Space', 'Give a breath']], key(d) { if (d) breathe(); },
@@ -1024,6 +1035,7 @@ const aedSays = (t) => { S.aed.msg = t; if (S.panel === 'AED') openAED(); say(t,
 const touching = () => S.holds.some((h) => h.hands > 0);
 function aedReady() { if (S.aed?.on) analyse(); }
 function analyse() {
+  if (loosePads(S.sit?.chest, S.prep, S.pads)) { S.pads.forEach((_, i) => patient.remove('aed' + (i + 1))); S.pads = []; log('padsOff', 'The pads didn’t stick'); return aedSays('Check electrode pads. Press pads firmly to dry, bare skin.'); }
   const a = S.aed; a.state = 'analysing'; a.at = S.t; a.moved = false; aedSays('Analysing heart rhythm. Do not touch the patient.'); log('aedAnalyse', 'AED analysed the rhythm');
 }
 function tickAED() {
@@ -1404,7 +1416,7 @@ function resetPatient(o) {
   hush(); S.chat = []; [...S.holds].forEach(endHold); S.task = null; { const n = S.rolled; S.rolled = null; if (n && npcs.includes(n)) give(n, null); } S.feel = S.felt = null; hover = null; S.blood = [0, 0]; zoom = null; S.mouthUntil = S.breaths = 0;
   S.level = S.sit?.level ?? S.set.level; P = createPatient({ base: o.base, volume: o.volume, internal: o.internal, opioid: o.opioid, fluid: o.fluid ? 1 : 0, look: { ...o.look, pin: o.pin } }); S.sized = null; S.jelly = false; S.popped = null; S.opened = {}; if (o.o2) P.o2 = o.o2;
 if (o.arrest) { P.arrest = true; P.loc = 'U'; P.o2 = 90; }
-  S.covered = false; drape(); S.pads = []; S.splints = {}; S.slings = {}; S.maskOn = false; S.item = null; S.exposed = {}; S.events = S.events.filter((e) => ['scan', 'gloves', '911'].includes(e.id));
+  S.covered = false; drape(); S.pads = []; S.prep = new Set(); S.splints = {}; S.slings = {}; S.maskOn = false; S.item = null; S.exposed = {}; S.events = S.events.filter((e) => ['scan', 'gloves', '911'].includes(e.id));
   if (S.building) patient = null;
   { let person = o.person ?? patient.person; for (let i = 0; o.short && i < 60 && /long|bob|braid|bangs|pony/.test(person.look.hair ?? ''); i++) person = nextPerson(); // so the ears show
     patient?.dispose(); patient = new Human({ person, pose: poseOf(o.pose ?? 'supine') }); scene.add(patient.group); }
