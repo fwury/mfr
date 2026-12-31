@@ -389,7 +389,7 @@ const MAP_EYE = `{ vec2 c = vMapUv.x < 0.5 ? vec2(0.287, 0.298) : vec2(0.708, 0.
 const FRAG_GLOW = `
 { float vr = float(regionOf(vRest)); float near = uSpot.w <= 0.0 || vRest.x * uSpotSide < 0.0 ? 0.0 : 0.6 * (1.0 - smoothstep(0.55, 1.0, distance(vec3(abs(vRest.x), vRest.yz), uSpot.xyz) / uSpot.w)); float on = max(max(near, uHover > -0.5 && abs(vr - uHover) < 0.5 ? 0.45 : 0.0), uSel > -0.5 && abs(vr - uSel) < 0.5 ? 0.8 : 0.0);
   float rim = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 2.0);
-  totalEmissiveRadiance += vec3(0.62, 0.68, 0.6) * on * (0.04 + 0.55 * rim); }`;
+  totalEmissiveRadiance += vec3(0.66, 0.65, 0.62) * on * (0.04 + 0.55 * rim); }`;
 const SKIN_SOFT = `{ // light bleeding through thin skin
   float e = 1.0 - abs(dot(normalize(vViewPosition), normal)); totalEmissiveRadiance += diffuseColor.rgb * vec3(0.055, 0.022, 0.014) * (0.35 + 0.65 * e); }`;
 
