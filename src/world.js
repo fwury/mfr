@@ -24,7 +24,7 @@ const COVER = { clear: null, cloudy: ['#8f9aa3', '#ccd2d4', 0.95, 1.1, 0.006, 1.
 /** Colour grading by time and weather: tint of the shadows, tint of the lights, colour strength. Small, so skin can still be read. */
 const MOOD = { morning: { shade: [0.97, 1, 1.05], light: [1.02, 1, 0.97], sat: 1 }, day: { shade: [0.97, 1, 1.04], light: [1.01, 1, 0.985], sat: 1 }, evening: { shade: [0.98, 0.98, 1.06], light: [1.03, 1, 0.95], sat: 0.97 }, night: { shade: [0.94, 0.99, 1.1], light: [1.01, 1, 0.98], sat: 0.8, bloom: 0.85, vig: 0.3 } };
 function sky(time, weather, az) {
-  const s = SKY[time] ?? SKY.day, c = COVER[weather], dim = time === 'night' ? 0.16 : time === 'evening' ? 0.78 : 1, col = (x) => new THREE.Color(x), m = (a, k) => col(a).multiplyScalar(k);
+  const s = SKY[time] ?? SKY.day, c = COVER[weather], dim = time === 'night' ? 0.055 : time === 'evening' ? 0.78 : 1, col = (x) => new THREE.Color(x), m = (a, k) => col(a).multiplyScalar(k);
   const top = c ? m(c[0], dim) : col(s[0]), hor = c ? m(c[1], dim) : col(s[1]), h = s[5], dir = new V3(Math.cos(h) * Math.sin(az), Math.sin(h), Math.cos(h) * Math.cos(az));
   return { top, hor, gnd: m(s[2], c ? dim : 1), key: col(s[3]).lerp(col('#ffffff'), c && time !== 'night' ? 0.7 : 0), power: s[4] * (c && time !== 'night' ? 0.2 * c[3] : 1), fill: s[8] * (c && time !== 'night' ? 1.3 * c[3] * c[5] : 1), exposure: s[9] * (c && time !== 'night' ? 1.08 : 1), dir, cover: c ? c[2] : s[6], fog: Math.max(s[7], c ? c[4] : 0), sun: c ? 0 : time === 'night' ? 0 : 1, night: time === 'night' };
 }
