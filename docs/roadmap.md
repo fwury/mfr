@@ -18,4 +18,6 @@ The queue from the long unattended session, in the order it's being worked. Rule
 | 9 | Mass-casualty mode with START and JumpSTART triage | In progress, on `claude/scenario-environments` |
 | 10 | Better graphics: lighting, skin, people, places, and a graphics setting | Graphics chat |
 | 11 | More places, starting with real Toronto ones | Graphics chat |
+| 13 | Every emergency in the SJA guide, in eight batches, plus two optional packs: `scenarios.md` | Queued |
+| 14 | Tutorial and marking in the right order for each level; six rights and contraindications; agonal breathing | In progress |
 | 12 | Polish: menus, progress and records, sound, small touches | Queued |
