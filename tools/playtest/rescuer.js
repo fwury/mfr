@@ -1,8 +1,8 @@
 // A competent rescuer, working only through what the game offers on screen. Returns the marking.
-window.playCall = async ({ cond, level, seed }) => {
+window.playCall = async ({ cond, level, seed, firm }) => {
   const O = window.__on, S = O.S; window.__esc = () => { const a = performance.now(); O.escape('key'); }; const notes = [], bad = (t) => notes.push(t + ' [' + [...document.querySelectorAll('#caps p')].slice(-1).map((x) => x.textContent).join('') + ']'), sleep = (ms) => new Promise((r) => window.__st(r, ms));
   S.set.level = level; S.set.talk = 'list'; S.set.ems = 'timed'; S.set.eta = 99;
-  const sit = O.roll({ seed, level, want: { condition: cond } }); const truth = window.__truth(sit), rapid = window.__rapid, snap = window.__snap; await O.stage(sit); S.running = true; O.draw();
+  const sit = O.roll({ seed, level, want: { condition: cond, ...(firm && { refuses: 'firm', response: 'A' }) } }); const truth = window.__truth(sit), rapid = window.__rapid, snap = window.__snap; await O.stage(sit); S.running = true; O.draw();
   const R = (s) => O.run(s), F = (s) => { const t = S.t; S.fast = true; let n = 0; while (S.t - t < s && n++ < 400) O.run(0.2); S.fast = false; };
   const P = () => O.P, keyed = () => O.ui.active?.keyed ?? [], lab = (k) => k.label ?? (k.html ?? '').replace(/<[^>]*>/g, '');
   const pick = (t, quiet) => { const k = keyed().find((k) => lab(k).includes(t)); if (!k) { if (!quiet) bad(`no choice “${t}” in ${S.panel}: ${keyed().map(lab).slice(0, 14).join('|')}`); return false; } k.run(); return true; };
@@ -22,7 +22,7 @@ window.playCall = async ({ cond, level, seed }) => {
   const move = (t) => { drop(); if (O.ui.active) O.ui.active.close?.(); O.command('M'); R(0.1); const was = S.pose; if (!pick(t)) return; let n = 0; do { O.run(0.2); } while (n++ < 60 && (S.task || S.pose === was)); if (S.pose === was) bad('didn’t move: ' + t); };
   const end = async () => {
   S.notes.push({ time: '14:12', text: 'vitals' }, { time: '14:20', text: 'vitals' });
-  const now = snap(P()); O.openHandover(); await sleep(20); Object.assign(S.handing.f, truth.form(now, S.events)); O.finish(); await sleep(20);
+  const now = snap(P()); O.openHandover(); await sleep(20); Object.assign(S.handing.f, truth.form(now, S.events)); if (sit.refuses === 'firm' && !S.events.some((e) => e.id === 'pulse')) for (const k of ['pulse', 'skin', 'bp', 'spo2', 'temp', 'allergies', 'medications', 'history']) delete S.handing.f[k]; O.finish(); await sleep(20);
   const m = S.debrief?.m; if (!m) return { cond, level, seed, notes, dead: 'no debrief' };
   return { cond, level, seed, pose: sit.pose, place: sit.place + '/' + sit.spot, loc: sit.base.loc, total: m.total, pass: m.pass, crit: m.crit.map((c) => c.label), left: m.items.filter((i) => i.state !== 'done').map((i) => `${i.label}${i.state === 'late' ? ` (late ${Math.round(i.secs)}s)` : ''}`), end: `${now.loc} o2 ${Math.round(P().o2)} rr ${Math.round(P().rr)}${P().arrest ? ' ARREST' : ''}`, mins: Math.round((S.t - S.events.find((e) => e.id === 'arrived')?.t) / 60 * 10) / 10, later: m.later, notes, log: S.events.map((e) => Math.round(e.t - S.events[0].t) + ' ' + e.id + (e.secs ? ':' + Math.round(e.secs) : '') + (e.region ? '@' + e.region : '')).join(' ') };
   };
@@ -42,6 +42,12 @@ window.playCall = async ({ cond, level, seed }) => {
   const phone = async () => { if (O.ui.active) O.ui.active.close?.(); O.command('P'); R(0.1); if (!S.call?.live) { const k = keyed()[0]; k?.run(); } await sleep(150); R(0.2); for (const t of ['Ambulance, please', 'We’re ', 'One adult']) { if (S.panel !== 'P') O.command('P'); pick(t); await sleep(140); R(0.2); } await sleep(300); O.ui.active?.close?.(); if (!S.call?.sent) bad('911 not reached'); };
   const radio = async () => { if (pa && !O.partner.job) await order('radio'); else if (seed % 2) await phone(); else await talk('n1', 'Call 911, then come back'); };
   const flat = async () => { if (S.pose !== 'supine' && S.pose !== 'on their back') move('Lay flat'); };
+  // ---- they said no, and they're able to: talk, watch, call and stay. If that changes, carry on below.
+  if (sit.refuses === 'firm') {
+    for (const t of ['What’s your name', 'where we are', 'what day it is', 'If this gets worse']) await talk('patient', t); await radio();
+    const t0 = S.t; while (P().loc === 'A' && !P().arrest && S.t - t0 < 420) { await talk('patient', 'staying with you'); const r = O.bodyRows('chest').find((q) => /Watch the chest/.test(q[0])); r?.[1](); F(12); drop(); F(45); }
+    if (P().loc === 'A' && !P().arrest) return end();
+  }
   // ---- life threats
   /** Compressions bring the object up; then it can be swept out. */
   const opt = (t) => { const o = O.nextOptions().find((x) => x[0].includes(t)); if (o) o[1](); else bad(`no “${t}” from here`); return !!o; };
