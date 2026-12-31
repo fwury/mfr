@@ -19,14 +19,22 @@ import * as airport from './airport.js';
 import * as aquarium from './aquarium.js';
 import * as backyard from './backyard.js';
 import * as ballpark from './ballpark.js';
+import * as beachesjazz from './beachesjazz.js';
+import * as bigonbloor from './bigonbloor.js';
+import * as cabbagetown from './cabbagetown.js';
 import * as carnival from './carnival.js';
+import * as casaloma from './casaloma.js';
 import * as cathedral from './cathedral.js';
 import * as chinatown from './chinatown.js';
 import * as concerthall from './concerthall.js';
 import * as cottage from './cottage.js';
+import * as danforth from './danforth.js';
 import * as distillery from './distillery.js';
+import * as dowest from './dowest.js';
+import * as eatoncentre from './eatoncentre.js';
 import * as exhibition from './exhibition.js';
 import * as ferry from './ferry.js';
+import * as gerrard from './gerrard.js';
 import * as gurdwara from './gurdwara.js';
 import * as highpark from './highpark.js';
 import * as highway from './highway.js';
@@ -36,7 +44,9 @@ import * as mosque from './mosque.js';
 import * as museum from './museum.js';
 import * as nuitblanche from './nuitblanche.js';
 import * as orchard from './orchard.js';
+import * as royalalex from './royalalex.js';
 import * as ruralroad from './ruralroad.js';
+import * as sankofa from './sankofa.js';
 import * as skatepark from './skatepark.js';
 import * as stadium from './stadium.js';
 import * as streetcar from './streetcar.js';
@@ -65,14 +75,22 @@ const ALL = {
   aquarium,
   backyard,
   ballpark,
+  beachesjazz,
+  bigonbloor,
+  cabbagetown,
   carnival,
+  casaloma,
   cathedral,
   chinatown,
   concerthall,
   cottage,
+  danforth,
   distillery,
+  dowest,
+  eatoncentre,
   exhibition,
   ferry,
+  gerrard,
   gurdwara,
   highpark,
   highway,
@@ -82,7 +100,9 @@ const ALL = {
   museum,
   nuitblanche,
   orchard,
+  royalalex,
   ruralroad,
+  sankofa,
   skatepark,
   stadium,
   streetcar,
