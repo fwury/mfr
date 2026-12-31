@@ -53,7 +53,7 @@ function build() {
   prop('boards', 'Two wooden boards', boards(), 2.9, -2.6, 0.5);
   const sleeve = std('#29493e');
   handMesh = [0, 1].map((i) => {
-    const g = new THREE.Group(), blood = { value: 0 }, h = mesh(handGeometry(), handMaterial(blood)), a = mesh(new THREE.CylinderGeometry(0.029, 0.038, 0.62, 18).rotateX(Math.PI / 2), sleeve, 0, 0, 0.44);
+    const g = new THREE.Group(), blood = { value: 0 }, h = mesh(handGeometry(), handMaterial(blood)), a = mesh(new THREE.CylinderGeometry(0.031, 0.047, 1.0, 20).rotateX(Math.PI / 2), sleeve, 0, 0, 0.62);
     h.scale.x = i ? -1 : 1; g.add(h, a); g.userData = { skin: h.material, blood }; g.visible = false; scene.add(g); return g;
   });
   wash = new THREE.Sprite(new THREE.SpriteMaterial({ map: softDot(), transparent: true, opacity: 0, depthTest: false, depthWrite: false })); wash.renderOrder = 5; wash.scale.setScalar(0.24); scene.add(wash);
@@ -444,16 +444,23 @@ function sling(s, high) {
 function broadChest(s) {
   task('Tying a broad bandage across', 2.4, 40, 2, () => { spend('triangular'); patient.addAcross('across' + s, s); log('bandage', 'Tied a broad bandage across the arm and chest'); });
 }
+let foil;
+/** Creases for the foil blanket: many flat facets, as a normal map. */
+function crinkle() {
+  if (foil) return foil; const n = 256, d = new Uint8Array(n * n * 4), pts = Array.from({ length: 230 }, () => [Math.random() * n, Math.random() * n, Math.random() - 0.5, Math.random() - 0.5]);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let b = 1e9, q; for (const p of pts) { const u = Math.abs(p[0] - x), v = Math.abs(p[1] - y), e = Math.min(u, n - u) ** 2 + Math.min(v, n - v) ** 2; if (e < b) { b = e; q = p; } } d.set([128 + q[2] * 130, 128 + q[3] * 130, 235, 255], (y * n + x) * 4); }
+  foil = new THREE.DataTexture(d, n, n); foil.wrapS = foil.wrapT = THREE.RepeatWrapping; foil.repeat.set(3, 4); foil.magFilter = THREE.LinearFilter; foil.minFilter = THREE.LinearMipmapLinearFilter; foil.generateMipmaps = true; foil.needsUpdate = true; return foil;
+}
 function drape() {
   if (blanket) { scene.remove(blanket); blanket.geometry.dispose(); blanket = null; }
   if (!S.covered) return;
-  const c = regionPos('chest'), nx = 56, nz = 76, w = 1.15, l = 1.5, z0 = c.z - 0.12, g = new THREE.PlaneGeometry(w, l, nx, nz).rotateX(-Math.PI / 2).translate(regionPos('pelvis').x, 0, z0 + l / 2);
+  const c = regionPos('chest'), nx = 64, nz = 84, w = 1.15, l = 1.5, z0 = c.z - 0.12, g = new THREE.PlaneGeometry(w, l, nx, nz).rotateX(-Math.PI / 2).translate(regionPos('pelvis').x, 0, z0 + l / 2);
   const rc = new THREE.Raycaster(), Pp = g.attributes.position, down = new V3(0, -1, 0), H = new Float32Array(Pp.count), list = patient.proxies.filter((p) => !/head|face|neck/.test(p.userData.region));
   for (let i = 0; i < Pp.count; i++) { rc.set(new V3(Pp.getX(i), 2, Pp.getZ(i)), down); const h = rc.intersectObjects(list, false)[0]; H[i] = h ? h.point.y + 0.05 : 0.01; }
   { const G = H.slice(), W = nx + 1; for (let i = 0; i < G.length; i++) for (const d of [-1, 1, -W, W, -W - 1, W + 1, -W + 1, W - 1]) if (G[i + d] !== undefined && Math.abs(((i + d) % W) - (i % W)) < 2) H[i] = Math.max(H[i], G[i + d]); }
   for (let k = 0; k < 14; k++) for (let i = 0; i < H.length; i++) { const W = nx + 1, x = i % W, n = [x ? H[i - 1] : H[i], x < nx ? H[i + 1] : H[i], H[i - W] ?? H[i], H[i + W] ?? H[i]]; H[i] = Math.max(H[i], (n[0] + n[1] + n[2] + n[3]) / 4 - 0.004); }
-  for (let i = 0; i < Pp.count; i++) Pp.setY(i, H[i] + 0.004 * Math.sin(i * 12.9898) + 0.003);
-  g.computeVertexNormals(); blanket = mesh(g, new THREE.MeshStandardMaterial({ color: '#d8b04a', metalness: 0.72, roughness: 0.34, side: THREE.DoubleSide, flatShading: true })); scene.add(blanket);
+  for (let i = 0; i < Pp.count; i++) { const x = Pp.getX(i), z = Pp.getZ(i); Pp.setY(i, H[i] + 0.006 + 0.0045 * (Math.sin(x * 41 + z * 23) + Math.sin(x * 27 - z * 49 + 1) * 0.8 + Math.sin(x * 90 + z * 71) * 0.4)); }
+  g.computeVertexNormals(); blanket = mesh(g, new THREE.MeshStandardMaterial({ color: '#d8b04a', metalness: 0.8, roughness: 0.27, side: THREE.DoubleSide, normalMap: crinkle(), normalScale: new THREE.Vector2(1.1, 1.1) })); scene.add(blanket);
 }
 
 /* ================= AED ================= */
@@ -898,4 +905,4 @@ setTimeout(async () => {
   try { build(); apply(); $('go').disabled = false; $('load').textContent = 'Best on a laptop with a mouse or trackpad. Nothing here replaces real training.'; requestAnimationFrame(frame); }
   catch (e) { $('load').textContent = 'This browser couldn’t start 3D graphics. Try turning on hardware acceleration, or use Chrome or Edge.'; console.error(e); }
 }, 60);
-if (location.hash === '#test') window.__on = { camera,  S, player, get P() { return P; }, get patient() { return patient; }, npcs, selectRegion, near, useItem, command, resetPatient, step: (s) => (S.t += s), set zoom(z) { zoom = z; }, manual(v) { manual = v; }, run(secs) { for (let t = 0; t < secs; t += 0.04) tick(0.04, (last += 40)); }, draw() { renderer.render(scene, camera); }, hold: (id) => getHold(id), get medics() { return medics; } };
+if (location.hash === '#test') window.__on = { camera,  S, player, get P() { return P; }, get patient() { return patient; }, get npcs() { return npcs; }, info: () => ({ ...renderer.info.memory, ...renderer.info.render }), selectRegion, near, useItem, command, resetPatient, step: (s) => (S.t += s), set zoom(z) { zoom = z; }, manual(v) { manual = v; }, run(secs) { for (let t = 0; t < secs; t += 0.04) tick(0.04, (last += 40)); }, draw() { renderer.render(scene, camera); }, hold: (id) => getHold(id), get medics() { return medics; } };

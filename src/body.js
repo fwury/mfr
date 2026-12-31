@@ -161,10 +161,13 @@ vRest = aRest; vCover = aCover; vPart = aPart;
 const GROUND = `
 vec4 wp = modelMatrix * vec4(transformed, 1.0); wp.y = max(wp.y, 0.004 + 0.12 * min(0.0, 0.03 * wp.y));
 vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;
+#ifdef TOP_LAYER // a shirt always hangs outside the trousers: same place on screen, drawn a little nearer
+if (aRest.y < 1.06 && abs(aRest.x) < 0.24) { vec4 near = projectionMatrix * vec4(mvPosition.xyz * (1.0 - 0.022 / max(0.2, length(mvPosition.xyz))), 1.0); gl_Position.z = near.z / near.w * gl_Position.w; }
+#endif
 `;
 const FRAG_HEAD = `
 varying vec3 vRest; varying float vCover, vPart;
-uniform float uHover, uSel, uPale, uCyan, uFlush, uWet, uWoundR, uSoak, uScalp, uExposed[23], uGrey, uAnkle;
+uniform float uHover, uSel, uPale, uCyan, uFlush, uWet, uWoundR, uSoak, uBra, uScalp, uExposed[23], uGrey, uAnkle;
 uniform vec3 uWound, uHair, uMeanA, uMeanB, uTintA, uTintB, uLip;
 uniform vec4 uBand, uPad, uBruise; uniform vec3 uBO, uBD, uBN; uniform vec2 uPupil;
 float h31(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -203,7 +206,7 @@ const FRAG = {
       c = mix(c, c * vec3(1.05, 0.72, 0.66), uBruise.w * 0.5 * (1.0 - smoothstep(0.03, 0.06, b)));
     }
     if (uWoundR > 0.0) {
-      float w = distance(p, uWound) + 0.012 * (n3(p * 55.0) - 0.5) + 0.004 * (n3(p * 210.0) - 0.5);
+      float w = distance(p, uWound) + uWoundR * (0.75 * (n3(p * 34.0) - 0.5) + 0.35 * (n3(p * 95.0) - 0.5)) + 0.004 * (n3(p * 260.0) - 0.5);
       c = mix(c, vec3(0.17, 0.004, 0.005) * (0.8 + 0.4 * n3(p * 90.0)), 0.96 * (1.0 - smoothstep(uWoundR * 0.84, uWoundR, w)));
       vec3 q = p - uWound; float e = length(vec3(q.x * 0.55 + q.y * 0.25, q.y * 0.55, q.z * 2.0)) + 0.002 * (n3(p * 300.0) - 0.5);
       c = mix(c, vec3(0.30, 0.03, 0.022), 1.0 - smoothstep(0.009, 0.011, e)); c = mix(c, vec3(0.07, 0.0, 0.0), 1.0 - smoothstep(0.004, 0.0075, e));
@@ -217,8 +220,8 @@ const FRAG = {
     if (t.x >= 0.0) { float k = luma(c) / max(0.004, luma(m)); c = t * clamp(mix(1.0, k, 0.9), 0.12, 3.2); }
     c *= 0.93 + 0.12 * n3(p * vec3(30.0, 18.0, 30.0));
     if (uWoundR > 0.0) {
-      float w = distance(p, uWound) + 0.026 * (n3(p * 40.0) - 0.5);
-      c = mix(c, c * 0.25 + vec3(0.085, 0.004, 0.005), 0.96 * (1.0 - smoothstep(uWoundR * 1.15, uWoundR * 1.5, w)));
+      float w = distance(p, uWound) + uWoundR * (0.9 * (n3(p * 26.0) - 0.5) + 0.35 * (n3(p * 80.0) - 0.5));
+      c = mix(c, c * 0.25 + vec3(0.055, 0.003, 0.004), 0.94 * (1.0 - smoothstep(uWoundR * 0.95, uWoundR * 1.5, w)));
     }
     diffuseColor.rgb = c;
   }`,
@@ -251,10 +254,10 @@ function material(kind, params, uniforms) {
     if (kind === 'eye') fs = fs.replace('#include <map_fragment>', MAP_EYE);
     s.fragmentShader = FRAG_HEAD + fs
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + FRAG[kind])
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + (kind === 'skin' ? 'roughnessFactor = mix(roughnessFactor + 0.12 * (n3(vRest * 500.0) - 0.5), mix(0.30, 0.05, smoothstep(0.62, 0.74, n3(vRest * 300.0))), uWet); if (uWoundR > 0.0 && distance(vRest, uWound) < uWoundR * 0.9) roughnessFactor = 0.22;' : ''))
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + (kind === 'skin' ? 'roughnessFactor = mix(roughnessFactor + 0.12 * (n3(vRest * 500.0) - 0.5), mix(0.30, 0.05, smoothstep(0.62, 0.74, n3(vRest * 300.0))), uWet); if (uWoundR > 0.0 && distance(vRest, uWound) < uWoundR * 0.9) roughnessFactor = 0.22; { vec3 q = abs(vRest); if (q.x < 0.23 && ((vRest.y > 0.70 && vRest.y < 0.955) || (uBra > 0.5 && ((q.x < 0.17 && vRest.y > 1.105 && vRest.y < 1.262) || (q.x > 0.064 && q.x < 0.082 && vRest.y >= 1.262 && vRest.y < 1.40))))) roughnessFactor = 0.95; }' : ''))
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + (kind === 'skin' ? SKIN_SOFT : '') + (kind === 'skin' || kind === 'cloth' ? FRAG_GLOW : ''));
   };
-  m.customProgramCacheKey = () => 'body-' + kind;
+  m.customProgramCacheKey = () => 'body-' + kind + (params.defines ? '-top' : '');
   return m;
 }
 
@@ -273,8 +276,8 @@ export function sidePose(dir, straight) {
   const top = dir > 0 ? 'R' : 'L', low = dir > 0 ? 'L' : 'R', m = flip[top];
   const q = LIE.clone().multiply(E(0, (Math.PI / 2) * dir * (straight ? 0.94 : 1.1), 0));
   return straight
-    ? { q, b: { ...pair('upperArm', 0, 0, -0.26), ['forearm' + top]: [-0.3, 0, 0] } }
-    : { q, drop: [2, dir], b: {
+    ? { q, side: true, b: { ...pair('upperArm', 0, 0, -0.26), ['forearm' + top]: [-0.3, 0, 0] } }
+    : { q, side: true, drop: [2, dir], b: {
         ['thigh' + top]: [-1.25, 0, 0.12 * m], ['shin' + top]: [1.45, 0, 0], ['thigh' + low]: [-0.12, 0, 0], ['shin' + low]: [0.25, 0, 0],
         ['upperArm' + top]: [-1.25, 0, -0.5 * m], ['forearm' + top]: [-1.5, 0, 0], ['upperArm' + low]: [-1.6, 0, 0.3 * m], ['forearm' + low]: [-0.9, 0, 0],
         neck: [-0.12, 0, 0], head: [-0.14, 0, 0.12 * dir] } };
@@ -304,8 +307,8 @@ export class Human {
     const col = (c) => new THREE.Color(c), lin = (a) => new THREE.Color().setRGB(...a.map((v) => v / 255), THREE.SRGBColorSpace);
     this.u = {
       uBreath: { value: 0 }, uPress: { value: 0 }, uHover: { value: -1 }, uSel: { value: -1 }, uPale: { value: 0 }, uCyan: { value: 0 }, uFlush: { value: 0 }, uWet: { value: 0 },
-      uWound: { value: V3(0, 9, 0) }, uWoundR: { value: 0 }, uSoak: { value: 0 }, uBand: { value: new THREE.Vector4() }, uPad: { value: new THREE.Vector4() }, uBO: { value: V3(0, 0, 0) }, uBD: { value: V3(0, 1, 0) }, uBN: { value: V3(0, 0, 1) },
-      uExposed: { value: new Array(23).fill(0) }, uMouth: { value: 0 }, uShut: { value: 0 }, uWince: { value: 0 }, uBruise: { value: new THREE.Vector4() }, uInj: { value: new THREE.Vector4() }, uInjDir: { value: V3(0, 0, 0) }, uInjAx: { value: V3(0, 1, 0) },
+      uBra: { value: this.person.sex === 'female' ? 1 : 0 }, uWound: { value: V3(0, 9, 0) }, uWoundR: { value: 0 }, uSoak: { value: 0 }, uBand: { value: new THREE.Vector4(0, 0, 0, 0) }, uPad: { value: new THREE.Vector4(0, 0, 0, 0) }, uBO: { value: V3(0, 0, 0) }, uBD: { value: V3(0, 1, 0) }, uBN: { value: V3(0, 0, 1) },
+      uExposed: { value: new Array(23).fill(0) }, uMouth: { value: 0 }, uShut: { value: 0 }, uWince: { value: 0 }, uBruise: { value: new THREE.Vector4(0, 0, 0, 0) }, uInj: { value: new THREE.Vector4(0, 0, 0, 0) }, uInjDir: { value: V3(0, 0, 0) }, uInjAx: { value: V3(0, 1, 0) },
       uHair: { value: col(l.hairColor) }, uScalp: { value: l.bald ? 0 : 1 }, uGrey: { value: l.grey ?? 0 }, uPupil: { value: new THREE.Vector2(0.036, 0.036) }, uAnkle: { value: 0 }, uLip: { value: V3(0, 0, 0) },
       uMeanA: { value: V3(0.2, 0.2, 0.2) }, uMeanB: { value: V3(0.2, 0.2, 0.2) }, uTintA: { value: V3(-1, 0, 0) }, uTintB: { value: V3(-1, 0, 0) },
     };
@@ -321,7 +324,7 @@ export class Human {
     const order = { shoes: 0, bottom: 1, suit: 1, top: 2 };
     this.cloth = [...l.clothes].sort((a, b) => order[M.items[a.id].kind] - order[M.items[b.id].kind]).map((c, i) => {
       const m = M.items[c.id], T = (x) => (x ? new THREE.Vector3(...col(x).toArray()) : V3(-1, 0, 0)), mean = (a) => new THREE.Vector3(...(a ? lin(a).toArray() : [0.2, 0.2, 0.2]));
-      const mat = material('cloth', { map: getTex(m.map), normalMap: m.normal ? getTex(m.normal) : null, bumpMap: m.bump ? getTex(m.bump) : null, bumpScale: 1.2, roughness: m.kind === 'shoes' ? 0.6 : 0.9, side: THREE.DoubleSide, alphaTest: 0.3 }, { ...this.u, uMeanA: { value: mean(m.mean[0]) }, uMeanB: { value: mean(m.mean[1]) }, uTintA: { value: T(c.top) }, uTintB: { value: T(c.bottom) } });
+      const mat = material('cloth', { map: getTex(m.map), normalMap: m.normal ? getTex(m.normal) : null, bumpMap: m.bump ? getTex(m.bump) : null, bumpScale: 1.2, roughness: m.kind === 'shoes' ? 0.6 : 0.9, side: THREE.DoubleSide, alphaTest: 0.3, ...(m.kind === 'top' && { defines: { STANDARD: '', TOP_LAYER: '' } }) }, { ...this.u, uMeanA: { value: mean(m.mean[0]) }, uMeanB: { value: mean(m.mean[1]) }, uTintA: { value: T(c.top) }, uTintB: { value: T(c.bottom) } });
       const mesh = this.add(fitted(c.id, P, m.kind === 'top' ? 0.011 : m.kind === 'bottom' ? 0.004 : m.kind === 'shoes' ? -0.001 : 0.0025), mat); mesh.userData.kind = m.kind; mesh.userData.skirt = /skirt/.test(c.id); return mesh;
     });
     // Hair, brows, lashes, eyes, teeth
@@ -400,14 +403,14 @@ export class Human {
     const keep = this.bones.map((b) => b.quaternion.clone()), gq = this.group.quaternion.clone(), gp = this.group.position.clone(), over = this.over; this.over = {};
     this.bones.forEach((b, i) => this.local(i, p, b.quaternion)); this.group.quaternion.copy(p.q); this.group.position.copy(this.J[0]).negate().applyQuaternion(p.q); this.group.updateMatrixWorld(true);
     let lo = 9; const v = V3(0, 0, 0), inv = this.group.parent ? this.group.parent.matrixWorld.clone().invert() : null;
-    for (const m of [this.skin, ...this.cloth.filter((c) => !c.userData.skirt)]) { const n = m.geometry.attributes.position.count, st = m === this.skin ? 9 : 5; for (let i = 0; i < n; i += st) { this.skinned(m, i, v); if (inv) v.applyMatrix4(inv); if (v.y < lo) lo = v.y; } }
+    for (const m of [this.skin, ...this.cloth.filter((c) => !c.userData.skirt)]) { const n = m.geometry.attributes.position.count, st = m === this.skin ? 9 : 5; const c = m.geometry.attributes.aRest; for (let i = 0; i < n; i += st) { if ((p.drop || p.side) && Math.abs(c.getX(i)) > 0.215 && c.getY(i) > 0.92) continue; /* arms never hold the body up */ this.skinned(m, i, v); if (inv) v.applyMatrix4(inv); if (v.y < lo) lo = v.y; } }
     if (p.drop) for (const k of 'LR') { // let each arm fall until the hand lies on the ground
       const hand = this.bone('middle_01_' + k.toLowerCase()), i = this.id['upperarm_' + k.toLowerCase()], r = p.b['upperArm' + k], [ax, sg] = p.drop, at = (m) => r.map((x, j) => (j === ax ? x + sg * m : x)); let a = -0.7, b = 1.1;
       for (let n = 0; n < 10; n++) { const m = (a + b) / 2; this.over = { ['upperArm' + k]: at(m) }; this.local(i, p, this.bones[i].quaternion); this.group.updateMatrixWorld(true); hand.getWorldPosition(v); if (inv) v.applyMatrix4(inv); if (v.y - lo > 0.035) a = m; else b = m; }
       (this.fall ??= new Map()).set(p, { ...this.fall?.get(p), ['upperArm' + k]: at(a) });
     }
     this.over = over; this.bones.forEach((b, i) => b.quaternion.copy(keep[i])); this.group.quaternion.copy(gq); this.group.position.copy(gp); this.group.updateMatrixWorld(true);
-    const h = -lo - (p.q === LIE || p.b.head ? 0.012 : 0.002); this.heights.set(p, h); return h;
+    const h = -lo - (p.side ? 0.036 : p.q === LIE || p.b.head ? 0.012 : 0.002); this.heights.set(p, h); return h;
   }
   /** World position of vertex i of a mesh, posed (without breathing or swelling). */
   skinned(mesh, i, out = V3(0, 0, 0)) {
@@ -534,7 +537,7 @@ export class Human {
   }
   addAedPad(key, spot) {
     const { C } = chart(), v = nearest(AED_SPOTS[spot]) * 3, c = [C[v], C[v + 1], C[v + 2]];
-    this.put(key, this.shell([this.skin], (p) => Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]) < 0.09, 0.003, { pad: [...c, 0.056], color: '#f2f0e6', kind: 'plain', roughness: 0.5 }));
+    this.put(key, this.shell([this.skin], (p) => Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]) < 0.1, 0.008, { pad: [...c, 0.052], color: '#f2f0e6', kind: 'plain', roughness: 0.5 }));
   }
 }
 const PROXY_MAT = new THREE.MeshBasicMaterial();
