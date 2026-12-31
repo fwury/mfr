@@ -1,4 +1,4 @@
-// Placeholder sound: everything is synthesised, nothing is recorded.
+// Sound. Everything is synthesised, except the lung sounds.
 let ctx, out, vol = 0.7;
 export const setVolume = (v) => { vol = v; if (out) out.gain.value = v; };
 export function start() {
@@ -27,9 +27,21 @@ const level = (k, v) => { const l = layers.find((x) => x.k === k); if (l && ctx)
 export const passing = (v) => level('traffic', v);
 /** The machine has been switched off. */
 export const machineOff = () => level('engine', 0);
-let hushed = false;
+let hushed = 1;
 /** Everything around you fades back while you listen to the patient. */
-export function listening(on) { if (!ctx || on === hushed) return; hushed = on; around.gain.setTargetAtTime(on ? 0.12 : 1, ctx.currentTime, 0.25); }
+export function listening(on, to = 0.12) { const v = on ? to : 1; if (!ctx || v === hushed) return; hushed = v; around.gain.setTargetAtTime(v, ctx.currentTime, 0.25); }
+/* Lung sounds: real recordings, one breath each. Who made them is in assets/sounds/CREDITS.md. */
+const clips = {}; let under = null;
+export function loadLungs(list) { if (!ctx) return; for (const [k, n] of Object.entries(list)) for (let i = 1; i <= n; i++) { const id = k + i; clips[id] ??= fetch(`assets/sounds/${id}.mp3`).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => ctx.decodeAudioData(b)).then((b) => (clips[id] = b)).catch(() => { delete clips[id]; }); } }
+/** Lift the stethoscope off. */
+export function lungOff() { if (!under) return; const { s, g } = under; under = null; g.gain.cancelScheduledValues(ctx.currentTime); g.gain.setTargetAtTime(0, ctx.currentTime, 0.03); s.stop(ctx.currentTime + 0.2); }
+/** One breath under the stethoscope. v: loudness, period: seconds until the next breath, cloth: heard through clothing. */
+export function lung(id, v, period, cloth) {
+  lungOff(); if (!ctx) return; if (cloth) for (let i = 0; i < 3; i++) hiss(0.08 + Math.random() * 0.12, 0.05 + Math.random() * 0.05, 1500 + Math.random() * 1800, 0.8, Math.random() * Math.min(2, period * 0.7));
+  const b = clips[id]; if (!(b instanceof AudioBuffer) || v <= 0) return; const s = ctx.createBufferSource(), g = ctx.createGain(), f = ctx.createBiquadFilter(), t = ctx.currentTime;
+  s.buffer = b; s.playbackRate.value = Math.max(0.94, Math.min(1.3, b.duration / period)) * (0.98 + Math.random() * 0.04); f.type = 'lowpass'; f.frequency.value = cloth ? 420 : 2000; g.gain.value = v * (cloth ? 0.4 : 1); s.connect(f).connect(g).connect(out); s.start(t);
+  under = { s, g }; s.onended = () => { if (under?.s === s) under = null; };
+}
 function noise(sec) {
   const b = ctx.createBuffer(1, ctx.sampleRate * sec, ctx.sampleRate), d = b.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;

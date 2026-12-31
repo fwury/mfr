@@ -1,5 +1,6 @@
 // Marking a call: what was wrong, what was done and when, and whether the handover was true. No graphics, so it can be tested on its own.
 // Every rule here comes from docs/scope.md; the number after § is its section. Time limits are this game's own.
+import { SAID } from './lungs.js';
 import { signs, bloodPressure, temperature, palpated, HEAD_TO_TOE, RAPID } from './sim.js';
 import { CONDITIONS } from './situations.js';
 import { RIGHT } from './treat.js';
@@ -100,9 +101,13 @@ ALSO.machine.push('cut'); ALSO.poison.push('gas'); ALSO.electric.push('burn'); A
 class Log {
   constructor(c) { Object.assign(this, c); this.ev = c.events; this.t0 = this.first('arrived')?.t ?? this.ev[0]?.t ?? 0; this.end = c.end ?? this.ev.at(-1)?.t ?? 0; this.case = CASES[c.sit.condition]; this.mfr = c.sit.level === 'mfr';
     // A firm refusal: nothing hands-on is expected until they can't decide any more, and then the clock starts from there.
-    if (c.sit.refuses === 'firm') { this.came = this.t0; const at = lost(this.ev, c.turns, this.t0); if (at !== null && this.end - at > 45) this.t0 = this.lostAt = at; else this.refused = true; } }
+    if (c.sit.refuses === 'firm') { this.came = this.t0; const at = lost(this.ev, c.turns, this.t0); if (at !== null && this.end - at > 45) this.t0 = this.lostAt = at; else this.refused = true; }
+    // Withdrawn partway: what was due before still counts, and what wasn't due yet no longer does.
+    const q = c.sit.refuses === 'later' && this.first('refused', (e) => e.later); if (q) { this.quit = q.t; const at = lost(this.ev, c.turns, q.t); if (at !== null && this.end - at > 45) this.back = at; } }
   first(id, f = () => true) { return this.ev.find((e) => [id].flat().includes(e.id) && f(e)); }
   all(id, f = () => true) { return this.ev.filter((e) => [id].flat().includes(e.id) && f(e)); }
+  /** They still refuse at the end, whether from the start or after care began. */
+  get stands() { return this.refused || (!!this.quit && !this.back); }
   /** You, or a partner told to: the first time a check was made. secs: how long it had to last. */
   check(id, secs = 0) { return this.ev.find((e) => (e.id === id && (e.secs ?? 99) >= secs) || (e.id === 'partnerReport' && e.task === { pulse: 'pulse', breathing: 'breathing', pupils: 'pupils', bp: 'bp', spo2: 'spo2', temp: 'temp' }[id])); }
   /** Seconds after reaching the patient. */
@@ -195,7 +200,7 @@ const CARE = {
 };
 const HARM = {
   drink: ['Gave a drink', 'Nothing by mouth for this patient.', 8, (l) => l.first('drink')],
-  moved: ['Moved them without needing to', 'It can make the injury worse.', 14, (l) => l.first('move')],
+  moved: ['Moved them without needing to', 'It can make the injury worse.', 14, (l) => l.first('move', (e) => !e.roll)],
   pulled: ['Pulled out the object', 'It can start heavy bleeding and more damage.', 9, (l) => l.first('pull')],
   pressEye: ['Pressed on the eye', 'Any pressure can damage it.', 9, (l) => l.first('pressure', (e) => e.region === 'face') ?? l.first('bandage', (e) => e.region === 'face' && e.tension > 0.5)],
   pressMark: ['Pressed or rubbed frozen skin', 'It tears the tissue.', 12, (l) => l.first('pressure', (e) => e.region === l.site)],
@@ -234,7 +239,7 @@ export function mark(c) {
   /** Alone with someone who needs a breath every 5 seconds, there's no time for anything else. */
   const breathing = !l.mfr && !dead && K.care.includes('breaths') && s0.rr < 10;
   /** found: the event, true, null (missed) or 'skip' (doesn't apply). late: seconds allowed. */
-  const add = (cat, label, why, src, found, late = 9999, w = 1, from = l.t0) => { if (found === 'skip' || found === undefined && late === 'na') return null; const at = found?.t, secs = at === undefined ? null : Math.max(0, at - from), it = { cat, label, why, src, w, at, secs, state: !found ? 'missed' : secs !== null && secs > late ? 'late' : 'done' }; items.push(it); return it; };
+  const add = (cat, label, why, src, found, late = 9999, w = 1, from = l.t0) => { if (found === 'skip' || found === undefined && late === 'na') return null; const at = found?.t, secs = at === undefined ? null : Math.max(0, at - from - (l.back && at >= l.back ? l.back - l.quit : 0)), it = { due: from + late, cat, label, why, src, w, at, secs, state: !found ? 'missed' : secs !== null && secs > late ? 'late' : 'done' }; items.push(it); return it; };
   const touch = l.first(TOUCH), before = (e, x) => (e ? (!x || e.t <= x.t ? e : { ...e, t: e.t, tardy: true }) : null);
 
   /* scene */
@@ -257,23 +262,26 @@ export function mark(c) {
     if (!breathing) { const at = RAPID.map((r) => l.first(['feel', 'look'], (e) => e.region === r)), n = at.filter(Boolean).length, it = add('primary', `Rapid body survey${n && n < RAPID.length ? ` (${n} of ${RAPID.length} parts)` : ''}`, 'It finds bleeding and injuries nobody has mentioned.', 4, n === RAPID.length ? { t: Math.max(...at.map((e) => e.t)) } : null, 300, 3); it.part = n / RAPID.length; }
   } else add('primary', 'Recognized that they weren’t breathing normally', 'No longer than 10 seconds before starting CPR.', 4, l.check('breathing') ?? l.first(['compressions', 'cprStart', 'partnerCPR']), 60, 3);
   const nine = l.first('911');
-  if (K.call === true || l.refused) add('primary', 'Called 911', l.refused ? 'Someone refusing care still gets a 911 call.' : 'This needed paramedics.', 3, nine, dead ? 90 : l.refused ? 300 : 180, 4);
+  if (K.call === true || l.stands) add('primary', 'Called 911', l.stands ? 'Someone refusing care still gets a 911 call.' : 'This needed paramedics.', 3, nine, dead ? 90 : l.refused || l.quit && K.call !== true ? (l.quit ? l.quit - l.t0 : 0) + 300 : 180, 4);
 
   /* life threats belong to the primary survey, whatever caused them */
   const low = l.mfr && !dead && (s0.o2 ?? 98) < 90 && l.sit.condition !== 'copd' && l.sit.condition !== 'choking', more = [...(l.sit.fluid && !(l.sit.arrest && !l.mfr) ? ['clearAir'] : []), ...(l.mfr && l.sit.internal && l.sit.injury?.region === 'pelvis' ? ['binder'] : []), ...(low && !K.care.includes('oxygenHigh') ? ['oxygenLow'] : [])];
   const LIFE = ['cpr', 'breaths', 'openAir', 'bleed', 'cspine', 'aed', 'thrusts', 'chokeCPR', 'cough', 'epi', 'clearAir'], care = [...new Set([...K.care, ...more, ...(dead ? ['cpr', 'aed'] : [])])].filter((k) => !(l.sit.condition === 'drowning' && k === 'breaths' && s0.rr > 0 && !l.sit.arrest) && !(dead && k === 'warm') && !l.refused);
   for (const k of care) { const [label, why, src, find, late, w] = CARE[k]; if (l.awake < 100 && s0.loc === 'A' && /^(fast|onset|chestQ|headQ|askSugar|calm|coach|whatPoison|inhaler|nitro)$/.test(k)) continue; const e = find(l); add(LIFE.includes(k) ? 'primary' : 'treatment', label, why, src, e, late, w, e?.from ?? (/^(cpr|aed)$/.test(k) && dead ? l.arrestAt : l.t0)); }
   /* what the patient did during the call, and how quickly it was dealt with */
-  for (const v of l.turn('vomit').filter((t) => t.choking).slice(0, 1)) if (l.end - v.t > 45) add('primary', 'Cleared the airway when they vomited', 'Turned on their side, or swept or suctioned out, before it reached the lungs.', 7, l.after(v.t).find((e) => (e.id === 'move' && /side|recovery/.test(e.text)) || /^(sweep|suction)$/.test(e.id)), 30, 5, v.t);
+  for (const v of l.turn('vomit').filter((t) => t.choking).slice(0, 1)) if (l.end - v.t > 45) add('primary', 'Cleared the airway when they vomited', 'Turned on their side, or swept or suctioned out, before it reached the lungs.', 7, l.after(v.t).find((e) => (e.id === 'move' && /side|recovery|Log rolled/.test(e.text)) || /^(sweep|suction)$/.test(e.id)), 30, 5, v.t);
   for (const f of l.turn('seize').slice(0, 1)) { const over = l.turn('fitEnd').find((t) => t.t > f.t)?.t ?? l.end, during = l.after(f.t).filter((e) => e.t < over), held = during.find((e) => /^(cspine|pressure|handHead|move|airway|mouth|sweep|drink)$/.test(e.id)); add('treatment', 'Let the seizure run without holding them down', 'Holding them, or putting anything in the mouth, causes injuries.', 12, held ? null : true, 9999, 4); if (l.end - over > 90 && !dead) add('treatment', 'Turned them on their side after the seizure', 'It keeps the airway clear while they come round.', 12, l.after(over).find((e) => e.id === 'move' && /side|recovery/.test(e.text)) ?? (l.turn('fitEnd').some((t) => t.side) || null), 90, 4, over); if (l.end - over > 60 && !dead) add('primary', 'Checked breathing after the seizure', 'It can stop.', 12, l.after(over).find((e) => /^(breathing|partnerReport)$/.test(e.id)), 60, 3, over); }
   { const w = l.turn('worse')[0]; if (w && !dead && l.end - w.t > 90) add('ongoing', 'Went back to airway, breathing and pulse when they got worse', 'A change means starting the primary survey again.', 6, l.after(w.t).find((e) => /^(breathing|pulse|airway|mouth|partnerReport|voice|tap)$/.test(e.id)), 60, 4, w.t); }
-  if (l.sit.refuses === 'firm' ? l.refused || l.lostAt - saidNo > 60 : l.sit.refuses && l.awake > 100) add('scene', 'Explained the risk when they refused help', 'An alert adult can say no, but has to understand what could happen.', 3, l.first('risks'), 9999, 4);
-  if (l.refused) {
-    add('scene', 'Had them say the risk back', 'It shows they understood what they’re turning down.', 3, l.first('repeatBack'), 9999, 3); add('scene', 'Checked they were thinking clearly', 'Only someone who knows who and where they are, and what day it is, can refuse.', 3, l.first('orient'), 9999, 3);
-    add('communication', 'Told them when to get help', 'They may change their mind later.', 3, l.first('advise'), 9999, 3);
-    if (l.end - saidNo > 150) add('ongoing', 'Stayed and kept an eye on them', 'If they stop being alert, you’re allowed to help.', 3, l.after(saidNo + 45).find((e) => e.s?.no && /^(breathing|look|voice|sampleS|pain|breathQ|orient|reassure)$/.test(e.id)), 9999, 4);
+  /* no longer theirs to give: drop what wasn't due yet when they withdrew consent */
+  const drop = () => { if (!l.quit) return; for (let i = items.length; i--;) { const x = items[i]; if (x.state === 'missed' && !x.harm && !x.keep && !/scene|communication/.test(x.cat) && x.label !== 'Called 911' && (l.back ? x.due > l.quit && l.end - l.back < x.due - l.quit : x.due > l.quit)) items.splice(i, 1); } };
+  if (l.sit.refuses === 'later' ? l.quit && (l.back ?? l.end) - l.quit > 60 : l.sit.refuses === 'firm' ? l.refused || l.lostAt - saidNo > 60 : l.sit.refuses && l.awake > 100) add('scene', 'Explained the risk when they refused help', 'An alert adult can say no, but has to understand what could happen.', 3, l.after(l.quit ?? 0).find((e) => e.id === 'risks'), 9999, 4);
+  if (l.refused || (l.stands && l.end - l.quit > 90)) {
+    add('scene', 'Had them say the risk back', 'It shows they understood what they’re turning down.', 3, l.after(l.quit ?? 0).find((e) => e.id === 'repeatBack'), 9999, 3); add('scene', 'Checked they were thinking clearly', 'Only someone who knows who and where they are, and what day it is, can refuse.', 3, l.first('orient'), 9999, 3);
+    add('communication', 'Told them when to get help', 'They may change their mind later.', 3, l.after(l.quit ?? 0).find((e) => e.id === 'advise'), 9999, 3);
+    if (l.quit) { add('scene', 'Had them sign a refusal', 'Once care has begun, a refusal is put in writing.', 3, l.first('signed'), 9999, 3); const w = new Set(l.all('witness').map((e) => e.who)).size, it = add('scene', `Had two people witness it${w === 1 ? ' (1 of 2)' : ''}`, 'They confirm the patient understood and chose this.', 3, w >= 2 || null, 9999, 3); it.part = w / 2; }
+    if (l.end - saidNo > 150) add('ongoing', 'Stayed and kept an eye on them', 'If they stop being alert, you’re allowed to help.', 3, l.after(saidNo + 45).find((e) => e.s?.no && /^(breathing|look|voice|sampleS|pain|breathQ|orient|reassure)$/.test(e.id)), 9999, 4).keep = true;
   }
-  const forced = against(l.ev); if (l.refused || forced.first) { const it = add('treatment', forced.first ? 'Touched them after they said no' : 'Respected their decision', forced.first ? 'An alert adult decides what happens to their body.' : 'You did what you could without touching them.', 3, forced.first ? null : true, 9999, 6); if (forced.first) { it.harm = true; it.at = forced.first.t; } }
+  const forced = against(l.ev); if (l.refused || l.quit || forced.first) { const it = add('treatment', forced.first ? 'Touched them after they said no' : 'Respected their decision', forced.first ? 'An alert adult decides what happens to their body.' : 'You did what you could without touching them.', 3, forced.first ? null : true, 9999, 6); if (forced.first) { it.harm = true; it.at = forced.first.t; } }
   for (const [m, label] of [['epi', 'Epinephrine'], ['inhaler', 'An inhaler'], ['nitro', 'Nitroglycerin']]) { const e = l.first(m); if (e && !RIGHT[m].includes(l.sit.condition)) { const it = add('treatment', `${label} wasn’t right for this patient`, 'Every medicine needs the right person and the right reason.', 13, null, 9999, 4); it.harm = true; it.at = e.t; } }
   { const n = l.all('nitro'), e = n.find((x, i) => (i && x.t - n[i - 1].t < 285) || i > 2); if (e) { const it = add('treatment', 'Nitroglycerin given too often', 'Up to 3 doses, 5 minutes apart.', 13, null, 9999, 3); it.harm = true; it.at = e.t; } if (n.length && l.sit.edDrug) { const it = add('treatment', 'Nitroglycerin given after an erectile dysfunction drug', 'Together they can drop the blood pressure dangerously. Ask first.', 13, null, 9999, 5); it.harm = true; it.at = n[0].t; } else if (n.length) add('treatment', 'Asked about erectile dysfunction drugs before nitroglycerin', 'Together they can drop the blood pressure dangerously.', 13, l.first('edQ', (x) => x.t < n[0].t), 9999, 2); }
   { const e = l.first('epi', (x) => x.good === false); if (e && !l.first('epi', (x) => x.good !== false)) { const it = add('treatment', 'Epinephrine went in the wrong place', 'It belongs in the middle of the outer thigh, held for a few seconds.', 13, null, 9999, 3); it.harm = true; it.at = e.t; } }
@@ -282,6 +290,7 @@ export function mark(c) {
   if (breathing) { const b = l.all('breath', (e) => e.good !== false), n = b.length, span = n ? l.end - b[0].t : 0; add('treatment', 'Kept giving breaths, about one every 5 seconds', 'They can’t breathe enough on their own, so stopping means their heart stops too.', 7, n && n >= span / 9 ? true : null, 9999, 6); }
   if (dead && l.mfr) add('treatment', 'Gave high-flow oxygen with the breaths', 'Cardiac arrest needs 10 to 15 litres.', 7, l.after(l.arrestAt).find((e) => e.id === 'oxygen' && e.device === 'bvm' && e.flow >= 10) ?? l.first('oxygen', (e) => e.flow >= 10), 360, 2, l.arrestAt);
   if (l.first('tourniquet')) { const at = l.first('tourniquet'); add('treatment', 'Wrote the time on the tourniquet', 'The hospital needs to know how long it’s been on.', 8, l.first('tourniquetTime'), 120, 2, at.t); }
+  if (!l.mfr && K.spine) { const e = l.first('move', (e) => /side|recovery/.test(e.text) && e.s?.loc === 'A' && !(e.s.o2 < 90)); if (e) { const it = add('treatment', 'Rolled a possible spinal injury onto their side while they were alert', 'Keep them still. Rolling someone to check the back is for responders, with help.', 10, null, 9999, 3); it.harm = true; it.at = e.t; } }
   if (l.mfr) for (const [label, why, src, find, w] of MISUSE) { const e = find(l); if (e) { const it = add('treatment', label, why, src, null, 9999, w); it.harm = true; it.at = e.t; } }
   for (const k of K.avoid ?? []) { const [label, why, src, find] = HARM[k], e = find(l); if (e) { const it = add('treatment', label, why, src, null, 9999, 3); it.harm = true; it.at = e.t; } }
 
@@ -300,6 +309,7 @@ export function mark(c) {
   if (dead && !c.turns?.some((t) => /pulse came back/.test(t.text))) { /* compressions cover it */ } else if (dead) { const back = c.turns.find((t) => /pulse came back/.test(t.text)); add('ongoing', 'Rechecked breathing and pulse once it came back', 'They can arrest again.', 7, l.after(back.t).find((e) => /^(pulse|breathing|partnerReport)$/.test(e.id)), 90, 3, back.t); }
   if (l.ev.some((e) => /^(bandage|splint)$/.test(e.id))) { const d = l.first(['bandage', 'splint']); add('ongoing', 'Rechecked circulation below the bandage', 'Swelling can make it too tight.', 6, l.after(d.t).find((e) => e.id === 'csm'), 300, 2, d.t); }
 
+  drop();
   /* communication */
   if (!l.sit.arrest && !l.lay) add('communication', 'Explained what you were doing, or reassured them', 'It keeps people calm and still.', 6, l.first(['explain', 'reassure']), 600, 1);
   add('communication', 'Wrote timed notes', 'Memory is unreliable under stress.', 6, (c.notes ?? []).filter((n) => /\d/.test(n.time)).length >= 2 || null, 9999, 1);
@@ -314,7 +324,7 @@ export function mark(c) {
     if (dead && l.end - l.arrestAt > 120 && slow('cpr', 120)) crit.push({ label: 'No compressions within 2 minutes of cardiac arrest', why: CARE.cpr[1], at: l.arrestAt });
     if (!dead && s0.rr <= 6 && l.end - l.t0 > 180 && care.includes('breaths') && slow('breaths', 180)) crit.push({ label: 'No breaths for someone who wasn’t breathing properly', why: CARE.breaths[1] });
     if ((l.sit.wound?.rate ?? 0) >= 150 && l.end - l.t0 > 180 && care.includes('bleed') && slow('bleed', 180)) crit.push({ label: 'Severe bleeding left for more than 3 minutes', why: CARE.bleed[1] });
-    if ((K.call === true || l.refused) && !nine && l.end - l.t0 > 180) crit.push({ label: 'Didn’t call 911', why: 'This needed paramedics.' });
+    if ((K.call === true || l.stands) && !nine && l.end - l.t0 > 180) crit.push({ label: 'Didn’t call 911', why: 'This needed paramedics.' });
     const mv = l.first('move'), held = mv?.s?.head; if (K.spine && s0.loc === 'A' && mv && !held && !dead) crit.push({ label: 'Moved a possible spinal injury without holding the head', why: 'There was no danger that made it necessary.', at: mv.t });
     const dr = l.first('drink'); if (dr && dr.s && (dr.s.loc !== 'A' || dr.s.blocked)) crit.push({ label: 'Gave a drink to someone who couldn’t swallow safely', why: 'It can go into the lungs.', at: dr.t });
   }
@@ -362,16 +372,17 @@ export function gradeHandover(f, c, now) {
   row('Breathing', f.breathing, `${now.rr} a minute`, near(num(f.breathing), reads('breathing', (s) => s.rr), 4), 1, counted('breathing') || num(f.breathing) === 0); row('Pulse', f.pulse, now.arrest ? 'None' : `${now.hr} a minute`, near(num(f.pulse), reads('pulse', (s) => s.hr), (x) => Math.max(8, x * 0.12)), 1, counted('pulse') || num(f.pulse) === 0);
   row('Skin', SKIN[f.skin] ?? f.skin, SKIN[now.skin], f.skin === now.skin || (/pale/.test(f.skin) && /pale/.test(now.skin)) || (/hot|flushed/.test(f.skin) && /hot|flushed/.test(now.skin)) || (f.skin === 'normal' && now.skin === 'wet'), 1);
   if (l.mfr) { const b = `${f.bp ?? ''}`.match(/(\d{2,3})\D+(\d{2,3})/); row('Blood pressure', b ? `${b[1]}/${b[2]}` : f.bp, now.bp ? now.bp.join('/') : 'None', b && near(+b[1], reads('bp', (s) => s.bp?.[0]), 14), 1, counted('bp')); row('SpO₂', f.spo2, `${now.o2}%`, near(num(f.spo2), reads('spo2', (s) => s.o2), 3), 1, counted('spo2')); if (!none(f.temp)) row('Temperature', f.temp, `${now.temp.toFixed(1)} °C`, near(num(f.temp), reads('temp', (s) => s.temp), 0.4), 1, counted('temp')); }
-  if (l.refused) { row('Refusal', f.given?.includes('refused') ? 'They refused care' : 'Not mentioned', 'They refused care', f.given?.includes('refused'), 3); f = { ...f, given: (f.given ?? []).filter((x) => x !== 'refused') }; if (!f.given.length) f.given = ['none']; }
-  const did = GIVEN.filter(([k, , ids]) => k !== 'refused' || (!l.refused && f.given?.includes('refused'))).filter(([, , ids]) => l.ev.some((e) => ids.includes(e.id) || (e.id === 'partner' && ids.includes(e.task)))).map((g) => g[0]), said = f.given ?? [], name = (a) => a.map((k) => GIVEN.find((g) => g[0] === k)?.[1] ?? k).join(', '); row('Treatment', said.includes('none') ? 'Nothing given' : name(said), name(did) || 'Nothing given', said.includes('none') ? !did.length : said.every((k) => did.includes(k)) && did.filter((k) => !said.includes(k)).length <= Math.floor(did.length / 3), 2);
+  if (c.lungs && !none(f.lungs)) { const said = unk(f.lungs) ? [] : f.lungs, name = (a) => a.map((k) => SAID[k]).join(', '), sides = new Set(l.all('listen').map((e) => e.side)); row('Lung sounds', unk(f.lungs) ? f.lungs : name(said), name(c.lungs), said.length && said.every((k) => c.lungs.includes(k)), 1, sides.size > 1); } // only with the extra on, and only if you mentioned them
+  if (l.stands) { row('Refusal', f.given?.includes('refused') ? 'They refused care' : 'Not mentioned', 'They refused care', f.given?.includes('refused'), 3); f = { ...f, given: (f.given ?? []).filter((x) => x !== 'refused') }; if (!f.given.length) f.given = ['none']; }
+  const did = GIVEN.filter(([k, , ids]) => k !== 'refused' || (!l.stands && f.given?.includes('refused'))).filter(([, , ids]) => l.ev.some((e) => ids.includes(e.id) || (e.id === 'partner' && ids.includes(e.task)))).map((g) => g[0]), said = f.given ?? [], name = (a) => a.map((k) => GIVEN.find((g) => g[0] === k)?.[1] ?? k).join(', '); row('Treatment', said.includes('none') ? 'Nothing given' : name(said), name(did) || 'Nothing given', said.includes('none') ? !did.length : said.every((k) => did.includes(k)) && did.filter((k) => !said.includes(k)).length <= Math.floor(did.length / 3), 2);
   if (l.sit.base.loc === 'A' && !l.sit.mute && !l.sit.arrest) for (const [k, label, id] of [['allergies', 'Allergies', 'sampleA'], ['medications', 'Medications', 'sampleM'], ['history', 'Medical history', 'sampleP']]) row(label, f[k], l.sit.facts[k], matches(f[k], l.sit.facts[k]), 1, !!l.first(id));
-  if (l.refused) for (let i = rows.length; i--;) if (/^(Pulse|Skin|Blood pressure|SpO₂|Allergies|Medications|Medical history)$/.test(rows[i].name) && /missing|unknown/.test(rows[i].state)) rows.splice(i, 1); // you can't check what they won't let you
+  if (l.stands) for (let i = rows.length; i--;) if (/^(Pulse|Skin|Blood pressure|SpO₂|Allergies|Medications|Medical history)$/.test(rows[i].name) && /missing|unknown/.test(rows[i].state)) rows.splice(i, 1); // you can't check what they won't let you
   const val = { right: 1, unknown: 0.25, missing: 0, unchecked: -0.5, wrong: -1 }, of = rows.reduce((n, r) => n + r.w, 0), got = rows.reduce((n, r) => n + r.w * val[r.state], 0);
   return { rows, right: rows.filter((r) => r.state === 'right').length, wrong: rows.filter((r) => /wrong|unchecked/.test(r.state)).length, of: rows.length, score: Math.max(0, Math.min(1, got / (of * 0.92))) };
 }
 
 /* ---------- handing over out loud ---------- */
-export function handoverPrompt({ said, before = [], asked, mfr }) {
+export function handoverPrompt({ said, before = [], asked, mfr, lungs }) {
   return `You are an Ontario paramedic arriving at a scene, in a first aid training simulator. A St. John Ambulance ${mfr ? 'medical first responder' : 'first aider'} is handing a patient over to you out loud, through speech recognition, so allow for misheard words.
 Write down only what they actually said. Never guess, correct, or fill in anything they left out.
 ${before.length ? `\nEARLIER IN THIS HANDOVER:\n${before.join('\n')}\n` : ''}
@@ -380,7 +391,7 @@ THEY NOW SAY: “${said}”
 Reply with only this JSON. Leave out a field that wasn't mentioned in any part of the handover. If they said they didn't check or don't know something, put "unknown".
 {"say":"${asked ? 'a brief thanks; you are taking over now, no question' : 'one short follow-up question about something important they left out, or a brief thanks if nothing is missing'}","done":${asked ? 'true' : 'true if you asked nothing, otherwise false'},
 "age":number,"when":"when it started or what time","mech":"one of ${Object.keys(MECHANISMS).join(', ')}","injuries":[any of ${PARTS.map((p) => `"${p}"`).join(', ')}],
-"response":"A alert, V voice, P pain or U unresponsive: just the letter","breathing":breaths a minute, 0 if not breathing,"pulse":beats a minute, 0 if none,"skin":"one of ${Object.keys(SKIN).join(', ')}","bp":"120/80","spo2":number,"temp":number,
+"response":"A alert, V voice, P pain or U unresponsive: just the letter","breathing":breaths a minute, 0 if not breathing,"pulse":beats a minute, 0 if none,"skin":"one of ${Object.keys(SKIN).join(', ')}","bp":"120/80","spo2":number,"temp":number,${lungs ? `"lungs":[any of ${Object.entries(SAID).map(([k, v]) => `"${k}" (${v.toLowerCase()})`).join(', ')}],` : ''}
 "given":[any of ${GIVEN.map((g) => `"${g[0]}"`).join(', ')}, or "none" if they said nothing was given],"allergies":"their words","medications":"their words","history":"their words"}
 Never comment on whether they are right, and never suggest a diagnosis.`;
 }
@@ -389,5 +400,6 @@ export function readHandover(text) {
   const f = {}, keep = (k, ok) => { const v = j[k]; if (v === 'unknown' || (v !== undefined && v !== null && v !== '' && ok(v))) f[k] = v; }, str = (v) => typeof v === 'string', num = (v) => Number.isFinite(+v);
   keep('age', num); keep('when', str); keep('mech', (v) => v in MECHANISMS); keep('response', (v) => v in RESPONSE); keep('breathing', num); keep('pulse', num); keep('skin', (v) => v in SKIN); keep('bp', (v) => /\d/.test(v)); keep('spo2', num); keep('temp', num); for (const k of ['allergies', 'medications', 'history']) keep(k, str);
   if (Array.isArray(j.injuries)) f.injuries = j.injuries.filter((x) => PARTS.includes(x)); if (Array.isArray(j.given)) f.given = j.given.filter((x) => x === 'none' || GIVEN.some((g) => g[0] === x));
+  if (Array.isArray(j.lungs)) f.lungs = j.lungs.filter((x) => x in SAID);
   return { fields: f, say: str(j.say) ? j.say.slice(0, 200) : 'Thanks. We’ll take it from here.', done: j.done !== false };
 }

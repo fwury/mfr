@@ -112,7 +112,7 @@ Set by the user (December 2026). This replaces the longer list from the manual's
 - SpO2 **(MFR)**
 - Temperature by touch (no thermometer in the kits)
 - Pelvis: press gently, once, down and then inward; stop at any instability or pain and don't repeat
-- Lung sounds with a stethoscope **(none)**: optional extra for MFR, added later
+- Lung sounds with a stethoscope **(none)**: optional extra for MFR, off by default in Settings
 - Head-to-toe exam (DCAP-BTLS), in your order:
   head, orbits, eyes, nose, face, mouth, ears, neck, C-spine, clavicles and shoulders, chest, four abdominal quadrants, pelvis, legs, CSM of feet, arms, CSM of hands, back only if safe
 - Expected at MFR only: tracheal deviation, JVD, subcutaneous emphysema **(MFR)**. They still appear at SFA, where missing them costs nothing and reporting them earns credit

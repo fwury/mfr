@@ -1,6 +1,6 @@
 // Plays calls from start to finish in a real browser, using only what the game offers on screen, and prints the marking.
 //   RAW=1 OUT=/tmp/play node build.js
-//   NODE_PATH=$(npm root -g) node tools/playtest/run.mjs /tmp/play wrist:sfa:3 opioid:mfr:4      condition:level:seed, and :firm to have them refuse
+//   NODE_PATH=$(npm root -g) node tools/playtest/run.mjs /tmp/play wrist:sfa:3 opioid:mfr:4      condition:level:seed, and :firm or :later to have them refuse from the start or partway
 // With no calls named, it plays every condition at both levels. Set PART=1/4 to share them between four runs. Needs Playwright.
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
@@ -21,7 +21,7 @@ await page.evaluate(() => { window.__on.manual(true); window.__on.S.set.look = '
 await page.click('#ground'); await page.addScriptTag({ content: facts }); await page.addScriptTag({ path: join(here, 'rescuer.js') });
 let failed = 0;
 for (const j of jobs) {
-  const [cond, level, seed, firm] = j.split(':'); let r; try { r = await Promise.race([page.evaluate((o) => window.playCall(o), { cond, level, seed: +(seed ?? 5), firm: !!firm }), new Promise((_, no) => setTimeout(() => no(new Error('took over 2 minutes')), 120000))]); } catch (e) { r = { cond, level, seed, dead: e.message.slice(0, 500) }; }
+  const [cond, level, seed, firm] = j.split(':'); let r; try { r = await Promise.race([page.evaluate((o) => window.playCall(o), { cond, level, seed: +(seed ?? 5), firm }), new Promise((_, no) => setTimeout(() => no(new Error('took over 2 minutes')), 120000))]); } catch (e) { r = { cond, level, seed, dead: e.message.slice(0, 500) }; }
   if (!r.pass) failed++;
   console.log(`${r.pass ? 'PASS' : 'FAIL'} ${r.total ?? '-'} ${r.cond} ${r.level} seed ${r.seed}, ${r.place ?? ''} ${r.pose ?? ''}/${r.loc ?? ''}, ended ${r.end ?? r.dead} after ${r.mins ?? '?'} min`);
   for (const [k, v] of [['critical', r.crit], ['not credited', r.left], ['notes', r.notes]]) if (v?.length) console.log(`     ${k}: ${v.join('; ')}`); if (process.env.LOG) console.log('     ' + r.log);

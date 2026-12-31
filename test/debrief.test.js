@@ -7,7 +7,7 @@ import { createPatient, step, RAPID, HEAD_TO_TOE } from '../src/sim.js';
 const patient = (sit) => { const p = createPatient({ base: sit.base, volume: sit.volume, internal: sit.internal, opioid: sit.opioid, fluid: sit.fluid ? 1 : 0, look: { ...sit.look, pin: sit.pin } }); if (sit.arrest) { p.arrest = true; p.loc = 'U'; } if (sit.wound) p.wound = { ...sit.wound }; if (sit.injury) p.injury = { ...sit.injury }; step(p, 1); return p; };
 /** Someone who does everything asked for, in order and in good time. */
 function ideal(sit) {
-  if (sit.refuses === 'firm') sit.refuses = null; // refusals have their own tests
+  if (/firm|later/.test(sit.refuses)) sit.refuses = null; // refusals have their own tests
   const p = patient(sit), t0 = 1000, ev = [], add = (id, t, x = {}) => ev.push({ id, t: t0 + t, text: x.text ?? id, s: snapshot(p, { head: true }), ...x }), w = sit.wound?.region;
   add('scan', -5); add('arrived', 0); add('gloves', 2); add('identify', 3); add('voice', 4); add('consent', 6); add('moi', 8, { text: 'Asked a bystander about their head' }); add('guard', 5); const site = sit.mark?.region ?? sit.wound?.region, eye = /eye/.test(sit.condition), mild = sit.block?.mild; add('risks', 7); if (mild) add('cough', 9); if (sit.condition === 'choking') { add('blows', 11, { kind: 'back', count: 5 }); add('blows', 16, { kind: 'belly', count: 5 }); } for (const h of ['fan', 'stove', 'power', 'lever', 'window']) add('control', 6, { text: `Used the ${h}` });
   add('cspine', 10, { region: 'head' }); if (!eye && sit.wound?.at !== 'ear') add('pressure', 12, { region: w }); add('airway', 14); add('mouth', 15); add('breathing', 20, { secs: 30 }); add('compressions', 22, { count: 400, rate: 110 }); add('aedSent', 24); add('breath', 25); if (sit.level === 'sfa') for (let q = 30; q < 398; q += 6) add('breath', q); add('911', 30); add('pulse', 60, { secs: 30, region: 'handL' }); add('skin', 61); add('oxygen', 65, { device: 'nrb', flow: 15 }); add('aedAnalyse', 70); add('clear', 71); add('shock', 72, { text: 'Delivered a shock' });
@@ -69,4 +69,8 @@ test('a heart that stops in the last moments of a call isn’t held against you,
 test('aspirin is only expected for a heart attack patient who is alert long enough to chew it', () => {
   const has = (response) => { const x = ideal(roll({ seed: 3, level: 'mfr', want: { condition: 'mi', response } })); x.sit.facts = { ...x.sit.facts, allergies: 'None.' }; return mark(x).items.some((i) => /^Gave aspirin: 2/.test(i.label)); };
   assert.equal(has('A'), true); assert.equal(has('V'), false);
+});
+test('log rolling someone who vomits clears their airway', () => {
+  const x = ideal(roll({ seed: 2, want: { condition: 'opioid', response: 'U' } })), done = (text) => mark({ ...x, end: 1700, events: [...x.events, { id: 'move', t: 1510, text, roll: true, s: x.now }], turns: [{ t: 1500, kind: 'vomit', choking: true, s: x.now }] }).items.find((i) => /vomited/.test(i.label)).state;
+  assert.equal(done('Log rolled the patient'), 'done'); assert.notEqual(done('Rolled the patient flat again'), 'done');
 });
