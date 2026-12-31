@@ -65,6 +65,12 @@ export const TALK = [
     { id: 'fast', t: 'Smile for me.', a: 'Like this?' },
     { id: 'fast', t: 'Hold both arms up and close your eyes.', a: 'Okay.' },
     { id: 'fast', t: 'Repeat after me: “The sky is blue in Ottawa.”', a: 'The sky is blue in Ottawa.' },
+    { id: 'csm', t: 'Which finger am I touching?', which: 'finger' },
+    { id: 'csm', t: 'Which toe am I touching?', which: 'toe' },
+    { id: 'csm', t: 'Wiggle your fingers.', move: 'wiggleFingers' },
+    { id: 'csm', t: 'Wiggle your toes.', move: 'wiggleToes' },
+    { id: 'csm', t: 'Squeeze my hands.', move: 'squeeze' },
+    { id: 'csm', t: 'Push your feet against my hands.', move: 'pushFeet' },
   ] },
   { topic: 'Reassure and advise', lines: [
     { id: 'reassure', t: 'Help is on the way. I’m staying with you.', a: 'Thank you.' },

@@ -58,8 +58,9 @@ export const ui = {
   /** What you can do with the thing under the dot. */
   options(x, y, o) {
     const t = $('tip'); if (!o) { t.className = ''; t.dataset.k = ''; return; }
-    if (t.dataset.k !== o.key) { t.dataset.k = o.key; t.innerHTML = `<b>${esc(o.title)}</b>${o.rows.map(([l], i) => `<p>${kbd(i + 1)}${esc(l)}</p>`).join('')}${(o.extra ?? []).map(([k, l]) => `<p>${kbd(k)}${esc(l)}</p>`).join('')}${o.click ? `<p class="${o.rows.length || o.extra ? 'more' : ''}">${kbd('Click')}${esc(o.click)}</p>` : ''}`; t.className = 'on'; }
-    t.style.left = Math.min(x + 44, innerWidth - t.offsetWidth - 16) + 'px'; t.style.top = Math.max(16, Math.min(y - 20, innerHeight - t.offsetHeight - 92)) + 'px';
+    if (t.dataset.k !== o.key) { t.dataset.k = o.key; t.innerHTML = `<b>${esc(o.title)}</b>${o.lead ? `<p>${kbd('Click')}${esc(o.lead)}</p>` : ''}${o.rows.map(([l], i) => `<p>${kbd(i + 1)}${esc(l)}</p>`).join('')}${(o.extra ?? []).map(([k, l]) => `<p>${kbd(k)}${esc(l)}</p>`).join('')}${o.click ? `<p class="${o.rows.length || o.extra ? 'more' : ''}">${kbd('Click')}${esc(o.click)}</p>` : ''}`; t.className = 'on'; }
+    const top = Math.max(16, Math.min(y - 20, innerHeight - t.offsetHeight - 92)), p = $('holds').getBoundingClientRect(), clear = p.height && top + t.offsetHeight > p.top ? p.right + 8 : 0; // stay off the prompt for what you're holding
+    t.style.left = Math.min(Math.max(x + 110, clear), innerWidth - t.offsetWidth - 16) + 'px'; t.style.top = top + 'px';
   },
   /** What you're saying, as it's heard, or a box to type it in. */
   mic(m, busy, typed) {
@@ -83,7 +84,7 @@ export const ui = {
       const [main, ...more] = h.cue ? [h.cue, ...(h.keys ?? [])] : h.keys ?? [], fresh = h.fresh; h.fresh = false;
       const b = ([k, t], c = '') => `<button class="${c}" data-k="${esc(k)}">${k.split(' ').map(kbd).join('')}${k === 'Space' ? '<i>or click</i>' : ''}<span>${esc(t)}</span></button>`;
       const small = [...more, ...(h.extra ?? []), ...(h.locked ? [] : [['Esc', h.endLabel ?? 'Let go']])];
-      return `<div class="hold ${fresh ? 'new' : ''} ${ui.known(h) ? 'known' : ''}" data-h="${h.seq ?? 0}">${h.label ? `<b>${esc(h.label)}</b>` : ''}${h.html ?? ''}${main ? b(main, 'main') : ''}${h.next?.length ? `<div class="next">${h.next.map(([t, , on], n) => `<button data-n="${n}" class="${on ? 'on' : ''}">${kbd(n + 1)}<span>${esc(t)}</span></button>`).join('')}</div>` : ''}<div class="more">${small.map((x) => b(x)).join('')}</div></div>`;
+      return `<div class="hold ${fresh ? 'new' : ''} ${ui.known(h) ? 'known' : ''} ${h.slim && h.next?.length > 6 ? 'slim' : ''}" data-h="${h.seq ?? 0}">${h.label ? `<b>${esc(h.label)}</b>` : ''}${h.html ?? ''}${main ? b(main, 'main') : ''}${h.next?.length ? `<div class="next">${h.next.map(([t, , on], n) => `<button data-n="${n}" class="${on ? 'on' : ''}">${kbd(n + 1)}<span>${esc(t)}</span></button>`).join('')}</div>` : ''}<div class="more">${small.map((x) => b(x)).join('')}</div></div>`;
     }).join('');
   },
   known: (h) => (h.used ?? 0) >= (h.id === 'cpr' ? 4 : 1),

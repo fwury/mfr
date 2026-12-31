@@ -1,6 +1,8 @@
 # Hands-on examination: agreed design
 
-Only what is listed under "Agreed" is settled. Only the H "hands-on" sweep is built. `docs/mechanics.md` describes what exists today.
+Only what is listed under "Agreed" is settled. `docs/mechanics.md` describes what exists today.
+
+**Built so far:** step 1, the controls (item 1 below, and the CSM lines in Talk). **Not built:** the 36 regions and the close-up, the new findings, and the MFR parts.
 
 ## What the player asked for (their words)
 
@@ -34,7 +36,7 @@ Only what is listed under "Agreed" is settled. Only the H "hands-on" sweep is bu
    - The CSM questions move to the general Talk list.
    - Techniques lists everything, in the same order, wherever it's opened.
    - Options shown during a head hold stay as they are, because they depend on what the hands are doing.
-   - *Still to choose:* the key for lifting the hands to check gloves for blood. G is free.
+   - G lifts the hands to check the palms for blood.
 2. **Regions:** 36 clicks for a full head-to-toe.
 
    | Area | Regions | Clicks |
@@ -146,8 +148,7 @@ Only what is listed under "Agreed" is settled. Only the H "hands-on" sweep is bu
 
 ## Still open
 
-- **Glove check key:** G is suggested.
 - **Check against the St. John manuals:** the NPA rule and pressing the pelvis. If the manual says never to press the pelvis, that wins, and it becomes look-and-ask only.
 - **Real lung sound recordings** with a suitable licence, when that extra is built.
 
-Every topic has been discussed. Nothing gets built until the player says so.
+Every topic has been discussed. The player asked for step 1 to be built; each later step starts once they've tried the one before.

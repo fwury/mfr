@@ -7,11 +7,12 @@ export const COVERS = {
   orient: 'asks the patient’s name, the place, the day, or what they remember, to test alertness', moi: 'asks what happened', lossC: 'asks whether they passed out', when: 'asks when it started',
   sampleS: 'asks about symptoms or how they feel', sampleA: 'asks about allergies', sampleM: 'asks about medications', sampleP: 'asks about medical history or conditions', sampleL: 'asks about the last food or drink', sampleE: 'asks what they were doing beforehand',
   pain: 'asks about pain, where or how bad', breathQ: 'asks about breathing or chest pain', fast: 'asks for a smile, raised arms or a repeated phrase, to check for stroke',
+  csmFeel: 'asks which finger or toe is being touched, or whether the patient can feel a touch', csmMove: 'asks the patient to wiggle, squeeze or push with their hands or feet',
   reassure: 'reassures the patient', advise: 'advises seeing a doctor or calling back if it gets worse', clear: 'tells everyone to stand clear', crowd: 'asks for people to be kept back',
 };
 const DOES = {
   call911: 'agrees to call 911 now', getAED: 'agrees to go and get an AED now', holdHead: 'agrees to hold the patient’s head still now', shown: 'was shown or told how to hold the head, as well as being asked', pressHere: 'agrees to take over pressing on the wound now', stop: 'was told to stop what they are doing',
-  squeeze: 'the patient squeezes the trainee’s hands', pushFeet: 'the patient pushes with their feet', openMouth: 'the patient opens their mouth', openEyes: 'the patient opens their eyes',
+  squeeze: 'the patient squeezes the trainee’s hands', pushFeet: 'the patient pushes with their feet', wiggleFingers: 'the patient wiggles their fingers', wiggleToes: 'the patient wiggles their toes', openMouth: 'the patient opens their mouth', openEyes: 'the patient opens their eyes',
 };
 const CALL = { ambulance: 'they have now said they need an ambulance or paramedics, or described a medical emergency', location: 'they have now said where they are', hangup: 'the call is ending now, because the trainee said goodbye or hung up' };
 
@@ -25,7 +26,7 @@ const STATE = {
   V: 'Drowsy. Reacts only when spoken to: eyes open briefly, then one or two slurred, confused words. Can’t give a history.',
   P: 'Does not react to voice at all. Never replies.', U: 'Unresponsive. Never replies.',
 };
-/** c: { patient: {name, age, sex, loc, facts, does}, people: [{id, look, name, doing, facts}], lookingAt, hands, aed, chat, said } */
+/** c: { patient: {name, age, sex, loc, facts, does}, people: [{id, look, name, doing, facts}], lookingAt, touch, hands, aed, chat, said } */
 export function scenePrompt(c) {
   const p = c.patient;
   return `${RULES}
@@ -35,6 +36,7 @@ PLACE: a paved plaza in a park, beside the community hall. Saturday afternoon.
 PATIENT (id: patient), lying on the ground: ${p.name}, ${p.age}, ${p.sex}. ${STATE[p.loc]}
 What the patient would say if asked, in their own words. Never volunteer it:
 ${p.facts.map(([q, a]) => `- ${q} → ${a}`).join('\n') || '- (nothing)'}
+The trainee is touching: ${c.touch ? `${c.touch}. The patient can feel exactly that, and says so only if asked.` : 'nothing the patient could name. If asked which finger or toe, they say they aren’t being touched there.'}
 
 BYSTANDERS, ordinary people with no first aid training who are willing to help:
 ${c.people.map((n) => `- id: ${n.id}. ${n.look}. Name if asked: ${n.name}. Right now: ${n.doing}. If asked what happened: ${n.saw}`).join('\n')}
