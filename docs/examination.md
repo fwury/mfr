@@ -1,10 +1,6 @@
 # Hands-on examination: open design discussion
 
-Only what is listed under "Agreed" is settled; the rest of the proposal is still open. Only the H "hands-on" sweep is built. `docs/mechanics.md` describes what exists today.
-
-## Agreed
-
-1. **Controls:** a click palpates one small region, H sweeps the hands over large areas for the rapid body survey, and keys do everything else. This replaces the menu that opens on a click today. 
+Only what is listed under "Agreed" is settled. Only the H "hands-on" sweep is built. `docs/mechanics.md` describes what exists today.
 
 ## What the player asked for (their words)
 
@@ -16,6 +12,9 @@ Only what is listed under "Agreed" is settled; the rest of the proposal is still
 >
 > Also consider all the possible findings (DCAP-BTLS and other signs) and how they will show up in the game.
 
+## Agreed
+
+1. **Controls:** a click palpates one small region, H sweeps the hands over large areas for the rapid body survey, and keys do everything else. This replaces the menu that opens on a click today.
    - A dot in the centre of the screen marks the target. Esc is the only way to go back or let go.
    - **The on-screen list is always beside the dot and identical for every body part.** It replaces the tailored lists on the practice-ground branch (commit 7f4ac2c), where a click opens a list and hands and feet offer CSM.
 
@@ -138,9 +137,8 @@ Only what is listed under "Agreed" is settled; the rest of the proposal is still
 
 **To confirm:** `docs/scope.md` allows a log roll into the recovery position at both levels. The assumption is that this stays, and only log rolling to examine the back is MFR only.
 
-## Proposal so far
+## Still open
 
-### Scope points to settle
 - **Pelvis:** some protocols advise against pressing it, or against repeating it once it's unstable. Please check what your St. John manual says.
 
 **Waiting on the player:** whether and how to press the pelvis. Nothing gets built until the player says so.
