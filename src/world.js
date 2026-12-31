@@ -7,6 +7,7 @@ import { Human, POSES, EYE, SHADE, setDetail } from './body.js';
 import { REACH } from './render.js';
 import { maker, PLACES } from './situations.js';
 import { rain, snow, puddles } from './weather.js';
+import { cylinder } from './heavy.js';
 import { blazeLook, reach, START, SAFE, HOOD } from './extricate.js';
 import { createCar } from './car.js';
 import { createWheelchair } from './wheelchair.js';
@@ -95,7 +96,7 @@ class Crowd {
 
 /* ---------- hazards you can see and hear ---------- */
 const HAZARD = { traffic: null, sleds: null, fumes: 'gas', chlorine: 'gas', stove: 'fire', fire: 'fire', machine: 'machine', electric: 'electric' };
-export const HURT = { car: 'A car hit you.', sled: 'A sled hit you.', fire: 'You were burned.', electric: 'You were electrocuted.', machine: 'You were caught in the machine.', gas: 'You were overcome by fumes.', blaze: 'The fire caught up with you.', reached: 'The fire reached the patient.' };
+export const HURT = { car: 'A car hit you.', sled: 'A sled hit you.', fire: 'You were burned.', electric: 'You were electrocuted.', machine: 'You were caught in the machine.', gas: 'You were overcome by fumes.', leak: 'The shock set off the leaking gas.', blaze: 'The fire caught up with you.', reached: 'The fire reached the patient.' };
 function flame(k = 1) { const g = new THREE.Group(); for (let i = 0; i < 5; i++) { const m = new THREE.Mesh(new THREE.ConeGeometry(0.09 * k, 0.5 * k, 7), new THREE.MeshBasicMaterial({ color: new THREE.Color(['#ff7a1f', '#ffb03a', '#ff5a10', '#ffd060', '#ff8a2a'][i]).multiplyScalar(1.8), transparent: true, opacity: 0.8 })); m.position.set(Math.cos(i * 1.26) * 0.08 * k, 0.2 * k, Math.sin(i * 1.26) * 0.08 * k); g.add(m); } for (let i = 0; i < 6; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot(), color: '#3a3836', transparent: true, opacity: 0.35, depthWrite: false })); s.userData.p = i / 6; g.add(s); } g.userData.tick = (t) => g.children.forEach((m, i) => { if (m.isSprite) { const p = (t * 0.35 + m.userData.p) % 1; m.position.set(Math.sin(p * 5 + i) * 0.12, 0.4 + p * 1.2, 0); m.scale.setScalar(0.25 + p * 0.8); m.material.opacity = 0.4 * (1 - p); } else { m.scale.y = 0.8 + 0.45 * Math.sin(t * 9 + i * 2); m.rotation.z = 0.15 * Math.sin(t * 7 + i); } }); return g; }
 function hazardLook(kind, h, group) {
   const o = new THREE.Group(); o.position.set(h.x, 0, h.z); group.add(o);
@@ -237,6 +238,11 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
   if (sit.trap?.kind === 'blaze' && [0.6, 1.2, 1.8, 2.4].every((k) => W.bed(0, -k))) {
     const at = [[0.5, 2.5], [-0.5, 2.5], [1.1, 2.3], [-1.1, 2.3], [0, 2.7], [1.8, 1.8], [-1.8, 1.8]].map(([x, z]) => [x * sit.trap.side, z]).find(([x, z]) => W.free(x, z, 0.3));
     if (at) { const q = into(...at), look = blazeLook(); look.position.set(q.x, sy + W.height(...at), q.z); group.add(look); W.hazards.push((W.blaze = { kind: 'blaze', x: q.x, z: q.z, r: START, slow: 1.2, on: true, in: 0, look, t: 0, away: () => Math.hypot(q.x - into(W.shift.x, W.shift.z).x, q.z - into(W.shift.x, W.shift.z).z), get clear() { return this.away() > SAFE; } })); W.sounds.fire = 1; }
+  }
+  if (sit.leak) { // a propane cylinder close by, hissing
+    const at = [[1.55, -1.3], [1.75, -0.7], [1.5, 1.5], [1.9, 0.6], [0.9, -1.9], [2.3, -1], [2.2, 1.6], [0, -2.3]].flatMap(([x, z]) => [[x * sit.leak.side, z], [-x * sit.leak.side, z]]).find(([x, z]) => W.free(x, z, 0.24));
+    if (at) { const q = into(...at), look = cylinder(), y = W.height(...at); look.position.set(q.x, sy + y, q.z); look.rotation.y = Math.atan2(at[0], at[1]) + yaw; group.add(look); const z = (W.leak = { kind: 'leak', x: q.x, z: q.z, r: 0, slow: 99, on: true, in: 0, look, control: 'Cylinder valve', away: () => Math.hypot(q.x - into(W.shift.x, W.shift.z).x, q.z - into(W.shift.x, W.shift.z).z) }), knob = new THREE.Group(), grip = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.16, 0.2), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+      W.hazards.push(z); W.sounds.hiss = 1; knob.add(grip); knob.position.set(at[0], y + 0.44, at[1]); W.controls.push({ name: z.control, group: knob, off() { if (!z.on) return false; z.on = false; look.userData.shut(); return true; } }); }
   }
   if (car && sit.trap.fire) { // under the crumpled hood
     const at = [-car.seat.FL.x, 1.95], q = into(...at), look = blazeLook(); look.children[0].visible = false; look.position.set(q.x, sy + 0.72, q.z); group.add(look);

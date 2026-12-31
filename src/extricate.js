@@ -11,8 +11,8 @@ export function trapFor(sit, r) {
   const stuck = sit.loc !== 'A' || /^(fracture|dislocation)$/.test(sit.injury?.kind ?? '') && /thigh|shin|knee|foot|pelvis|hip/.test(sit.injury.region), n = r(), side = r() < 0.5 ? -1 : 1;
   return stuck && BLAZE[sit.place] && !sit.refuses && !/^(smoke|burn|fumes|drowning|electric)$/.test(sit.condition) && n < (sit.chance ?? 0.07) ? { kind: 'blaze', what: BLAZE[sit.place], side } : null;
 }
-/** Someone still in the driver's seat after a crash. jam: the door needs a second, harder pull. stuck: the buckle won't let go, so the belt has to be cut. fire: it starts under the hood, and spreads. */
-export const carFor = (sit, r) => { const a = [r(), r(), r()]; return { kind: 'car', jam: a[0] < 0.35, stuck: a[1] < 0.3, fire: a[2] < 0.35 && !sit.refuses }; };
+/** Someone still in the driver's seat after a crash. locked: they can't open it for you, so a window has to be broken. jam: the door needs a second, harder pull. stuck: the buckle won't let go, so the belt has to be cut. fire: it starts under the hood, and spreads. */
+export const carFor = (sit, r) => { const a = [r(), r(), r(), r()], fire = a[2] < 0.35 && !sit.refuses; return { kind: 'car', jam: a[0] < 0.35, stuck: a[1] < 0.3, fire, ...(sit.level === 'mfr' && sit.loc !== 'A' && !fire && a[3] < 0.4 && { locked: true }) }; };
 /** A hood fire has more to get through before it reaches the seats. */
 export const HOOD = 0.6;
 /** Ways round a car to its driver's door, for someone at x, z. The car is around the origin, with its front to +z and that door on the +x side. */

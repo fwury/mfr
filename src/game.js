@@ -20,6 +20,7 @@ import { SPOTS, spotAt, spotName, spotKey, spotUnder, feltAt, along, AREAS, MIDD
 import { drawCloseup, drawSkin, SIZE } from './closeup.js';
 import { createBlood } from './blood.js';
 import { pullSpeed, roundCar } from './extricate.js';
+import { beam, BEAM, mustLift, CLEAR } from './heavy.js';
 import { stir, soothe, breathOf } from './vitals.js';
 import { tissueFor, through, obvious, guards, describe, DRILLS, randomDrill, plain, strength } from './findings.js';
 import { lungsFor, heardAt, lungTruth, CLIPS, SAID, LISTENS } from './lungs.js';
@@ -103,7 +104,7 @@ async function stage(sit) {
   if (S.duty) await joinPartner(); mci.end(); S.incident = sit?.incident ?? null; if (sit?.casualties) await mci.begin(sit); else if (sit) { theirThings(sit); hideLate(sit); }
   if (!bagProp) { bagProp = prop('bag', 'First aid bag', firstAidBag(), 1.02, 0.72, 0.4); prop('jacket', 'Folded jacket', jacket(), 0, 0, 0.75); prop('bottle', 'Water bottle', bottle(), 0, 0); prop('boards', 'Two wooden boards', boards(), 0, 0, 0.5); }
   bagProp.group.position.set(1.02, 0, 0.72); bagProp.group.visible = !sit; for (const [id, x, z] of [['jacket', -2.6, -1.6], ['bottle', -3, 1.9], ['boards', 2.9, -2.6]]) { const p = world.near(x, z, 0.35, 1.7), o = props.find((q) => q.id === id).group; o.position.set(p.x, world.height(p.x, p.z), p.z); o.visible = true; }
-  for (const c of world.controls) prop('control', c.name, c.group, c.group.position.x, c.group.position.z, c.group.rotation.y, c.group.position.y).use = () => { if (c.off()) { sfx.key(); if (!world.hazards.some((h) => h.kind === 'machine' && h.on)) audio.machineOff(); } log('control', `Used the ${c.name.toLowerCase()}`); };
+  for (const c of world.controls) prop('control', c.name, c.group, c.group.position.x, c.group.position.z, c.group.rotation.y, c.group.position.y).use = () => { if (c.off()) { sfx.key(); if (!world.hazards.some((h) => h.kind === 'machine' && h.on)) audio.machineOff(); if (c.name === 'Cylinder valve') audio.gasOff(); } log('control', `Used the ${c.name.toLowerCase()}`); };
   if (sit) Object.assign(player, { x: world.start.x, z: world.start.z, yaw: S.duty ? Math.atan2(world.start.x - world.packs.x, world.start.z - world.packs.z) : world.start.yaw, pitch: S.duty ? -0.72 : -0.08 }); else Object.assign(player, { x: 1.5, z: 3.7, yaw: 0.36, pitch: -0.24 });
   Object.assign(player, { kneel: false, vx: 0, vz: 0, eye: 1.62, y: world.height(player.x, player.z) }); walk = focus = hover = null;
   S.out = false; S.car = world.car ? theCar() : null;
@@ -161,6 +162,7 @@ function order(id, { quiet, device, flow, region } = {}) {
   if (n.job && n.job.type !== 'do') return npcSay(n, n.job.type === 'traffic' ? 'I’m keeping this clear. Do you want me to stop?' : 'Let me finish this first.');
   if (/^(bvm|seal|oxygen|suction|opa|npa)$/.test(id) && patient.headwear?.covers.includes('mouth')) return npcSay(n, 'I can’t get in there with that helmet on.'); if (id === 'pupils' && patient.headwear?.covers.includes('face')) return npcSay(n, 'I can’t see their eyes behind that visor.');
   if (refusing() && id !== 'radio') return npcSay(n, 'They said no. I can’t touch them.');
+  if (S.sit?.solid && /^(cpr|bvm|opa|npa|suction|roll|head|aedOn)$/.test(id)) { log('solidFelt', 'Your partner found that their body was rigid'); return npcSay(n, 'I can’t. They’re frozen stiff. Nothing gives.'); } if (S.load?.region === 'chest' && id === 'cpr') return npcSay(n, 'We’ve got to get this off them first.');
   if (id === 'roll') return logRoll(n, quiet); if (id === 'head') { headJob(n, true, quiet); return; }
   if (id === 'press') { const h = getHold('pressure'); if (!h) return npcSay(n, 'Where? Show me.'); if (!quiet) npcSay(n, 'I’ve got it. You can let go.'); return give(n, { type: 'press', region: h.region, take: 'pressure', keep: true, task: 'press' }); }
   let back = t.back; const job = { type: 'do', task: id, region: t.region, keep: t.keep }; if (id === 'oxygen') { const o = oxygenOrder(device, flow); if (o.ask) return quiet || npcSay(n, o.ask); back = o.back; job.o = o; }
@@ -212,7 +214,7 @@ function slideAll(dx, dz, pull) {
 }
 /** An emergency drag: hands under the shoulders, their head held between your forearms, walking backwards in line with the body. */
 function dragThem() {
-  if (inCar()) return getOut();
+  if (inCar()) return getOut(); if (fixed()) return hidePanels();
   if (S.rolled) return no('They’re on their side. Lay them flat first.'); hidePanels();
   const begin = () => {
     Object.assign(player, { x: 0, z: -1.3, kneel: false, vx: 0, vz: 0, yaw: Math.PI, pitch: -0.72 }); walk = focus = null; S.sel = null; if (S.fast) S.fast = false;
@@ -236,13 +238,29 @@ function lower() {
 }
 /* ---------- someone in a car ---------- */
 const inCar = () => !!S.car && !S.out;
+/** Stuck under something, or frozen stiff: either way they can't be turned or moved. */
+const fixed = () => (S.load && !no('They’re stuck under it.')) || (S.sit?.solid && stiff('They won’t bend, or roll.'));
+/** What your hands meet when someone has frozen solid. */
+function stiff(text) { no(text); sfx.thud(); log('solidFelt', 'Found that their body was rigid'); return true; }
+/** The beam across them. Its near end rests on them and its far end on the ground. */
+function theLoad(region) {
+  { const old = props.find((x) => x.id === 'load'); if (old) { old.group.removeFromParent(); props.splice(props.indexOf(old), 1); } }
+  patient.update(0.001); patient.group.updateMatrixWorld(true); const p = patient.surfaceWorld(P.injury.pt).clone(), way = region.endsWith('R') ? -1 : 1, top = p.y - 0.012, h = BEAM.thick / 2, over = 0.55, run = BEAM.long - over, a = Math.asin(Math.min(0.6, Math.max(0, top) / run)), mid = BEAM.long / 2 - over;
+  const g = new THREE.Group(), b = beam(S.sit.place === 'site'); b.rotation.z = -way * a; b.position.set(way * mid * Math.cos(a), h * Math.cos(a) - mid * Math.sin(a), 0); g.add(b); g.updateMatrixWorld(true);
+  const L = { region, lift: mustLift(region) }; L.prop = prop('load', S.sit.place === 'site' ? 'Steel beam' : 'Heavy beam', g, p.x, p.z, 0.12 * way, top); L.prop.use = () => liftIt(L); return L;
+}
+function liftIt(L) {
+  if (S.load !== L) return; choose(L.prop.name, [['Lift it off, with help', 'pad', () => { const n = partner && !partner.job ? partner : npcs.find((x) => !x.job); if (!n) return no('It won’t move. It’s too heavy for one person.'); say('Help me lift this. On three.', 'You'); task('Lifting it together', 3, 12, 2, () => {
+    const g = L.prop.group, b = g.children[0], side = Math.sign(b.position.x) || 1; b.rotation.z = 0; const at = [[2.2 * side, 0.4], [-2.2 * side, 0.4], [2.2 * side, -0.8], [0, 2.6]].find(([x, z]) => world.free(x, z, 0.3)) ?? [2.4 * side, 0]; b.position.set(0, BEAM.thick / 2, 0); g.position.set(at[0], world.height(...at), at[1]); g.rotation.y = Math.PI / 2; L.prop.use = () => {}; S.load = null;
+    sfx.thud(); P.did.add('lifted'); if (L.lift) relieve(P, 'lifted', 0.45, 60); ouch(L.region, true); log('lift', 'Lifted the beam off with help', { region: L.region }); }); }], ['Leave it where it is', 'pad', () => {}]]);
+}
 /** The things in it you can use. Each is a clear box over the real part, for the dot to find. */
 function theCar() {
-  const car = world.car, trap = S.sit.trap, C = { pulls: 0 }, see = () => { scene.updateMatrixWorld(true); car.belt.fit(patient); };
+  const car = world.car, trap = S.sit.trap, C = { pulls: 0, locked: !!trap.locked }, see = () => { scene.updateMatrixWorld(true); car.belt.fit(patient); };
   const at = (id, name, [x, y, z], size, use) => { const m = new THREE.Mesh(new THREE.BoxGeometry(...size), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })), p = prop(id, name, new THREE.Group().add(m), x, z, 0, y); p.use = use; return p; };
   const shut = () => car.doors.FL.open < 0.5 && (no('The car door is shut.'), true), dash = car.key.group.getWorldPosition(new V3());
   C.door = at('cardoor', 'Car door', [0.56, 0.78, 0.3], [0.1, 0.62, 1.15], () => {
-    const hard = trap.jam && !C.pulls++; task(hard ? 'Pulling the door' : 'Opening the door', hard ? 1.6 : 1, hard ? 6 : 3, 2, () => { sfx.thud(); if (hard) { world.openDoor(0.07); log('doorStuck', 'Pulled the car door, and it moved a little'); return; } world.openDoor(1); C.door.group.visible = false; log('carDoor', 'Opened the car door'); });
+    if (C.locked) return task('Trying the door', 0.7, 2, 1, () => { sfx.click(); C.tried = true; log('doorLocked', 'Tried the car door, and it was locked'); }); const hard = trap.jam && !C.pulls++; task(hard ? 'Pulling the door' : 'Opening the door', hard ? 1.6 : 1, hard ? 6 : 3, 2, () => { sfx.thud(); if (hard) { world.openDoor(0.07); log('doorStuck', 'Pulled the car door, and it moved a little'); return; } world.openDoor(1); C.door.group.visible = false; log('carDoor', 'Opened the car door'); });
   });
   C.key = at('carkey', 'Ignition', [dash.x, dash.y, dash.z], [0.13, 0.13, 0.16], () => { if (shut()) return; car.key.on = false; C.key.group.visible = false; sfx.key(); audio.machineOff(); log('ignition', 'Turned the engine off'); });
   C.lights = at('carlights', 'Hazard lights button', [-0.38, 0.93, 0.72], [0.14, 0.1, 0.12], () => { if (shut()) return; car.hazardLights.on = !car.hazardLights.on; sfx.key(); log('flashers', `Turned the hazard lights ${car.hazardLights.on ? 'on' : 'off'}`); });
@@ -250,6 +268,7 @@ function theCar() {
   C.belt = at('carbelt', 'Seat belt buckle', [b.x, b.y, b.z], [0.14, 0.16, 0.14], () => { if (shut()) return; show('BELT', { title: 'Seat belt', cls: 'side', rows: [
     { label: 'Press the button', run: () => { hidePanels(); task('Undoing the belt', 0.8, 2, 1, () => { sfx.key(); if (trap.stuck) { C.stuck = true; log('beltStuck', 'Pressed the buckle, and it didn’t let go'); } else off('off', 'Undid the seat belt'); }); } },
     { label: 'Cut the belt with your shears', run: () => { hidePanels(); task('Cutting the belt', 1.4, 5, 1, () => { sfx.snip(); off('cut', 'Cut the seat belt'); }); } }] }); });
+  if (C.locked) for (const [k, name, x] of [['FL', 'Driver’s window', 0.5], ['FR', 'Passenger’s window', -1.28]]) { const w = (C['win' + k] = at('win' + k, name, [x, 1.2, 0.3], [0.1, 0.34, 0.75], () => choose(name, [['Break it with the tip of your shears, then unlock the doors', 'pad', () => { if (k === 'FL' && !reachable(w.group.position, 1.6)) return; task('Breaking the window', 1.2, 8, 2, () => { sfx.smash(); car.glass[k].break(); C.locked = false; for (const q of ['FL', 'FR']) C['win' + q].group.visible = false; if (k === 'FL') patient.flinch('shoulderL'); log('window', `Broke the ${name.toLowerCase()} and unlocked the doors`, { far: k === 'FR' }); }); }], ['Leave it', 'pad', () => {}]]))); }
   see(); return C;
 }
 /** Out of the seat with their head against your shoulder: arms under theirs, one hand supporting the chin. */
@@ -344,6 +363,9 @@ function reachable(p, d = inCar() ? 1.5 : 1.12) { return Math.hypot(p.x - player
 function approach(p, then, off = 0.66) {
   if (inCar() && Math.abs(p.x + 0.38) < 1.1 && Math.abs(p.z) < 2.4) { // only the driver's side has an open way in
     const way = [...roundCar(player.x, player.z, world.car.doors.FL.solid), [0.92, Math.max(-0.35, Math.min(0.25, p.z))]], go = (i) => (walk = { x: way[i][0], z: way[i][1], then: i < way.length - 1 ? () => go(i + 1) : then }); player.kneel = false; focus = () => p; return go(0);
+  }
+  if (inCar() && p.x < -1.2 && Math.abs(p.z) < 2.4) { // the passenger's side, round the back
+    const way = [...(player.x > -1 ? [...(player.x > 0.4 && player.z > -2.2 ? [[1.75, -2.8]] : []), [-2.1, -2.8]] : []), [-2.05, p.z]], go = (i) => (walk = { x: way[i][0], z: way[i][1], then: i < way.length - 1 ? () => go(i + 1) : then }); player.kneel = false; focus = () => p; return go(0);
   }
   const side = Math.sign(player.x - 0) || 1, z = p.z, x = Math.abs(p.x) < 0.7 && Math.abs(p.z) < 1.4 ? side * Math.max(0.62, Math.abs(p.x) * (Math.sign(p.x) === side ? 1 : 0) + off * 0.75) : null;
   if (x !== null) walk = { x, z, then };
@@ -738,7 +760,7 @@ function pupils() { if (patient.headwear?.covers.includes('face')) return no('Th
 /** Holding the head still leaves your fingers free to lift the jaw or feel the neck. */
 const headHands = () => { const jaw = getHold('airway')?.how === 'jaw', pl = getHold('pulse'), at = pl?.on ? sideNear('carotid').at(-1) : null; return ['L', 'R'].map((s) => (s === at ? { p: patient.mark('carotid' + s), tip: true } : jaw ? { p: patient.mark('jaw' + s) } : { p: patient.mark('ear' + s), roll: 1 })); };
 function airway(how) {
-  if (mouthShut()) return;
+  if (mouthShut()) return; if (S.sit?.solid) return stiff('Their head and jaw won’t move.');
   const on = how === 'jaw' && getHold('head') ? 'head' : null; if (!on && !claim(how === 'jaw' ? 2 : 1)) return; endHold(getHold('airway'));
   const ok = startHold({ id: 'airway', how, on, hands: on ? 0 : how === 'jaw' ? 2 : 1, extra: FAST, short: how === 'jaw' ? 'lifting the jaw' : 'holding the airway open', label: how === 'jaw' ? 'Jaw thrust' : 'Head tilted, chin lifted', region: 'face',
     place: () => on ? [] : how === 'jaw' ? headHands() : [{ p: patient.mark('forehead') }],
@@ -771,6 +793,7 @@ let flashT = 0, flashR = null; const flash = (r) => { flashR = r; flashT = 0.9; 
 
 /* ---------- CPR ---------- */
 function compressions() {
+  if (S.load?.region === 'chest') return no('The beam is in the way.'); if (S.sit?.solid) return stiff('Their chest doesn’t give at all.');
   const ok = startHold({ id: 'cpr', hands: 2, short: 'doing compressions', label: 'Compressions', region: 'chest', keys: [['Space', 'Push down, once per compression'], ['R', 'Give a breath'], ['Enter', 'Keep this rhythm']], n: 0, total: 0, last: 0, gaps: [], q: 0, auto: false, press: 0, tick: 0, endLabel: 'Stop',
     place() { const p = patient.mark('sternum'); p.y -= patient.press; return [{ p }, { p: p.clone().add(new V3(0, 0.022, 0)), turn: 0.3 }]; },
     push() {
@@ -1000,6 +1023,7 @@ function witness(n, quiet) {
   S.signed.by.push(n.id); n.known = true; log('witness', `${n.real} signed as a witness`, { who: n.id }); sfx.write(); if (!quiet) npcSay(n, 'Sure. There you go.');
 }
 function giveWay() {
+  if (world.leak?.on && S.walked && !S.smelt) { S.smelt = true; S.gasped = -99; bystander(['Do you smell that? Like rotten eggs.', 'What’s that hissing?']); }
   withdraw();
   if (S.sit?.refuses && !S.agreed && S.walked && (S.sit.refuses !== 'later' || S.saidNo) && (P.loc !== 'A' || P.arrest)) S.agreed = true; // no longer able to decide, so consent is implied
   if (S.ended || !S.walked || P.fit > 0) return; const l = P.arrest ? 'U' : P.loc, up = lying().up; if (!up || S.pose === 'slump') return;
@@ -1198,6 +1222,7 @@ function tickAED() {
 function deliver() {
   const a = S.aed; if (a.state !== 'armed') return no('The button isn’t lit.');
   if (touching()) return no('You’re still touching the patient.');
+  if (world.leak?.on && world.leak.away() < CLEAR) return hurtBy('leak');
   a.state = 'idle'; a.prop.group.userData.btn.material.emissiveIntensity = 0; sfx.shock(); jolt = 1; log('shock', 'Delivered a shock' + (a.clear > S.t - 12 ? '' : ' without calling clear')); hidePanels();
   shock(P); setTimeout(() => aedSays('Shock delivered. Begin CPR.'), 900);
 }
@@ -1475,7 +1500,7 @@ const disp = (t) => { say(t, 'Dispatcher'); return audio.speak(t, 0.9, '911'); }
 function reposition(name, p, text = `Moved the patient: ${name}`, extra) { lower(); S.pose = name; patient.over = {}; patient.setPose(p); if (S.covered) { S.covered = false; drape(); } log('move', text, extra); }
 /** Someone rolls the patient towards themselves and holds them there, so you can see and feel the back. Responder level only. Whether the head is held is up to you. */
 function logRoll(n, quiet) {
-  if (S.rolled) return npcSay(n, 'They’re already on their side.'); if (!flat()) return npcSay(n, 'They need to be flat on their back first.');
+  if (fixed()) return; if (S.rolled) return npcSay(n, 'They’re already on their side.'); if (!flat()) return npcSay(n, 'They need to be flat on their back first.');
   if (!quiet) { say('Help me log roll them, towards you. On my count.', 'You'); setTimeout(() => npcSay(n, 'Okay. I’ve got the shoulder and the hip.'), 1300); }
   near('chest', () => give(n, { type: 'roll', d: player.x >= 0 ? -1 : 1, ...(n.partner && { keep: true, task: 'roll' }) }));
 }
@@ -1486,7 +1511,7 @@ function rollNow(n, j) {
   if (!S.task) off(); else S.task.stopped = off;
 }
 function openMove() {
-  if (inCar()) return show('M', { title: 'Turn or move them', cls: 'side', rows: [{ label: 'Get them out of the car', run: getOut }] });
+  if (inCar()) return show('M', { title: 'Turn or move them', cls: 'side', rows: [{ label: 'Get them out of the car', run: getOut }] }); if (fixed()) return;
   const m = (label, play, game, fn) => ({ label, run: () => { hidePanels(); near('chest', () => task(label, play, game, 2, fn)); } });
   const pose = (name, p, extra) => { const n = S.rolled; S.rolled = null; if (n) give(n, null); reposition(name, p, undefined, extra); };
   const d = player.x >= 0 ? 1 : -1;
@@ -1587,7 +1612,7 @@ function hidden() {
 }
 function resetPatient(o) {
   hush(); S.chat = []; [...S.holds].forEach(endHold); S.task = null; { const n = S.rolled; S.rolled = null; if (n && npcs.includes(n)) give(n, null); } S.feel = S.felt = null; hover = null; S.blood = [0, 0]; zoom = null; S.mouthUntil = S.breaths = 0;
-  S.level = S.sit?.level ?? S.set.level; P = createPatient({ base: o.base, age: o.age, volume: o.volume, internal: o.internal, opioid: o.opioid, fluid: o.fluid ? 1 : 0, look: { ...o.look, pin: o.pin } }); S.sized = null; S.jelly = false; S.popped = null; S.opened = {}; if (o.o2) P.o2 = o.o2;
+  S.level = S.sit?.level ?? S.set.level; P = createPatient({ solid: o.solid, base: o.base, age: o.age, volume: o.volume, internal: o.internal, opioid: o.opioid, fluid: o.fluid ? 1 : 0, look: { ...o.look, pin: o.pin } }); S.sized = null; S.jelly = false; S.popped = null; S.opened = {}; if (o.o2) P.o2 = o.o2;
 if (o.arrest) { P.arrest = true; P.loc = 'U'; P.o2 = 90; }
   baby_?.dispose(); baby_ = null; S.birth = S.sit?.birth && o.birth ? BIRTH.createBirth(S.sit.birth) : null; S.covered = false; drape(); S.pads = []; S.prep = new Set(); S.splints = {}; S.slings = {}; S.maskOn = false; S.item = null; S.exposed = {}; S.events = S.events.filter((e) => ['scan', 'gloves', '911'].includes(e.id));
   if (S.building) patient = null;
@@ -1607,13 +1632,13 @@ if (o.arrest) { P.arrest = true; P.loc = 'U'; P.o2 = 90; }
   if (S.sit && o.condition) fitOut(o); puddle && (puddle.visible = false); S.mouthUntil = 0; S.agreed = S.saidNo = false; S.told = -99; S.began = S.signed = S.angry = S.lash = S.late = S.lateOff = null;
   S.pose = o.pose ?? 'supine'; S.bag = supply(S.level); gear.reset(o);
   for (const p of props) if (['jacket', 'boards', 'bottle'].includes(p.id)) { p.group.visible = true; }
-  if (S.aed) { S.aed.state = 'idle'; } drawHolds();
+  S.load = S.sit?.load ? theLoad(S.sit.load) : null; if (S.aed) { S.aed.state = 'idle'; } drawHolds();
 }
 
 /* ================= paramedics ================= */
 function tickEMS() {
   if (S.ems || S.ended || S.over) return;
-  const go = S.set.ems === 'timed' ? S.call?.sent && S.t - S.call.sent > S.set.eta * 60 : (refusing() && S.events.some((e) => e.id === '911') && S.events.some((e) => e.id === 'risks')) || readyForEMS(S.events, { alert: P.loc === 'A', arrest: P.arrest || P.shocks > 0, trauma: wholeBody(S.sit) });
+  const go = S.set.ems === 'timed' ? S.call?.sent && S.t - S.call.sent > S.set.eta * 60 : (refusing() && S.events.some((e) => e.id === '911') && S.events.some((e) => e.id === 'risks')) || readyForEMS(S.events, { alert: P.loc === 'A', arrest: P.arrest || P.shocks > 0, trauma: wholeBody(S.sit), solid: S.sit.solid });
   if (!go) return;
   S.ems = { at: S.t }; S.fast = false;
   const e = world.entryAt(), far = Math.max(1, e.length() / 17), from = (i) => { const p = world.near(e.x / far + i * 0.8, e.z / far, 0.3); return [p.x, world.height(p.x, p.z), p.z]; };

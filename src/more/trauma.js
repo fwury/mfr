@@ -60,6 +60,21 @@ export const TRAUMA = {
     d: ['Deep bruising in a muscle, with swelling and a dark mark but no sign of a break.', 'sport', false, 'coldPack csm', { local: true }], minor: true,
     see: (v, h) => v.marks.unshift({ kind: 'deep', at: h.injury.pt.rest, r: 0.055, k: 1 }),
   },
+  /* pinned, and out of a crash */
+  pinLeg: {
+    c: ['Leg trapped under a beam', 'machine crush', [[4, 'A', 'supine'], [1, 'V', 'supine']], { w: 3, age: [18, 70], hr: [104, 124], rr: [20, 26], look: { pale: 0.4 }, load: true, injury: [LR('shin'), 'fracture'], symptom: 'Get it off me. Please, just get it off!', pain: '$Part. It’s crushing it.', score: 'Nine.', story: 'It came down and caught my leg.', hit: 'No. Only my leg.', saw: 'It came down right on their leg. We didn’t know if we should lift it.' }],
+    d: ['A leg trapped under a heavy beam. On a limb the weight stays where it is until paramedics come, because letting go suddenly can start bleeding and send poisons from the crushed muscle to the heart.', 'machine', true, 'leaveLoad warm calm csm', { avoid: ['moved'], painful: true }], serious: true,
+  },
+  pinChest: {
+    c: ['Chest trapped under a beam', 'machine crush', [[2, 'A', 'supine'], [3, 'V', 'supine']], { w: 3, age: [18, 70], hr: [118, 136], rr: [30, 38], o2: [84, 89], look: { pale: 0.5, cyan: 0.3 }, load: true, injury: [['chest'], 'fracture'], symptom: 'Can’t… breathe…', pain: 'My… chest.', score: 'Ten.', story: 'It fell… on me.', breath: 'Can’t…', chest: 'Yes.', saw: 'It came down right across their chest. It’s too heavy for one person.' }],
+    d: ['A heavy beam across the chest, stopping them from breathing in. On the head, neck, chest or belly, a weight has to come off as soon as it’s safe.', 'machine', true, 'liftLoad breathCheck oxygenHigh', {}], serious: true,
+    plan: (r, h) => [h.drift('o2', -4, 60, 'lifted'), h.ev('worse', h.between(r, 110, 180), { unless: 'lifted' }), h.ev('worse', h.between(r, 220, 280), { unless: 'lifted' }), h.ev('arrest', h.between(r, 330, 420), { unless: 'lifted' })],
+  },
+  walkedAway: {
+    c: ['Walking around after a crash', 'road', [[1, 'A', 'stand']], { w: 3, age: [19, 75], hr: [92, 112], rr: [18, 22], symptom: 'I’m a bit shaky. My neck’s stiff.', pain: 'The back of my neck.', score: 'Four.', story: 'We got hit from behind. I climbed out by myself.', hit: 'The back of my head, on the headrest.', out: 'No. I remember all of it.', saw: 'They got out of the car on their own. They’ve been walking around since.' }],
+    d: ['Out of the car and walking after a crash, with a sore neck. Someone already on their feet can stay on them: the head is held still where they are, and nobody lays them down.', 'vehicle', true, 'cspine onFeet calm', { spine: true, look: 'neck' }],
+    plan: (r, h) => h.maybe(r, 0.4, h.ev('say', h.between(r, 90, 220), { say: ['My fingers feel a bit tingly. Is that bad?'] })),
+  },
   /* the head and face */
   jaw: {
     c: ['Broken jaw', 'alley sport boards ice', [[1, 'A', 'floorHold sit floorSit']], { w: 1, age: [18, 60], hr: [90, 110], injury: [['face'], 'fracture'], site: 'jaw', signs: BROKEN, symptom: 'My teesh don’t… fit right.', pain: 'My jaw.', score: 'Eight.', story: { alley: 'Some guy hit me. My jaw.', '': 'I got hit right in the jaw.' }, hit: 'Just my jaw. My neck’s okay.', saw: 'They got hit in the face. They can’t close their mouth properly.' }],

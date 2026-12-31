@@ -96,10 +96,10 @@ Heart attack, angina, cardiac arrest, electrocution, stroke, TIA, asthma, COPD, 
 - ~~Agonal breathing~~ in the game, at the start, in roughly 4 witnessed arrests in 10 (marking and tutorial in the current work)
 - ~~Wet chest, hairy chest, medication patch, implanted device~~ in the game
 - ~~A necklace where the pads go~~ in the game
-- Still to come for the AED: metal surface, explosive gas nearby
+- ~~Explosive gas near the AED~~ in the game: a hissing propane cylinder beside about a third of cardiac arrests at outdoor food and work places. Turn the valve off, or drag them well away. A shock beside it ends the call. A metal surface is fine for an AED, so it isn’t a hazard
 - ~~Choking in a large person, in a wheelchair, or found unresponsive~~ in the game. The player choking alone is a drill on the practice ground (`src/alone.js`), and someone late in pregnancy can choke when that pack is on
 - ~~Pulse back, then lost again~~ in the game
-- Obvious death: frozen solid, or beyond any doubt. Neither level pronounces death
+- ~~Found frozen solid~~ in the game: the chest won’t give, so no CPR. Call 911, leave them as found, keep people back and write down the times. Neither level pronounces death
 
 ### Batch 7: children and infants
 **Built** in `src/kids.js` and `src/more/kids.js`. About 1 call in 10 is for someone under 18, and 15 of the usual emergencies can also happen to them. Children stay fully clothed, whatever you do. Infants get back blows face down, chest thrusts, two-finger compressions and the pulse inside the upper arm. JumpSTART is in the mass-casualty mode. A small child who has swallowed an adult's medicine is in too. Possible abuse and the duty to report is left out until the user decides on it.
@@ -116,10 +116,11 @@ Built: the driver still in a crashed car (alert, drowsy or in cardiac arrest), a
 
 - Car crash, alert patient: leave them in position and hold the head
 - Car crash, blocked airway or arrest: cut the belt and get them out fast
-- Breaking a window to reach someone; KED; collar and long board or scoop with enough hands
-- Trapped by a machine or under something heavy
+- ~~Breaking a window to reach someone~~ in the game for responders, when the driver can’t unlock the car. The window farthest from them is the right one
+- KED; collar and long board or scoop with enough hands
+- ~~Trapped under something heavy~~ in the game: a beam across the chest comes off fast, with help. A beam on a leg stays until paramedics come. This follows the Canadian Red Cross first aid guide; check it against your St. John course
 - Carrying someone out: down stairs, over rough ground, from a crowd
-- Self-extricated and walking around: they can stay on their feet
+- ~~Self-extricated and walking around~~ in the game: hold the head where they stand, and don’t lay them down
 - An SFA player at the same crash: make it safe, hold the head, rapid drag only for danger or CPR
 
 ## Optional packs, off by default
