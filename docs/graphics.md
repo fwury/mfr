@@ -51,6 +51,7 @@ Anyone under 18, and anyone whose age isn't known, stays fully clothed. The rule
 - **Clothes come from a short list** that is checked against the meshes: tops with sleeves, long trousers, and no skirts, shorts or tank tops. Building a child in anything else stops with an error. Add a garment to the list in `src/minors.js` only when the coverage test passes.
 - **Findings on the trunk** have to be shown over the clothes: chest rise, a hand on the belly, blood soaking through. Dressings, bands and AED pads go on top of the clothes.
 - **Lighter bodies too.** Bystanders swap to shorter triangle lists further away, and shadows use another. `lighten` passes each list through the same filter (`userData.trim`). Any new list must go through it.
+- **Infants** are `makePerson({ age: 0.25 to 0.99 })`, in a one-piece sleeper with bare feet. Poses: `infant` (on the back) and `infantBlows` (face down for back blows). Compressions, back blows and AED pads all go over the sleeper.
 - Never build, show or photograph a child without clothes, including in tests.
 
 ## What the simulation provides
@@ -65,6 +66,9 @@ Anyone under 18, and anyone whose age isn't known, stays fully clothed. The rule
 
 ## Drawing several people at once
 Everyone gets a simpler mesh further off: patients beyond about 4 m and again beyond 10 m, bystanders beyond about 2.5 m and 8 m. A patient's findings are drawn at every distance. This happens by itself in `Human.update`, as long as the world's `tick` is given the camera.
+
+## Skin in poor light
+Paleness and flushing must read at any hour. The evening sun is a soft orange, not a deep one, because deep orange hid paleness. At night outdoors the player carries a small white light (`W.torch` in `src/world.js`) that reaches about 3 m, so skin can be read up close. It costs up to about 4% of a frame in software drawing. Dark skin has its own look for both signs: ashen grey when pale, a deeper warm red when flushed.
 
 ## Necklace and wheelchair
 - **Necklace** (`src/jewellery.js`): `patient.addNecklace({ metal: 'gold' | 'silver' })` hangs a chain and plain round pendant over the breastbone, under any clothes. `patient.moveNecklace('aside' | 'on' | 'off')` lays it over the shoulder, puts it back or takes it away, and answers whether there was one to move. `patient.jewel?.inTheWay` says if it is still where a pad or hands would go. Nobody under 18 gets one. Say nothing about it to the player.
@@ -99,6 +103,8 @@ Everything here goes in `P.seen` and is drawn by `patient.setSeen(P.seen, MARKS)
 **Limbs**, from `src/limbs.js`: `seen.joints: ['shoulderL', 'elbowR', 'fingerL', 'kneecapR']` for dislocations, `seen.lost: ['handL', 'footR', 'shinL']` for a hand, foot or lower leg that is gone, `seen.partly: ['handR', 'footL']` for one partly severed, `seen.eyeOut: 'L'` for an eye out of its socket, `seen.cramp` from 0 to 1 for cramped hands (wrists and knuckles bent, fingers straight). These are never drawn on anyone under 18. A bleeding wound at the end of a limb is still `P.wound`.
 
 **Chest and ankles**, both allowed at any age: `seen.still: 'L'` for a side of the chest that hardly rises, `seen.ankles` from 0 to 1 for swelling on both sides.
+
+**Face:** `seen.face: ['jawL', 'cheekR', 'noseL']` breaks bones of the face: an uneven outline with a step and swelling. Add a `fresh` or `deep` mark for the colour, and `mouth: { broken: 1 }` with a jaw. Never drawn on anyone under 18.
 
 ## Who owns what
 - **Graphics chat:** `src/body.js`, `src/models.js`, `src/world.js`, `src/places.js`, `src/toronto/`, `src/render.js`, the viewers and `assets/`.

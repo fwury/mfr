@@ -31,7 +31,7 @@ export function relieve(p, id, most, over, lag = 0) { (p.relief ??= {}); const r
 export function tickRelief(p, dt) { let left = 1; for (const r of Object.values(p.relief ?? {})) { r.t += dt; left *= 1 - r.most * clamp((r.t - r.lag) / r.over); } p.eased = 1 - left; }
 const WELL = { hr: 84, rr: 16, bp: 122, temp: 37, o2: 98 };
 /** The patient's underlying state right now, part-way back to normal if something is helping. */
-export function baseline(p) { const e = p.eased ?? 0, b = p.base; if (!e) return b; const o = { ...b }; for (const k in WELL) if (b[k] !== undefined) o[k] = b[k] + (WELL[k] - b[k]) * e; if (e > 0.6 && b.loc === 'V' && p.recovers) o.loc = 'A'; return o; }
+export function baseline(p) { const e = p.eased ?? 0, b = p.base, W = p.well ?? WELL; if (!e) return b; const o = { ...b }; for (const k in W) if (b[k] !== undefined) o[k] = b[k] + (W[k] - b[k]) * e; if (e > 0.6 && b.loc === 'V' && p.recovers) o.loc = 'A'; return o; }
 
 /* ---------- medicines ---------- */
 /** What can be in someone's own bag. own: conditions it belongs to. */

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { POSES } from './body.js';
 import { step, signs } from './sim.js';
-import { start, TAG, ORDER, markMCI } from './mci.js';
+import { start, childTriage, TAG, ORDER, markMCI } from './mci.js';
 import { box, std, mesh, canvasTex } from './park.js';
 
 const V3 = THREE.Vector3, COLOR = { green: '#1f8a3f', yellow: '#e2b21c', red: '#c8261c', black: '#17191b' };
@@ -29,7 +29,7 @@ export function createMCI(G) {
     for (let i = 1; i < all.length; i++) { const s = all[i], person = await G.dressed(s); S.sit = s; G.build({ ...s, person }); const c = { sit: s, h: G.patient, P: G.P, keep: {} }; c.blood = s.wound ? G.newBlood() : null; if (c.blood) G.blood = c.blood; firstTouches(c); save(c); const p = spots[i - 1]; c.h.pos.set(p.x, G.world.height(p.x, p.z), p.z); c.h.yaw = ((i * 2.4) % 1.3) - 0.65; c.h.update(0.01); list.push(c); }
     at = 0; G.blood = mine; G.use(list[0].h, list[0].P); S.sit = list[0].sit; load(list[0]); list.forEach(unlit); clearOf(); G.redraw();
   }
-  function firstTouches(c) { if (c.sit.tongue) c.P.tongue = true; c.P.plan = []; c.beat = Math.random() * 3; c.h.setSigns(signs(c.P)); }
+  function firstTouches(c) { if (c.sit.tongue) c.P.tongue = true; if (c.sit.breathless) c.P.breathless = true; c.P.plan = []; c.beat = Math.random() * 3; c.h.setSigns(signs(c.P)); }
   /** Clear ground around the first casualty, close enough to see and far enough to have to walk to. */
   function places(n) {
     const w = G.world, out = [], ok = (x, z) => w.bed(x, z) && Math.hypot(x, z) > 2.9 && out.every((p) => Math.hypot(p.x - x, p.z - z) > 2.7) && (!w.lanes.length || w.near(x, z, 0.3).distanceTo(new V3(x, 0, z)) < 0.05);
@@ -78,7 +78,7 @@ export function createMCI(G) {
     return { p: new V3(c.x + d.x * 0.62, 0, c.z + d.z * 0.62), yaw: Math.atan2(-d.x, -d.z), kneel: true };
   }
   function putTag(kind) {
-    const c = cur(), again = c.tag; c.tag = kind; c.tagAt ??= S.t; c.truth = start(c.P, { walks: c.sit.walks, bolt: c.sit.bolt }); if (again && again !== kind) c.changed = true;
+    const c = cur(), again = c.tag; c.tag = kind; c.tagAt ??= S.t; c.truth = start(c.P, { walks: c.sit.walks, age: c.sit.age, bolt: c.sit.bolt }); if (again && again !== kind) c.changed = true;
     c.h.attach('tag', [0.06, 1.2, 0.14], card(kind), { sink: -0.012, tilt: 0 }); G.sfx.cloth(); G.log('tag', `Tagged ${who(c)} ${kind}`, { tag: kind });
   }
   const numbers = () => { const n = Object.fromEntries(ORDER.map((k) => [k, list.filter((c) => c.tag === k).length])); return { ...n, all: list.filter((c) => c.tag).length }; };
@@ -87,6 +87,7 @@ export function createMCI(G) {
   function tick(gdt, dt) {
     if (!on()) return; tongue(cur(), at, gdt); turn_ = (turn_ + 1) % 3; list.forEach((c, i) => { if (i === at) return; const w = (c.wait ??= [0, 0]); w[0] += gdt; w[1] += dt; if (!c.goal && i % 3 !== turn_) return; c.wait = null; idle(c, i, ...w); });
     const c = cur(), w = c.P.wound; if (w && c.sit.mci === 'bleed' && w.held > 0.5) c.bled ??= S.t; for (const o of list) if (o !== c && o.P.wound?.held > 0.5) o.bled ??= S.t;
+    if (c.sit.breathless && !c.P.breathless && !c.saved) { c.saved = S.t; G.sfx.gasp(); }
     if (!S.walked || S.ended || S.task || S.over) return; if (Math.hypot(G.player.x, G.player.z) < 2) c.reached ??= S.t;
     const p = G.player, d = list.map((o) => Math.hypot(o.h.pos.x - p.x, o.h.pos.z - p.z)), best = d.indexOf(Math.min(...d)); if (pin && Math.hypot(p.x - pin.x, p.z - pin.z) > 0.6) pin = null; if (!pin && best !== at && !list[best].goal && d[best] < 2.3 && d[best] + 0.45 < d[at] && !G.busy()) go(best);
     calls += gdt; if (calls > 13 && gdt) { calls = 0; const o = list.filter((o, i) => i !== at && !o.gathered && cries(o)); if (o.length && S.t - spoke > 9) { spoke = S.t; const x = o[Math.floor(Math.random() * o.length)]; x.h.talk = 1.4; G.shout(CRIES[(cried = (cried + 1 + Math.floor(Math.random() * (CRIES.length - 1))) % CRIES.length)], x); } }
@@ -96,7 +97,7 @@ export function createMCI(G) {
   const walkTo = (i) => { const q = list[i].h.pos, p = G.player, dx = p.x - q.x, dz = p.z - q.z, l = Math.hypot(dx, dz) || 1, s = Math.sign(dx) || 1; return l < 1.6 ? { x: p.x, z: p.z } : { x: q.x + s * 0.85, z: q.z + Math.max(-0.4, Math.min(0.4, dz)) }; };
   const describe = (c) => `${c.h.person.short}, ${c.P.arrest ? 'not breathing' : { A: 'awake', V: 'drowsy', P: 'barely responding', U: 'unresponsive' }[c.P.loc]}`;
   function marks(first = []) {
-    return markMCI({ name: S.incident.name, arrived: S.events.find((e) => e.id === 'arrived')?.t ?? 0, end: S.t, events: S.events, first, cas: list.map((c) => { const w = c.P.wound; return { name: who(c), bolt: c.sit.bolt, cat: c.sit.cat, tag: c.tag, at: c.tagAt, truth: c.truth, now: start(c.P, { walks: c.sit.walks, bolt: c.sit.bolt }), needs: { ...(c.sit.tongue && { airway: c.opened ?? null }), ...(c.sit.mci === 'bleed' && { bleed: w?.held > 0.5 ? c.bled ?? null : null }) } }; }) });
+    return markMCI({ name: S.incident.name, arrived: S.events.find((e) => e.id === 'arrived')?.t ?? 0, end: S.t, events: S.events, first, cas: list.map((c) => { const w = c.P.wound; return { name: who(c), bolt: c.sit.bolt, cat: c.sit.cat, tag: c.tag, at: c.tagAt, truth: c.truth, child: childTriage(c.sit.age), now: start(c.P, { walks: c.sit.walks, age: c.sit.age, bolt: c.sit.bolt }), needs: { ...(c.sit.breathless && { breaths: c.saved ?? null }), ...(c.sit.tongue && { airway: c.opened ?? null }), ...(c.sit.mci === 'bleed' && { bleed: w?.held > 0.5 ? c.bled ?? null : null }) } }; }) });
   }
   function end() { if (mine) G.blood = mine; for (const c of list) { if (c.h !== G.patient) c.h.dispose(); if (c.blood && c.blood !== mine) c.blood.dispose(); if (c.blanket && c.blanket !== G.blanket) c.blanket.removeFromParent(); } list = []; at = 0; pin = null; }
   return { begin, slid, beside, tick, go, putTag, callWalkers, hits, walkTo, numbers, sayNumbers, marks, describe, end, on, who, get list() { return list; }, get at() { return at; } };

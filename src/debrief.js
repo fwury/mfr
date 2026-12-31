@@ -1,5 +1,6 @@
 // Marking a call: what was wrong, what was done and when, and whether the handover was true. No graphics, so it can be tested on its own.
 // Every rule here comes from docs/scope.md; the number after § is its section. Time limits are this game's own.
+import { normal, isKid, decides, smallChest, padsFit } from './kids.js';
 import { MORE } from './more/index.js';
 import { onDevice } from './chest.js';
 import { SAID } from './lungs.js';
@@ -310,8 +311,10 @@ export function mark(c) {
   for (const w of l.turn('lash').slice(0, 1)) { const on = l.after(w.t).filter((e) => e.t < w.t + 14 && e.t > w.t + 2 && isHands(e)); add('scene', 'Gave them room when they lashed out', 'Confused people calm faster when nobody is holding them.', 3, on.length ? null : true, 9999, 3); }
   const orderly = (label, why, src, e, w) => { const it = add('scene', label, why, src, before(e, touch), 9999, w); if (it && e && touch && e.t > touch.t + 1) it.state = 'late'; };
   orderly('Put on gloves before touching them', 'It protects both of you.', 3, l.first('gloves'), 2); orderly('Said who you are', 'People need to know who’s helping them.', 3, l.first('identify'), 1);
-  if (s0.loc === 'A' && !l.sit.arrest && !l.sit.mute) orderly('Asked for consent before touching them', 'An alert adult decides for themselves.', 3, l.first('consent'), 3);
-  if (l.mfr && s0.loc === 'A' && !l.sit.arrest && !l.sit.mute && !l.refused) { const o = oriented(l.ev), it = add('scene', `Checked if they know who and where they are, and the day${o.length && o.length < 3 ? ` (only ${o.join(' and ')})` : ''}`, 'Awake isn’t the same as thinking clearly, and only someone who is can consent.', 3, o.length === 3 || null, 9999, 2); it.part = o.length / 3; }
+  const age = l.sit.age, young = !decides(age); // too young to decide alone, so a parent does. With no parent there, consent is implied
+  if (young) { if (l.sit.parent && !l.sit.arrest && !l.sit.block && s0.rr > 0) orderly('Asked their parent for consent', 'A parent or guardian decides for a child. If none is there, consent is implied.', 3, l.first('consent', (e) => e.by === 'parent'), 3); }
+  else if (s0.loc === 'A' && !l.sit.arrest && !l.sit.mute) orderly('Asked for consent before touching them', isKid(age) ? 'Someone who understands what’s happening can decide for themselves.' : 'An alert adult decides for themselves.', 3, l.first('consent'), 3);
+  if (l.mfr && s0.loc === 'A' && !l.sit.arrest && !l.sit.mute && !l.refused && !(age < 8)) { const o = oriented(l.ev), it = add('scene', `Checked if they know who and where they are, and the day${o.length && o.length < 3 ? ` (only ${o.join(' and ')})` : ''}`, 'Awake isn’t the same as thinking clearly, and only someone who is can consent.', 3, o.length === 3 || null, 9999, 2); it.part = o.length / 3; }
   if (K.spine && s0.loc === 'A' && !l.sit.mute && !l.refused) add('scene', 'Told them not to move', 'The way they were hurt could have injured the spine.', 3, l.first(['dontmove']) ?? l.first('say', (e) => /still|don.t move/i.test(e.text)) ?? l.first(['cspine', 'handHead'], (e) => e.t - l.t0 < 30), 90, 1);
   add('scene', 'Found out what happened', 'It tells you what injuries to expect.', 3, l.first('moi'), 240, 2);
 
@@ -340,9 +343,12 @@ export function mark(c) {
   if (dead) {
     const pads = l.all('pads'), c = l.sit.chest ?? {}, spots = pads.map((e) => e.spot).filter(Boolean), ready = (k) => l.first('prep', (e) => e.how === k), AREA = l.arrestAt;
     if (pads.length) {
+      if (smallChest(age)) add('treatment', 'Used AED pads that fit a small child', 'Child pads go where their picture shows. With only adult pads, one goes on the front and one on the back, so they don’t touch.', 7, padsFit(age, pads[0].kind, spots) ? true : null, 9999, 4);
+      else if (pads[0].kind === 'child') add('treatment', 'Used AED pads big enough for them', 'Child pads give a smaller shock. From about 8 years old, use adult pads.', 7, null, 9999, 4);
       if (c.wet) add('treatment', 'Dried the chest for the AED pads', 'Water stops them sticking, and lets the shock run across the skin.', 7, ready('dry'), 300, 3, AREA);
       if (c.hair) add('treatment', 'Shaved the chest where the pads go', 'Pads have to lie flat on the skin.', 7, ready('shave'), 300, 3, AREA);
       if (c.patch && spots.includes('Upper right chest')) add('treatment', 'Took the medication patch off before the pads', 'With gloves on, then wipe the skin. It can block the shock and burn them.', 7, ready('peel'), 300, 3, AREA);
+      if (c.chain) add('treatment', 'Moved the necklace away from the pads', 'Metal under a pad can burn them and weaken the shock.', 7, ready('aside'), 300, 2, AREA);
       if (c.device) add('treatment', 'Kept the pads clear of the device under the skin', 'A lump and a scar on the chest can be a pacemaker. Stay about 2.5 cm away.', 7, onDevice(c, spots) ? null : pads[0], 9999, 3);
     }
   }
@@ -377,6 +383,7 @@ export function mark(c) {
   for (const med of ['aspirin', 'nitro', 'epi', 'inhaler', 'naloxone']) { const r = sixRights(l, med, c.notes); if (!r) continue; const it = add('treatment', `Six rights for ${r.name}${r.missing.length ? ` (not checked: ${r.missing.join(', ')})` : ''}`, 'Right person, medication, amount, route, time and documentation. Read the label, ask when they last had any, and write down what you gave and when.', 13, !r.missing.length || null, 9999, 3); it.part = 1 - r.missing.length / 6; if (labelBad(l.sit) && med === 'inhaler') { const h = add('treatment', 'Used an inhaler with a bad label', REASON[labelBad(l.sit)], 13, null, 9999, 3); h.harm = true; h.at = r.at; } }
   { const e = l.first('epi', (x) => x.good === false); if (e && !l.first('epi', (x) => x.good !== false)) { const it = add('treatment', 'Epinephrine went in the wrong place', 'It belongs in the middle of the outer thigh, held for a few seconds.', 13, null, 9999, 3); it.harm = true; it.at = e.t; } }
   if (dead) { const last = l.all('compressions').reduce((n, e) => n + e.count, 0) + (l.first('partnerCPR') ? 200 : 0); add('treatment', 'Kept compressions going', 'Every pause lets blood flow drop.', 7, last >= 150 ? true : null, 9999, 4); const rate = l.all('compressions', (e) => e.count > 20 && e.rate); if (rate.length) add('treatment', 'Kept a rate of 100 to 120 a minute', 'Too fast or too slow moves less blood.', 7, rate.at(-1).rate >= 98 && rate.at(-1).rate <= 123 ? true : null, 9999, 3); if (l.first('shock')) add('treatment', 'Cleared everyone before the shock', 'A shock can hurt anyone touching the patient.', 7, l.all('shock').every((e) => !/without/.test(e.text)) || null, 9999, 3); }
+  if (dead && l.mfr && young) { const runs = l.all('compressions').flatMap((e) => e.runs ?? []).slice(1); if (runs.length > 1) add('treatment', 'Gave a child 2 breaths after every 15 compressions', 'With two rescuers, children get breaths twice as often. Their hearts usually stop from a lack of oxygen.', 7, runs.filter((n) => n >= 12 && n <= 18).length >= runs.length * 0.6 || null, 9999, 3); }
   for (const e of l.all('bandage')) if (e.tight) { add('treatment', 'Kept bandages loose enough for blood flow', 'One was tight enough to cut off circulation.', 11, null, 9999, 2); break; }
   if (breathing) { const b = l.all('breath', (e) => e.good !== false), n = b.length, span = n ? l.end - b[0].t : 0; add('treatment', 'Kept giving breaths, about one every 5 seconds', 'They can’t breathe enough on their own, so stopping means their heart stops too.', 7, n && n >= span / 9 ? true : null, 9999, 6); }
   if (dead && l.mfr) add('treatment', 'Gave high-flow oxygen with the breaths', 'Cardiac arrest needs 10 to 15 litres.', 7, l.after(l.arrestAt).find((e) => e.id === 'oxygen' && e.device === 'bvm' && e.flow >= 10) ?? l.first('oxygen', (e) => e.flow >= 10), 360, 2, l.arrestAt);
@@ -388,6 +395,7 @@ export function mark(c) {
   /* secondary: not expected while someone is in cardiac arrest */
   const mins = (l.end - l.t0) / 60;
   if (!dead && !breathing && !choked && !l.refused) {
+    if (l.sit.parent && l.sit.mute && l.end - l.t0 > 180) { const Q = [['allergies', 'sampleA'], ['medicines', 'sampleM'], ['past history', 'sampleP'], ['last meal', 'sampleL']], miss = Q.filter(([, id]) => !l.first(id)), it = add('secondary', `Asked their parent for a history${miss.length && miss.length < 4 ? ` (missing ${miss.map((x) => x[0]).join(', ')})` : ''}`, 'They know what a small child can’t tell you.', 5, miss.length ? null : { t: Math.max(...Q.map(([, id]) => l.first(id).t)) }, 600, 3); it.part = 1 - miss.length / 4; }
     if (s0.loc === 'A' && !l.sit.mute && l.awake > 180) { const asked = (x) => l.first(x === 'E' ? ['sampleE', 'moi'] : x === 'A' ? ['sampleA', 'asaQ'] : 'sample' + x), got = ['S', 'A', 'M', 'P', 'L', 'E'].filter(asked), it = add('secondary', `SAMPLE history${got.length && got.length < 6 ? ` (missing ${['Symptoms', 'Allergies', 'Medications', 'Past history', 'Last meal', 'Events'].filter((x, i) => !asked('SAMPLE'[i])).join(', ').toLowerCase()})` : ''}`, 'Six questions that often give the answer.', 5, got.length === 6 ? { t: Math.max(...got.map((x) => asked(x).t)) } : null, 720, 4); it.part = got.length / 6; if (l.mfr && PAINFUL.test(l.sit.condition) && !/^zero/i.test(l.sit.facts?.score ?? '')) { const O = [['Onset', 'painO'], ['Provocation', 'painP'], ['Quality', 'painQ'], ['Region and radiation', 'painR', 'pain'], ['Severity', 'painS'], ['Time', 'painT', 'when']].map(([n, ...ids]) => [n, l.first(ids)]), n = O.filter((x) => x[1]).length, it = add('secondary', `OPQRST for the pain${n && n < 6 ? ` (missing ${O.filter((x) => !x[1]).map((x) => x[0]).join(', ').toLowerCase()})` : ''}`, 'Six questions that describe a pain well enough to hand over.', 5, n === 6 ? { t: Math.max(...O.map((x) => x[1].t)) } : null, 720, 3); it.part = n / 6; } }
     const full = (id) => l.check(id, 25); add('secondary', 'Counted breathing for 30 seconds', 'Ten seconds isn’t accurate enough to compare later.', 5, full('breathing'), 720, 2); add('secondary', 'Counted the pulse for 30 seconds', 'Ten seconds isn’t accurate enough to compare later.', 5, full('pulse'), 720, 2);
     if (l.mfr) { add('secondary', 'Took a blood pressure', 'A low or falling pressure is a late sign of shock.', 5, l.check('bp'), 720, 2); }
@@ -405,7 +413,7 @@ export function mark(c) {
   /* communication */
   if (!l.sit.arrest && !l.lay) add('communication', 'Explained what you were doing, or reassured them', 'It keeps people calm and still.', 6, l.first(['explain', 'reassure']), 600, 1);
   if (!(dead && !l.mfr)) /* alone, your hands stay on the chest */ add('communication', 'Wrote timed notes', 'Memory is unreliable under stress.', 6, (c.notes ?? []).filter((n) => /\d/.test(n.time)).length >= 2 || null, 9999, 1);
-  const told = l.all('report').map((e) => [e, claimTrue(e.claim, e.s)]).filter((x) => x[1] !== null); if (told.length) { const bad = told.filter((x) => !x[1]); add('communication', bad.length ? `Told 911 something that wasn’t right: ${bad[0][0].claim}` : 'What you told 911 was right', 'Paramedics plan around it.', 9, bad.length ? null : true, 9999, 2); }
+  const told = l.all('report').map((e) => [e, claimTrue(e.claim, e.s, l.sit.age)]).filter((x) => x[1] !== null); if (told.length) { const bad = told.filter((x) => !x[1]); add('communication', bad.length ? `Told 911 something that wasn’t right: ${bad[0][0].claim}` : 'What you told 911 was right', 'Paramedics plan around it.', 9, bad.length ? null : true, 9999, 2); }
   if (c.handover) { const h = c.handover, it = add('communication', `Handover to paramedics (${h.right} of ${h.of} right${h.wrong ? `, ${h.wrong} wrong` : ''})`, 'A wrong fact does more harm than “I didn’t check”.', 6, h.score >= 0.8 || null, 9999, 6); it.part = h.score; }
 
   /* critical errors */
@@ -430,12 +438,12 @@ export function mark(c) {
 const HAZARD_DONE = { traffic: 'Had the traffic stopped', sleds: 'Had the sleds stopped', gas: 'Got rid of the gas', fire: 'Turned off the stove', electric: 'Turned off the power', machine: 'Stopped the machine' };
 
 /** Was something told to 911 true at the time? null if it can't be judged. */
-export function claimTrue(claim, s) {
-  if (!s || !claim) return null; const t = claim.toLowerCase();
+export function claimTrue(claim, s, age = 40) {
+  if (!s || !claim) return null; const t = claim.toLowerCase(), { rr: R, hr: H } = normal(age);
   if (/not breathing|no breathing|isn.t breathing/.test(t)) return s.rr === 0; if (/no pulse/.test(t)) return s.arrest;
   if (/unrespons|unconscious/.test(t)) return /[PU]/.test(s.loc); if (/to voice/.test(t)) return s.loc === 'V'; if (/to pain/.test(t)) return s.loc === 'P'; if (/confused/.test(t)) return s.loc === 'V'; if (/^response.*alert|awake/.test(t)) return /A/.test(s.loc) || (s.loc === 'V' && !/alert/.test(t));
-  if (/^breathing/.test(t)) return /fast/.test(t) ? s.rr > 20 : /slow/.test(t) ? s.rr > 0 && s.rr < 12 : /normal/.test(t) ? s.rr >= 11 && s.rr <= 21 : null;
-  if (/^pulse/.test(t)) return /fast/.test(t) ? s.hr > 98 : /slow/.test(t) ? s.hr > 0 && s.hr < 62 : /normal/.test(t) ? s.hr >= 58 && s.hr <= 102 : null;
+  if (/^breathing/.test(t)) return /fast/.test(t) ? s.rr > R[1] : /slow/.test(t) ? s.rr > 0 && s.rr < R[0] : /normal/.test(t) ? s.rr >= R[0] - 1 && s.rr <= R[1] + 1 : null;
+  if (/^pulse/.test(t)) return /fast/.test(t) ? s.hr > H[1] - 2 : /slow/.test(t) ? s.hr > 0 && s.hr < H[0] + 2 : /normal/.test(t) ? s.hr >= H[0] - 2 && s.hr <= H[1] + 2 : null;
   if (/^skin/.test(t)) return /pale/.test(t) ? /pale/.test(s.skin) : /blue/.test(t) ? s.skin === 'blue' : /hot|flushed/.test(t) ? /hot|flushed/.test(s.skin) : /normal/.test(t) ? /normal|wet/.test(s.skin) : null; return null;
 }
 

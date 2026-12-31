@@ -11,45 +11,46 @@ import { trapFor, carFor } from './extricate.js';
 import { MORE, pointAt } from './more/index.js';
 import { plan as trouble } from './trouble.js';
 import { chestFor } from './chest.js';
+import { KID, suits, asChild } from './kids.js';
 import { moreInjuries, pace, weightAt, levelOf } from './hard.js';
 import { belongings } from './treat.js';
 import { TORONTO } from './toronto/data.js';
 const s = (d, tags, act, seat) => ({ d, tags: tags.split(' '), act, seat });
 export const PLACES = {
   // cold: people dress for winter. helpers: how many bystanders there's room for. lanes: which danger moves there, and at which spots.
-  street: { name: 'Main street', lanes: { hazard: 'traffic', spots: ['road'] }, event: ['a charity road race'], daily: ['an ordinary day downtown'], where: 'on Main Street, outside the bakery', aed: 'there is one in the pharmacy across the street', aedSay: 'The pharmacy has one. I’ll run.', times: ['morning', 'day', 'evening'], weathers: ['clear', 'cloudy', 'rain'], hazards: ['traffic'], spots: {
+  street: { name: 'East end main street', lanes: { hazard: 'traffic', spots: ['road'] }, event: ['a charity road race'], daily: ['an ordinary day in the east end'], where: 'on the main street in the east end, outside the bakery', aed: 'there is one in the pharmacy across the street', aedSay: 'The pharmacy has one. I’ll run.', times: ['morning', 'day', 'evening'], weathers: ['clear', 'cloudy', 'rain'], hazards: ['traffic'], spots: {
     road: s('lying or sitting on the road in the near lane, behind a stopped car', 'road', 'I was crossing the street.'),
     sidewalk: s('on the sidewalk by the shops', 'walk fall food dog', 'I was walking past the shops.'),
     shelter: s('on the bench in the bus shelter', 'quiet walk', 'I was waiting for the bus.', 'bench'),
     alley: s('in an alley beside bins and broken glass', 'alley glass', 'I was cutting through the alley.'),
     ladder: s('on the sidewalk at the foot of a ladder leaning on a shop sign', 'height', 'I was up the ladder fixing the sign.'),
     curb: s('sitting on the curb', 'walk sport heat fall', 'I was heading home.') } },
-  waterfront: { name: 'Waterfront', event: ['a dragon boat festival', 'a fishing derby'], daily: ['a public beach'], where: 'at the beach, near the dock', aed: 'there is one at the canteen', aedSay: 'The canteen has one. Back in a minute.', times: ['morning', 'day', 'evening'], weathers: ['clear', 'cloudy', 'rain'], hazards: ['water'], spots: {
+  waterfront: { name: 'East end beach', event: ['a dragon boat festival', 'a fishing derby'], daily: ['a public beach'], where: 'at the beach in the east end, near the dock', aed: 'there is one at the canteen', aedSay: 'The canteen has one. Back in a minute.', times: ['morning', 'day', 'evening'], weathers: ['clear', 'cloudy', 'rain'], hazards: ['water'], spots: {
     sand: s('on the sand', 'water heat sting sport', 'I was swimming.'),
     edge: s('on wet sand at the edge of the water, pulled out by others', 'drown dive water cold', 'I was in the water.'),
     dock: s('on the wooden dock', 'drown dive water fall sport', 'I was getting out of a boat.'),
     canteen: s('at a picnic table by the canteen', 'food quiet heat sting', 'I was having lunch.', 'bench'),
     grass: s('on the grass behind the beach', 'heat sting sport walk dog', 'I was watching the boats.') } },
-  fair: { name: 'Fairground', event: ['a fall fair', 'a tractor pull', 'a car show'], daily: null, where: 'at the fairgrounds, by the main barn', aed: 'there is one in the fair office', aedSay: 'The fair office has one. I’ll get it.', times: ['morning', 'day', 'evening'], weathers: ['clear', 'cloudy', 'rain'], hazards: ['machine', 'electric'], spots: {
+  fair: { name: 'Fall fair, north of the city', event: ['a fall fair', 'a tractor pull', 'a car show'], daily: null, where: 'at the fairgrounds, by the main barn', aed: 'there is one in the fair office', aedSay: 'The fair office has one. I’ll get it.', times: ['morning', 'day', 'evening'], weathers: ['clear', 'cloudy', 'rain'], hazards: ['machine', 'electric'], spots: {
     midway: s('on the gravel between the stalls', 'walk crowd heat fall sting', 'I was looking around the stalls.'),
     food: s('at a picnic table by the food trucks', 'food quiet heat sting', 'I was eating.', 'bench'),
     tractor: s('on the ground beside a running tractor', 'machine crush glass farm', 'I was hooking up the machine.'),
     generator: s('beside a generator and its cables', 'electric', 'I was plugging in a cable.'),
     stands: s('on the ground at the foot of the grandstand', 'height fall crowd', 'I was up in the stands.'),
     cars: s('on the ground beside a display car with its hood up', 'machine glass walk fumes', 'I was working on the car.') } },
-  concert: { name: 'Outdoor concert', event: ['a night concert in a field'], daily: null, where: 'at the concert field, left of the stage', aed: 'there is one in the first aid tent', aedSay: 'The first aid tent has one. I’ll go.', times: ['night', 'evening'], weathers: ['clear', 'cloudy', 'rain'], hazards: ['electric'], spots: {
+  concert: { name: 'Island park concert', event: ['a night concert on the island'], daily: null, where: 'at the concert field on the island, left of the stage', aed: 'there is one in the first aid tent', aedSay: 'The first aid tent has one. I’ll go.', times: ['night', 'evening'], weathers: ['clear', 'cloudy', 'rain'], hazards: ['electric'], spots: {
     barrier: s('on the grass just behind the front barrier, in the crowd', 'crowd heat drugs crush sport', 'I was up near the front.'),
     field: s('on the grass at the back of the crowd', 'drugs heat walk crowd fall', 'I was dancing.'),
     toilets: s('beside the portable toilets', 'drugs alley quiet glass', 'I was in line for the toilet.'),
     stage: s('on the ground below the side of the stage', 'height electric', 'I was working up on the stage.'),
     bench: s('at a picnic table near the food stalls', 'food quiet drugs heat', 'I was taking a break.', 'bench') } },
-  arena: { name: 'Community arena', event: ['a hockey tournament', 'a figure skating competition'], daily: ['a public skate'], where: 'at the community arena, by the players’ benches', aed: 'there is one on the wall in the lobby', aedSay: 'There’s one in the lobby. I’ll grab it.', times: ['indoor'], weathers: ['indoor'], hazards: ['fumes'], spots: {
+  arena: { name: 'Neighbourhood arena', event: ['a hockey tournament', 'a figure skating competition'], daily: ['a public skate'], where: 'at the neighbourhood arena, by the players’ benches', aed: 'there is one on the wall in the lobby', aedSay: 'There’s one in the lobby. I’ll grab it.', times: ['indoor'], weathers: ['indoor'], hazards: ['fumes'], spots: {
     ice: s('on the ice, near the blue line', 'ice sport fall skate', 'I was skating.'),
     boards: s('on the ice against the boards', 'ice sport skate boards', 'I was going for the puck.'),
     bench: s('on the players’ bench', 'quiet sport skate fumes', 'I’d just come off the ice.', 'bench'),
     stairs: s('at the foot of the stairs of the stands', 'stairs fall crowd height', 'I was coming down the stairs.'),
     lobby: s('on the lobby floor by the snack counter', 'food walk fumes', 'I was getting a coffee.') } },
-  winter: { name: 'Winter festival', cold: true, lanes: { hazard: 'sleds', spots: ['hill'] }, event: ['a winter festival'], daily: ['a snowy day at the toboggan hill'], where: 'at the toboggan hill in the park', aed: 'there is one in the warming tent', aedSay: 'The warming tent has one. I’ll go.', times: ['morning', 'day', 'evening'], weathers: ['cloudy', 'snow', 'clear'], hazards: ['sleds', 'fire'], spots: {
+  winter: { name: 'Toboggan hill', cold: true, lanes: { hazard: 'sleds', spots: ['hill'] }, event: ['a winter festival'], daily: ['a snowy day at the toboggan hill'], where: 'at the toboggan hill in the park', aed: 'there is one in the warming tent', aedSay: 'The warming tent has one. I’ll go.', times: ['morning', 'day', 'evening'], weathers: ['cloudy', 'snow', 'clear'], hazards: ['sleds', 'fire'], spots: {
     hill: s('in the snow at the bottom of the toboggan hill, beside a sled', 'sled fall cold sport snow', 'I was going down the hill.'),
     rink: s('on the outdoor rink', 'ice skate fall cold snow', 'I was skating.'),
     firepit: s('on a bench by the fire pit', 'fire quiet cold food snow', 'I was warming up.', 'bench'),
@@ -60,23 +61,23 @@ export const PLACES = {
     bench: s('on a park bench', 'quiet heat food sting', 'I was resting on the bench.', 'bench'),
     path: s('on the path to the community hall', 'walk heat sport fall dog', 'I was out for a walk.'),
     grass: s('on the grass under a tree', 'heat sting quiet height dog', 'I was sitting in the shade.') } },
-  hall: { name: 'Community hall', event: ['a wedding reception', 'a cultural festival dinner', 'a bingo night'], daily: ['a family party'], where: 'in the main room of the community hall', aed: 'there is one in the entrance', aedSay: 'I saw one by the entrance. I’ll get it.', times: ['indoor'], weathers: ['indoor'], hazards: ['stove'], spots: {
+  hall: { name: 'Community centre hall', event: ['a wedding reception', 'a cultural festival dinner', 'a bingo night'], daily: ['a family party'], where: 'in the main room of the community centre', aed: 'there is one in the entrance', aedSay: 'I saw one by the entrance. I’ll get it.', times: ['indoor'], weathers: ['indoor'], hazards: ['stove'], spots: {
     table: s('at a dinner table', 'food quiet', 'I was eating dinner.', 'chair'),
     dance: s('on the dance floor', 'crowd sport heat fall', 'I was dancing.'),
     stairs: s('at the foot of the stage steps', 'stairs fall', 'I was coming down the steps.'),
     kitchen: s('on the kitchen floor', 'kitchen glass fire fall', 'I was helping in the kitchen.') } },
-  pool: { name: 'Indoor pool', event: ['a swim meet'], daily: ['a public swim'], where: 'at the community pool, on the deck', aed: 'there is one on the wall by the lifeguard office', aedSay: 'The guards have one. I’ll get it.', times: ['indoor'], weathers: ['indoor'], hazards: ['chlorine', 'water'], spots: {
+  pool: { name: 'Community centre pool', event: ['a swim meet'], daily: ['a public swim'], where: 'at the community pool, on the deck', aed: 'there is one on the wall by the lifeguard office', aedSay: 'The guards have one. I’ll get it.', times: ['indoor'], weathers: ['indoor'], hazards: ['chlorine', 'water'], spots: {
     deck: s('on the wet deck beside the pool, lifted out by the lifeguards', 'drown dive water fall', 'I was swimming lengths.'),
     board: s('on the deck by the starting blocks', 'dive sport drown fall', 'I was warming up for my race.'),
     bench: s('on a bench at the side', 'quiet heat crowd water', 'I was watching the swimmers.', 'bench'),
     pump: s('on the floor outside the pump room', 'chemical walk', 'I was moving some pool chemicals.') } },
-  home: { name: 'Apartment', helpers: 1, event: null, daily: ['a visit to a neighbour’s apartment'], where: 'at 40 King Street, apartment 302, third floor', aed: 'there is one in the building lobby', aedSay: 'There’s one down in the lobby. I’ll be quick.', times: ['indoor'], weathers: ['indoor'], hazards: ['stove', 'fumes'], spots: {
+  home: { name: 'Apartment, high-rise', helpers: 1, event: null, daily: ['a visit to a neighbour’s apartment'], where: 'at 40 King Street, apartment 302, third floor', aed: 'there is one in the building lobby', aedSay: 'There’s one down in the lobby. I’ll be quick.', times: ['indoor'], weathers: ['indoor'], hazards: ['stove', 'fumes'], spots: {
     living: s('on the living room floor', 'home quiet fall drugs fumes', 'I was watching TV.'),
     sofa: s('on the sofa', 'home quiet drugs fumes', 'I was watching TV.', 'sofa'),
     kitchen: s('on the kitchen floor', 'kitchen home food glass fire', 'I was making something to eat.'),
     bathroom: s('on the bathroom floor beside a full bathtub', 'drown home quiet fall', 'I was having a bath.'),
     stairs: s('at the foot of the stairwell outside the apartment', 'stairs fall', 'I was coming down the stairs.') } },
-  trail: { name: 'Ravine trail', event: ['a charity trail run'], daily: ['a weekend hike'], where: 'on the ravine trail, by marker 7', aed: 'there is one at the trailhead kiosk, about ten minutes away', aedSay: 'There’s one back at the trailhead. It’ll take me a while.', far: true, times: ['morning', 'day', 'evening'], weathers: ['clear', 'cloudy', 'rain'], hazards: ['slope'], spots: {
+  trail: { name: 'Don Valley ravine', event: ['a charity trail run'], daily: ['a weekend hike'], where: 'on the ravine trail in the Don Valley, by marker 7', aed: 'there is one at the trailhead kiosk, about ten minutes away', aedSay: 'There’s one back at the trailhead. It’ll take me a while.', far: true, times: ['morning', 'day', 'evening'], weathers: ['clear', 'cloudy', 'rain'], hazards: ['slope'], spots: {
     cliff: s('at the bottom of a steep rocky drop', 'height nature', 'I was near the edge at the top.'),
     path: s('on the trail', 'nature walk sport fall sting heat dog', 'I was hiking.'),
     creek: s('on stones beside the creek', 'nature water fall cold', 'I was crossing the creek.'),
@@ -185,7 +186,7 @@ const fits = (c, sp) => c.at.some((t) => sp.tags.includes(t));
 const HOMES = new Map(); // worked out once: neither the places nor the conditions change while playing
 export function homes(id, { event } = {}) {
   const key = `${id} ${event}`; if (HOMES.has(key)) return HOMES.get(key); const c = CONDITIONS[id], out = [];
-  for (const [p, P] of Object.entries(PLACES)) if (event === undefined || (event ? P.event : P.daily)) for (const [k, sp] of Object.entries(P.spots)) if (fits(c, sp) && !(P.far && id === 'arrest') && !(c.weather && !P.weathers.includes(c.weather)) && !(c.warm && P.cold)) out.push({ place: p, spot: k, n: c.at.filter((t) => sp.tags.includes(t)).length });
+  for (const [p, P] of Object.entries(PLACES)) if (event === undefined || (event ? P.event : P.daily)) for (const [k, sp] of Object.entries(P.spots)) if (fits(c, sp) && !(c.age?.[1] < 18 && !suits(p, sp)) && !(P.far && id === 'arrest') && !(c.weather && !P.weathers.includes(c.weather)) && !(c.warm && P.cold)) out.push({ place: p, spot: k, n: c.at.filter((t) => sp.tags.includes(t)).length });
   HOMES.set(key, out); return out;
 }
 /** A pose that suits both the state and the spot: seats need something to sit on, and nobody unresponsive is upright. */
@@ -226,12 +227,12 @@ export function roll({ seed = Math.floor(Math.random() * 2 ** 31), level = 'sfa'
   const byTag = (o) => o && (typeof o === 'object' && !Array.isArray(o) ? o[tag] ?? Object.values(o)[0] : o), burnt = k.mark ? { region: region(k.mark[0], want.injury), kind: k.mark[1] } : k.skin ? { region: region(k.skin[0], want.injury), kind: k.skin[1], skin: true } : null; if (burnt?.skin && k.skinSite) burnt.at = pointAt(k.skinSite, burnt.region);
   const part = partOf((injury ?? wound ?? burnt)?.region ?? 'head'), word = (t) => t && (typeof t === 'object' ? t[tag] ?? t[''] ?? Object.values(t)[0] : t).replaceAll('$part', part).replaceAll('$Part', cap(part)).replace(/^my /, 'My ');
   const said = (key, base) => (typeof want[key] === 'string' && want[key].trim() ? want[key].trim().slice(0, 160) : word(base));
-  const version = event ? P.event : P.daily, title = version.find((v) => v === want.occasion) ?? pick(r, version), sex = /^(female|male)$/.test(want.sex) ? want.sex : r() < 0.5 ? 'female' : 'male', age = num(c.age, want.age);
+  const version = event ? P.event : P.daily, title = version.find((v) => v === want.occasion) ?? pick(r, version), sex = /^(female|male)$/.test(want.sex) ? want.sex : r() < 0.5 ? 'female' : 'male', young = KID[id] && (want.kid || suits(at.place, sp)) && !want.adult && (want.age < 18 || (want.kid ?? maker(seed ^ 0x6d2b)() < KID[id].p)), age = num(young ? KID[id].age : c.age, want.age), kid = age < 18;
   const time = P.times.includes(want.time) ? want.time : pick(r, P.times); let weather = P.weathers.includes(want.weather) ? want.weather : pick(r, P.weathers); if (c.weather) weather = c.weather; if (c.at.includes('heat') && tag === 'heat' && weather !== 'indoor' && P.weathers.includes('clear') && time !== 'night') weather = 'clear';
   const hazards = P.hazards.filter((h) => (h === 'traffic' ? !event : h === 'fumes' ? id === 'fumes' : h === 'chlorine' ? id === 'chlorine' : h === 'electric' ? sp.tags.includes('electric') : h === 'machine' ? sp.tags.includes('machine') && id !== 'fumes' : h === 'stove' ? at.spot === 'kitchen' && (r() < 0.6 || /^(burn|smoke)$/.test(id)) : h === 'sleds' ? at.spot === 'hill' : h === 'fire' ? at.spot === 'firepit' : true));
   const them = sex === 'female' ? 'woman' : 'man', here = near(sp.d), calls = level === 'mfr' ? [`Someone’s down ${here}. No other details.`, `Person unwell, ${here}. Can you take a look?`, `We’ve got a ${them} ${here}. The caller sounded worried.`] : [`Help! There’s someone ${here}!`, `Is anybody here a first aider? There’s a ${them} ${here}.`, `Excuse me, can you help? There’s someone ${here}, and they don’t look right.`];
   // Details added later have their own random numbers, so older seeds still give the same call.
-  const also = refusing => (refusing ? [] : moreInjuries(id, difficulty, maker(seed ^ 0x1e35a7), { used: [wound?.region, injury?.region, burnt?.region].filter(Boolean), ground: !SEATED.includes(pose) && !UP.includes(pose) }));
+  const also = refusing => (refusing ? [] : moreInjuries(id, kid ? 'easy' : difficulty, maker(seed ^ 0x1e35a7), { used: [wound?.region, injury?.region, burnt?.region].filter(Boolean), ground: !SEATED.includes(pose) && !UP.includes(pose) }));
   const caved = k.squeeze && { ['ribs' + (injury.at[0] < 0 ? 'R' : 'L')]: { ...k.signs, [k.squeeze]: k.squeeze === 'air' ? 0.7 : 1 } };
   const squash = caved || MORE[id]?.tissue || k.squash && ((s) => ({ trachea: { dev: s === 'L' ? -1 : 1 }, ['ribs' + s]: { air: 0.7, sore: 1, swell: 0.4 }, ['collarbones' + s]: { air: 0.4 } }))(maker(seed ^ 0x99)() < 0.5 ? 'L' : 'R');
   const q = maker(seed ^ 0x5bd1e995), low = pose === 'supine' && (/[PU]/.test(loc) || k.arrest), fluid = low && q() < ({ opioid: 0.5, seizure: 0.5, arrest: 0.2, height: 0.4, struck: 0.4 }[id] ?? 0) ? (/height|struck/.test(id) ? 'blood' : 'vomit') : null;
@@ -247,9 +248,14 @@ export function roll({ seed = Math.floor(Math.random() * 2 ** 31), level = 'sfa'
     saw: vague ? 'I didn’t see it. They were already like this.' : said('saw', c.saw ?? 'I didn’t see it. They were like this when I got here.'), name: P.name, where: P.where, aed: P.aed, aedSay: P.aedSay, far: !!P.far,
   };
   Object.assign(out, safety(id, meds, maker(seed ^ 0x5a1f3), MORE[id]?.d.at(-1)?.unsafe), want.safety); if (k.arrest) { const g = maker(seed ^ 0x90a7)(); out.gasps = want.gasps ?? (g < 0.4 ? 60 + Math.round(g * 200) : 0); }
+  if (kid) asChild(Object.assign(out, { tag, near: here }), { story: want.story, saw: vague ? out.saw : want.saw, r: maker(seed ^ 0x35f1) });
+  if (id === 'choking' && !kid) { // some need a different approach: chest thrusts for a large person, and from behind the chair for someone in a wheelchair
+    const g = maker(seed ^ 0x19c7); if (want.large ?? g() < 0.22) out.large = true;
+    if (pose === 'choke' && !P.spots[at.spot].seat && (want.chair ?? g() < 0.25)) { out.chair = true; out.pose = 'sit'; }
+  }
   out.chest = want.chest ?? chestFor(out, maker(seed ^ 0x2b7e1));
   out.trap = want.trap !== undefined ? want.trap : (id === 'crash' ? carFor : trapFor)({ ...out, loc }, maker(seed ^ 0x77e13));
-  out.trouble = trouble(out, maker(seed ^ 0x4c1d), { ...(/firm|later/.test(won) && { lash: false }), ...(out.trap && { angry: false, late: false }), ...want.trouble }); return out;
+  out.trouble = trouble(out, maker(seed ^ 0x4c1d), { ...(/firm|later/.test(won) && { lash: false }), ...(out.trap && { angry: false, late: false }), ...(kid && { angry: false, lash: false }), ...want.trouble }); return out;
 }
 const near = (d) => d.replace(/^lying or sitting /, '').split(',')[0];
 
@@ -257,7 +263,7 @@ const near = (d) => d.replace(/^lying or sitting /, '').split(',')[0];
 /** Claude writes the situation. A short random list of conditions keeps it from always choosing the same few. */
 export function askPrompt({ level = 'sfa', recent = [], seed = 1, place, difficulty } = {}) {
   const r = maker(seed), event = level === 'mfr' ? true : r() < 0.5, seen = recent.slice(-6);
-  const able = Object.keys(CONDITIONS).filter((c) => !(level === 'sfa' && CONDITIONS[c].mfr) && homes(c, { event }).some((h) => !place || h.place === place) && !seen.slice(-4).some((x) => x.condition === c)), short = []; while (short.length < Math.min(7, able.length)) { const c = weigh(r, able.filter((x) => !short.includes(x)), (x) => weightAt(x, CONDITIONS[x].w, difficulty)); short.push(c); }
+  const able = Object.keys(CONDITIONS).filter((c) => !(CONDITIONS[c].age?.[1] < 18) && !(level === 'sfa' && CONDITIONS[c].mfr) && homes(c, { event }).some((h) => !place || h.place === place) && !seen.slice(-4).some((x) => x.condition === c)), short = []; while (short.length < Math.min(7, able.length)) { const c = weigh(r, able.filter((x) => !short.includes(x)), (x) => weightAt(x, CONDITIONS[x].w, difficulty)); short.push(c); }
   const could = Object.entries(PLACES).filter(([p, P]) => (event ? P.event : P.daily) && (!place || p === place)), some = new Set(); // about ten places, with somewhere for every condition on the list
   for (const c of short) { const h = homes(c, { event }).filter((x) => (!place || x.place === place)); if (h.length && !h.some((x) => some.has(x.place))) some.add(pick(r, h).place); }
   while (some.size < Math.min(10, could.length)) some.add(pick(r, could)[0]); const maps = could.filter(([p]) => some.has(p));
@@ -287,10 +293,11 @@ Reply with only this JSON:
 export function readAnswer(text, o = {}) {
   const a = text.indexOf('{'), b = text.lastIndexOf('}'); if (a < 0 || b < a) return null;
   let w; try { w = JSON.parse(text.slice(a, b + 1)); } catch { return null; }
-  if (!CONDITIONS[w.condition]) return null; const [p, q] = `${w.spot ?? ''}`.includes('/') ? w.spot.split('/') : [w.place, w.spot], P = PLACES[p];
+  if (!CONDITIONS[w.condition] || CONDITIONS[w.condition].age?.[1] < 18) return null; // children's calls are never written by Claude
+  const [p, q] = `${w.spot ?? ''}`.includes('/') ? w.spot.split('/') : [w.place, w.spot], P = PLACES[p];
   const naming = new RegExp(CONDITIONS[w.condition].name.split(' ').slice(-2).join(' '), 'i');
   for (const k of ['dispatch', 'saw', 'story', 'symptom']) if (naming.test(w[k] ?? '')) delete w[k];
-  return { ...roll({ ...o, want: { ...w, place: p, spot: q, age: +w.age, event: P?.event?.includes(w.occasion) ? true : P?.daily?.includes(w.occasion) ? false : undefined } }), by: 'claude' };
+  return { ...roll({ ...o, want: { ...w, adult: true, place: p, spot: q, age: +w.age < 18 ? undefined : +w.age, event: P?.event?.includes(w.occasion) ? true : P?.daily?.includes(w.occasion) ? false : undefined } }), by: 'claude' };
 }
 
 /** What the patient says to a line from the talk list, or undefined to use the usual reply. */

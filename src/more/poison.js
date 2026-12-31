@@ -20,7 +20,7 @@ export const POISON = {
     pain: ['It came on slowly.', 'Nothing helps.', 'Cramps, in waves.', 'All over my belly.', 'Half an hour. It’s getting worse.'],
   },
   detergent: {
-    c: ['Bit into a detergent pod', 'home kitchen', [[2, 'A', 'sit floorSit'], [1, 'V', 'slump curled']], { w: 1, age: [74, 92], hr: [92, 110], rr: [22, 28], o2: [90, 94], look: { pale: 0.2 }, symptom: 'It tastes terrible. My throat’s all foamy.', pain: 'My throat.', score: 'Four.', story: 'I thought it was a candy.', hx: 'They tell me I’ve got dementia.', saw: 'They put a laundry pod in their mouth. They’ve got dementia, and it looked like a candy.' }],
+    c: ['Bit into a detergent pod', 'home kitchen', [[2, 'A', 'sit floorSit'], [1, 'V', 'slump curled']], { w: 1, age: [74, 90], hr: [92, 110], rr: [22, 28], o2: [90, 94], look: { pale: 0.2 }, symptom: 'It tastes terrible. My throat’s all foamy.', pain: 'My throat.', score: 'Four.', story: 'I thought it was a candy.', hx: 'They tell me I’ve got dementia.', saw: 'They put a laundry pod in their mouth. They’ve got dementia, and it looked like a candy.' }],
     d: ['They had bitten into a laundry pod, mistaking it for candy. The concentrated soap foams, burns and can get into the lungs.', 'poison', true, 'whatPoison nilByMouth breathCheck sitUp', { avoid: ['drink'], look: 'face' }],
     plan: (r, h) => [...h.maybe(r, 0.7, h.ev('vomit', h.between(r, 50, 200))), h.drift('o2', -h.between(r, 0.3, 1.2), 80, 'oxygen', 60)],
   },
