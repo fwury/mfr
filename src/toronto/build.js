@@ -23,8 +23,8 @@ import * as beachesjazz from './beachesjazz.js';
 import * as bigonbloor from './bigonbloor.js';
 import * as cabbagetown from './cabbagetown.js';
 import * as carnival from './carnival.js';
-import * as cathedral from './cathedral.js';
 import * as casaloma from './casaloma.js';
+import * as cathedral from './cathedral.js';
 import * as chinatown from './chinatown.js';
 import * as concerthall from './concerthall.js';
 import * as cottage from './cottage.js';
@@ -77,8 +77,8 @@ const ALL = {
   bigonbloor,
   cabbagetown,
   carnival,
-  cathedral,
   casaloma,
+  cathedral,
   chinatown,
   concerthall,
   cottage,

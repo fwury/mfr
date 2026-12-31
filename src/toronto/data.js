@@ -22,8 +22,8 @@ import { place as beachesjazz } from './beachesjazz.data.js';
 import { place as bigonbloor } from './bigonbloor.data.js';
 import { place as cabbagetown } from './cabbagetown.data.js';
 import { place as carnival } from './carnival.data.js';
-import { place as cathedral } from './cathedral.data.js';
 import { place as casaloma } from './casaloma.data.js';
+import { place as cathedral } from './cathedral.data.js';
 import { place as chinatown } from './chinatown.data.js';
 import { place as concerthall } from './concerthall.data.js';
 import { place as cottage } from './cottage.data.js';
@@ -76,8 +76,8 @@ export const TORONTO = {
   bigonbloor,
   cabbagetown,
   carnival,
-  cathedral,
   casaloma,
+  cathedral,
   chinatown,
   concerthall,
   cottage,
