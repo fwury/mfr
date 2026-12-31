@@ -28,7 +28,7 @@ export function createGuide(G) {
       duty: S.duty, left: S.left, walked: S.walked, flat: G.flat(), hazards: G.world.hazards.filter((h) => h.on && (h.kind !== 'fire' || h.control)), lanes: G.world.lanes.length > 0,
       call: S.call, calling: G.npcs.some((n) => n.job?.type === 'call' || n.job?.task === 'radio' || n.queue?.some((j) => j.task === 'radio')), aed: a && { on: a.on, state: a.state, pads: S.pads.length },
       head: !!hold('head'), looking: /head|face/.test(hold('look')?.region ?? '') || hold('look')?.what === 'mouth', mask: !!hold('mask'), cpr: hold('cpr') && { n: hold('cpr').total }, blow: hold('blow') && { how: hold('blow').tech === 'blows' ? 'back' : hold('blow').tech, n: hold('blow').n }, bagging: !!(hold('mask') || hold('bvm')),
-      holding: S.holds.map((h) => h.id), tying: !!hold('tie'), pressing: !!hold('pressure'), feeling: hold('skin')?.secs ?? 0, tank: S.tank,
+      saidNo: G.refusing(), quit: S.events.some((e) => e.id === 'refused' && e.later), refusedAt: S.events.find((e) => e.id === 'refused')?.t, soft: S.sit.refuses === 'soft', witness: (() => { const n = others.find((x) => !x.job && !S.signed?.by.includes(x.id)) ?? (partner && !S.signed?.by.includes(partner.id) ? partner : null); return n && { id: n.id, name: G.nName(n) }; })(), holding: S.holds.map((h) => h.id), bareFoot: { L: G.bare('footL'), R: G.bare('footR') }, tying: !!hold('tie'), pressing: !!hold('pressure'), feeling: hold('skin')?.secs ?? 0, tank: S.tank,
       nameOf: (r) => REGION_NAME[r] ?? r, unstable: S.events.some((e) => e.s && (e.s.loc !== 'A' || e.s.shock > 0.3 || e.s.o2 < 90)),
     };
   }
@@ -42,6 +42,7 @@ export function createGuide(G) {
       const key = what === 'area' ? areaKeys(id)[0] : id, [, k, s] = SPOTS[key] ? [0, key] : /^(.*)([LR])$/.exec(key) ?? [0, key], m = MIDDLE[k]; if (m) return G.patient.chartWorld([m[0] * (s === 'R' ? -1 : 1), m[1], m[2]]);
       return SPOTS[k] ? G.regionPos(LIMBS[k] + s) : null;
     }
+    if (what === 'who') return head(G.npcs.find((n) => n.id === id)); if (what === 'mark') return G.patient.mark(id).clone();
     if (what === 'eyes') return G.patient.mark('eyes'); return G.regionPos(REGION_NAME[what] ? what : what + (G.player.x >= 0 ? 'L' : 'R'));
   }
   /** The keys, as they are at this moment: an option on screen shows its own key. */

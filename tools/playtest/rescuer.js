@@ -148,6 +148,7 @@ window.playCall = async ({ cond, level, seed, firm }) => {
     if (has('warm')) await item('blanket', 'chest');
     if (await react()) return end();
     // ---- vitals and head to toe
+    if (S.touch !== 'careful') O.command('Tab'); // the rapid survey was cut short
     if (mfr) { for (const t of ['bp', 'pupils', 'spo2']) { if (pa && !O.partner.job?.keep) { wait(); await order(t); wait(); } else if (t === 'spo2') { await item('oximeter', 'handL'); R(1); } else if (t === 'pupils') { await item('penlight', 'face'); R(1); key('Space', true); R(0.5); key('Space', false); drop(); } else { drop(); await item('cuff', 'upperArmL'); pick('Feel the pulse'); R(2.5); if (!O.hold('cuff')) { bad('cuff ' + S.panel + ' ' + JSON.stringify(S.holds.map((h) => h.id)) + O.player.x.toFixed(2) + ' task ' + S.task?.label); await sleep(400); } for (let i = 0; i < 8; i++) { key('Space', true); R(0.2); } F(10); drop(); } } }
     else { await tech('face', 'Look closely', 1); drop(); await tech('face', 'Tilt', 0.4); O.nextOptions().find((x) => /pupils/.test(x[0]))?.[1](); R(0.6); drop(); }
     if (S.covered) { /* head to toe under the blanket is allowed */ }

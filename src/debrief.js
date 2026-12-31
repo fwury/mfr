@@ -113,6 +113,8 @@ class Log {
   /** They still refuse at the end, whether from the start or after care began. */
   get stands() { return this.refused || (!!this.quit && !this.back); }
   /** You, or a partner told to: the first time a check was made. secs: how long it had to last. */
+  /** Circulation, sensation or movement beyond the injury: a direct check, or a pulse at the wrist on that side. */
+  csm(since = -1) { const at = this.sit.injury?.region ?? this.sit.wound?.region ?? '', arm = /(shoulder|upperArm|forearm|hand)([LR])$/.exec(at); return this.ev.find((e) => e.t > since && (e.id === 'csm' || (e.id === 'pulse' && arm && e.artery === 'radial' + arm[2]))); }
   check(id, secs = 0) { return this.ev.find((e) => (e.id === id && (e.secs ?? 99) >= secs) || (e.id === 'partnerReport' && e.task === { pulse: 'pulse', breathing: 'breathing', pupils: 'pupils', bp: 'bp', spo2: 'spo2', temp: 'temp' }[id])); }
   /** Seconds after reaching the patient. */
   since(e) { return e ? Math.max(0, e.t - this.t0) : Infinity; }
@@ -163,7 +165,7 @@ export const CARE = {
   cleanDress: ['Cleaned and covered the cut', 'It lowers the risk of infection.', 9, (l) => (l.first('clean') || l.first('rinse')) && l.first('dressing'), 600, 3],
   splint: ['Supported or splinted the injury', 'Movement causes pain and more damage.', 11, (l) => (/chest|abdomen|pelvis|neck|back/.test(l.sit.injury?.region ?? 'chest') ? 'skip' : l.first(['splint', 'sling', 'pad'])), 900, 3],
   sling: ['Supported the arm in a sling', 'It takes the weight off the injury.', 11, (l) => l.first('sling'), 900, 2],
-  csm: ['Checked circulation, sensation and movement beyond the injury', 'A lost pulse or feeling makes it urgent.', 11, (l) => l.first('csm'), 600, 2],
+  csm: ['Checked circulation, sensation and movement beyond the injury', 'A lost pulse or feeling makes it urgent.', 11, (l) => l.csm(), 600, 2],
   dontMove: ['Left the hip in the position found', 'Moving it causes pain and bleeding.', 11, (l) => !l.first('move') || null, 9999, 2],
   bellyFeel: ['Felt all of the abdomen', 'Tenderness is the only outward sign.', 5, (l) => l.first(['feel', 'look'], (e) => e.region === 'abdomen'), 420, 3],
   askSugar: ['Asked about medications, conditions and the last meal', 'Insulin without food explains it.', 5, (l) => (l.sit.base.loc !== 'A' && l.first('moi', (e) => /bystander/i.test(e.text))) || (l.first('sampleL') && l.first(['sampleM', 'sampleP'])), 420, 3],
@@ -312,7 +314,7 @@ export function mark(c) {
   const v = l.ev.filter((e) => /^(pulse|breathing)$/.test(e.id) && (e.secs ?? 0) >= 8 || (e.id === 'partnerReport' && /pulse|breathing/.test(e.task))), unstable = l.ev.some((e) => e.s && (e.s.loc !== 'A' || e.s.shock > 0.3 || e.s.o2 < 90)), gap = unstable ? 5 : 15;
   if (!dead && !breathing && !l.refused && v.length && (l.end - v[0].t) / 60 > gap + 1) { const again = v.find((e) => e.t - v[0].t > 90); add('ongoing', `Repeated the vitals within ${gap} minutes`, unstable ? 'They were unstable, so every 5 minutes.' : 'They were stable, so every 15 minutes.', 6, again, gap * 60 + 60, 4, v[0].t); }
   if (dead && !c.turns?.some((t) => /pulse came back/.test(t.text))) { /* compressions cover it */ } else if (dead) { const back = c.turns.find((t) => /pulse came back/.test(t.text)); add('ongoing', 'Rechecked breathing and pulse once it came back', 'They can arrest again.', 7, l.after(back.t).find((e) => /^(pulse|breathing|partnerReport)$/.test(e.id)), 90, 3, back.t); }
-  if (l.ev.some((e) => /^(bandage|splint)$/.test(e.id))) { const d = l.first(['bandage', 'splint']); add('ongoing', 'Rechecked circulation below the bandage', 'Swelling can make it too tight.', 6, l.after(d.t).find((e) => e.id === 'csm'), 300, 2, d.t); }
+  if (l.ev.some((e) => /^(bandage|splint)$/.test(e.id))) { const d = l.first(['bandage', 'splint']); add('ongoing', 'Rechecked circulation below the bandage', 'Swelling can make it too tight.', 6, l.csm(d.t), 300, 2, d.t); }
 
   drop();
   /* communication */

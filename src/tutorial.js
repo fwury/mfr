@@ -18,7 +18,7 @@ const pose = (label, text) => ({ how: [['M', text ?? label]], find: [exact(label
 const TOOL = { penlight: 'light', suction: 'suction', cuff: 'cuff', mask: 'mask', bvm: 'bvm', roller: 'tie', triangular: 'tie', binder: 'tie', inhaler: 'puffer', epi: 'inject' };
 /** Take something out, then use it on a part of the body. then: what the popup after it asks. */
 const use = (c, id, at, place, then = [], find = []) => {
-  const name = ITEM_NAME[id]; if (then.length && c.holding?.includes(TOOL[id])) return { how: then.filter(([k]) => k), find, at }; if (c.item === id) return { how: [['5', `Use it on ${place}`, /^Use the/], ...then], find, at };
+  const name = ITEM_NAME[id]; if (then.some(([k]) => k) && c.holding?.includes(TOOL[id])) return { how: then.filter(([k]) => k), find, at }; if (c.item === id) return { how: [['5', `Use it on ${place}`, /^Use the/], ...then], find, at };
   return { how: [['B', c.mfr ? `${KIT[kitOf(id)]}: ${name.toLowerCase()}` : `Take out the ${name.toLowerCase()}`], ['5', `Use it on ${place}`], ...then], find: [...find, exact(name), ...(c.mfr ? [exact(KIT[kitOf(id)])] : [])], at: 'bag' };
 };
 /** Things lying around: the water bottle, or what's in the patient's own bag. */
@@ -48,7 +48,12 @@ const TREAT = {
   splint: (c) => ['Splint the injury', c.splinted ? use(c, 'triangular', c.injury, 'the splint, twice', [['', 'Fold it broad and tie it around'], ['Space', 'Pull it snug']], [/^Fold into a broad/]) : use(c, 'sam', c.injury, 'the injury')],
   sling: (c) => ['Support the arm in a sling', use(c, 'triangular', c.injury ?? c.site, 'the arm', [['', 'Pick a sling']], [/^Arm sling/])],
   splintHand: (c) => ['Splint or strap the finger', use(c, 'triangular', c.injury ?? c.site, 'the hand', [], [/^Arm sling/])],
-  csm: (c) => { const foot = /thigh|knee|shin|foot|hip/.test(c.injury ?? ''), alert = c.loc === 'A'; return ['Check circulation, sensation and movement beyond the injury', alert ? ask(c, foot ? 'Wiggle your toes.' : 'Wiggle your fingers.') : { how: [['2', `Feel for a pulse at the ${foot ? 'foot' : 'wrist'}`, /^Rest your fingers/]], at: foot ? 'footL' : 'handL' }]; },
+  csm: (c) => { // someone who can't answer still has circulation to check
+    const foot = /thigh|knee|shin|foot|hip|pelvis/.test(c.injury ?? ''), s = /R$/.test(c.injury ?? '') ? 'R' : 'L', name = 'Check circulation, sensation and movement beyond the injury';
+    if (c.loc === 'A') return [name, ask(c, foot ? 'Wiggle your toes.' : 'Wiggle your fingers.')];
+    if (!foot) return [name, { how: [['2', 'Feel for a pulse at the wrist', /^Rest your fingers/]], at: 'mark:radial' + s, timer: ['pulse', 5] }];
+    return [name, { how: c.holding?.includes('cap') ? [['Space', 'Hold to press the toenail, let go to watch the colour come back']] : c.bareFoot?.[s] ? [['3', 'Press on a toenail', /^Press firmly/]] : [['6', 'Take off the shoe', /^Take off the shoe/]], at: 'mark:toe' + s }];
+  },
   bellyFeel: () => ['Feel all four parts of the abdomen', { how: [['Click', 'Press on it, and watch their face']], at: 'abdomen' }], cleanDress: (c) => (c.did('clean', 'rinse') ? ['Cover the cut', use(c, c.mfr ? 'gauze4' : 'gauzeS', c.site, 'the cut')] : ['Clean the cut', c.bareSite ? (c.mfr ? water(c, c.site, 'the cut') : use(c, 'wipe', c.site, 'the cut')) : { how: cut('wound'), at: c.site }]),
   epi: (c) => ['Give their own epinephrine', theirs(c, 'epi', 'thighL', 'the outer thigh', [['Space', 'Push it in and hold for 3 seconds']])], inhaler: (c) => ['Help them use their own inhaler', theirs(c, 'inhaler', 'face', 'the mouth', [['R', 'Shake it, then U, Space and Enter with their breath']])],
   nitro: (c) => (c.did('edQ') ? ['Help them take their own nitroglycerin', theirs(c, 'nitro', 'face', 'the mouth')] : ['Ask about erectile dysfunction drugs before nitroglycerin', ask(c, 'Have you taken anything for erectile dysfunction')]),
@@ -67,6 +72,7 @@ const TREAT = {
 /** What not to do, shown while you treat them. */
 const CAREFUL = { nilByMouth: 'Nothing to eat or drink.', gentle: 'Move them as little as you can, and gently.', dontMove: 'Leave the hip the way you found it.', leaveIn: 'Leave the object where it is.', chestOpen: 'Leave the chest wound open, or cover it loosely.', earLoose: 'Let the ear drain. Don’t press on it or block it.' };
 const EARLY = ['eyeRinse', 'undress', 'flush', 'coolBurn', 'epi', 'pinchNose'], LIFE = ['cpr', 'aed', 'breaths', 'openAir', 'mouthLook', 'cspine', 'bleed', 'dressing', 'cough', 'thrusts', 'chokeCPR', 'clearAir', 'air'];
+const ORIENT = 'Do you know what day it is?';
 const SAMPLE = [['S', 'What are you feeling right now?'], ['A', 'Do you have any allergies?'], ['M', 'Do you take any medications?'], ['P', 'Do you have any medical conditions?'], ['L', 'When did you last eat or drink'], ['E', 'What were you doing just before this?']];
 const OPQRST = [['O', 'Did the pain come on suddenly?', 'painO'], ['P', 'Does anything make it better or worse?', 'painP'], ['Q', 'What does the pain feel like?', 'painQ'], ['R', 'Does it spread anywhere?', 'painR', 'pain'], ['S', 'How bad is it, from zero to ten?', 'painS'], ['T', 'How long has it hurt, and has it changed?', 'painT', 'when']];
 const HAZARD = { traffic: 'Get the traffic stopped', sleds: 'Get the sleds stopped', gas: 'Let fresh air in', fire: 'Turn off the heat', electric: 'Turn off the power', machine: 'Stop the machine' };
@@ -100,6 +106,24 @@ function* steps(c) {
     if (c.block.mild) { if (care('cough')) yield treatCough(c, step); yield step('cough-on', 1, 'Let them cough, and watch closely', { why: 'If they can’t cough or speak any more, start back blows.', how: [['F', 'Hold to speed up time']], at: 'patient' }); } else {
       const kind = c.events.findLast((e) => e.id === 'blows')?.kind, h = c.blow, thrust = h ? h.how !== 'back' : kind === 'back';
       const full = h && h.n >= 5, next = full ? !thrust : thrust; yield step('blows', 1, next ? `Give 5 ${c.large ? 'chest' : 'abdominal'} thrusts` : 'Give 5 back blows', { why: 'Go back and forth, five of each, until it comes out or they stop responding.', n: h && !full ? `${h.n} of 5` : null, how: h && !full ? [['Space', 'One firm push each']] : next ? [['V', c.large ? 'On the chest' : 'On the abdomen', c.large ? /^Chest thrusts/ : /^Abdominal thrusts/], ['Space', 'One firm push each']] : [['V', 'On the back', /^Back blows/], ['Space', 'One firm blow each']], at: next ? (c.large ? 'chest' : 'abdomen') : 'back' }); }
+  }
+
+  /* an alert adult who says no: nothing here touches them */
+  if (c.saidNo) {
+    const since = (...ids) => c.events.some((e) => ids.includes(e.id) && e.t >= (c.refusedAt ?? 0)), no = 'An alert adult can say no. Don’t touch them unless they agree.';
+    if (c.holding?.length) yield step('letGo', 0, 'Let go of them', { why: no, how: [['Esc', 'Let go']] });
+    if (!since('risks')) yield step('risks', 0, 'Explain what could happen without help', { why: no, ...ask(c, 'Here’s what could happen if you refuse help') });
+    if (!c.soft) {
+      if (!since('repeatBack') && missed(/^Had them say the risk back/)) yield step('repeatBack', 0, 'Have them say the risk back', { why: 'It shows they understood what they’re turning down.', ...ask(c, 'Here’s what could happen if you refuse help') });
+      if (!did('orient')) yield step('orient', 0, 'Check they’re thinking clearly', { why: 'Only someone who knows who and where they are, and what day it is, can refuse.', ...ask(c, ORIENT) });
+      if (missed(/^Watched their breathing without/)) yield step('watchOnly', 1, 'Watch their breathing from where you are', { why: 'You can still see how they’re doing.', ...watch, timer: ['watch', 10] });
+      if (need && !helped) yield call();
+      if (!since('advise')) yield step('advise', 3, 'Tell them when to get help', { why: 'They may change their mind later.', ...ask(c, 'If this gets worse, see a doctor') });
+      if (c.quit && !did('signed')) yield step('sign', 3, 'Have them sign a refusal', { why: 'Once care has begun, a refusal is put in writing.', ...ask(c, 'Please sign here to say you’re refusing care.') });
+      if (c.quit && missed(/^Had two people witness/)) { const who = c.witness; if (who) yield step('witness', 3, 'Have two people witness it', { why: 'They confirm the patient understood and chose this.', how: [['T', 'Ask each one: “Please sign here as a witness.”']], find: [/^Please sign here as a witness/, exact(who.name)], at: 'who:' + who.id }); }
+      yield step('stay', 3, 'Stay, and keep watching them', { why: 'If they stop being alert, you’re allowed to help.', ...watch, timer: ['watch', 10] });
+    }
+    return;
   }
 
   /* cardiac arrest, or choking until they collapse. Only once the player has checked. */
