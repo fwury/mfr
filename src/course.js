@@ -1,6 +1,7 @@
 // How a patient changes during the call. Seeded, so the same call unfolds the same way. No graphics, so it can be tested on its own.
 // Times are seconds after you reach them. Nothing here is certain: most conditions sometimes do nothing at all, so a quiet patient is never proof of anything.
 import { makeBlock, relieve } from './treat.js';
+import { MORE } from './more/index.js';
 
 const between = (r, a, b) => a + r() * (b - a);
 /* What a plan can hold.
@@ -56,6 +57,7 @@ const PLANS = {
   electricBurn: (r) => maybe(r, 0.25, ev('arrest', between(r, 110, 420), { shockable: true })),
   evisceration: (r) => inside(r, 0.5), amputation: (r) => maybe(r, 0.3, ev('say', between(r, 60, 160), { say: ['I feel faint.'] }), ev('worse', between(r, 200, 300))),
 };
+{ const h = { ev, drift, maybe, between, headInjury, inside }; for (const [id, x] of Object.entries(MORE)) if (x.plan) PLANS[id] = (r) => x.plan(r, h); }
 /** Conditions that can change, for the tests and the docs. */
 export const CHANGES = Object.keys(PLANS);
 export function plan(id, r) { return (PLANS[id]?.(r) ?? []).flat().sort((a, b) => (a.at ?? 0) - (b.at ?? 0)); }
@@ -80,13 +82,14 @@ export function advance(p, dt, where = {}) {
 }
 function happen(p, e, where) {
   switch (e.kind) {
-    case 'vomit': { const helpless = p.arrest || p.loc === 'P' || p.loc === 'U' || (p.loc === 'V' && !where.up); if (helpless && !where.side) p.fluid = 1; p.vomited = p.time; return { kind: 'vomit', helpless, choking: helpless && !where.side }; }
-    case 'seize': if (p.arrest) return null; p.fit = 55 + ((p.time * 7) % 45); p.fits = (p.fits ?? 0) + 1; p.loc = 'U'; return { kind: 'seize' };
+    case 'vomit': { const helpless = p.arrest || p.loc === 'P' || p.loc === 'U' || (p.loc === 'V' && !where.up); if (helpless && !where.side) p.fluid = 1; p.vomited = p.time; return { kind: 'vomit', blood: !!e.blood, helpless, choking: helpless && !where.side }; }
+    case 'seize': if (p.arrest) return null; p.fit = e.long ?? 55 + ((p.time * 7) % 45); p.fits = (p.fits ?? 0) + 1; p.loc = 'U'; return { kind: 'seize' };
     case 'arrest': if (p.arrest) return null; p.arrest = true; p.loc = 'U'; p.shocks = 0; p.lung = !e.shockable; return { kind: 'arrest' };
     case 'worse': if (p.arrest || p.base.loc === 'U') return null; p.base.loc = DOWN[p.base.loc]; if (e.hot) Object.assign(p.look, { hot: true, flush: 0.9, wet: 0.2, pale: 0 }); return { kind: 'worse' };
     case 'better': if (p.arrest || p.base.loc === 'A') return null; p.base.loc = UP[p.base.loc]; return { kind: 'better' };
     case 'say': return p.arrest || p.loc !== 'A' || (p.block && !p.block.mild) ? null : { kind: 'say', say: e.say[Math.floor(p.time) % e.say.length] };
     case 'severe': if (!p.block?.mild) return null; if (p.did.has('cough') && p.block.need < 17) { p.block = null; p.cleared = true; return { kind: 'cleared' }; } p.block.mild = false; return { kind: 'severe' };
+    case 'sign': return p.arrest ? null : { kind: 'sign', seen: e.seen }; // something new can be seen
     case 'ease': relieve(p, e.id, e.most, e.over); return null;
   }
   return null;

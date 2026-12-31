@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { nextStep, PHASES } from './tutorial.js';
 import { aspirinOut, nitroOut } from './rights.js';
 import { start as startTag } from './mci.js';
-import { mark, CASES, isTrauma, lookAt, oriented } from './debrief.js';
+import { gone, mark, CASES, isTrauma, lookAt, oriented } from './debrief.js';
 import { isLarge } from './treat.js';
 import { SPOTS, MIDDLE, areaKeys } from './regions.js';
 import { REGION_NAME } from './data.js';
@@ -34,7 +34,7 @@ export function createGuide(G) {
       call: S.call, calling: G.npcs.some((n) => n.job?.type === 'call' || n.job?.task === 'radio' || n.queue?.some((j) => j.task === 'radio')), aed: a && { on: a.on, state: a.state, pads: S.pads.length, prep: inTheWay(sit.chest, S.prep), plan: padPlan(sit.chest) },
       head: !!hold('head'), looking: /head|face/.test(hold('look')?.region ?? '') || hold('look')?.what === 'mouth', lookingAt: hold('look')?.region, mouthView: hold('look')?.what === 'mouth', mask: !!hold('mask'), cpr: hold('cpr') && { n: hold('cpr').total }, blow: hold('blow') && { how: hold('blow').tech === 'blows' ? 'back' : hold('blow').tech, n: hold('blow').n }, bagging: !!(hold('mask') || hold('bvm')),
       angry: S.angry && !S.angry.over && { id: S.angry.n.id, name: G.nName(S.angry.n), hostile: S.angry.temper === 'hostile', backed: S.angry.backed, police: S.angry.police }, lash: S.lash && !S.lash.done && { calm: S.lash.calm, hands: S.holds.some((h) => h.hands) },
-      trauma: isTrauma(sit), look: lookAt(sit), oriented: oriented(S.events), out: { aspirin: aspirinOut(sit), nitro: nitroOut(sit) }, standing: S.pose === 'stand', lungs: G.lungsOn?.() && S.level === 'mfr', sized: S.sized === 'opa', capped: !!hold('cap')?.pressed && !hold('cap').down,
+      trauma: isTrauma(sit), gone: gone(sit), look: lookAt(sit), oriented: oriented(S.events), out: { aspirin: aspirinOut(sit), nitro: nitroOut(sit) }, standing: S.pose === 'stand', lungs: G.lungsOn?.() && S.level === 'mfr', sized: S.sized === 'opa', capped: !!hold('cap')?.pressed && !hold('cap').down,
       wrist: G.inCar() ? 'L' : ['L', 'R'].sort((a, b) => hurt(a) - hurt(b) || (G.player.x >= 0 ? 1 : -1) * (a === 'L' ? -1 : 1))[0], nitroWait: sit.before?.n && !did('nitro') ? 300 - sit.before.ago * 60 - (S.t - (S.events.find((e) => e.id === 'arrived')?.t ?? S.t)) : 0,
       puffer: hold('puffer') && { steps: hold('puffer').steps, pressed: !!hold('puffer').pressed, n: hold('puffer').n }, also: (sit.also ?? []).map((x) => { const r = (x.wound ?? x.injury).region, D = P.dressings[r]; return { wound: x.wound && { rate: x.wound.rate }, kind: x.injury?.kind, region: r, pad: !!D?.pad, wrap: !!D?.wrap, found: G.bare(r) || felt(r), pressed: S.events.some((e) => /^(pressure|dressing)$/.test(e.id) && e.region === r), held: !!(S.splints[r] || S.slings[r.at(-1)] || S.events.some((e) => e.id === 'pad' && e.region === r)) }; }),
       mci: M && { at: M.at, since: seenAt.t, right: startTag(P, { walks: sit.walks }), list: M.list.map((x) => ({ tag: x.tag, gathered: !!(x.gathered || x.goal), d: Math.hypot(x.h.pos.x - G.player.x, x.h.pos.z - G.player.z) })) },

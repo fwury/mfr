@@ -14,6 +14,8 @@ Heart attack, angina, cardiac arrest, electrocution, stroke, TIA, asthma, COPD, 
 ## To add
 
 ### Batch 1: trauma
+**Built** in `src/more/trauma.js`: 37 conditions. **Not in yet:** helmets.
+
 | Scenario | What shows it | Level |
 |---|---|---|
 | Flail chest | A section of ribs moving the wrong way | Both; named at MFR |
@@ -35,6 +37,8 @@ Heart attack, angina, cardiac arrest, electrocution, stroke, TIA, asthma, COPD, 
 | Sprains and strains, including the back | Swelling, or nothing at all | Both |
 
 ### Batch 2: eyes, burns, small emergencies
+**Built** in `src/more/eyes.js`: 13 conditions. Something stuck in the ear can't be seen, only described.
+
 | Scenario | What shows it | Level |
 |---|---|---|
 | Grit in the eye | Watering, a speck | Both |
@@ -47,6 +51,8 @@ Heart attack, angina, cardiac arrest, electrocution, stroke, TIA, asthma, COPD, 
 | Bleeding from the ear; something stuck in the ear or nose | The ear, up close | Both |
 
 ### Batch 3: medical
+**Built** in `src/more/medical.js`: 11 conditions. Shock from an allergy is the anaphylaxis call, and shock from a spinal injury is the neck cord injury in batch 1.
+
 | Scenario | What shows it | Level |
 |---|---|---|
 | Heart attack without chest pain | Jaw or back ache, nausea, breathless | Both |
@@ -60,6 +66,8 @@ Heart attack, angina, cardiac arrest, electrocution, stroke, TIA, asthma, COPD, 
 | Scuba-diving illness | Joint pain, numbness after a dive | Both; high-flow oxygen at MFR |
 
 ### Batch 4: environment, bites and stings
+**Built** in `src/more/outdoors.js`: 14 conditions. **Not in:** jellyfish (no travel setting) and lightning striking several people at once.
+
 | Scenario | What shows it | Level |
 |---|---|---|
 | Heat cramps | Tight calf or belly | Both |
@@ -74,6 +82,8 @@ Heart attack, angina, cardiac arrest, electrocution, stroke, TIA, asthma, COPD, 
 | Human bite | The wound | Both |
 
 ### Batch 5: poisoning
+**Built** in `src/more/poison.js`: 9 conditions. Every one is an accident; none is self-inflicted.
+
 | Scenario | What shows it | Level |
 |---|---|---|
 | Swallowed corrosive, medicine, plant or berries, detergent pod | Containers, burns around the mouth | Both |

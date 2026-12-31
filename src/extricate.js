@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 
 /** Places with something that could really catch fire, and what it is. */
-export const BLAZE = { fair: 'a food stall’s fryer', concert: 'a generator', park: 'a barbecue', street: 'a garbage bin', home: 'the stove', hall: 'a chafing dish', trail: 'dry brush', waterfront: 'a barbecue', backyard: 'a barbecue', highpark: 'a barbecue', carnival: 'a food stall’s fryer', exhibition: 'a food stall’s fryer', queenwest: 'a garbage bin', kensington: 'a garbage bin', chinatown: 'a garbage bin', village: 'a garbage bin', skatepark: 'a garbage bin' };
+export const BLAZE = { fair: 'a food stall’s fryer', concert: 'a generator', park: 'a barbecue', street: 'a garbage bin', home: 'the stove', hall: 'a chafing dish', trail: 'dry brush', waterfront: 'a barbecue', queenwest: 'a garbage bin', kensington: 'a garbage bin', carnival: 'a food stall’s fryer', exhibition: 'a food stall’s fryer', foodcourt: 'a fryer', condo: 'the stove', gurdwara: 'the kitchen stove', greathall: 'a chafing dish', highpark: 'a barbecue', rouge: 'dry brush', backyard: 'a barbecue', chinatown: 'a garbage bin', village: 'a garbage bin', skatepark: 'a garbage bin' };
 /** A fire starts small and spreads until about 3 minutes. at: seconds since you reached them. */
 export const START = 0.45, MOST = 2.5, SPREAD = 0.017, SAFE = MOST + 1.9;
 export const reach = (at) => Math.min(MOST, START + Math.max(0, at) * SPREAD);
@@ -12,7 +12,7 @@ export function trapFor(sit, r) {
   return stuck && BLAZE[sit.place] && !sit.refuses && !/^(smoke|burn|fumes|drowning|electric)$/.test(sit.condition) && n < (sit.chance ?? 0.07) ? { kind: 'blaze', what: BLAZE[sit.place], side } : null;
 }
 /** Someone still in the driver's seat after a crash. jam: the door needs a second, harder pull. stuck: the buckle won't let go, so the belt has to be cut. fire: it starts under the hood, and spreads. */
-export const carFor = (sit, r) => { const a = [r(), r(), r()]; return { kind: 'car', jam: a[0] < 0.35, stuck: a[1] < 0.3, fire: a[2] < 0.35 }; };
+export const carFor = (sit, r) => { const a = [r(), r(), r()]; return { kind: 'car', jam: a[0] < 0.35, stuck: a[1] < 0.3, fire: a[2] < 0.35 && !sit.refuses }; };
 /** A hood fire has more to get through before it reaches the seats. */
 export const HOOD = 0.6;
 /** Ways round a car to its driver's door, for someone at x, z. The car is around the origin, with its front to +z and that door on the +x side. */

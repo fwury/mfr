@@ -53,9 +53,20 @@ export const COVERAGE = {
   'Concussion': 'concussion', 'Open chest wound': 'openChest', 'Rib fracture': 'ribs', 'Tension pneumothorax': 'ribs', 'Pelvic fracture': 'hip struck', 'Collarbone or shoulder': 'shoulder', 'Upper arm': 'humerus', 'Forearm or wrist': 'wrist', 'Finger': 'finger', 'Femur': 'femur', 'Knee': 'knee', 'Lower leg': 'leg', 'Ankle': 'ankle',
   'Angina': 'angina', 'Heart attack': 'mi', 'Stroke': 'stroke', 'TIA': 'tia', 'Asthma': 'asthma', 'COPD': 'copd', 'Mild allergic reaction': 'allergy', 'Anaphylaxis': 'anaphylaxis', 'Diabetic emergency': 'sugar highSugar', 'Seizure': 'seizure aura', 'Opioid emergency': 'opioid', 'Hypothermia': 'hypothermia', 'Frostbite': 'frostbite', 'Heat illness': 'exhaustion heatstroke',
   'Poisoning, swallowed': 'overdoseHome drunk', 'Poisoning, inhaled': 'fumes chlorine', 'Poisoning, absorbed': 'pesticide', 'Poisoning, injected': 'opioid', 'Fainting': 'faint', 'Bites': 'bite', 'Stings': 'allergy anaphylaxis', 'Abdominal pain': 'belly', 'Panic attack': 'panic', 'Assault': 'assault', 'Gunshot and stab wounds': 'gunshot stab', 'Tension pneumothorax, plain to see': 'tension',
+  // docs/scenarios.md, batch 1
+  'Flail chest': 'flail', 'Collapsed lung and blood in the chest': 'pneumo hemo', 'Breastbone and shoulder blade': 'sternum scapula', 'Blast': 'blast', 'Cuts, scrapes and punctures': 'gash scrape nailFoot', 'Deep bruising': 'bruising', 'Face': 'jaw cheek noseBreak', 'Pressure inside the skull': 'icp', 'Lost feeling or movement': 'cordNeck cordBack', 'Broken pelvis': 'pelvis',
+  'Open fractures': 'openBreak', 'Elbow, wrist, hand, foot, toe and kneecap': 'elbow colles handBreak footBreak toe kneecap', 'Dislocations': 'dislocShoulder dislocElbow dislocFinger dislocKneecap', 'Sprains and strains': 'sprain backStrain', 'Parts cut off or torn back': 'limbLost limbPartly scalp skinFlap', 'Hand, up close': 'splinter fishHook nailPinch',
+  // batch 2
+  'Eyes': 'grit eyeCut eyelid eyeBlow eyeOut flashEyes', 'Sunburn': 'sunburn sunBlister', 'Critical burns': 'airwayBurn ringBurn bigBurn', 'Ear': 'earBleed stuckIn',
+  // batch 3
+  'Heart': 'quietMi heartFailure highPressure', 'Shock from other causes': 'shockHeart shockInfection', 'Vomiting blood': 'giBleed', 'Unusual seizures': 'focalSeizure longSeizure', 'Severe abdominal pain': 'bellyPain', 'Hyperventilation': 'hyper', 'Diving sickness': 'bends',
+  // batch 4
+  'Heat cramps': 'cramps', 'Hypothermia in stages': 'coldMild coldSevere', 'Cold skin': 'frostnip deepFrost trenchFoot', 'Lightning': 'lightning lightningHurt', 'Stings, ticks and leeches': 'beeSting wasps tick leech', 'Snakebite': 'snake', 'Human bite': 'humanBite',
+  // batch 5
+  'Swallowed by accident': 'corrosive wrongPills berries detergent', 'Injected by accident': 'injected', 'Alcohol and drugs': 'alcohol stimulants edible', 'Poison ivy': 'ivy',
 };
 test('every condition in the scope can come up, at both levels, and has something to do for it', () => {
-  const seen = { sfa: new Set(), mfr: new Set() }, recent = { sfa: [], mfr: [] }; for (let i = 0; i < 9000; i++) { const level = i % 2 ? 'sfa' : 'mfr', x = roll({ seed: i * 6151, level, recent: recent[level] }); recent[level].push(x); seen[level].add(x.condition); }
+  const seen = { sfa: new Set(), mfr: new Set() }, recent = { sfa: [], mfr: [] }; for (let i = 0; i < 24000; i++) { const level = i % 2 ? 'sfa' : 'mfr', x = roll({ seed: i * 6151, level, recent: recent[level] }); recent[level].push(x); seen[level].add(x.condition); }
   for (const [name, ids] of Object.entries(COVERAGE)) for (const id of ids.split(' ')) { assert.ok(CONDITIONS[id], `${name}: ${id}`); assert.ok(homes(id).length); assert.ok(CASES[id].care.length, id); assert.ok(seen.sfa.has(id) && seen.mfr.has(id), `${id} never came up`); assert.ok(!CASES[id].later?.some((x) => !/ASA|Naloxone/.test(x)), id); }
   const used = new Set(Object.values(COVERAGE).flatMap((x) => x.split(' '))); for (const id in CONDITIONS) assert.ok(used.has(id) || ['stairs', 'sled'].includes(id), `${id} isn’t on the list`); assert.ok(Object.keys(LEFT_OUT).length);
 });

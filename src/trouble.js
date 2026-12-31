@@ -1,6 +1,7 @@
 // Trouble at the scene: an upset or violent bystander, a patient who lashes out, and dangers that start during the call. No graphics, so it can be tested on its own.
 // Rules: docs/scope.md, section 3: control a danger if it's safe to, otherwise stay back and call for the right service.
 import { levelOf } from './hard.js';
+import { MORE } from './more/index.js';
 
 /* ---------- what will happen ---------- */
 /** Confused people can lash out when they're touched. */
@@ -11,7 +12,7 @@ const RATE = { easy: 0, standard: 1, hard: 3 }, LATE = { stove: 'fire', electric
 export function plan(sit, r, want = {}) {
   const k = RATE[sit.difficulty] ?? 1, a = r(), b = r(), c = r(), t = 50 + r() * 150, u = 40 + r() * 110, v = 60 + r() * 140, bad = r() < (ROUGH.has(sit.condition) ? 0.8 : 0.35), h = (sit.hazards ?? []).find((x) => LATE[x]);
   const angry = want.angry !== undefined ? want.angry && { at: t, temper: want.angry } : a < (ROUGH.has(sit.condition) ? 0.13 : 0.06) * k ? { at: t, temper: bad ? 'hostile' : 'worried' } : null;
-  const lash = want.lash !== undefined ? want.lash && { at: u } : CONFUSED.has(sit.condition) && /[AV]/.test(sit.base.loc) && !sit.arrest && b < 0.13 * k ? { at: u } : null;
+  const lash = want.lash !== undefined ? want.lash && { at: u } : (CONFUSED.has(sit.condition) || MORE[sit.condition]?.confused) && /[AV]/.test(sit.base.loc) && !sit.arrest && b < 0.13 * k ? { at: u } : null;
   const late = h && !['burn', 'smoke', 'electric', 'electricBurn', 'crush'].includes(sit.condition) && (want.late ?? c < 0.25 * k) ? { at: v, hazard: h, kind: LATE[h] } : null;
   return angry || lash || late ? { ...(angry && { angry }), ...(lash && { lash }), ...(late && { late }) } : null;
 }

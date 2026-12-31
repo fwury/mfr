@@ -14,9 +14,9 @@ const WHY = {
  * Rolled once for every patient, so the answers never show who has a problem.
  * noAsa: why aspirin is ruled out. before: their own nitroglycerin already taken. tag: what's on their pharmacy label.
  */
-export function safety(id, meds, r) {
+export function safety(id, meds, r, always = null) {
   const roll = r(), heart = /^(mi|angina)$/.test(id), pick = (a) => a[Math.floor(r() * a.length)];
-  const noAsa = heart ? (roll < 0.06 ? 'gi' : roll < 0.09 ? 'clot' : roll < 0.15 ? 'taken' : roll < 0.18 ? 'injury' : null) : null;
+  const noAsa = heart ? (roll < 0.06 ? 'gi' : roll < 0.09 ? 'clot' : roll < 0.15 ? 'taken' : roll < 0.18 ? 'injury' : null) : always;
   const n = r(), ago = r(), before = meds?.nitro && heart ? (n < 0.07 ? { n: 3, ago: 6 } : n < 0.4 ? { n: 1, ago: ago < 0.3 ? 2 : 8 + Math.floor(ago * 8) } : { n: 0 }) : { n: 0 };
   const l = r(), tag = { name: l < 0.05 ? pick(OTHERS) : null, exp: l > 0.95 ? '2023-05' : `202${8 + Math.floor(r() * 2)}-0${1 + Math.floor(r() * 9)}` };
   const say = { bleed: 'No, nothing like that.', injury: 'No.', taken: 'No, none today.' };

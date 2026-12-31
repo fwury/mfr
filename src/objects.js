@@ -13,6 +13,8 @@ export function stuck(kind) {
 /** Small splinters for an eye. */
 export const splinter = (kind) => { const o = stuck(kind); o.scale.setScalar(0.34); return o; };
 export const finger = () => G(at(mesh(new THREE.CapsuleGeometry(0.0085, 0.048, 6, 14), std('#c58f73', { roughness: 0.55 })), 0, 0.0085, 0, 0, 0, Math.PI / 2), at(mesh(new THREE.SphereGeometry(0.006, 14, 8).scale(1, 0.35, 0.8), std('#e6c3b0', { roughness: 0.25 })), 0.026, 0.0155, 0), at(mesh(new THREE.CylinderGeometry(0.0084, 0.0084, 0.003, 14), std('#5a0f10', { roughness: 0.3 })), -0.0325, 0.0085, 0, 0, 0, Math.PI / 2));
+/** Something wrapped up in a towel by whoever found it. What's inside is never shown. */
+export const bundle = () => { const m = std('#d9d4c8', { roughness: 0.95 }), r = std('#7d2a24', { roughness: 0.95 }); return G(mesh(box(0.3, 0.09, 0.17, 0.04), m, 0, 0.045, 0), at(mesh(box(0.2, 0.03, 0.18, 0.014), m), 0.03, 0.088, 0.004, 0, 0.3, 0.05), at(mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.002, 18), r), -0.08, 0.0915, 0.02)); };
 export const tooth = () => { const m = std('#f1ead8', { roughness: 0.22 }); return G(mesh(box(0.0085, 0.0095, 0.006, 0.002), m, 0, 0.004, 0), at(mesh(new THREE.ConeGeometry(0.0036, 0.013, 10), std('#e2cfa6', { roughness: 0.5 })), 0, 0.004, 0.0085, Math.PI / 2)); };
 /** Their own bag: the same one in every call. */
 export function backpack() {

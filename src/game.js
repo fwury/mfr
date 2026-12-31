@@ -33,7 +33,7 @@ import { incident, TAG, ORDER, start as startTag } from './mci.js';
 import { createMCI } from './mciplay.js';
 import { hit, sweep, airflow, isLarge, giveMed, puffGrade, relieve, cool, warmUp, MEDS } from './treat.js';
 import { refusalReply, stance, isHands, QUIT } from './refuse.js';
-import { stuck, splinter, finger, tooth, backpack, crumb } from './objects.js';
+import { stuck, splinter, bundle, finger, tooth, backpack, crumb } from './objects.js';
 import { KIT, TASKS, kitName, obstacle, oxygenOrder, pushing, pace } from './partner.js';
 import { OXYGEN, bloodPressure } from './sim.js';
 import { PLACES, POSE, SEATED, UP, roll, askPrompt, readAnswer, answer, homes, CONDITIONS } from './situations.js';
@@ -103,7 +103,7 @@ async function stage(sit) {
 }
 /** Someone of the right age, dressed for the weather. */
 async function dressed(sit) {
-  const swim = /drowning|dive/.test(sit.condition), ok = (p) => !swim || !/suit|jacket|sweater|overalls/.test(p.look.clothes.map((c) => c.id).join(' '));
+  const swim = /drowning|dive|bends/.test(sit.condition), ok = (p) => !swim || !/suit|jacket|sweater|overalls/.test(p.look.clothes.map((c) => c.id).join(' '));
   let p; for (let i = 0; i < 40; i++) { p = makePerson({ sex: sit.sex, age: sit.age }); if (ok(p)) break; } await loadLook(p.look); return p;
 }
 /** On the practice ground, everything your level carries is already laid out. */
@@ -362,13 +362,24 @@ const techOn = (id) => ({ hold: getHold('head'), tilt: getHold('airway')?.how ==
 function bodyRows(r) {
   const k = kind(r), worn = !['head', 'face', 'neck', 'hand'].includes(k) && S.exposed[r] !== 'cut' && (!bare(r) || S.exposed[r]), what = worn && patient.garment(r).what;
   const names = { expose: worn && (k === 'foot' ? (S.exposed[r] ? 'Put the shoe back on' : 'Take off the shoe') : S.exposed[r] ? 'Cover it again' : EASY.includes(k) && (torso(r) ? 'Lift the shirt' : k === 'shin' ? 'Roll up the pant leg' : 'Roll up the sleeve')), cut: worn && `Cut the ${what} off`, item: S.item && `Use the ${ITEM_NAME[S.item].toLowerCase()}` };
-  return [...techniquesFor(k).map(([id, label, key]) => { const on = techOn(id); return [label, on ? () => endHold(on) : () => technique(id), !!on, id, key]; }), ...ACTIONS.map(([id, label, key]) => [id in names ? names[id] : label, () => act(id), false, id, key]).filter((x) => x[0]), ...gear.rows(r).map((x, i) => [...x, '89V'[i]]), ...(mci.on() ? [['Triage tag', openTags, false, 'flag', '0']] : [])];
+  return [...techniquesFor(k).map(([id, label, key]) => { const on = techOn(id); return [label, on ? () => endHold(on) : () => technique(id), !!on, id, key]; }), ...ACTIONS.map(([id, label, key]) => [id in names ? names[id] : label, () => act(id), false, id, key]).filter((x) => x[0]), ...gear.rows(r).map((x, i) => [...x, '89V'[i]]), ...(clung(r) ? [['Get it off', getOff, false, 'pad', 'L']] : []), ...(mci.on() ? [['Triage tag', openTags, false, 'flag', '0']] : [])];
 }
 /** A hand's width from a wound is on the wound, even where the edge of an arm becomes the shoulder. */
 function onWound(t, id) {
   if (!t?.p || !(/^(press|look)$/.test(id) || (id === 'item' && /^(gauze|dressing|abdominal|bandaid|pressure|roller|wipe)/.test(S.item)))) return t; let best = null, d = 0.085;
   for (const w of wounds()) if (w.pt && w.region !== t.region) { const q = patient.surfaceWorld(w.pt), l = q.distanceTo(t.p); if (l < d) { d = l; best = { ...t, region: w.region, p: q }; } }
   return best ?? t;
+}
+/** Something still in the skin or holding on to it: { kind } of mark, if it's on this part. */
+const clung = (r) => P.mark?.region === r && bare(r) && GETOFF[P.mark.kind] && P.seen?.marks.find((m) => m.kind === P.mark.kind);
+const GETOFF = {
+  stinger: [['Scrape it off sideways with a card', true], ['Pinch it and pull it out', false]],
+  tick: [['Grip it close to the skin and pull straight out', true], ['Twist it off', false], ['Hold a match to it', false]],
+  leech: [['Slide a fingernail under each end', true], ['Pull it straight off', false], ['Pour salt on it', false]],
+};
+function getOff() {
+  const r = P.mark.region, m = clung(r); if (!m) return;
+  near(r, () => choose('Get it off', GETOFF[m.kind].map(([t, good]) => [t, 'pad', () => task('Getting it off', good ? 2.2 : 1.2, good ? 12 : 5, 2, () => { m.kind = P.mark.kind === 'stinger' ? 'sting' : 'puncture'; if (m.kind === 'puncture') m.r = 0.007; patient.setSeen(P.seen, MARKS); sfx.cloth(); ouch(r, !good); log('removed', t, { region: r, good, what: P.mark.kind }); })])));
 }
 function act(id) {
   if (id === 'item' && !S.item) return openBag();
@@ -819,7 +830,7 @@ function useItem(id, r, p) {
     if (/head|face|neck/.test(r)) { p.group.position.set(0, 0, w.z); patient.over.neck = [0.28, 0, 0]; log('pad', 'Placed the jacket under the head'); } else { p.group.position.set(w.x + 0.2 * Math.sign(w.x || 1), 0, w.z); log('pad', `Used the jacket to support the ${name}`, { region: r }); }
   });
   if (id === 'bottle') {
-    if (kind(r) === 'face') return choose('Water bottle', [['Give them a drink', 'pad', () => drink('water')], ['Pour it over the eyes and face', 'pad', () => { const t = S.t; sfx.pour(); task('Rinsing the eyes and face', 2.4, 90, 1, () => { log('eyewash', 'Rinsed the eyes and face with water', { t }); if (S.sit?.mark?.kind === 'splash') { P.rinsed = true; relieve(P, 'eyes', 0.5, 120); } }); }]]);
+    if (kind(r) === 'face') return choose('Water bottle', [['Give them a drink', 'pad', () => drink('water')], ['Pour it over the eyes and face', 'pad', () => { const t = S.t; sfx.pour(); task('Rinsing the eyes and face', 2.4, 90, 1, () => { log('eyewash', 'Rinsed the eyes and face with water', { t }); if (P.seen?.eyeMarks) { for (const e of Object.values(P.seen.eyeMarks)) e.speck = 0; patient.setSeen(P.seen, MARKS); } if (S.sit?.mark?.kind === 'splash' || S.sit?.condition === 'grit') { P.rinsed = true; relieve(P, 'eyes', 0.5, 120); } }); }]]);
     if (!bare(r)) return no('There’s clothing in the way.');
     const t = S.t; sfx.pour(); return task('Pouring water over it', 2, 60, 1, () => { log('rinse', `Rinsed the ${name}`, { region: r, t }); if (wounded(r)) woundAt(r).spread = 0.1; if (S.sit?.mark?.region === r) relieve(P, 'rinse' + (P.rinses = (P.rinses ?? 0) + 1), 0.25, 60); });
   }
@@ -899,14 +910,14 @@ const lying = () => ({ side: S.pose === 'curled' || /side|recovery/.test(S.pose)
 const turned = (kind, text, more) => S.turns.push({ t: S.t, kind, text, s: snapshot(P), ...lying(), ...more });
 /** Things that belong to this call: marks, stuck objects, and where the course starts. */
 function fitOut(o) {
-  startCourse(P, o); if (o.mark) { P.mark = { ...o.mark, pt: patient.surface(o.mark.region) }; patient.setMark(P.mark); }
-  if (o.wound?.object) patient.attach('object', P.wound.pt.rest, o.wound.at === 'eye' ? splinter(o.wound.object) : stuck(o.wound.object), { sink: o.wound.object === 'bowel' ? 0 : 0.004, tilt: o.wound.object === 'bowel' ? 0 : 0.35 });
+  startCourse(P, o); if (o.mark) { P.mark = { ...o.mark, pt: o.mark.at ? { region: o.mark.region, rest: o.mark.at } : patient.surface(o.mark.region) }; if (!o.mark.skin) patient.setMark(P.mark); }
+  if (o.wound?.object && !/hook|eyeball/.test(o.wound.object)) patient.attach('object', P.wound.pt.rest, o.wound.at === 'eye' ? splinter(o.wound.object) : stuck(o.wound.object), { sink: o.wound.object === 'bowel' ? 0 : 0.004, tilt: o.wound.object === 'bowel' ? 0 : 0.35 });
   if (o.part === 'finger') { patient.loseFinger(o.wound.region.at(-1)); }
 }
 /** Their own bag is there in every call. A finger or a tooth only when there's one to find. */
 function theirThings(sit) {
   S.theirs = { ...Object.fromEntries(Object.entries(sit.meds ?? {}).map(([k]) => [k, MEDS[k].count])) }; const p = world.near(-1.3, 1.15, 0.22, 1.1); prop('theirs', 'Their bag', backpack(), p.x, p.z, 0.8, world.height(p.x, p.z)).use = openTheirs;
-  if (!sit.part) return; const q = world.near(0.9, 1.35, 0.06, 0.85), it = prop('part', sit.part === 'finger' ? 'Finger' : 'Tooth', sit.part === 'finger' ? finger() : tooth(), q.x, q.z, 1.1, world.height(q.x, q.z)); it.use = () => carePart(sit.part, it);
+  if (!sit.part) return; const q = world.near(0.9, 1.35, 0.06, 0.85), it = prop('part', { finger: 'Finger', limb: 'Bundled towel' }[sit.part] ?? 'Tooth', ({ finger, limb: bundle }[sit.part] ?? tooth)(), q.x, q.z, 1.1, world.height(q.x, q.z)); it.use = () => carePart(sit.part, it);
 }
 /** They fall, or slide down, onto clear ground. */
 function drop(pose, hard = true) {
@@ -953,7 +964,7 @@ function giveWay() {
 /** Agonal breathing: a gasp every several seconds, with no pulse. It fades over a minute or two. */
 function gasping(secs) { P.gasps = S.t + secs; turned('gasp', 'They gasped now and then, but weren’t breathing'); }
 function happened(e) {
-  if (e.kind === 'vomit') { sfx.retch(); S.mouthUntil = S.t + 2.4; patient.flinch('neck'); const m = patient.mark('mouth'), up = lying().up; puddle.position.set(m.x + (up ? 0 : lying().side ? 0.14 * Math.sign(m.x || 1) : 0.13), 0.006, m.z + (up ? 0.42 : 0.03)); puddle.position.y = 0.007; puddle.scale.set(0.17, 1, 0.14); puddle.visible = true; turned('vomit', 'They vomited', { choking: e.choking }); if (P.loc === 'A') setTimeout(() => patientSays(rand(['Ugh… sorry.', 'Oh… I feel awful.'])), 2600); return bystander(['Oh no, they’re throwing up!', 'Eww… are they alright?']); }
+  if (e.kind === 'vomit') { sfx.retch(); S.mouthUntil = S.t + 2.4; patient.flinch('neck'); const m = patient.mark('mouth'), up = lying().up; puddle.position.set(m.x + (up ? 0 : lying().side ? 0.14 * Math.sign(m.x || 1) : 0.13), 0.006, m.z + (up ? 0.42 : 0.03)); puddle.position.y = 0.007; puddle.scale.set(0.17, 1, 0.14); puddle.visible = true; puddle.material.color.set(e.blood ? '#5a1410' : '#8f7c46'); turned('vomit', 'They vomited', { choking: e.choking }); if (P.loc === 'A') setTimeout(() => patientSays(rand(['Ugh… sorry.', 'Oh… I feel awful.'])), 2600); return bystander(['Oh no, they’re throwing up!', 'Eww… are they alright?']); }
   if (e.kind === 'seize') { sfx.cry(); drop('supine'); patient.lidHold = 0; turned('seize', 'A seizure started'); return bystander(['What’s happening to them?!']); }
   if (e.kind === 'fitEnd') return turned('fitEnd', 'The seizure stopped');
   if (e.kind === 'arrest') { turned('arrest', ''); if (S.sit.seed % 20 < 11) gasping(45 + (S.sit.seed % 50)); return drop('supine'); }
@@ -972,7 +983,7 @@ function noises(dt) {
   S.hear = (S.hear ?? 0) - dt; const id = S.sit.condition, close = reachable(regionPos('head'), 4);
   P.gasping = P.arrest && P.gasps > S.t && !(P.block && !P.block.mild); if (P.gasping) { if (S.hear <= 0) { S.hear = 7 + (S.t % 4); breathV = 0.6; S.mouthUntil = S.t + 1.1; if (close) sfx.agonal(); } return; }
   if (P.fit > 0) { if (S.hear <= 0) { S.hear = 0.34; sfx.fit(); } return; }
-  if (S.hear > 0 || P.arrest || S.ended) return; S.hear = 3 + (S.t % 3);
+  if (S.hear > 0 || P.arrest || S.ended) return; S.hear = 3 + (S.t % 3); if (S.sit.auto && P.loc === 'V') patient.talk = 1.1; // lips smacking, with no words
   if (!close) return; if (P.block) return P.block.mild ? sfx.cough() : P.loc === 'A' && sfx.choke();
   if (P.loc !== 'U' && /^(smoke|chlorine)$/.test(id) && (P.eased ?? 0) < 0.6) { S.hear = 6 + (S.t % 6); return sfx.cough(); }
 }
@@ -1021,11 +1032,12 @@ function pinchNose() { if (startHold({ id: 'nose', hands: 1, short: 'pinching th
 function offRings() { const r = /^hand/.test(target()?.region) ? target().region : sideNear('hand'); task('Taking off rings and watch', 1.6, 12, 2, () => { log('jewel', `Took off rings and a watch from the ${REGION_NAME[r].toLowerCase()}`, { region: r }); if (hurt(r) || S.sit?.mark?.region === r) ouch(r, true); }); }
 /** Something's stuck in the wound, or showing through it. You can see it, so you can choose what to do about it. */
 function onObject(id, r) {
-  const w = P.wound, bowel = w.object === 'bowel', put = (text, more) => () => task('Placing the dressing', 1.6, 15, 2, () => { const n = (D(r).layers = (D(r).layers ?? 0) + 1); if (!more.wet || !bowel) D(r).pad = id; spend(id); sfx.cloth(); if (more.around && !bowel) { const c = w.pt.rest; for (const k of [-1, 1]) patient.addPad('ring' + k + n, { region: r, rest: [c[0], c[1] + 0.036 * k, c[2]] }, { radius: 0.024, layer: n + 2 }); w.rate *= 0.55; } else patient.addPad('pad' + r + n, w.pt, { radius: 0.062, layer: bowel ? 4 : n, color: more.wet ? '#d9dcd6' : undefined }); if (more.over && !bowel) ouch(r, true); log('dressing', text, { region: r, around: !!more.around, moist: !!more.wet }); });
-  choose(ITEM_NAME[id], [['Lay it over the top', 'pad', put(`Laid a dressing over the ${bowel ? 'open belly' : 'object'}`, { over: true })], ['Wet it, then lay it on loosely', 'pad', put('Laid a moist dressing on loosely', { wet: true })], ['Build it up around the sides', 'pad', put('Built up dressings around the sides', { around: true })],
-    [bowel ? 'Push it back in first' : 'Take the object out first', 'pad', () => task(bowel ? 'Pushing it back' : 'Pulling it out', 1.6, 8, 2, () => { patient.remove('object'); w.object = null; w.rate = w.rate * 2 + 150; w.spread = 0.3; ouch(r, true); bloody(); log('pull', bowel ? 'Pushed the bowel back in' : 'Pulled the object out', { region: r }); })]]);
+  const w = P.wound, bowel = /bowel|eyeball/.test(w.object), eye = w.object === 'eyeball', put = (text, more) => () => task('Placing the dressing', 1.6, 15, 2, () => { const n = (D(r).layers = (D(r).layers ?? 0) + 1); if (!more.wet || !bowel) D(r).pad = id; spend(id); sfx.cloth(); if (more.around && !bowel) { const c = w.pt.rest; for (const k of [-1, 1]) patient.addPad('ring' + k + n, { region: r, rest: [c[0], c[1] + 0.036 * k, c[2]] }, { radius: 0.024, layer: n + 2 }); w.rate *= 0.55; } else patient.addPad('pad' + r + n, w.pt, { radius: 0.062, layer: bowel ? 4 : n, color: more.wet ? '#d9dcd6' : undefined }); if (more.over && !bowel) ouch(r, true); log('dressing', text, { region: r, around: !!more.around, moist: !!more.wet }); });
+  choose(ITEM_NAME[id], [['Lay it over the top', 'pad', put(`Laid a dressing over the ${eye ? 'eye' : bowel ? 'open belly' : 'object'}`, { over: true })], ['Wet it, then lay it on loosely', 'pad', put('Laid a moist dressing on loosely', { wet: true })], ['Build it up around the sides', 'pad', put('Built up dressings around the sides', { around: true })],
+    [bowel ? 'Push it back in first' : 'Take the object out first', 'pad', () => task(bowel ? 'Pushing it back' : 'Pulling it out', 1.6, 8, 2, () => { patient.remove('object'); if (eye) { P.seen.eyeOut = null; patient.setSeen(P.seen, MARKS); } if (P.seen?.stuck) { P.seen.stuck = P.seen.stuck.filter((x) => x.kind !== 'hook'); patient.setSeen(P.seen, MARKS); } w.object = null; w.rate = w.rate * 2 + 150; w.spread = 0.3; ouch(r, true); bloody(); log('pull', eye ? 'Pushed the eye back in' : bowel ? 'Pushed the bowel back in' : 'Pulled the object out', { region: r }); })]]);
 }
 function carePart(what, it) {
+  if (what === 'limb') { const did = (text, good) => () => task('Looking after what’s in the towel', 2.2, 40, 2, () => { it.group.visible = false; log('part', text, { good }); }); return choose('Bundled towel', [['Put it straight into ice', 'pad', did('Put the severed part straight into ice', false)], ['Wrap it in damp gauze, seal it in a bag, keep the bag cool', 'pad', did('Wrapped the severed part, bagged it and kept it cool', true)], ['Wash it under the tap', 'pad', did('Washed the severed part', false)]]); }
   const f = what === 'finger', done = (text, good) => () => task(f ? 'Looking after the finger' : 'Looking after the tooth', 1.8, 25, 2, () => { it.group.visible = false; log('part', text, { good }); });
   choose(f ? 'Finger' : 'Tooth', f ? [['Put it straight into ice', 'pad', done('Put the finger straight into ice', false)], ['Wrap it in damp gauze, seal it in a bag, keep the bag cool', 'pad', done('Wrapped the finger, bagged it and kept it cool', true)], ['Wash it and put it in water', 'pad', done('Put the finger in water', false)]]
     : [['Scrub it clean', 'pad', done('Scrubbed the tooth clean', false)], ['Wrap it in dry tissue', 'pad', done('Wrapped the tooth in dry tissue', false)], ['Hold it by the crown and keep it in milk or damp gauze', 'pad', done('Kept the tooth moist, holding it by the crown', true)]]);
@@ -1463,13 +1475,13 @@ if (o.arrest) { P.arrest = true; P.loc = 'U'; P.o2 = 90; }
   { let person = o.person ?? patient.person; for (let i = 0; o.short && i < 60 && /long|bob|braid|bangs|pony/.test(person.look.hair ?? ''); i++) person = nextPerson(); // so the ears show
     patient?.dispose(); patient = new Human({ person, pose: poseOf(o.pose ?? 'supine') }); scene.add(patient.group); }
   const wr = o.wound?.region ?? o.wound, ij = o.injury?.region ?? o.injury;
-  if (o.wound) { P.wound = { region: wr, rate: o.wound.rate ?? o.rate ?? 230, spread: 0.16, pooled: 0, pt: patient.surface(wr, o.wound.at), at: o.wound.at, object: o.wound.object, open: o.wound.open }; P.wound.vessel = o.wound.vessel ?? vesselOf(P.wound.rate); patient.setWound(P.wound.pt); }
-  if (o.injury) { P.injury = { region: ij, kind: o.injury.kind ?? o.kind ?? 'fracture', pt: patient.surface(ij) }; }
+  if (o.wound) { P.wound = { region: wr, rate: o.wound.rate ?? o.rate ?? 230, spread: 0.16, pooled: 0, pt: o.wound.spot ? { region: wr, rest: o.wound.spot } : patient.surface(wr, o.wound.at), at: o.wound.at, object: o.wound.object, open: o.wound.open }; P.wound.vessel = o.wound.vessel ?? vesselOf(P.wound.rate); patient.setWound(P.wound.pt); }
+  if (o.injury) { P.injury = { region: ij, kind: o.injury.kind ?? o.kind ?? 'fracture', bone: o.injury.bone, pt: o.injury.at ? { region: ij, rest: o.injury.at } : patient.surface(ij) }; if (P.injury.bone && P.wound) { P.wound.pt = P.injury.pt = { ...P.wound.pt }; } }
   P.cuts = (o.also ?? []).filter((x) => x.wound).map(({ wound: w }) => ({ ...w, spread: 0.16, pooled: 0, pt: patient.surface(w.region), vessel: vesselOf(w.rate) })); P.wounds = wounds(); P.breaks = (o.also ?? []).filter((x) => x.injury).map(({ injury: i }) => ({ ...i, pt: patient.surface(i.region) }));
   P.injuries = injuries();
   P.tissue = { ...Object.assign({}, ...P.breaks.map((i) => tissueFor(i, { volume: o.volume }))), ...tissueFor(P.injury, { volume: o.volume, signs: o.injury?.signs }), ...structuredClone(o.tissue ?? {}) };
-  if (P.injury) { const t = P.tissue[feltAt(P.injury.pt.rest)[0]] ?? {}; patient.setInjury({ ...P.injury.pt, kind: ij === 'abdomen' ? 'bruise' : P.injury.kind, bend: Math.max(t.step ?? 0, t.loose ?? 0), swell: Math.max(0.3, t.swell ?? 0.6) }); }
-  P.seen = o.seen ? structuredClone(o.seen) : o.condition ? seenFor(o, { injury: P.injury, wound: P.wound, volume: P.volume, rest: [...P.cuts, ...P.breaks].map((x) => ({ wound: !!x.rate, pt: x.pt })) }) : { marks: [] }; if (o.open) P.seen.marks.push({ kind: 'bone', at: P.injury.pt.rest, r: 0.026, k: 1 });
+  if (P.injury && P.injury.kind !== 'strain') { const t = P.tissue[feltAt(P.injury.pt.rest)[0]] ?? {}; patient.setInjury({ ...P.injury.pt, kind: ij === 'abdomen' ? 'bruise' : P.injury.kind === 'dislocation' ? 'bruise' : P.injury.kind, bend: Math.max(t.step ?? 0, t.loose ?? 0), swell: Math.max(0.3, t.swell ?? 0.6) }); }
+  P.seen = o.seen ? structuredClone(o.seen) : o.condition ? seenFor(o, { skin: o.mark?.skin && (o.mark.at ? { rest: o.mark.at } : patient.surface(o.mark.region)), injury: P.injury, wound: P.wound, volume: P.volume, rest: [...P.cuts, ...P.breaks].map((x) => ({ wound: !!x.rate, pt: x.pt })) }) : { marks: [] }; if (o.open) P.seen.marks.push({ kind: 'bone', at: P.injury.pt.rest, r: 0.026, k: 1 });
   P.seen.flail = P.tissue.ribsL?.flail ? 'L' : P.tissue.ribsR?.flail ? 'R' : null; if (P.seen.eyes?.slight) P.seen.eyes = { [P.seen.eyes.slight]: 0.47 }; if (/long|bob|braid|bangs/.test(patient.look_.hair ?? '')) for (const m of P.seen.marks) if (m.to && Math.abs(m.at[0]) > 0.06) Object.assign(m, noseRun(m)); // under long hair, nobody could see it
   P.lungs = lungsFor(o, { seen: P.seen, tissue: P.tissue }); patient.setSeen(P.seen, MARKS); S.fluidKind = o.fluid;
   if (S.sit && o.condition) fitOut(o); puddle && (puddle.visible = false); S.mouthUntil = 0; S.agreed = S.saidNo = false; S.told = -99; S.began = S.signed = S.angry = S.lash = S.late = S.lateOff = null;

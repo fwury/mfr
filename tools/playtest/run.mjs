@@ -16,8 +16,9 @@ const TYPES = { '.html': 'text/html', '.jpg': 'image/jpeg', '.webp': 'image/webp
 const server = createServer(async (q, res) => { const p = normalize(q.url.split('?')[0]).replace(/^(\.\.[/\\])+/, ''); try { const f = p === '/' ? 'index.html' : p, b = await readFile(join(dir, f)); res.setHeader('content-type', TYPES[extname(f)] ?? 'application/octet-stream'); res.end(b); } catch { res.statusCode = 404; res.end(); } }).listen(0);
 const facts = (await build({ entryPoints: [join(here, 'facts.js')], bundle: true, format: 'iife', write: false })).outputFiles[0].text;
 const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--use-gl=angle', '--use-angle=swiftshader'] }), page = await browser.newPage({ viewport: { width: 1366, height: 768 }, ignoreHTTPSErrors: true });
+await page.addInitScript(() => localStorage.setItem('onscene.settings', JSON.stringify({ quality: 'low' }))); // nobody is looking, so draw as little as possible
 page.on('pageerror', (e) => console.log('ERROR', e.message));
-await page.goto(`http://localhost:${server.address().port}/#test`); await page.waitForFunction(() => window.__on && !document.getElementById('go').disabled, null, { timeout: 60000 });
+await page.goto(`http://localhost:${server.address().port}/#test`); await page.waitForFunction(() => window.__on && !document.getElementById('go').disabled, null, { timeout: 120000 });
 await page.evaluate(() => { window.__on.manual(true); window.__on.S.set.look = 'drag'; const later = window.setTimeout.bind(window); window.__st = later; window.setTimeout = (f, t, ...a) => later(f, (t || 0) / 12, ...a); });
 await page.click('#ground'); await page.addScriptTag({ content: facts }); for (const f of ['rescuer.js', 'follow.js']) await page.addScriptTag({ path: join(here, f) });
 let failed = 0;
