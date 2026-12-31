@@ -10,6 +10,7 @@ import { SPOTS, spotAt, spotName, spotKey, spotUnder, feltAt, along } from './re
 import { drawCloseup, SIZE } from './closeup.js';
 import { ui } from './ui.js';
 import * as PANEL from './panels.js';
+import { mark, gradeHandover, handoverPrompt, readHandover, snapshot, turning, MECHANISMS, PARTS as BODY, GIVEN, SKIN, RESPONSE } from './debrief.js';
 import * as audio from './audio.js';
 import * as V from './voice.js';
 import { scenePrompt, callPrompt, COVERS, noteCall, wrapUp, asksBack } from './talk.js';
@@ -42,7 +43,8 @@ const player = { x: 1.5, z: 3.7, yaw: 0.36, pitch: -0.24, eye: 1.62, kneel: fals
 const keys = new Set(), mouse = { x: innerWidth / 2, y: innerHeight / 2, in: true };
 let focus = null, walk = null, hover = null, fov = 62, zoom = null, yawSeen = new Set();
 
-const log = (id, text, extra = {}) => S.events.push({ id, t: S.t, text, ...extra });
+/** Every entry keeps the truth about the patient at that moment, for the debrief. The player never sees it during a call. */
+const log = (id, text, extra = {}) => S.events.push({ id, t: S.t, text, ...(S.sit && { s: snapshot(P, { head: !!getHold('head') || npcs.some((n) => n.job?.type === 'head' && n.at) }) }), ...extra });
 const flat = () => S.pose === 'supine' || S.pose === 'on their back';
 const alert = () => P.loc === 'A';
 const say = (t, who, cls, ms) => { if (who) { S.chat.push([who, t]); if (S.chat.length > 16) S.chat.shift(); } ui.say(t, who, cls, ms); };
@@ -59,7 +61,7 @@ const poseOf = (p) => (p === 'curled' ? sidePose(1) : POSES[p]);
 async function stage(sit) {
   const at = sit ?? PRACTICE, person = sit ? await dressed(sit) : nextPerson(), next = await createWorld(scene, renderer, at, { quality: S.set.quality }), old = world;
   hush(); hidePanels(); medics.forEach((m) => m.h.dispose()); medics = []; npcs.forEach((n) => n.h.dispose()); old?.dispose(); props.filter((p) => p.use || p.id === 'aed' || p.kit).forEach((p) => p.group.removeFromParent()); props = props.filter((p) => !p.use && p.id !== 'aed' && !p.kit);
-  world = next; S.sit = sit; Object.assign(S, { events: [], notes: [], call: null, ems: null, ended: false, over: false, aed: null, gloves: false, draft: null, walked: !sit, preset: null, fast: false }); document.body.classList.remove('down'); yawSeen = new Set(); sec = 0;
+  world = next; S.sit = sit; Object.assign(S, { events: [], notes: [], call: null, ems: null, ended: false, over: false, handing: null, turns: [], was: null, aed: null, gloves: false, draft: null, walked: !sit, preset: null, fast: false }); document.body.classList.remove('down'); yawSeen = new Set(); sec = 0;
   S.duty = sit?.level === 'mfr' && !!world.packs; S.kit = new Set(S.duty ? [] : ['bag']); S.left = !S.duty; partner = null;
   S.t = { morning: 9, evening: 19, night: 21 }[at.time] ? { morning: 9, evening: 19, night: 21 }[at.time] * 3600 + Math.floor((at.seed % 3000) + 120) : sit ? START + (at.seed % 5400) : START;
   if (patient) { resetPatient(sit ? { ...sit, person } : { person }); } else { patient = new Human({ person, pose: 'supine' }); scene.add(patient.group); }
@@ -81,7 +83,7 @@ async function dressed(sit) {
 }
 /** On foot, the bag is in your hand. It goes down beside you when you reach the patient. */
 function putBagDown() {
-  if (S.walked) return; S.walked = true; setOff(); for (const k of S.kit) unpack(k); if (S.kit.size) sfx.drop();
+  if (S.walked) return; S.walked = true; log('arrived', ''); setOff(); for (const k of S.kit) unpack(k); if (S.kit.size) sfx.drop();
   if (partner) { const s = player.x >= 0 ? -1 : 1; partner.home = world.near(0.95 * s, -0.95, 0.24, 1.05); partner.homeYaw = Math.atan2(-partner.home.x, -partner.home.z - 0.3); }
 }
 /** Each bag has its own place beside the patient, on the side you came from. */
@@ -123,7 +125,7 @@ function sendBack(k, quiet) {
 }
 /** Working on the patient: once in place, the clock runs, then they report. */
 function work(n, j, dt) {
-  const t = TASKS[j.task]; if (j.at === undefined) { j.at = S.t; j.said = false; if (t.keep) log(j.task === 'cpr' ? 'partnerCPR' : 'partner', `Your partner ${t.did}`); if (j.task === 'cpr' && P.loc !== 'U') { patient.flinch('chest'); } }
+  const t = TASKS[j.task]; if (j.at === undefined) { j.at = S.t; j.said = false; if (t.keep) log(j.task === 'cpr' ? 'partnerCPR' : 'partner', `Your partner ${t.did}`, { task: j.task }); if (j.task === 'cpr' && P.loc !== 'U') { patient.flinch('chest'); } }
   const s = S.t - j.at, off = S.aed && /analysing|armed/.test(S.aed.state); // hands off for the AED, as trained
   if (j.task === 'cpr') { j.q = off || !flat() ? 0 : pushing(s); if (j.q) { j.beat = (j.beat ?? 0) + dt * 1.83; if (j.beat >= 1) { j.beat -= 1; j.press = 1; sfx.compress(); } } j.press = Math.max(0, (j.press ?? 0) - dt * 5.5); patient.press = Math.sin(Math.min(1, j.press * 1.25) * Math.PI * 0.5) * 0.05 * (j.q > 0.6 ? 1 : 0.65); if (s > 135 && !j.said) { j.said = true; npcSay(n, 'My arms are getting tired.'); } return; }
   if (j.task === 'bvm') { if (off || !flat()) return; const gap = P.arrest ? 9 : 5.5; j.next ??= S.t + 2; if (S.t >= j.next) { j.next = S.t + gap; S.breaths = (S.breaths ?? 0) + 1; breathV = 1; sfx.breathIn(); } if (P.arrest && !j.wasOut && !j.said) { j.said = true; if (j.had) npcSay(n, 'I’ve lost the pulse.'); } if (!P.arrest) j.had = true; return; }
@@ -131,7 +133,7 @@ function work(n, j, dt) {
   if (j.task === 'oxygen') { putOxygenOn(j.o); npcSay(n, `Oxygen’s on, ${j.o.flow} litres.`); }
   else if (j.task === 'aedOn') { const a = S.aed; if (!bare('chest')) { const c = patient.cut('chest'); c.regions.forEach((x) => (S.exposed[x] = 'cut')); sfx.snip(); } if (!a.on) { a.on = true; sfx.beep(); a.prop.group.userData.screen.material.emissiveIntensity = 0.9; } for (const p of ['Upper right chest', 'Lower left side'].slice(S.pads.length)) { S.pads.push(p); patient.addAedPad('aed' + S.pads.length, p); } log('pads', 'Your partner put the AED pads on'); npcSay(n, 'Pads are on.'); aedReady(); }
   else if (j.task === 'radio') { if (!S.call?.sent) S.call = Object.assign(S.call ?? { told: {}, reports: [] }, { sent: S.t, by: n.id }); log('911', 'Your partner radioed for an ambulance'); npcSay(n, t.report(P)); }
-  else { const r = t.report(P); log('partnerReport', `Your partner ${t.did}: “${r}”`); npcSay(n, r); }
+  else { const r = t.report(P); log('partnerReport', `Your partner ${t.did}: “${r}”`, { task: j.task }); npcSay(n, r); }
   const q = n.queue.shift(); give(n, q ?? null);
 }
 function putOxygenOn(o) { P.oxygen = { device: o.device, flow: o.flow }; if (o.device !== 'cannula') { if (!S.maskOn && !patient.vis?.mask) patient.addMask(); } log('oxygen', `Oxygen on: ${OXYGEN[o.device].name}, ${o.flow} litres`, { ...P.oxygen }); }
@@ -168,7 +170,7 @@ function lower() {
 }
 function hurtBy(kind) {
   if (S.over || !S.running) return; S.over = true; S.fast = false; sfx.crash(); [...S.holds].forEach(endHold); S.task = null; ui.task(null); document.body.classList.add('down'); log('hurt', HURT[kind]);
-  setTimeout(() => S.over && report('This call is over', HURT[kind]), 1500);
+  setTimeout(() => S.over && finish(), 1500);
 }
 function build() {
   const sleeve = std('#29493e');
@@ -587,7 +589,7 @@ function compressions() {
   const ok = startHold({ id: 'cpr', hands: 2, short: 'doing compressions', label: 'Compressions', region: 'chest', keys: [['Space', 'Push down, once per compression'], ['R', 'Give a breath'], ['Enter', 'Keep this rhythm']], n: 0, total: 0, last: 0, gaps: [], q: 0, auto: false, press: 0, tick: 0, endLabel: 'Stop',
     place() { const p = patient.mark('sternum'); p.y -= patient.press; return [{ p }, { p: p.clone().add(new V3(0, 0.022, 0)), turn: 0.3 }]; },
     push() {
-      const now = performance.now() / 1000, gap = now - this.last; this.last = now; this.press = 1; this.total++; this.n++; sfx.compress();
+      const now = performance.now() / 1000, gap = now - this.last; this.last = now; this.press = 1; this.total++; this.n++; sfx.compress(); if (this.total === 1) log('cprStart', '');
       if (gap < 2) { this.gaps.push(gap); if (this.gaps.length > 12) this.gaps.shift(); }
       const rate = this.gaps.length > 3 ? 60 / (this.gaps.reduce((a, b) => a + b) / this.gaps.length) : 0;
       this.rate = rate; this.q = rate === 0 ? 0.5 : rate < 80 ? 0.35 : rate < 100 ? 0.75 : rate <= 122 ? 1 : 0.6;
@@ -711,7 +713,7 @@ function wrap(r, t, type, color) {
   const sp = Object.entries(S.splints).find(([k]) => k === r || (sideOf(k) === sideOf(r) && /thigh|knee|shin|foot/.test(k) && /thigh|knee|shin|foot/.test(r)));
   if (sp) sp[1].ties++;
   patient.addWrap('wrap' + r, r, { color, wide: type === 'broad' ? 0.01 : 0, layer: D(r).layers ?? 0, overSplint: !!sp });
-  log('bandage', `Tied a ${type === 'roller' ? 'roller' : 'broad'} bandage on the ${REGION_NAME[r].toLowerCase()}`, { region: r });
+  log('bandage', `Tied a ${type === 'roller' ? 'roller' : 'broad'} bandage on the ${REGION_NAME[r].toLowerCase()}`, { region: r, tight: chokeAt(P, (/thigh|knee|shin|foot/.test(r) ? 'foot' : 'hand') + sideOf(r)) > 0.5 });
   if (t > 0.85 && alert()) setTimeout(() => patientSays('That’s really tight.'), 900);
 }
 function sling(s, high) {
@@ -743,7 +745,7 @@ function drape() {
 }
 
 /* ================= AED ================= */
-function placeAED(x, z) { S.aed = { on: false, state: 'closed' }; const p = prop('aed', 'AED', aedUnit(), x, z, -0.6); S.aed.prop = p; }
+function placeAED(x, z) { S.aed = { on: false, state: 'closed' }; const p = prop('aed', 'AED', aedUnit(), x, z, -0.6); S.aed.prop = p; log('aedHere', ''); }
 function openAED() {
   const a = S.aed;
   show('AED', { title: 'AED', bare: true, cls: 'aedp low', make: (b) => `<button class="x" data-a="close">Close ${ui.kbd('Esc')}</button>` + PANEL.aed(b, { on: a.on, msg: a.msg, analysing: a.state === 'analysing', armed: a.state === 'armed', placed: S.pads.length,
@@ -826,7 +828,7 @@ function awaitAnswer(kind, look, to, question, heard) {
 /** The browser may only open the microphone on a key press. Then your next key or click does it, whatever else that key does. */
 function holdFor(w, armed) { mic.wait = Object.assign(w, { shown: true, armed }); drawMic(); setTimeout(() => { if (mic.wait === w) { mic.wait = null; drawMic(); } }, 12000); }
 function answerNow(e) {
-  const w = mic.wait; if (!w?.armed || !e.isTrusted || e.repeat || e.ctrlKey || e.metaKey || e.altKey || /INPUT/.test(e.target.tagName) || /^(escape|shift|control|alt|meta|capslock|t|p|x)$/i.test(e.key ?? '')) return;
+  const w = mic.wait; if (!w?.armed || !e.isTrusted || e.repeat || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA/.test(e.target.tagName) || /^(escape|shift|control|alt|meta|capslock|t|p|x)$/i.test(e.key ?? '')) return;
   w.pressed = true; talk(w.kind, w);
 }
 addEventListener('keydown', answerNow, true); addEventListener('pointerdown', answerNow, true);
@@ -936,7 +938,7 @@ function partnerRows(n) {
 }
 function headJob(n, shown, quiet) { if (!quiet) npcSay(n, shown ? 'Got it. I’ve got the head.' : 'Like this? I think I’ve got it.'); log('handHead', `Handed over the head${shown ? ' after showing how' : ''}`); give(n, { type: 'head', shown, take: getHold('head') && shown ? 'head' : null, ...(n.partner && { keep: true, task: 'head' }) }); }
 function guard(n, quiet) { log('guard', 'Sent someone to stop what’s coming'); if (!world.stopAt) return quiet || npcSay(n, 'Okay. I’ll watch out.'); if (!quiet) npcSay(n, 'On it.'); give(n, { type: 'traffic' }); }
-function give(n, job) { if (n.job?.task === 'cpr') { patient.press = 0; log('partnerCPR', 'Your partner stopped compressions'); } n.job = job; n.at = false; n.h.over = {}; if (!job) n.h.setPose(POSES.stand); }
+function give(n, job) { if (n.job?.task === 'cpr') { patient.press = 0; log('partnerStop', 'Your partner stopped compressions'); } n.job = job; n.at = false; n.h.over = {}; if (!job) n.h.setPose(POSES.stand); }
 function npcTarget(n) {
   const j = n.job, h = n.h, goal = (f) => (j.goal ??= world.reach(f()));
   if (n.partner && !S.walked) { if (!S.left) return { p: n.home, yaw: n.homeYaw }; const sy = Math.sin(player.yaw), cy = Math.cos(player.yaw), q = world.resolve(player.x + sy * 1.1 + cy * 0.75, player.z + cy * 1.1 - sy * 0.75, 0.24), far = Math.hypot(h.pos.x - player.x, h.pos.z - player.z); return far < 1.7 ? { p: h.pos.clone(), yaw: player.yaw + Math.PI } : { p: new V3(q.x, 0, q.z), run: far > 2.6 }; }
@@ -1052,7 +1054,7 @@ function openPause(tab = 'Esc') {
   V.quiet(); mic.wait = null; drawMic();
   const TABS = [['Esc', 'Game'], ['L', 'Choose a place'], ['O', 'Settings']], go = (t) => () => openPause(t), pick_ = (name, note, k, opts) => ({ name, note, opts: opts.map(([v, label]) => ({ label, on: S.set[k] === v, run: () => { S.set[k] = v; apply(); openSettings(); } })) });
   const body = {
-    Esc: (b) => `<div class="two-up"><div class="btns">${[{ label: 'Keep going', run: () => hidePanels() }, { label: 'New call, anywhere', run: () => newCall({}) }, ...(S.sit ? [{ label: 'Restart this call', run: () => newCall({ again: S.sit }) }, { label: 'Go to the practice ground', run: () => practise() }] : []), { label: 'Practice patient', run: openPractice }].map((r, i) => b({ ...r, cls: i ? 'btn' : 'btn main' })).join('')}</div><div><h3>Keys</h3>${PANEL.keys(HELP)}</div></div>`,
+    Esc: (b) => `<div class="two-up"><div class="btns">${[{ label: 'Keep going', run: () => hidePanels() }, { label: 'New call, anywhere', run: () => newCall({}) }, ...(S.sit ? [{ label: 'Restart this call', run: () => newCall({ again: S.sit }) }, { label: 'End the call here', run: () => { hidePanels(); finish(); } }, { label: 'Go to the practice ground', run: () => practise() }] : []), { label: 'Practice patient', run: openPractice }].map((r, i) => b({ ...r, cls: i ? 'btn' : 'btn main' })).join('')}</div><div><h3>Keys</h3>${PANEL.keys(HELP)}</div></div>`,
     L: (b) => PANEL.places(b, Object.entries(PLACES).map(([id, p]) => ({ id, name: p.name, run: () => newCall({ place: id }) }))),
     O: (b) => PANEL.settings(b, [
       pick_('Paramedics arrive', 'The full sequence is the scene, primary and secondary surveys, then ongoing care started. In cardiac arrest, it’s CPR and the AED.', 'ems', [['timed', `${S.set.eta} minutes after 911`], ['sequence', 'After the full sequence']]),
@@ -1127,23 +1129,63 @@ function tickMedics(dt) {
     } m.h.update(dt);
   });
 }
-const openEnd = () => report('Paramedics are here');
-/** The end of a call. Handover and debrief aren't built yet, so this only lists what was recorded. */
-function report(title, why) {
-  S.ended = true; const again = S.sit;
-  const p = show('END', { title, cls: 'end full', close: again ? () => newCall({}) : away, make: (b) => PANEL.report(b, { why, events: S.events.filter((e) => e.text && e.id !== 'answered').map((e) => [ui.timeS(e.t), e.text]),
-    rows: again ? [{ label: 'Take another call', run: () => newCall({}) }, { label: 'Try this one again', run: () => newCall({ again }) }, { label: 'Go to the practice ground', run: () => practise() }] : [{ label: 'Send them away and keep practising', run: away }] }) });
+const openEnd = () => (S.sit ? openHandover() : report('Paramedics are here'));
+/** On the practice ground there's nothing to mark, only a list of what was recorded. */
+function report(title) {
+  S.ended = true; const p = show('END', { title, cls: 'end full', close: away, make: (b) => PANEL.report(b, { events: S.events.filter((e) => e.text && e.id !== 'answered').map((e) => [ui.timeS(e.t), e.text]), rows: [{ label: 'Send them away and keep practising', run: away }] }) });
   p.outside = () => {}; freeCursor();
+}
+
+/* ================= handover ================= */
+/** Out loud or typed, the paramedic only listens and asks at most one question. From lists, it's the same form in every call. */
+function openHandover() {
+  if (S.over) return; S.ended = true; hush(); [...S.holds].forEach(endHold); S.fast = false; S.handing ??= { f: {}, lines: [], text: '', ask: 'Hi, we’re with paramedic services. What have you got?', form: talkMode() === 'list' }; drawHandover();
+}
+function drawHandover() {
+  const h = S.handing, set = (k, v) => () => { keep(); h.f[k] = h.f[k] === v ? '' : v; drawHandover(); }, flip = (k, v) => () => { keep(); const a = h.f[k] ?? []; h.f[k] = a.includes(v) ? a.filter((x) => x !== v) : v === 'none' ? ['none'] : [...a.filter((x) => x !== 'none'), v]; drawHandover(); };
+  const chips = (k, list) => list.map(([v, label]) => ({ label, on: h.f[k] === v, run: set(k, v) })), many = (k, list) => list.map(([v, label]) => ({ label, on: h.f[k]?.includes(v), run: flip(k, v) }));
+  const keep = () => { for (const e of $('pop').querySelectorAll('[data-f]')) h.f[e.dataset.f] = e.value.trim(); const t = $('htext'); if (t) h.text = t.value; };
+  const make = (b) => (h.form ? PANEL.handoverForm(b, { f: h.f, mfr: S.sit.level === 'mfr', mech: chips('mech', Object.entries(MECHANISMS)), injuries: many('injuries', BODY.map((p) => [p, p])), response: chips('response', Object.entries(RESPONSE)), skin: chips('skin', Object.entries(SKIN)), given: many('given', [...GIVEN, ['none', 'Nothing']]), done: { label: 'Hand over', run: () => { keep(); tidy(h.f); finish(); } } })
+    : PANEL.handoverTalk(b, { ask: h.ask, lines: h.lines, text: h.text, busy: h.busy, listening: h.listening, notes: S.notes, mic: voice.mic && { label: h.listening ? 'Stop listening' : 'Speak', run: () => { keep(); speakHandover(); } }, send: { label: h.lines.length ? 'Answer' : 'Hand over', off: h.busy, run: () => { keep(); sendHandover(); } }, form: { label: 'Fill in a form instead', run: () => { keep(); h.form = true; drawHandover(); } } }));
+  const p = show('HAND', { title: 'Paramedics are here', cls: `full ${h.form ? 'hform' : 'hsay'}`, close: () => {}, make }); p.outside = () => {}; freeCursor(); $('pop').querySelector('.x')?.remove(); $('pop').querySelectorAll('[data-f]').forEach((e) => (e.oninput = keep)); if (!h.form && !h.listening) setTimeout(() => $('htext')?.focus(), 0);
+}
+/** Typed answers: "?" or "not checked" is an honest answer, not a blank. */
+function tidy(f) { for (const k of Object.keys(f)) if (typeof f[k] === 'string' && /^(\?+|not (checked|sure)|unknown|didn.t check|don.t know)$/i.test(f[k])) f[k] = 'unknown'; }
+function speakHandover() {
+  const h = S.handing; if (h.listening) return V.finish(); const had = h.text ? h.text + ' ' : ''; h.listening = true; drawHandover();
+  V.listen({ patience: 14000, ready() {}, update(t) { h.text = had + t; const e = $('htext'); if (e) e.value = h.text; }, done(t) { h.listening = false; h.text = had + t; if (S.handing === h) drawHandover(); }, fail(why) { h.listening = false; if (S.handing !== h) return; drawHandover(); if (!/hidden|stopped/.test(why)) no('The microphone didn’t work just now. Type it instead.'); } });
+}
+async function sendHandover() {
+  const h = S.handing, said = h.text.trim(); if (!said || h.busy) return; if (h.listening) V.cancel(); h.listening = false; h.busy = true; drawHandover();
+  try {
+    const r = readHandover(await V.compose(handoverPrompt({ said, before: h.lines.map(([w, t]) => `${w}: ${t}`), asked: h.asked, mfr: S.sit.level === 'mfr' }), 30000)); if (S.handing !== h) return; if (!r) throw new Error('unreadable');
+    Object.assign(h.f, r.fields); h.lines.push(['You', said], ['Paramedic', r.say]); h.text = ''; h.busy = false; audio.speak(r.say, 0.9, 'medic'); if (r.done || h.asked) { h.ask = r.say; h.closing = true; drawHandover(); setTimeout(() => S.handing === h && finish(), 2600); } else { h.asked = true; h.ask = r.say; drawHandover(); }
+  } catch { if (S.handing !== h) return; h.busy = false; h.form = true; drawHandover(); no('Claude isn’t available just now, so use the form.'); }
+}
+
+/* ================= debrief ================= */
+function finish(why) {
+  const h = S.handing, c = { sit: S.sit, events: S.events, notes: S.notes, end: S.t, kit: [...S.kit], turns: S.turns, hazards: [...world.hazards.filter((z) => z.kind !== 'fire' || z.control).map((z) => ({ kind: z.kind, control: z.control })), ...(world.lanes.length && /^(road|hill)$/.test(S.sit.spot) ? [{ kind: S.sit.place === 'street' ? 'traffic' : 'sleds' }] : [])] };
+  if (h) c.handover = gradeHandover(h.f, c, snapshot(P)); S.ended = true; S.handing = h ?? { over: true }; S.debrief = { m: mark(c), c, tab: 'result' }; drawDebrief();
+}
+function drawDebrief() {
+  const d = S.debrief, { m, c } = d, go = (tab) => () => { d.tab = tab; drawDebrief(); }, tabs = [['result', 'Result'], ['sheet', 'Marking sheet'], ['time', 'Timeline'], ...(c.handover ? [['hand', 'Handover']] : [])], again = S.sit;
+  const p = show('END', { title: 'Debrief', sub: `${PLACES[again.place].name}, ${again.level === 'mfr' ? 'Medical First Responder' : 'Standard First Aid'}`, cls: 'debrief full', close: () => newCall({}), make: (b) => PANEL.debrief(b, { tabs: tabs.map(([id, label]) => ({ label, on: id === d.tab, run: go(id) })), tab: d.tab, m, handover: c.handover, time: ui.timeS, start: c.events.find((e) => e.id === 'arrived')?.t,
+    rows: [...c.events.filter((e) => e.text && !/^(answered|hangup|dial)$/.test(e.id)), ...c.turns.map((t) => ({ ...t, turn: true }))].sort((a, b) => a.t - b.t), foot: [{ label: 'Next call', run: () => newCall({}) }, { label: 'Similar call', run: () => newCall({ like: again.condition }) }, { label: 'Same call again', run: () => newCall({ again }) }, { label: 'Practice ground', run: () => practise() }] }) });
+  p.outside = () => {}; p.tab = go(tabs[(tabs.findIndex((t) => t[0] === d.tab) + 1) % tabs.length][0]); freeCursor(); $('pop').querySelector('.x')?.remove();
+}
+function away() {
+  medics.forEach((m) => m.h.dispose()); medics = []; S.ems = null; S.ended = false; S.call = null; S.chat = []; S.events = []; hidePanels();
 }
 
 /* ================= taking a call ================= */
 let calling = 0;
 /** Get a situation (from Claude if it's available, otherwise the game's own), set the place up, and show the radio call. */
-async function newCall({ place, again } = {}) {
+async function newCall({ place, again, like } = {}) {
   const n = ++calling, level = S.set.level, w = $('wait'), done = () => n !== calling; S.running = false; keys.clear(); freeCursor(); S.lent = false; hidePanels(); audio.start(); audio.setVolume(S.set.vol); V.quiet();
   $('start').hidden = true; $('hud').hidden = true; w.hidden = false; $('ready').disabled = true; $('wtitle').textContent = level === 'mfr' ? 'On duty' : 'Out and about'; $('wtext').textContent = ''; $('wbg').classList.remove('on'); const status = (t) => ($('wstat').textContent = t); let sit = again;
-  if (!sit && voice.ai && S.set.calls === 'claude') { status('Claude is thinking of a call…'); const seed = Math.floor(Math.random() * 2 ** 31); try { sit = readAnswer(await V.compose(askPrompt({ level, recent: S.recent, seed, place }), 25000), { level, seed, recent: S.recent }); } catch {} if (done()) return; }
-  sit ??= roll({ level, recent: S.recent, want: place ? { place, fixed: true } : {} }); if (!again) { S.recent.push({ condition: sit.condition, place: sit.place, spot: sit.spot }); S.recent = S.recent.slice(-12); try { localStorage.setItem('onscene.recent', JSON.stringify(S.recent)); } catch {} }
+  if (!sit && !like && voice.ai && S.set.calls === 'claude') { status('Claude is thinking of a call…'); const seed = Math.floor(Math.random() * 2 ** 31); try { sit = readAnswer(await V.compose(askPrompt({ level, recent: S.recent, seed, place }), 25000), { level, seed, recent: S.recent }); } catch {} if (done()) return; }
+  sit ??= roll({ level, recent: S.recent, want: like ? { condition: like } : place ? { place, fixed: true } : {} }); if (!again) { S.recent.push({ condition: sit.condition, place: sit.place, spot: sit.spot }); S.recent = S.recent.slice(-12); try { localStorage.setItem('onscene.recent', JSON.stringify(S.recent)); } catch {} }
   status('Getting there…'); await new Promise((r) => setTimeout(r, 40));
   try { await stage(sit); } catch (e) { console.error(e); if (done()) return; status('This place didn’t load. Check your connection, then try again.'); $('ready').disabled = false; $('ready').onclick = () => newCall({ place, again }); return; }
   if (done()) return; $('wbg').style.backgroundImage = `url(assets/ui/places/${sit.place}.jpg)`; $('wbg').classList.add('on'); $('wtitle').textContent = `${sit.occasion[0].toUpperCase()}${sit.occasion.slice(1)}, ${ui.time(S.t)}`; $('wtext').textContent = `“${sit.dispatch}”`; $('wfrom').textContent = level === 'mfr' ? 'Radio' : 'Someone calls out'; if (level === 'mfr') sfx.radio();
@@ -1151,10 +1193,6 @@ async function newCall({ place, again } = {}) {
 }
 function arrive() { $('wait').hidden = true; $('wfrom').textContent = ''; begin(); log('dispatch', `Call: “${S.sit.dispatch}”`); if (S.duty) { openKit(); npcSay(partner, 'What do you want to bring?'); } }
 async function practise() { ++calling; S.running = false; $('wait').hidden = false; $('ready').disabled = true; $('wtitle').textContent = 'Practice ground'; $('wbg').classList.remove('on'); $('wfrom').textContent = ''; $('wtext').textContent = ''; $('wstat').textContent = 'Getting there…'; await stage(null); $('wait').hidden = true; begin(); }
-function away() {
-  medics.forEach((m) => m.h.dispose()); medics = []; S.ems = null; S.ended = false; S.call = null; S.chat = []; S.events = []; hidePanels();
-}
-
 /* ================= input ================= */
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
 function pick() {
@@ -1212,7 +1250,7 @@ function command(k) {
 }
 addEventListener('keydown', (e) => {
   if (!S.running) { if (e.key === 'Enter' && !/BUTTON|SELECT/.test(e.target.tagName)) { const b = !$('start').hidden ? $('go') : !$('wait').hidden ? $('ready') : null; if (b && !b.disabled) { e.preventDefault(); b.click(); } } return; }
-  const typing = /INPUT/.test(e.target.tagName) && e.target.type !== 'range';
+  const typing = /INPUT|TEXTAREA/.test(e.target.tagName) && e.target.type !== 'range';
   if (typing) { if (e.key === 'Escape') { e.preventDefault(); escape(); } return; }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key.length === 1 ? (e.key === ' ' ? 'Space' : e.key.toUpperCase()) : e.key;
@@ -1389,7 +1427,7 @@ function adapt(d) {
 function tick(dt, ms) {
   let rate = 1; const T = S.task;
   if (T) { rate = T.game / T.play; T.f = Math.min(1, T.f + dt / T.play); T.on?.(T.f); ui.task(T); if (T.f >= 1) { S.task = null; ui.task(null); T.done(); drawHolds(); } } else if (S.fast) rate = 20;
-  $('fast').hidden = !(S.fast && !T); const gdt = S.running && !paused() && !S.over ? dt * rate : 0; S.t += gdt;
+  $('fast').hidden = !(S.fast && !T); const gdt = S.running && !paused() && !S.over && !S.handing ? dt * rate : 0; S.t += gdt;
   if (S.running && S.over) { player.eye += (0.4 - player.eye) * Math.min(1, dt * 5); camera.position.y = player.y + player.eye; } else if (S.running) { movePlayer(dt); if (!T) for (const h of [...S.holds]) { h.t += gdt; h.update?.(h.id === 'cpr' || h.id === 'tie' || h.id === 'cap' ? dt : gdt); } } else { const a = ms / 9000; camera.position.set(Math.cos(a * 0.35 + 0.7) * 3.4, 1.55, Math.sin(a * 0.35 + 0.7) * 3.4); camera.lookAt(0.2, 0.25, -0.1); }
   simulate(gdt, dt); patient.update(dt); patient.group.updateMatrixWorld(true);
   npcs.forEach((n) => { tickNPC(n, S.fast ? Math.min(0.3, dt * 6) : T ? Math.min(0.3, dt * Math.min(6, rate)) : dt); n.h.update(dt); }); tickMedics(dt);
@@ -1398,7 +1436,7 @@ function tick(dt, ms) {
   if (S.running) {
     hover = drag?.moved || T ? null : pick(); const by = getHold('hands'); const plain = by || (zoom && S.t < zoom.until) || S.feel, sp = spotUnderDot(ms), lit = sp && !plain && !SPOTS[sp.id].limb; patient.setSpotGlow(lit ? SPOTS[sp.id].at ?? sp.rest : null, /head|face|neck/.test(sp?.region) ? 0.032 : 0.055, lit && (!SPOTS[sp.id].pair && !SPOTS[sp.id].at || free() < 2) ? (sp.side === 'L' ? 1 : -1) : 0); patient.setRegionGlow(plain || lit ? null : hover?.region, !plain && S.sel && (T || S.panel === 'PICK') ? S.sel : null); canvas.classList.toggle('hot', !!hover && !by); canvas.classList.toggle('touch', !!by?.touch);
     const lk = looking(), over = lk || $('opts').matches(':hover') || document.elementFromPoint?.(mouse.x, mouse.y) === canvas; $('dot').hidden = !lk || !!by?.touch || !!T || !!ui.active; $('dot').classList.toggle('on', !!hover); $('free').hidden = lk || S.set.look !== 'free' || refused > 1 || !!ui.active; tickOptions(over ? hover : null, dt);
-    ui.watch(S.t); if (player.kneel !== drawKit.kneel) drawKit(); if (S.call?.live && Math.floor(S.t) !== drawCall.s) { drawCall.s = Math.floor(S.t); drawCall(); } if (S.t - sec > 0.5) { sec = S.t; tickAED(); tickEMS(); if (S.panel === 'K' && !S.fast && !pressing) openPractice(); }
+    ui.watch(S.t); if (player.kneel !== drawKit.kneel) drawKit(); if (S.call?.live && Math.floor(S.t) !== drawCall.s) { drawCall.s = Math.floor(S.t); drawCall(); } if (S.t - sec > 0.5) { sec = S.t; tickAED(); tickEMS(); if (S.sit) { const q = snapshot(P), x = turning(S.was, q); S.was = q; if (x) S.turns.push({ t: S.t, text: x, s: q }); } if (S.panel === 'K' && !S.fast && !pressing) openPractice(); }
   }
 }
 function resize(force) { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
@@ -1430,4 +1468,4 @@ setTimeout(async () => {
   try { build(); apply(); drawLevel(); drawPlaces(); $('go').disabled = $('ground').disabled = false; setTimeout(extras, 1500); $('load').textContent = 'Best on a laptop with a mouse or trackpad. Nothing here replaces real training.'; requestAnimationFrame(frame); }
   catch (e) { $('load').textContent = 'This browser couldn’t start 3D graphics. Try turning on hardware acceleration, or use Chrome or Edge.'; console.error(e); }
 }, 60);
-if (location.hash === '#test') window.__on = { camera, pick, loadLook, voice, mic,  S, player, get P() { return P; }, get patient() { return patient; }, get npcs() { return npcs; }, info: () => ({ ...renderer.info.memory, ...renderer.info.render }), act, palpate, locate, spotName, contact, bodyRows, nextOptions, get opt() { return opt; }, ui, near, useItem, command, resetPatient, step: (s) => (S.t += s), set zoom(z) { zoom = z; }, manual(v) { manual = v; }, run(secs) { for (let t = 0; t < secs; t += 0.04) tick(0.04, (last += 40)); }, draw() { renderer.render(scene, camera); }, hold: (id) => getHold(id), get medics() { return medics; }, get world() { return world; }, get props() { return props; }, get partner() { return partner; }, send, order, sendBack, openKit, toggleKit, setOff, cuff, openOxygen, openVitals, putBagDown, newCall, stage, roll, extras, openMove, hurtBy, lower, give, guard, arrive, spots: () => Object.entries(PLACES).flatMap(([p, P]) => Object.keys(P.spots).map((q) => [p, q, Object.keys(CONDITIONS).filter((c) => homes(c).some((h) => h.place === p && h.spot === q))])) };
+if (location.hash === '#test') window.__on = { camera, pick, loadLook, voice, mic,  S, player, get P() { return P; }, get patient() { return patient; }, get npcs() { return npcs; }, info: () => ({ ...renderer.info.memory, ...renderer.info.render }), act, palpate, locate, spotName, contact, bodyRows, nextOptions, get opt() { return opt; }, ui, near, useItem, command, resetPatient, step: (s) => (S.t += s), set zoom(z) { zoom = z; }, manual(v) { manual = v; }, run(secs) { for (let t = 0; t < secs; t += 0.04) tick(0.04, (last += 40)); }, draw() { renderer.render(scene, camera); }, hold: (id) => getHold(id), get medics() { return medics; }, get world() { return world; }, get props() { return props; }, get partner() { return partner; }, send, order, sendBack, openKit, toggleKit, setOff, cuff, openOxygen, openVitals, putBagDown, newCall, finish, openHandover, drawHandover, sendHandover, stage, roll, extras, openMove, hurtBy, lower, give, guard, arrive, spots: () => Object.entries(PLACES).flatMap(([p, P]) => Object.keys(P.spots).map((q) => [p, q, Object.keys(CONDITIONS).filter((c) => homes(c).some((h) => h.place === p && h.spot === q))])) };

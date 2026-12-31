@@ -1,6 +1,6 @@
 # On Scene
 
-A first aid simulation game for the browser. Right now you can take random calls in eleven places, or use the practice ground. Handover, debrief and scoring aren't built yet.
+A first aid simulation game for the browser. Right now you can take random calls in eleven places, or use the practice ground. Each call ends with a handover and a marked debrief.
 
 - `docs/scope.md`: what each level may do, and what counts as correct
 - `docs/mechanics.md`: how the game plays
@@ -30,6 +30,7 @@ Then open http://localhost:5173. `npm test` runs the tests for the patient model
 - `src/talk.js`, `src/voice.js`: talking out loud: what Claude is told and how its answers are read, then the microphone and voices (only on the published page; the lists are used elsewhere)
 - `src/body.js`, `src/people.js`, `src/assets.js`: the 3D bodies, who they are, and loading
 - `src/situations.js`: the places, conditions and positions, the random call generator, and what Claude is asked for
+- `src/debrief.js`: what each condition needs, the marking sheet, critical errors and handover marking
 - `src/partner.js`: the MFR equipment bags, and what your partner can do and say
 - `src/world.js`: puts a place together around the patient: light, weather, crowds, traffic, hazards and collisions
 - `src/places.js`, `src/kit.js`: the eleven places and the parts they share. `src/park.js`: the park and the props

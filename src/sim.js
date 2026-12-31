@@ -106,7 +106,7 @@ function pass(events, ids, parts, after = -Infinity) {
   return { n: at.filter(Number.isFinite).length, of: parts.length, end: Math.max(...at) };
 }
 /** The same for palpated regions. A paired one counts once both sides have been felt. */
-function palpated(events, clicks, after) {
+export function palpated(events, clicks, after = -Infinity) {
   const at = clicks.map((c) => Math.max(...c.map((k) => events.find((e) => e.id === 'feel' && e.spots?.includes(k) && e.t > after)?.t ?? Infinity)));
   return { n: at.filter(Number.isFinite).length, of: clicks.length, end: Math.max(...at) };
 }
