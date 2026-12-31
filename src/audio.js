@@ -1,25 +1,44 @@
-// Sound. Everything is synthesised, except the lung sounds.
-let ctx, out, vol = 0.7;
-export const setVolume = (v) => { vol = v; if (out) out.gain.value = v; };
+// Sound. What you do is synthesised; lungs and the places around you are recordings. There is no music.
+let ctx, out, vol = 0.7, amount = 0.6, around, bed, far;
+export const setVolume = (v) => { vol = v; if (out) out.gain.setTargetAtTime(v, ctx.currentTime, 0.05); };
+/** How loud the places around you are, apart from everything else. */
+export const setAround = (v) => { amount = v; if (bed) bed.gain.setTargetAtTime(v * 1.6, ctx.currentTime, 0.1); };
+const gain = (v, to) => { const g = ctx.createGain(); g.gain.value = v; g.connect(to); return g; };
 export function start() {
   if (ctx) return ctx.resume();
   try {
     ctx = new (window.AudioContext || window.webkitAudioContext)();
-    out = ctx.createGain(); out.gain.value = vol; out.connect(ctx.destination);
-    around = ctx.createGain(); around.connect(out); ambience(amb);
-    const bird = () => { if (Math.random() < 0.8 * (amb.birds ?? 0)) chirp(); setTimeout(bird, 3500 + Math.random() * 9000); };
-    setTimeout(bird, 2500);
+    const lid = ctx.createDynamicsCompressor(); lid.threshold.value = -10; lid.ratio.value = 6; lid.connect(ctx.destination); // so a shout over a siren never crackles
+    out = gain(vol, lid); around = gain(1, out); bed = gain(amount * 1.6, around); far = gain(1, out); ambience(amb, scape);
   } catch { ctx = null; }
 }
-/* What a place sounds like. Only sounds that mean something: a car coming, a machine running, an alarm, a few birds. There is no music and no steady background noise. */
-let amb = { birds: 1 }, around, layers = [], beeps;
+/* What a place sounds like: quiet recordings underneath, and the sounds that mean something: a car coming, a machine running, an alarm. */
+let amb = {}, scape = {}, layers = [], beds = new Map(), beeps;
 const LAYER = { traffic: [150, 0.5, 0.29, 0], engine: [95, 5, 0.34, 1], fire: [420, 0.7, 0.16, 1], hiss: [6200, 0.8, 0.12, 1] }; // [Hz, sharpness, volume, how loud it starts]
-export function ambience(spec = {}) {
-  amb = spec; if (!ctx) return; layers.forEach((l) => { l.n.stop(); l.g.disconnect(); }); layers = []; clearInterval(beeps);
-  for (const [k, [freq, q, gain, from]] of Object.entries(LAYER)) {
-    const v = spec[k]; if (!v) continue; const n = noise(3), f = ctx.createBiquadFilter(), g = ctx.createGain(); n.loop = true; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q; g.gain.value = gain * v * from; n.connect(f).connect(g).connect(around); n.start(); layers.push({ k, g, n, v: gain * v });
+export function ambience(spec = {}, sounds = {}) {
+  amb = spec; scape = sounds; if (!ctx) return; layers.forEach((l) => { l.n.stop(); l.g.disconnect(); }); layers = []; clearInterval(beeps); siren(0);
+  for (const [k, [freq, q, loud, from]] of Object.entries(LAYER)) {
+    const v = spec[k]; if (!v) continue; const n = noise(3), f = ctx.createBiquadFilter(), g = ctx.createGain(); n.loop = true; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q; g.gain.value = loud * v * from; n.connect(f).connect(g).connect(around); n.start(); layers.push({ k, g, n, v: loud * v });
   }
   if (spec.alarm) { const a = () => [0, 0.16, 0.32, 0.48].forEach((t) => tone(3100, 3100, 0.1, 0.035, 'square', t, around)); a(); beeps = setInterval(a, 5200); }
+  for (const [k, b] of beds) if (!sounds[k]) { beds.delete(k); fade(b); }
+  for (const [k, v] of Object.entries(sounds)) { const b = beds.get(k); if (b) { b.v = v; b.g?.gain.setTargetAtTime(v, ctx.currentTime, 1); } else lay(k, v); }
+}
+const fade = (b) => { b.gone = true; clearTimeout(b.drift); if (!b.g) return; b.g.gain.setTargetAtTime(0, ctx.currentTime, 0.5); b.s.stop(ctx.currentTime + 3); };
+/** One background recording, round and round. It starts somewhere different each time, and its loudness wanders a little, so it doesn't sound like a loop. */
+async function lay(k, v) {
+  const b = { v }; beds.set(k, b); const buf = await recording(k); if (!buf || b.gone || !ctx) return;
+  b.g = gain(0, bed); b.s = ctx.createBufferSource(); b.s.buffer = buf; b.s.loop = true; b.s.connect(b.g); b.s.start(0, Math.random() * buf.duration); b.g.gain.setTargetAtTime(v, ctx.currentTime, 1.2);
+  const drift = () => { b.g.gain.setTargetAtTime(b.v * (0.7 + Math.random() * 0.45), ctx.currentTime, 3); b.drift = setTimeout(drift, 7000 + Math.random() * 9000); }; b.drift = setTimeout(drift, 6000);
+}
+const kept = {};
+/** A recording with its end blended into its beginning, so it never clicks when it comes round. */
+function recording(k) {
+  return (kept[k] ??= fetch(`assets/sounds/around/${k}.mp3`).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((a) => ctx.decodeAudioData(a)).then((raw) => {
+    const sr = raw.sampleRate, skip = Math.floor(sr * 0.12), lap = Math.floor(sr * 2.5), n = raw.length - 2 * skip - lap, b = ctx.createBuffer(raw.numberOfChannels, n, sr);
+    for (let c = 0; c < raw.numberOfChannels; c++) { const x = raw.getChannelData(c).subarray(skip), y = b.getChannelData(c); y.set(x.subarray(0, n)); for (let i = 0; i < lap; i++) { const f = (i / lap) * Math.PI / 2; y[i] = x[i] * Math.sin(f) + x[n + i] * Math.cos(f); } }
+    return b;
+  }).catch(() => { delete kept[k]; return null; }));
 }
 const level = (k, v) => { const l = layers.find((x) => x.k === k); if (l && ctx) l.g.gain.setTargetAtTime(l.v * v, ctx.currentTime, 0.12); };
 /** Silent on an empty road, louder as a car comes closer. */
@@ -28,9 +47,26 @@ export const passing = (v) => level('traffic', v);
 export const machineOff = () => level('engine', 0);
 /** The gas has been shut off. */
 export const gasOff = () => level('hiss', 0);
-let hushed = 1;
-/** Everything around you fades back while you listen to the patient. */
-export function listening(on, to = 0.12) { const v = on ? to : 1; if (!ctx || v === hushed) return; hushed = v; around.gain.setTargetAtTime(v, ctx.currentTime, 0.25); }
+let hushed = 1, talking = 0;
+/** Everything around you fades back while you listen, talk or pause: 1 is all of it. A siren fades too, but not as far. It goes quiet quickly, and comes back slowly. */
+export function listening(v) { if (!ctx || v === hushed) return; const slow = v > hushed ? 0.9 : 0.18; hushed = v; around.gain.setTargetAtTime(v, ctx.currentTime, slow); far.gain.setTargetAtTime(v < 0.2 ? 0.22 : Math.max(v, 0.5), ctx.currentTime, slow); }
+/** Whether anyone is speaking out loud. */
+export const speaking = () => talking > 0;
+/* An ambulance on its way. Real sirens are electronic too: one tone, swept slowly up and down, then quickly as it gets close. */
+let horn = null;
+/** v: 0 is none, 1 is outside the door. inside: heard through walls. */
+export function siren(v, inside) {
+  if (!ctx) return; const t = ctx.currentTime;
+  if (!v) { if (horn) { const h = horn; horn = null; h.o.frequency.cancelScheduledValues(t); h.sweep.gain.setTargetAtTime(0, t, 0.05); h.o.frequency.setTargetAtTime(300, t, 0.35); h.g.gain.setTargetAtTime(0, t, 0.25); [h.o, h.lfo].forEach((x) => x.stop(t + 2)); } return; }
+  if (!horn) {
+    const g = gain(0, far), f = ctx.createBiquadFilter(), o = ctx.createOscillator(), lfo = ctx.createOscillator(), sweep = ctx.createGain(), late = ctx.createDelay(1), wet = ctx.createGain();
+    o.type = 'sawtooth'; o.frequency.value = 1010; lfo.type = 'triangle'; lfo.frequency.value = 0.21; sweep.gain.value = 420; f.type = 'lowpass'; f.Q.value = 0.8; f.frequency.value = 500; late.delayTime.value = 0.27; wet.gain.value = 0.35;
+    lfo.connect(sweep).connect(o.frequency); o.connect(f); f.connect(g); f.connect(late); late.connect(wet); wet.connect(late); wet.connect(g); o.start(); lfo.start(); horn = { o, lfo, sweep, f, g };
+  }
+  horn.g.gain.setTargetAtTime(v * (inside ? 0.05 : 0.105), t, 0.6); horn.f.frequency.setTargetAtTime((inside ? 420 : 600) + v * v * (inside ? 700 : 2600), t, 0.6); horn.lfo.frequency.setTargetAtTime(v > 0.62 && v < 0.85 ? 2.9 : 0.21, t, 0.05);
+}
+/** It pulls up: brakes, then two doors. */
+export function pullUp(inside) { if (!ctx) return; siren(0); if (inside) return; hiss(0.7, 0.07, 1500, 0.8, 0.5, 'bandpass', far); for (const s of [1.5, 1.95]) { hiss(0.1, 0.35, 210, 0.7, s, 'lowpass', far); tone(100, 55, 0.1, 0.2, 'triangle', s, far); } }
 /* Lung sounds: real recordings, one breath each. Who made them is in assets/sounds/CREDITS.md. */
 const clips = {}; let under = null;
 export function loadLungs(list) { if (!ctx) return; for (const [k, n] of Object.entries(list)) for (let i = 1; i <= n; i++) { const id = k + i; clips[id] ??= fetch(`assets/sounds/${id}.mp3`).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => ctx.decodeAudioData(b)).then((b) => (clips[id] = b)).catch(() => { delete clips[id]; }); } }
@@ -62,8 +98,9 @@ function hiss(dur, gain, freq, q = 0.8, at = 0, type = 'bandpass', to = out) {
   g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + dur * 0.35); g.gain.linearRampToValueAtTime(0.0001, t + dur);
   s.connect(f).connect(g).connect(to); s.start(t); s.stop(t + dur);
 }
-const chirp = () => { const f = 2600 + Math.random() * 1600; for (let i = 0; i < 2 + Math.random() * 3; i++) tone(f, f * 1.25, 0.07, 0.012, 'sine', i * 0.12, around); };
 export const sfx = {
+  /** A button, felt more than heard. */
+  tap: () => tone(620, 430, 0.035, 0.035, 'triangle'),
   pulse: (s = 1) => { tone(72, 44, 0.13, 0.5 * s); tone(58, 38, 0.11, 0.24 * s, 'sine', 0.16); },
   compress: () => { tone(95, 50, 0.09, 0.35); hiss(0.07, 0.05, 700); },
   breathIn: () => hiss(0.9, 0.09, 900, 0.7), breathe: (d) => hiss(0.8, 0.012 * d, 1200, 0.6),
@@ -106,7 +143,8 @@ import { speak as claudeVoice, quiet } from './voice.js';
 let voiceOn = false;
 export const setVoice = (v) => { voiceOn = v; if (!v) { quiet(); try { speechSynthesis.cancel(); } catch {} } };
 /** Claude's voices where the page has them, the browser's own otherwise. Resolves when the line has been heard, or could have been read. */
-export function speak(text, pitch = 1, who = '') {
+export function speak(text, pitch = 1, who = '') { talking++; const p = aloud(text, pitch, who), done = () => { talking--; }; p.then(done, done); return p; }
+function aloud(text, pitch, who) {
   const read = () => new Promise((r) => setTimeout(r, Math.min(4500, 600 + text.length * 45))); // silent: allow time to read it
   if (!voiceOn) return read();
   const c = claudeVoice(text, who); if (c) return c.catch(read);

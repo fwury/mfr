@@ -213,15 +213,16 @@ export function roll({ seed = Math.floor(Math.random() * 2 ** 31), level = 'sfa'
   let event = level === 'mfr' ? r() < 0.93 : r() < 0.5;
   if (PLACES[want.place]) { const P = PLACES[want.place]; if (typeof want.event === 'boolean') event = want.event; if (event && !P.event) event = false; if (!event && !P.daily) event = true; }
   // What happened
-  let id = CONDITIONS[want.condition] ? want.condition : null; const inPlace = (c) => homes(c, { event }).filter((h) => !PLACES[want.place] || h.place === want.place);
+  let id = CONDITIONS[want.condition] ? want.condition : null; const inPlace = (c) => { const l = homes(c, { event }); return PLACES[want.place] ? l.filter((h) => h.place === want.place) : l; };
   if (id && !inPlace(id).length && PLACES[want.place] && !want.fixed) want = { ...want, place: null };
   const may = (c) => !only || only.includes(c), rests = (l) => { const x = l.filter((c) => !old('condition').includes(c)); return x.length ? x : l; }, open = () => Object.keys(CONDITIONS).filter((c) => may(c) && inPlace(c).length && !(level === 'sfa' && CONDITIONS[c].mfr) && (!CONDITIONS[c].pack || packs.includes(CONDITIONS[c].pack)));
+  let can = id ? [] : open(); const again = () => { can = open(); return can.length; };
   if (!id && only) { // chosen kinds of call: if none of them can happen here, or at this sort of time, look further
-    if (!open().length && !(PLACES[want.place] && !(PLACES[want.place].event && PLACES[want.place].daily))) event = !event;
-    if (!open().length && PLACES[want.place]) { want = { ...want, place: null, fixed: false }; if (!open().length) event = !event; }
+    if (!can.length && !(PLACES[want.place] && !(PLACES[want.place].event && PLACES[want.place].daily))) { event = !event; again(); }
+    if (!can.length && PLACES[want.place]) { want = { ...want, place: null, fixed: false }; if (!again()) { event = !event; again(); } }
   }
-  const plain = !id && open().some((c) => !CONDITIONS[c].pack), extra = !id && packs.length && open().some((c) => CONDITIONS[c].pack) && (!plain || maker(seed ^ 0x2f61)() < 0.12 + 0.12 * packs.length); // calls from the optional packs only come up when they're on
-  if (!id) id = weigh(r, rests(open().filter((c) => !!CONDITIONS[c].pack === !!extra)), (c) => weightAt(c, CONDITIONS[c].w, difficulty));
+  const plain = can.some((c) => !CONDITIONS[c].pack), extra = !id && packs.length && can.some((c) => CONDITIONS[c].pack) && (!plain || maker(seed ^ 0x2f61)() < 0.12 + 0.12 * packs.length); // calls from the optional packs only come up when they're on
+  if (!id) id = weigh(r, rests(can.filter((c) => !!CONDITIONS[c].pack === !!extra)), (c) => weightAt(c, CONDITIONS[c].w, difficulty));
   const c = CONDITIONS[id]; if (!inPlace(id).length) event = !event;
   // The place that suits it best: a close match, somewhere not seen lately
   const spots = inPlace(id), named = spots.find((h) => h.place === want.place && h.spot === want.spot);

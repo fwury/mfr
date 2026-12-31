@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>On Scene sandbox</title>
-<meta name="claude:search" content="A first-person 3D first aid simulator with random calls in eleven places, such as a street, beach, fair, concert, arena, pool and trail, plus a practice ground in a park. Claude can make up the call. You walk up to a realistic patient, examine them with your own hands, spot what is wrong yourself, count a pulse against a watch, open a first aid bag, bandage, do CPR, use an AED, call 911 and direct bystanders by speaking out loud, with Claude answering in character. Also known as a first responder training game or medical simulation.">
+<meta name="claude:search" content="A first-person 3D first aid simulator with random calls in more than sixty places, many in Toronto, such as a street, beach, fair, concert, arena, pool and trail, plus a practice ground in a park. Claude can make up the call. You walk up to a realistic patient, examine them with your own hands, spot what is wrong yourself, count a pulse against a watch, open a first aid bag, bandage, do CPR, use an AED, call 911 and direct bystanders by speaking out loud, with Claude answering in character. Also known as a first responder training game or medical simulation.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap">
 <style>/*CSS*/</style>
@@ -30,25 +30,12 @@
   <div id="top"><div id="caps" aria-live="polite"></div><div id="mic" hidden></div></div>
   <svg id="cur" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M4 2l15 12.500-6.800.9 4 7-3 1.600-3.900-7L4 21z"/></svg>
 </div>
-<main id="start">
-  <div class="lead">
-    <h1>On Scene</h1>
-    <p>Someone needs first aid. Walk up, find out what’s wrong, and treat it with your own hands.</p>
-    <div id="level" class="seg" role="group" aria-label="Level"><button data-l="sfa">Standard First Aid</button><button data-l="mfr">Medical First Responder</button></div>
-    <div id="diff" class="seg" role="group" aria-label="Difficulty"><button data-l="easy">Easy</button><button data-l="standard">Standard</button><button data-l="hard">Hard</button><button data-l="mci">Mass casualty</button></div>
-    <div id="how" class="seg" role="group" aria-label="Help"><button data-l="">On my own</button><button data-l="1">Tutorial: show me each step</button></div>
-    <div class="go"><button id="go" class="btn main">Take a call <kbd>Enter</kbd></button><button id="ground" class="btn">Practice ground</button></div>
-    <p class="small" id="vtext" hidden>You can talk out loud to the patient, the bystanders and 911. Claude answers for them, using your own Claude usage.</p>
-    <button id="von" class="btn" hidden><span>Turn on the microphone</span></button>
-    <p class="small" id="load">Building the park…</p>
-    <button id="who" class="btn">Credits</button>
-  </div>
-  <div class="where"><div class="top"><h2>Where the call is</h2><input id="find" type="search" placeholder="Find a place" aria-label="Find a place" autocomplete="off"></div><p id="none" hidden>No place has that name.</p><div id="where" class="cards" role="group" aria-label="Where the call is"></div></div>
-</main>
+<main id="start" class="dim"><section id="sheet"></section></main>
 <section id="wait" hidden>
   <div class="bg" id="wbg"></div>
-  <div class="radio"><small id="wtitle"></small><b id="wfrom"></b><p id="wtext" aria-live="polite"></p><button id="ready" class="btn main">Go <kbd>Enter</kbd></button><span id="wstat" role="status"></span></div>
+  <div class="radio"><small id="wtitle"></small><b id="wfrom"></b><p id="wtext" aria-live="polite"></p><p id="wnote"></p><div class="foot"><button id="ready" class="btn main">Go <kbd>Enter</kbd></button><button id="wmenu" class="btn">Main menu <kbd>Esc</kbd></button><span id="wstat" role="status"></span></div></div>
 </section>
+<div id="note" role="status" hidden></div>
 <script>/*JS*/</script>
 </body>
 </html>

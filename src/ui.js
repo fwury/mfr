@@ -14,12 +14,12 @@ export const ui = {
   /** Open something with buttons in it. make(b) returns the HTML; b({label, run, ...}) registers a button and gives it the next key: the number row, then letters that nothing else uses. */
   open(el, { title, sub, make, close, back, bare, cls = '' }) {
     const keyed = []; let k = 0;
-    const b = (r) => { const key = r.nokey ? null : KEYS[k++]; keyed.push({ ...r, key }); return `<button class="${r.cls ?? 'row'} ${r.off ? 'off' : ''} ${r.on ? 'on' : ''}" data-i="${keyed.length - 1}" ${r.tip ? `title="${esc(r.tip)}"` : ''}>${r.html ?? `${key ? kbd(key) : ''}${r.icon ? icon(r.icon) : ''}<span>${esc(r.label)}</span>${r.note ? `<em>${esc(r.note)}</em>` : ''}`}${r.html && key ? kbd(key) : ''}</button>`; };
+    const b = (r) => { const key = r.nokey ? null : KEYS[k++]; keyed.push({ ...r, key }); return `<button class="${r.cls ?? 'row'} ${r.off ? 'off' : ''} ${r.on ? 'on' : ''}" data-i="${keyed.length - 1}" ${r.id ? `id="${r.id}"` : ''} ${r.dis ? 'disabled' : ''} ${/\b(ritem|opt|level|place|cond|sw)\b/.test(r.cls ?? '') && 'on' in r ? `aria-pressed="${!!r.on}"` : ''} ${r.tip ? `title="${esc(r.tip)}"` : ''}>${r.html ?? `${key ? kbd(key) : ''}${r.icon ? icon(r.icon) : ''}<span>${esc(r.label)}</span>${r.note ? `<em>${esc(r.note)}</em>` : ''}`}${r.html && key ? kbd(key) : ''}</button>`; };
     const body = make(b), was = ui.active;
     el.innerHTML = (bare ? '' : `<header><h2>${esc(title)}</h2>${sub ? `<small>${esc(sub)}</small>` : ''}<button class="x" data-a="${back ? 'back' : 'close'}">${back ? 'Back' : 'Close'} ${kbd('Esc')}</button></header>`) + body;
     el.className = `panel ${cls}`; el.hidden = false;
     const p = { el, title, close, back, keyed, sel: was?.el === el && was.title === title ? was.sel : -1 };
-    el.onclick = (e) => { const t = e.target.closest('button'); if (!t) return; if (t.dataset.a) return (t.dataset.a === 'back' ? back : close)(); const r = keyed[+t.dataset.i]; if (r) r.run(); };
+    el.onclick = (e) => { const t = e.target.closest('button'); if (!t) return; if (t.dataset.a) return (t.dataset.a === 'back' ? back : close)(); const r = keyed[+t.dataset.i]; if (r && !t.disabled) { ui.onpress?.(); r.run(); } };
     if (was?.el !== el) { ui.x = innerWidth / 2; ui.y = innerHeight / 2; } ui.active = p; ui.mark(); ui.point(0, 0); return p;
   },
   /** A plain list: {label, note?, icon?, off?, on?, run} | {sec} | {text} | {html}. */

@@ -113,6 +113,6 @@ export function drawSkin(g, o) {
     if (n) for (let i = 0; i < 9 * wet; i++) bead(x - 9 + 18 * rnd(i, 9 + k), y - 9 + 26 * rnd(i, 12 + k), 0.9 + 1.5 * rnd(i, 14), on); // it comes away on your fingers
   }
   // how warm it is against your own hand
-  const bw = W - 28, u = clamp(0.5 + 0.5 * o.warmth * smooth(t / 2.2)); g.fillStyle = 'rgba(18,52,42,.9)'; g.fillRect(0, 0, W, 27); const b = g.createLinearGradient(14, 0, 14 + bw, 0); b.addColorStop(0, '#5fa8ff'); b.addColorStop(0.5, '#efe6d2'); b.addColorStop(1, '#ff6a35'); g.fillStyle = b; g.beginPath(); g.roundRect(14, 11, bw, 6, 3); g.fill();
-  g.strokeStyle = 'rgba(18,52,42,.8)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(W / 2, 9); g.lineTo(W / 2, 19); g.stroke(); g.fillStyle = '#fff'; g.strokeStyle = '#12342a'; g.lineWidth = 2; g.beginPath(); g.arc(14 + bw * u, 14, 6.5, 0, 7); g.fill(); g.stroke();
+  const bw = W - 28, u = clamp(0.5 + 0.5 * o.warmth * smooth(t / 2.2)); g.fillStyle = 'rgba(19,21,25,.9)'; g.fillRect(0, 0, W, 27); const b = g.createLinearGradient(14, 0, 14 + bw, 0); b.addColorStop(0, '#5fa8ff'); b.addColorStop(0.5, '#efe6d2'); b.addColorStop(1, '#ff6a35'); g.fillStyle = b; g.beginPath(); g.roundRect(14, 11, bw, 6, 3); g.fill();
+  g.strokeStyle = 'rgba(19,21,25,.8)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(W / 2, 9); g.lineTo(W / 2, 19); g.stroke(); g.fillStyle = '#fff'; g.strokeStyle = '#12342a'; g.lineWidth = 2; g.beginPath(); g.arc(14 + bw * u, 14, 6.5, 0, 7); g.fill(); g.stroke();
 }
