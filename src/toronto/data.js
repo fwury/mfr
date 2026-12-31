@@ -24,6 +24,7 @@ import { place as cathedral } from './cathedral.data.js';
 import { place as chinatown } from './chinatown.data.js';
 import { place as concerthall } from './concerthall.data.js';
 import { place as cottage } from './cottage.data.js';
+import { place as danforth } from './danforth.data.js';
 import { place as distillery } from './distillery.data.js';
 import { place as dowest } from './dowest.data.js';
 import { place as exhibition } from './exhibition.data.js';
@@ -73,6 +74,7 @@ export const TORONTO = {
   chinatown,
   concerthall,
   cottage,
+  danforth,
   distillery,
   dowest,
   exhibition,

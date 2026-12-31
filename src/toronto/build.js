@@ -25,6 +25,7 @@ import * as cathedral from './cathedral.js';
 import * as chinatown from './chinatown.js';
 import * as concerthall from './concerthall.js';
 import * as cottage from './cottage.js';
+import * as danforth from './danforth.js';
 import * as distillery from './distillery.js';
 import * as dowest from './dowest.js';
 import * as exhibition from './exhibition.js';
@@ -74,6 +75,7 @@ const ALL = {
   chinatown,
   concerthall,
   cottage,
+  danforth,
   distillery,
   dowest,
   exhibition,
