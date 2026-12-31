@@ -6,7 +6,7 @@ import { TORONTO_BUILD, TORONTO_NEEDS } from './toronto/build.js';
 import { Human, POSES, EYE, SHADE, setDetail } from './body.js';
 import { REACH } from './render.js';
 import { maker, PLACES } from './situations.js';
-import { rain, puddles } from './weather.js';
+import { rain, snow, puddles } from './weather.js';
 import { blazeLook, reach, START, SAFE } from './extricate.js';
 
 const V3 = THREE.Vector3, PI = Math.PI, BUILD = { ...OWN.BUILD, ...TORONTO_BUILD }, NEEDS = { ...OWN.NEEDS, ...TORONTO_NEEDS };
@@ -16,7 +16,7 @@ export const setPlaces = setBase;
 // top, horizon, ground bounce, sun colour and strength, height of the sun, cloud cover, fog, light from the sky, exposure
 const SKY = {
   morning: ['#3f7fc4', '#dfe4e2', '#8f8b7c', '#ffd9ab', 4.4, 0.52, 0.35, 0.0045, 0.95, 1.02], day: ['#2f74c4', '#c9dbe8', '#8f8b7c', '#fff1de', 4.7, 0.92, 0.35, 0.0032, 0.95, 0.92],
-  evening: ['#3f62a0', '#f0b67c', '#7d6656', '#ffa964', 4.2, 0.27, 0.42, 0.005, 1.0, 1.1], night: ['#070d1c', '#18233a', '#15181f', '#e9ecf6', 1.9, 1.0, 0.2, 0.008, 3.6, 1.25],
+  evening: ['#3f62a0', '#f0b67c', '#7d6656', '#ffa964', 4.2, 0.27, 0.42, 0.005, 1.0, 1.1], night: ['#070d1c', '#18233a', '#15181f', '#e9ecf6', 1.6, 1.0, 0.2, 0.008, 7.5, 1.4],
 };
 const COVER = { clear: null, cloudy: ['#8f9aa3', '#ccd2d4', 0.95, 1.1, 0.006, 1.28], rain: ['#6d777f', '#a7b0b4', 1, 0.75, 0.014, 1.5], snow: ['#a9b2ba', '#dfe4e8', 1, 0.9, 0.017, 1] };
 /** Colour grading by time and weather: tint of the shadows, tint of the lights, colour strength. Small, so skin can still be read. */
@@ -45,12 +45,6 @@ function dome(s, grey) { const u = { uTop: { value: s.top }, uHor: { value: s.ho
 export function surround(renderer, s, warm) {
   const sc = new THREE.Scene(); if (s) sc.add(dome(s, 0.8)); else { const m = (c, k) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.BackSide }); sc.add(new THREE.Mesh(new THREE.BoxGeometry(30, 12, 30), [m('#dedbd4', 0.72), m('#dedbd4', 0.5), m(warm ? '#fff0dc' : '#f4f7f8', 2.3), m('#cfc6b8', 0.42), m('#dedbd4', 0.62), m('#dedbd4', 0.5)])); }
   const p = new THREE.PMREMGenerator(renderer), rt = p.fromScene(sc, 0.03, 0.1, 200); p.dispose(); sc.traverse((o) => { o.geometry?.dispose(); [o.material].flat().forEach((x) => x?.dispose()); }); return rt;
-}
-function snowfall() {
-  const n = 1300, R = 13, H = 9, pos = new Float32Array(n * 3), at = Array.from({ length: n }, () => [(Math.random() - 0.5) * 2 * R, Math.random() * H, (Math.random() - 0.5) * 2 * R, Math.random() * 6]);
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); const o = new THREE.Points(g, new THREE.PointsMaterial({ color: '#ffffff', size: 0.045, transparent: true, opacity: 0.85, map: dot(), alphaTest: 0.1, fog: false })); o.frustumCulled = false;
-  o.userData.tick = (t, dt, cam) => { const wrap = (v, c) => ((((v - c + R) % (2 * R)) + 2 * R) % (2 * R)) + c - R; at.forEach((p, i) => { p[1] -= dt * 0.95; if (p[1] < -0.2) p[1] += H; p[0] += Math.sin(t + p[3]) * dt * 0.25; pos.set([wrap(p[0], cam.x), p[1], wrap(p[2], cam.z)], i * 3); }); g.attributes.position.needsUpdate = true; };
-  return o;
 }
 let DOT; const dot = () => (DOT ??= (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), r = g.createRadialGradient(16, 16, 1, 16, 16, 15); r.addColorStop(0, '#fff'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c); })());
 
@@ -120,6 +114,7 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
   group.add(b.finish()); group.rotation.y = -yaw; { const o = out(0, 0); group.position.set(o.x, -sy, o.z); } scene.add(group);
   const W = { group, sit, sun: null, controls: [], hazards: [], hit: null, shift: new V3(), held: false };
 
+  const roofed = () => (d.covers ?? []).slice(0, 8).map((q) => ({ ...q, ...out(q.x, q.z), c: Math.cos((q.yaw ?? 0) - yaw), s: Math.sin((q.yaw ?? 0) - yaw), y: (q.y ?? 3) - sy }));
   /* light */
   let env = null; scene.fog = null; scene.environmentRotation.set(0, 0, 0);
   if (d.native) {
@@ -131,7 +126,7 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
   } else {
     const k = sky(sit.time, sit.weather, rnd() * PI * 2); env = surround(renderer, k); scene.environment = env.texture; scene.environmentIntensity = k.fill; W.grade = { ...MOOD[sit.time] ?? MOOD.day, exposure: k.exposure }; const m = dome(k, 0); own.push(m); W.sky = m; scene.fog = new THREE.FogExp2(k.hor.clone().multiplyScalar(k.night ? 0.7 : 0.95), k.fog);
     W.sun = new THREE.DirectionalLight(k.key, k.power); W.sun.position.copy(k.dir).multiplyScalar(16); own.push(W.sun); if (d.skyline !== false) { const far = skyline(d.skyline ?? 'trees', new THREE.Color(PLACES[sit.place].cold ? '#8d99a0' : d.skyline ? '#7d8890' : '#55694a').multiplyScalar(k.night ? 0.35 : 1)); group.add(far); } /* skyline: false when a place draws its own background */
-    if (sit.weather === 'rain' || sit.weather === 'snow') { const f = sit.weather === 'snow' ? snowfall() : null; if (f) { own.push(f); W.falling = f; } }
+    if (sit.weather === 'rain' || sit.weather === 'snow') { const f = sit.weather === 'snow' ? snow({ low, covers: roofed(), glow: k.night ? 0.4 : sit.time === 'evening' ? 0.7 : 1 }) : null; if (f) { own.push(f); W.falling = f; } }
   }
   { // Two shadow maps for the one sun: people and cars, and everything that stands still, which is drawn only once (see render.js).
     const dir = W.sun.position.clone().normalize(), wide = d.indoor ? 15 : REACH.still, fit = (l, r, back) => { l.position.copy(dir).multiplyScalar(back); Object.assign(l.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 1, far: back * 2 + 10 }); l.shadow.camera.updateProjectionMatrix(); l.shadow.bias = -0.0004; l.shadow.normalBias = 0.025; };
@@ -147,7 +142,7 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
   const push = (x, z, r) => { for (let n = 0; n < 2; n++) for (const q of solids) { const dx = x - q.x, dz = z - q.z, X = dx * q.c - dz * q.s, Z = dx * q.s + dz * q.c, ex = q.hw + r - Math.abs(X), ez = q.hd + r - Math.abs(Z); if (ex <= 0 || ez <= 0) continue; let nx = X, nz = Z; if (ex < ez) nx = Math.sign(X || 1) * (q.hw + r); else nz = Math.sign(Z || 1) * (q.hd + r); x = q.x + nx * q.c + nz * q.s; z = q.z - nx * q.s + nz * q.c; } return { x, z }; };
   if (sit.weather === 'rain' && !d.indoor) { // rings only where the ground is flat enough for them to lie on
     let flat = true; for (let i = 0; i < 24 && flat; i++) flat = Math.abs(level(Math.cos(i * 2.4) * i * 0.3, Math.sin(i * 2.4) * i * 0.3)) < 0.02;
-    const f = rain({ low, level: flat, glow: sit.time === 'night' ? 0.35 : sit.time === 'evening' ? 0.75 : 1 }); own.push(f); scene.add(f); W.falling = f; puddles(group, low); const wet = group.userData.wet, tick = f.userData.tick; if (wet) f.userData.tick = (t, dt, cam) => { tick(t, dt, cam); wet.value = t % 3600; };
+    const f = rain({ low, level: flat, covers: roofed(), glow: sit.time === 'night' ? 0.35 : sit.time === 'evening' ? 0.75 : 1 }); own.push(f); scene.add(f); W.falling = f; puddles(group, low); const wet = group.userData.wet, tick = f.userData.tick; if (wet) f.userData.tick = (t, dt, cam, shift) => { tick(t, dt, cam, shift); wet.value = t % 3600; };
   }
   const [x0, x1, z0, z1] = d.bounds, keep = (x, z) => { const p = into(x, z), X = Math.min(x1, Math.max(x0, p.x)), Z = Math.min(z1, Math.max(z0, p.z)); return X === p.x && Z === p.z ? { x, z } : out(X, Z); };
   const free = (x, z, r = 0.3) => { const p = push(x, z, r), k = keep(x, z); return Math.hypot(p.x - x, p.z - z) < 0.02 && Math.hypot(k.x - x, k.z - z) < 0.02; };
@@ -199,7 +194,7 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
       const inWay = side < reach && mx > k.s; k.seen = inWay ? k.seen + dt : 0; if (inWay && k.seen > (car ? 0.7 : 99)) gap = Math.min(gap, mx - k.s - half - 1.2);
       const want = car ? Math.min(L.speed, Math.sqrt(Math.max(0, 2 * 5.5 * gap))) : L.speed * (k.s < L.len * 0.72 ? 1 : Math.max(0.08, (L.len - k.s) / (L.len * 0.28))); k.v += Math.max(-7.5 * dt, Math.min((car ? 2.5 : 4) * dt, want - k.v)); k.v = Math.max(0, k.v); k.s += k.v * dt;
       if (side < reach && Math.abs(mx - k.s) < half + 0.2 && k.v > 1.4) W.hit?.(L.kind);
-      if (k.s > L.len - (car ? 0 : 0.2)) { if (car) { k.s = Math.min(0, ...L.list.map((q) => q.s)) - 14 - half - rnd() * 30 * (1.4 - sit.crowd); } else { k.s = -99; k.wait = L.every[0] + rnd() * (L.every[1] - L.every[0]); } }
+      if (k.s > L.len - (car ? 0 : 0.2)) { if (car) { k.s = Math.min(0, ...L.list.map((q) => q.s)) - 14 - half - L.list.reduce((a, q) => (q !== k && q.s < a.s ? q : a), { s: 0, half: 0 }).half - rnd() * 30 * (1.4 - sit.crowd); } else { k.s = -99; k.wait = L.every[0] + rnd() * (L.every[1] - L.every[0]); } }
       const x = L.a[0] + L.dir[0] * k.s, z = L.a[1] + L.dir[1] * k.s, y = L.ground ? L.ground(x, z) : 0; k.o.visible = k.s > -2; k.o.position.set(x, y, z); if (L.ground) k.o.rotation.x = -Math.atan2(L.ground(x, z + 0.5) - L.ground(x, z - 0.5), 1);
       if (car && k.o.visible) W.loudest = Math.max(W.loudest, (k.v / L.speed) / (1 + Math.abs(k.s - mx) / 9)); if (car && inWay && k.v > 5 && mx - k.s < 26 && !k.honk) { k.honk = 1; W.sound?.('horn'); } if (!inWay) k.honk = 0;
     });
@@ -220,7 +215,7 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
     if (at) { const q = into(...at), look = blazeLook(); look.position.set(q.x, sy + W.height(...at), q.z); group.add(look); W.hazards.push((W.blaze = { kind: 'blaze', x: q.x, z: q.z, r: START, slow: 1.2, on: true, in: 0, look, t: 0, away: () => Math.hypot(q.x - into(W.shift.x, W.shift.z).x, q.z - into(W.shift.x, W.shift.z).z), get clear() { return this.away() > SAFE; } })); W.sounds.fire = 1; }
   }
   W.tick = (t, dt = 0, me = null, cam = null) => { // me: the player, once they are in the scene
-    if (cam) EYE.copy(cam);     W.loudest = 0; W.native?.tick(t); if (W.sky) W.sky.material.uniforms.uT.value = t; if (cam) { if (W.sky) W.sky.position.copy(cam); W.falling?.userData.tick(t, dt, cam); }
+    if (cam) EYE.copy(cam);     W.loudest = 0; W.native?.tick(t); if (W.sky) W.sky.material.uniforms.uT.value = t; if (cam) { if (W.sky) W.sky.position.copy(cam); W.falling?.userData.tick(t, dt, cam, W.shift); }
     d.tick?.(t); for (const m of d.moving ?? []) m.userData.tick?.(t); const p = me ? into(me.x + W.shift.x, me.z + W.shift.z) : { x: 999, z: 999 }; for (const L of lanes) drive(L, dt, p);
     if (W.blaze?.going && dt) { const h = W.blaze; h.t += dt; h.r = reach(h.t); h.look.userData.size(h.r); if (h.away() < h.r + 0.55) { h.near = (h.near ?? 0) + dt; if (h.near > 3) { h.near = 0; W.hit?.('reached'); } } }
     for (const h of W.hazards) { h.look.userData.tick?.(t); if (!me) continue; h.in = h.on && Math.hypot(p.x - h.x, p.z - h.z) < h.r ? h.in + dt : Math.max(0, h.in - dt); if (h.in > h.slow) { h.in = 0; W.hit?.(h.kind); } }

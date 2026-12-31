@@ -31,7 +31,7 @@ People differ from run to run, so small differences mean little. The street and 
 3. **Paleness, sweat and bleeding.** Bleeding is built (`src/blood.js`). Paleness and sweat are in the skin shader (`src/pallor.js`).
 4. **Healthy skin.** Done: medium-brown skin no longer comes out orange.
 5. **Clothes that fit the weather.** Built in `src/people.js` (`setScene`): coats, rain jackets, boots, hats, gloves, scarves and work clothes. They appear once `src/game.js` calls `setScene`.
-6. **Light and weather.** Rain, splashes, puddles and brighter cloudy days are done (`src/weather.js`). Still to do: snow that is easier to see, pools of lamplight at night, and keeping rain out from under roofs.
+6. **Light and weather.** Rain, splashes, puddles, snow, brighter cloudy days and more readable nights are done (`src/weather.js`, `src/world.js`). Still to do: pools of lamplight at night, and checking that paleness reads at night.
 7. **Places that look lived in.** Shop windows are flat black, cars are boxes, walls are bare and distant trees are paper cut-outs. Add window interiors, better cars, street furniture, signs and layered backgrounds. Do this for the Toronto places first.
 8. **Ground.** Grass and floors visibly repeat, and the trail's hillside shows stripes. Mix two scales of texture, and add edges, leaves, dirt and cracks.
 9. **Hair and cloth.** Hair is done: 13 new styles, depth, soft hairlines. Cloth folds are still painted on.

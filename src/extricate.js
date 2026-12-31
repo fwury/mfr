@@ -4,7 +4,7 @@ import * as THREE from 'three';
 /** Places with something that could really catch fire, and what it is. */
 export const BLAZE = { fair: 'a food stall’s fryer', concert: 'a generator', park: 'a barbecue', street: 'a garbage bin', home: 'the stove', hall: 'a chafing dish', trail: 'dry brush', waterfront: 'a barbecue' };
 /** A fire starts small and spreads until about 3 minutes. at: seconds since you reached them. */
-export const START = 0.45, MOST = 3.3, SPREAD = 0.017, SAFE = MOST + 1.1;
+export const START = 0.45, MOST = 2.5, SPREAD = 0.017, SAFE = MOST + 1.9;
 export const reach = (at) => Math.min(MOST, START + Math.max(0, at) * SPREAD);
 /** Whether this call has a spreading fire. Only for people who can't just get up and walk away. */
 export function trapFor(sit, r) {

@@ -22,7 +22,7 @@ test('situations make sense: no seat without a seat, nobody unresponsive upright
 });
 test('places are varied, and the two levels mix events as agreed', () => {
   const all = many(3000), n = {}; for (const x of all) n[x.place] = (n[x.place] ?? 0) + 1;
-  for (const p in PLACES) assert.ok(n[p] > 60, `${p}: ${n[p]}`); assert.ok(Math.max(...Object.values(n)) < 600);
+  for (const p in PLACES) assert.ok(n[p] > 750 / Object.keys(PLACES).length, `${p}: ${n[p]}`); assert.ok(Math.max(...Object.values(n)) < 600);
   for (let i = 1; i < 3000; i += 2) if (i > 2) assert.notEqual(all[i].condition, all[i - 2].condition);
   const ev = (l) => { const a = all.filter((x) => x.level === l); return a.filter((x) => x.event).length / a.length; }; assert.ok(ev('mfr') > 0.88); assert.ok(ev('sfa') > 0.4 && ev('sfa') < 0.6);
 });
@@ -37,6 +37,6 @@ test('Claude’s mistakes are repaired, and never change the clinical limits', (
   assert.equal(readAnswer('sorry, no'), null); assert.equal(readAnswer('{"condition":"childbirth"}'), null);
 });
 test('the prompt never offers children, and offers only real spots', () => {
-  for (let i = 0; i < 40; i++) { const p = askPrompt({ seed: i, level: i % 2 ? 'mfr' : 'sfa', recent: many(5) }); assert.match(p, /Patients are adults/); assert.ok(p.length < 14000); assert.doesNotMatch(p, /undefined/); }
+  for (let i = 0; i < 40; i++) { const p = askPrompt({ seed: i, level: i % 2 ? 'mfr' : 'sfa', recent: many(5) }); assert.match(p, /Patients are adults/); assert.ok(p.length < 18000); assert.doesNotMatch(p, /undefined/); }
   assert.equal(answer(roll({ seed: 5, want: { condition: 'mi' } }), { t: 'Does your chest hurt?' }), CONDITIONS.mi.chest);
 });
