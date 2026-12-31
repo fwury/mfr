@@ -15,7 +15,7 @@ export function createBirth({ kind = 'normal', at = 0.1 } = {}) {
 export function tick(b, dt) {
   const out = [], was = b.stage; b.t += dt;
   if (b.stage === 'labour' || b.stage === 'crown' || b.stage === 'head') {
-    b.cycle = (b.cycle + dt) % EVERY; const tight = b.cycle < LASTS; if (tight !== b.tight) { b.tight = tight; out.push(tight ? 'tight' : 'ease'); if (tight) b.voice = 'none'; }
+    b.cycle = (b.cycle + dt) % EVERY; const tight = b.cycle < LASTS; if (tight !== b.tight) { b.tight = tight; out.push(tight ? 'tight' : 'ease'); if (tight && !(STUCK[b.kind] && b.voice === 'pant')) b.voice = 'none'; } // once they're panting, they carry on
     if (tight && !STUCK[b.kind]) b.p += RATE[b.voice] * dt; else if (tight && b.voice !== 'pant') b.strain = (b.strain ?? 0) + dt;
     if (STUCK[b.kind]) { if (b.p < 0.35 && b.t > 12) { b.p = 0.35; b.stage = 'crown'; } }
     else {
