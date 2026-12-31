@@ -272,7 +272,7 @@ function endHold(h) {
 const FAST = [['F', 'Hold to speed up time']];
 const getHold = (id) => S.holds.find((h) => h.id === id);
 function drawHolds() {
-  S.item !== drawHolds.was && ((drawHolds.was = S.item), (S.itemSeq = S.item ? ++seq : 0));
+  if (S.item !== drawHolds.was) { drawHolds.was = S.item; S.itemSeq = S.item ? ++seq : 0; if (S.item && getHold('look')) return endHold(getHold('look')); } // reaching for something ends a close look
   const it = S.item && !S.holds.some((h) => h.hands > 1) ? { label: `${ITEM_NAME[S.item]} in hand`, cue: ['5', 'Use it where the dot is'], endLabel: 'Put away', seq: S.itemSeq, item: true, fresh: drawHolds.drawn !== S.itemSeq } : null; if (it) drawHolds.drawn = S.itemSeq;
   const list = [...S.holds, ...(it ? [it] : [])].sort((a, b) => a.seq - b.seq);
   if (list.length) S.intro = 0;
@@ -565,7 +565,7 @@ function setExposed(r, how) { S.exposed[r] = how; patient.setExposed(r, how); sf
 
 const ARTERIES = ['carotidL', 'carotidR', 'radialL', 'radialR'];
 /** Rest your fingers on a spot. You feel a beat only if there's an artery under them, and nothing tells you if there isn't. */
-function pulse(r, p, at = p ? nearest(ARTERIES.map((a) => [a, patient.mark(a).distanceTo(p)]), 0.05) : sideNear('carotid')) {
+function pulse(r, p, at = p ? nearest(ARTERIES.map((a) => [a, patient.mark(a).distanceTo(p) * (a.startsWith('radial') ? 0.64 : 1)]), 0.05) /* fingers wrap around a wrist */ : sideNear('carotid')) {
   const radial = !!at?.startsWith('radial'), neck = !!at?.startsWith('carotid'), where = REGION_NAME[r].toLowerCase(), on = !neck ? null : getHold('head') ? 'head' : getHold('airway')?.how === 'jaw' ? 'airway' : null; endHold(getHold('pulse')); endHold(getHold('cap'));
   p ??= patient.mark(at); digit(r, p);
   startHold({ id: 'pulse', on, neck, p, hands: on ? 0 : 1, short: `resting on the ${where}`, label: `Fingers resting on the ${where}`, region: r, phase: 0.6, secs: 0, html: '<div class="beat" id="beat"></div>',
@@ -770,7 +770,7 @@ function useItem(id, r, p) {
   if (id === 'blanket') return task('Spreading the blanket', 1.8, 12, 2, () => { spend(id); S.covered = true; drape(); log('warm', 'Covered the patient with the thermal blanket'); });
   if (id === 'jacket') return task('Placing the jacket', 1.4, 6, 2, () => {
     spend(id); const p = props.find((x) => x.id === 'jacket'), w = regionPos(kind(r) === 'face' ? 'head' : r); p.group.visible = true;
-    if (/head|face|neck/.test(r)) { p.group.position.set(0, 0, w.z); patient.over.neck = [0.28, 0, 0]; log('pad', 'Placed the jacket under the head'); } else { p.group.position.set(w.x + 0.2 * Math.sign(w.x || 1), 0, w.z); log('pad', `Used the jacket to support the ${name}`); }
+    if (/head|face|neck/.test(r)) { p.group.position.set(0, 0, w.z); patient.over.neck = [0.28, 0, 0]; log('pad', 'Placed the jacket under the head'); } else { p.group.position.set(w.x + 0.2 * Math.sign(w.x || 1), 0, w.z); log('pad', `Used the jacket to support the ${name}`, { region: r }); }
   });
   if (id === 'bottle') {
     if (kind(r) === 'face') return choose('Water bottle', [['Give them a drink', 'pad', () => drink('water')], ['Pour it over the eyes and face', 'pad', () => { const t = S.t; sfx.pour(); task('Rinsing the eyes and face', 2.4, 90, 1, () => { log('eyewash', 'Rinsed the eyes and face with water', { t }); if (S.sit?.mark?.kind === 'splash') { P.rinsed = true; relieve(P, 'eyes', 0.5, 120); } }); }]]);
@@ -1648,13 +1648,13 @@ const gear = createGear({ S, ui, sfx, log, say, no, near, task, startHold, endHo
   helperHas: (type) => (type === 'head' ? helperHas('head') : partner?.at && partner.job?.task === type ? partner : null), focusOn: (f) => (focus = f), zoomTo: (f) => (zoom = f ? { until: S.t + 0.5, f } : null), glow: (color, size) => { const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: softDot(), color, transparent: true, opacity: 0.8, depthTest: false, depthWrite: false })); g.scale.setScalar(size); g.renderOrder = 6; scene.add(g); return g; },
   ownChoke: (r) => dressingEffect(P.dressings[r]).choke > 0.5, facts: patientFacts, snap: () => snapshot(P) });
 
-const guide = createGuide({ S, refusing, get P() { return P; }, get patient() { return patient; }, get world() { return world; }, get props() { return props; }, get npcs() { return npcs; }, get partner() { return partner; }, get opt() { return opt; }, getHold, bare, flat, regionPos, talkMode, nName, player, camera, markFor, lungsOn });
+const guide = createGuide({ S, refusing, get P() { return P; }, get patient() { return patient; }, get world() { return world; }, get props() { return props; }, get npcs() { return npcs; }, get partner() { return partner; }, get opt() { return opt; }, getHold, bare, flat, regionPos, talkMode, nName, player, camera, markFor, lungsOn, get mci() { return mci; } });
 $('guide').onclick = (e) => { if (e.target.closest('[data-skip]')) { guide.skip(); canvas.focus(); } };
 
 /* ================= several casualties ================= */
 const mci = createMCI({ S, player, scene, sfx, get P() { return P; }, get patient() { return patient; }, get world() { return world; }, get npcs() { return npcs; }, get blood() { return blood; }, set blood(b) { blood = b; }, newBlood() { const b = createBlood(scene, renderer); b.quality = blood.quality; b.level = blood.level; return b; }, get pool2() { return pool2; }, get blanket() { return blanket; }, set blanket(b) { blanket = b; }, dressed, getHold, log: (...a) => log(...a), stride, turn, gait,
   build(o) { S.building = true; try { resetPatient(o); } finally { S.building = false; } }, use(h, p) { patient = h; P = p; hover = seen = null; S.feel = S.felt = null; }, redraw: drawHolds,
-  letGo() { [...S.holds].forEach(endHold); S.sel = null; closeMenu(); if (partner?.job?.type === 'do') { partner.queue = []; give(partner, null); } }, busy: () => busyHolds().some((h) => !LIGHT.includes(h.id)) || !!S.task,
+  letGo() { [...S.holds].forEach(endHold); S.sel = null; closeMenu(); if (partner?.job?.type === 'do' && partner.job.task !== 'radio') { partner.queue = []; give(partner, null); } }, busy: () => busyHolds().some((h) => !LIGHT.includes(h.id)) || !!S.task,
   slide(x, z) { slideAll(x, z); if (walk) { walk.x -= x; walk.z -= z; } focus = null; bPhase = 0; },
   /** You carry the bags, so they go down beside whoever you're with. */
   bagsHere() { for (const k of S.kit) { const o = k === 'bag' ? bagProp : props.find((p) => p.id === k); if (!o?.group.visible) continue; const s = player.x >= 0 ? 1 : -1, [x, z] = PLACE[k] ?? [1.05, 0.5], q = world.near(x * s, z, 0.18, 0.72); o.group.position.set(q.x, world.height(q.x, q.z), q.z); } if (partner && !partner.job) { const s = player.x >= 0 ? -1 : 1; partner.home = world.near(0.95 * s, -0.95, 0.24, 1.05); partner.homeYaw = Math.atan2(-partner.home.x, -partner.home.z - 0.3); } },
