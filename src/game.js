@@ -11,6 +11,7 @@ import { createGear } from './kitwork.js';
 import { createGuide } from './guide.js';
 import * as BIRTH from './birth.js';
 import { newborn } from './objects.js';
+import { mindSays, mindStance, NOTE as MIND_NOTE } from './mind.js';
 import { smallChest, isBaby, ageText, BACK as PAD_BACK } from './kids.js';
 import { PAD_SPOTS, PREP, inTheWay, loosePads, padPlan } from './chest.js';
 import { ACTIONS, TECHNIQUES, techniquesFor, nearest, whichDigit } from './exam.js';
@@ -1188,7 +1189,7 @@ let jolt = 0;
 
 /* ================= talking ================= */
 /** What they'd say to a line: from this call's facts, or the usual reply. */
-const reply = (l) => now(l) ?? answer(S.sit, l) ?? (l.key ? STORY[l.key]() : l.a);
+const reply = (l) => (S.sit ? mindSays(S.sit, l.key === 'story' ? 'story' : l.id, S.events) : undefined) ?? now(l) ?? answer(S.sit, l) ?? (l.key ? STORY[l.key]() : l.a);
 /** Too young, or too upset, to use words. */
 const tiny = () => !!(S.sit?.kid && S.sit.mute);
 function patientSays(t) { if (mute()) return Promise.resolve(); if (tiny()) { if (S.t - (S.cried ?? -9) > 2) { S.cried = S.t; sfx.wail(0.8); patient.talk = 1.1; } log('answered', 'The child looked at you and cried'); return Promise.resolve(); } if (P.block) { sfx.cough(); t = rand(['Hhk… hhk…', 'Can’t… hhk…', 'Hrrk… stuck…']); } say(t, 'Patient'); const heard = audio.speak(t, 1.0, 'patient'); log('answered', 'The patient answered'); patient.talk = 0.5 + t.length * 0.05; return heard; }
@@ -1207,7 +1208,7 @@ const STORY = {
 const CALL_ALL = [['walkers', 'If you can walk, get up and come over here to me.'], ['say', 'Everyone else, stay where you are. We’re coming to each of you.'], ['say', 'If you’re not hurt, please help someone who is.']];
 function openTalk() {
   const who = [['patient', 'Patient'], ...(mci.on() ? [['all', 'Everyone']] : []), ...npcs.map((n) => [n.id, nName(n)])], all = mci.on() && S.talkTo === 'all', n = npcs.find((x) => x.id === S.talkTo), to = (id) => () => { S.talkTo = id; openTalk(); };
-  const topics = n?.partner ? npcRows(n).reduce((a, l) => (l.sec ? a.push({ topic: l.sec, lines: [] }) : a.at(-1).lines.push({ ...l, key: true }), a), []) : all ? [{ lines: CALL_ALL.map(([id, t]) => ({ label: t, key: true, run: () => { say(t, 'You'); hidePanels(); log(id, `Called out: “${t}”`); } })) }] : n ? [{ lines: npcRows(n).map((l) => ({ ...l, key: true })) }] : TALK.filter((t) => !t.pack || S.set[t.pack] || S.sit?.weeks).map((t) => ({ topic: t.topic, lines: t.lines.filter((l) => !l.mfr || S.level === 'mfr').map((l) => ({ label: l.t, run: () => speakLine(l) })) }));
+  const topics = n?.partner ? npcRows(n).reduce((a, l) => (l.sec ? a.push({ topic: l.sec, lines: [] }) : a.at(-1).lines.push({ ...l, key: true }), a), []) : all ? [{ lines: CALL_ALL.map(([id, t]) => ({ label: t, key: true, run: () => { say(t, 'You'); hidePanels(); log(id, `Called out: “${t}”`); } })) }] : n ? [{ lines: npcRows(n).map((l) => ({ ...l, key: true })) }] : TALK.filter((t) => shown(t)).map((t) => ({ topic: t.topic, lines: t.lines.filter((l) => !l.mfr || S.level === 'mfr').map((l) => ({ label: l.t, run: () => speakLine(l) })) }));
   show('T', { title: 'Talk', cls: n?.partner ? 'talk orders' : 'talk', make: (b) => PANEL.talk(b, who.map(([id, label]) => ({ label, on: id === (n ? n.id : 'patient'), run: to(id) })), topics) }).tab = to(who[(who.findIndex((w) => w[0] === (n ? n.id : 'patient')) + 1) % who.length][0]);
 }
 function speakLine(l) {
@@ -1259,7 +1260,7 @@ function touchFact() {
 const JOB = { call: 'on the phone with 911', aed: 'away, fetching the AED', head: 'kneeling and holding the patient’s head', press: 'kneeling and pressing on the wound', roll: 'kneeling and holding the patient on their side', traffic: 'standing guard and holding everything back' };
 function patientFacts() {
   if (P.loc !== 'A' || P.arrest || P.block) return [];
-  return TALK.filter((t) => !t.pack || S.set[t.pack] || S.sit?.weeks).flatMap((t) => t.lines).filter((l) => l.key in STORY || /^(sample|orient|pain|moi|lossC|when|breathQ|consent|preg|fast|asaQ|bleedQ|injuryQ|doseQ|edQ)/.test(l.id)).map((l) => [l.t, reply(l)]);
+  return TALK.filter((t) => shown(t)).flatMap((t) => t.lines).filter((l) => l.key in STORY || /^(sample|orient|pain|moi|lossC|when|breathQ|consent|preg|fast|asaQ|bleedQ|injuryQ|doseQ|edQ)/.test(l.id)).map((l) => [l.t, reply(l)]);
 }
 const sawWhat = () => (S.sit ? S.sit.saw : P.wound ? 'I heard glass break, then they were on the ground.' : P.injury ? 'They tripped on the edge and went down hard.' : 'No, they were just lying there when I got here.');
 /** Your words go to Claude, which answers as the person you meant and notes what you covered. */
@@ -1270,7 +1271,7 @@ async function send(m, said) {
   const prompt = call ? callPrompt({ ...c, chat, said })
     : scenePrompt({ said, chat, hands, enough: turns >= 2, lookingAt: m.look, aed: S.aed ? 'already here, beside the patient' : npcs.some((n) => n.job?.type === 'aed') ? 'someone is fetching it' : `${S.sit?.aed ?? 'there is one on the wall in the community hall'}, and the bystanders know that`,
       ...(S.sit && { place: `${S.sit.occasion}, ${S.sit.where}. ${S.sit.weather === 'indoor' ? 'Indoors' : `${S.sit.time}, ${S.sit.weather}`}` }),
-      patient: { name: p.name, age: p.age < 1 ? ageText(p.age) : p.age, sex: p.sex, loc: P.arrest ? 'U' : tiny() && P.loc === 'A' ? 'tiny' : P.loc === 'A' && P.block ? (P.block.mild ? 'coughing' : 'mute') : P.loc, facts: patientFacts(), stance: P.loc === 'A' ? stance(S.sit?.refuses, S.sit?.condition, S.agreed, S.saidNo) : '', pose: POSE[S.pose] ?? S.pose }, partner: partner && { id: partner.id, name: partner.real, doing: partner.job ? TASKS[partner.job.task]?.did ?? partner.job.type : S.walked ? 'kneeling nearby, ready' : 'walking with the trainee', bags: [...S.kit].map(kitName).join(', ') || 'none' }, people: npcs.filter((n) => !n.partner).map((n) => ({ id: n.id, look: n.short, name: n.real, doing: (n.job?.type === 'angry' ? (S.angry.temper === 'hostile' ? 'aggressive and shouting at the trainee to get away from the patient. Won’t help or be reasoned with' : 'very upset and shouting that the patient isn’t being helped. Softens if spoken to kindly or given something to do') : null) ?? JOB[n.job?.type] ?? 'standing nearby, watching', saw: sawWhat(), ...(n.parent && { knows: S.sit.says }) })), touch: m.touch });
+      patient: { name: p.name, age: p.age < 1 ? ageText(p.age) : p.age, sex: p.sex, loc: P.arrest ? 'U' : tiny() && P.loc === 'A' ? 'tiny' : P.loc === 'A' && P.block ? (P.block.mild ? 'coughing' : 'mute') : P.loc, facts: patientFacts(), stance: P.loc === 'A' ? mindStance(S.sit, S.events) || stance(S.sit?.refuses, S.sit?.condition, S.agreed, S.saidNo) : '', pose: POSE[S.pose] ?? S.pose }, partner: partner && { id: partner.id, name: partner.real, doing: partner.job ? TASKS[partner.job.task]?.did ?? partner.job.type : S.walked ? 'kneeling nearby, ready' : 'walking with the trainee', bags: [...S.kit].map(kitName).join(', ') || 'none' }, people: npcs.filter((n) => !n.partner).map((n) => ({ id: n.id, look: n.short, name: n.real, doing: (n.job?.type === 'angry' ? (S.angry.temper === 'hostile' ? 'aggressive and shouting at the trainee to get away from the patient. Won’t help or be reasoned with' : 'very upset and shouting that the patient isn’t being helped. Softens if spoken to kindly or given something to do') : null) ?? JOB[n.job?.type] ?? 'standing nearby, watching', saw: sawWhat(), ...(n.parent && { knows: S.sit.says }) })), touch: m.touch });
   let who = null, heard = null;
   const hear = (r) => {
     if (P !== now || (call && S.call !== c)) return; who = r.who; if (!r.say || !who) return;
@@ -1517,7 +1518,7 @@ function openPause(tab = 'Esc') {
     O: (b) => PANEL.settings(b, [
       pick_('Tutorial', 'Shows the next step, the keys for it, and where to go. It never tells you what you’ll find.', 'guide', [[false, 'Off'], [true, 'On']]),
       pick_('Paramedics arrive', 'The full sequence is the scene, primary and secondary surveys, then ongoing care started. In cardiac arrest, it’s CPR and the AED.', 'ems', [['timed', `${S.set.eta} minutes after 911`], ['sequence', 'After the full sequence']]),
-      pick_('Level', '', 'level', [['sfa', 'Standard First Aid'], ['mfr', 'Medical First Responder']]), pick_('Difficulty', 'Harder calls are more serious, change faster, and can have injuries nobody mentions.', 'diff', [['easy', 'Easy'], ['standard', 'Standard'], ['hard', 'Hard'], ['mci', 'Mass casualty']]), ...(S.set.level === 'mfr' ? [pick_('Lung sounds', 'Real recordings, best with headphones. Take out the stethoscope, then hold a click on the chest or back.', 'lungs', [[false, 'Off'], [true, 'On']])] : []), pick_('Pregnancy and childbirth', 'Adds bleeding, seizures and births to the calls. People are always covered.', 'birth', [[false, 'Off'], [true, 'On']]), pick_('New calls', '', 'calls', [['claude', 'Written by Claude'], ['game', 'Made up by the game']]),
+      pick_('Level', '', 'level', [['sfa', 'Standard First Aid'], ['mfr', 'Medical First Responder']]), pick_('Difficulty', 'Harder calls are more serious, change faster, and can have injuries nobody mentions.', 'diff', [['easy', 'Easy'], ['standard', 'Standard'], ['hard', 'Hard'], ['mci', 'Mass casualty']]), ...(S.set.level === 'mfr' ? [pick_('Lung sounds', 'Real recordings, best with headphones. Take out the stethoscope, then hold a click on the chest or back.', 'lungs', [[false, 'Off'], [true, 'On']])] : []), pick_('Pregnancy and childbirth', 'Adds bleeding, seizures and births to the calls. People are always covered.', 'birth', [[false, 'Off'], [true, 'On']]), pick_('Mental health', 'Adds conversations with people in distress, including thoughts of suicide. No one is hurt.', 'mind', [[false, 'Off'], [true, 'On']]), { html: `<p class="txt">${MIND_NOTE}</p>` }, pick_('New calls', '', 'calls', [['claude', 'Written by Claude'], ['game', 'Made up by the game']]),
       pick_('Talking', voice.ai ? '' : 'Speaking and typing need Claude, which isn’t available on this page right now. You’ll get the lists.', 'talk', [['voice', 'Out loud'], ['type', 'Typed'], ['list', 'From a list']]),
       pick_('Mouse', '', 'look', [['free', 'Move to look'], ['drag', 'Drag to look']]), pick_('Graphics', '', 'quality', Object.entries(PRESETS).map(([k, q]) => [k, q.name + (q.note ? `, ${q.note}` : '')])), pick_('Blood', '', 'blood', [['full', 'Realistic'], ['less', 'Reduced, no spray']]), pick_('People’s voices', '', 'speakers', [[true, 'On'], [false, 'Off']]),
       ...(S.set.level === 'mfr' && S.set.lungs ? [{ html: '<p class="txt">Lung recordings: HF_Lung_V1 (Heroic-Faith Medical Science, TSECCM) and Fraiwan et al. 2021. CC BY 4.0, trimmed and filtered.</p>' }] : []),
@@ -1652,6 +1653,8 @@ function away() {
 /* ================= taking a call ================= */
 let calling = 0, staging = null; // one place is set up at a time, however quickly someone clicks
 /** Get a situation (from Claude if it's available, otherwise the game's own), set the place up, and show the radio call. */
+/** A list that belongs to an optional pack is only there with that pack, or on a call from it. */
+const shown = (t) => !t.pack || S.set[t.pack] || CONDITIONS[S.sit?.condition]?.pack === t.pack;
 /** The optional packs that are switched on. */
 const packs = () => ['birth', 'mind'].filter((k) => S.set[k]);
 const pickPack = (level) => { const l = Object.keys(CONDITIONS).filter((c) => packs().includes(CONDITIONS[c].pack) && !S.recent.slice(-3).some((x) => x.condition === c)); return l.length ? roll({ level, difficulty: S.set.diff, recent: S.recent, want: { condition: rand(l) } }) : null; };

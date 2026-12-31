@@ -4,6 +4,7 @@
 /* ---------- places ----------
    spot: d = how Claude sees it, tags = what can happen there, seat = something to sit on, do = what a person was doing there. */
 import { pickKind } from './birth.js';
+import { calmPlace, mindSays } from './mind.js';
 import { safety, aspirinOut } from './rights.js';
 import { painStory } from './pain.js';
 import { plan } from './course.js';
@@ -187,7 +188,7 @@ const fits = (c, sp) => c.at.some((t) => sp.tags.includes(t));
 const HOMES = new Map(); // worked out once: neither the places nor the conditions change while playing
 export function homes(id, { event } = {}) {
   const key = `${id} ${event}`; if (HOMES.has(key)) return HOMES.get(key); const c = CONDITIONS[id], out = [];
-  for (const [p, P] of Object.entries(PLACES)) if (event === undefined || (event ? P.event : P.daily)) for (const [k, sp] of Object.entries(P.spots)) if (fits(c, sp) && !(c.age?.[1] < 18 && !suits(p, sp)) && !(c.infant && (sp.seat || P.cold)) && !(P.far && id === 'arrest') && !(c.weather && !P.weathers.includes(c.weather)) && !(c.warm && P.cold)) out.push({ place: p, spot: k, n: c.at.filter((t) => sp.tags.includes(t)).length });
+  for (const [p, P] of Object.entries(PLACES)) if (event === undefined || (event ? P.event : P.daily)) for (const [k, sp] of Object.entries(P.spots)) if (fits(c, sp) && !(c.age?.[1] < 18 && !suits(p, sp)) && !(c.infant && (sp.seat || P.cold || /bathroom|kitchen/.test(k))) && !(c.calm && !calmPlace(p, k)) && !(P.far && id === 'arrest') && !(c.weather && !P.weathers.includes(c.weather)) && !(c.warm && P.cold)) out.push({ place: p, spot: k, n: c.at.filter((t) => sp.tags.includes(t)).length });
   HOMES.set(key, out); return out;
 }
 /** A pose that suits both the state and the spot: seats need something to sit on, and nobody unresponsive is upright. */
@@ -241,7 +242,7 @@ export function roll({ seed = Math.floor(Math.random() * 2 ** 31), level = 'sfa'
   const noAspirin = id === 'mi' && q() < 0.2, internal = /height|struck/.test(id) && injury?.region === 'pelvis' ? 45 : k.internal ?? 0, opioid = id === 'opioid' ? (q() < 0.35 ? 2 : 1) : 0;
   const own = ['epi', 'inhaler', 'nitro'].some((m) => CASED[id] === m), meds = belongings(id, maker(seed ^ 0x51ab)), edDrug = sex === 'male' && age > 30 && r() < (/^(mi|angina)$/.test(id) ? 0.14 : 0.04), course = pace(plan(id, maker(seed ^ 0x2c9f)), difficulty, maker(seed ^ 0x7e1d));
   const no = maker(seed ^ 0x3d1f7), refuses = (soft) => (want.refuses !== undefined ? want.refuses : loc === 'A' && !k.mute ? refusal(id, soft, no, at.place !== 'home') : null), quits = 40 + maker(seed ^ 0x77ab1)() * 170;
-  const won = refuses(loc === 'A' && !k.mute && r() < 0.12), rest = want.also ?? also(/firm|later/.test(won)), vague = maker(seed ^ 0x6b3)() < levelOf(difficulty).vague, limbs = rest.map((x) => partOf((x.wound ?? x.injury).region)), told = rest.length && difficulty !== 'hard' && loc === 'A' ? ` And ${limbs.join(', and ')}.` : '', fell = rest.length && !k.injury && !k.wound;
+  const won = refuses(loc === 'A' && !k.mute && r() < 0.12), rest = want.also ?? also(c.pack || /firm|later/.test(won)), vague = maker(seed ^ 0x6b3)() < levelOf(difficulty).vague, limbs = rest.map((x) => partOf((x.wound ?? x.injury).region)), told = rest.length && difficulty !== 'hard' && loc === 'A' ? ` And ${limbs.join(', and ')}.` : '', fell = rest.length && !k.injury && !k.wound;
   const out = {
     seed, level, difficulty, also: rest, ...(squash && { tissue: squash }), condition: id, place: at.place, spot: at.spot, event, occasion: title, time, weather, crowd: event ? 0.45 + r() * 0.55 : r() * 0.4, hazards, others: !!c.others,
     pose, sex, age, base: { loc, hr: num(k.hr, want.pulse), rr: num(k.rr, want.breathing), ...(k.o2 && { o2: Math.round(span(r, k.o2)) }), bp: Math.round(span(r, k.bp)), temp: Math.round(span(r, k.temp) * 10) / 10 }, arrest: !!k.arrest, volume: k.volume ? num(k.volume) : 5000, look: k.look ?? {}, mute: !!k.mute, ...(k.auto && { auto: true }), ...(k.helmet && { helmet: byTag(k.helmet) }), pin: !!k.pin, fluid, internal, opioid,
@@ -257,8 +258,8 @@ export function roll({ seed = Math.floor(Math.random() * 2 ** 31), level = 'sfa'
     if (pose === 'choke' && !P.spots[at.spot].seat && (want.chair ?? g() < 0.25)) { out.chair = true; out.pose = 'sit'; }
   }
   out.chest = want.chest ?? chestFor(out, maker(seed ^ 0x2b7e1));
-  out.trap = want.trap !== undefined ? want.trap : (id === 'crash' ? carFor : trapFor)({ ...out, loc }, maker(seed ^ 0x77e13));
-  out.trouble = trouble(out, maker(seed ^ 0x4c1d), { ...(/firm|later/.test(won) && { lash: false }), ...(out.trap && { angry: false, late: false }), ...(kid && { angry: false, lash: false }), ...want.trouble }); return out;
+  out.trap = want.trap !== undefined ? want.trap : c.pack ? null : (id === 'crash' ? carFor : trapFor)({ ...out, loc }, maker(seed ^ 0x77e13));
+  out.trouble = trouble(out, maker(seed ^ 0x4c1d), { ...(/firm|later/.test(won) && { lash: false }), ...(out.trap && { angry: false, late: false }), ...((kid || c.pack === 'mind') && { angry: false, lash: false }), ...want.trouble }); return out;
 }
 const near = (d) => d.replace(/^lying or sitting /, '').split(',')[0];
 
