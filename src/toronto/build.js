@@ -18,17 +18,15 @@ import * as carnival from './carnival.js';
 import * as cathedral from './cathedral.js';
 import * as distillery from './distillery.js';
 import * as exhibition from './exhibition.js';
+import * as ferry from './ferry.js';
 import * as gurdwara from './gurdwara.js';
 import * as highpark from './highpark.js';
 import * as library from './library.js';
 import * as ruralroad from './ruralroad.js';
-import * as ferry from './ferry.js';
-import * as winterwoods from './winterwoods.js';
-
-const ALL = { nathan, nathanrink, harbour, site, subway, queenwest, greathall, kensington, bluffs, condo, rouge, highpark, ruralroad, ferry, winterwoods };
 import * as skatepark from './skatepark.js';
 import * as stadium from './stadium.js';
 import * as village from './village.js';
+import * as winterwoods from './winterwoods.js';
 
 const ALL = {
   nathan,
@@ -50,6 +48,7 @@ const ALL = {
   cathedral,
   distillery,
   exhibition,
+  ferry,
   gurdwara,
   highpark,
   library,
@@ -57,6 +56,7 @@ const ALL = {
   skatepark,
   stadium,
   village,
+  winterwoods,
 };
 export const TORONTO_BUILD = Object.fromEntries(Object.entries(ALL).map(([k, m]) => [k, m.build]));
 export const TORONTO_NEEDS = Object.fromEntries(Object.entries(ALL).map(([k, m]) => [k, m.needs]));
