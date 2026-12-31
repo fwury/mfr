@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { Dress, needs as fetches, street, streetTrees, block, cnTower, dropFar, fit, litter } from './parts-downtown.js';
 import { shopfront } from './parts-street.js';
-import { parts as P } from '../kit.js';
+import { parts as P, sitters } from '../kit.js';
 
 const PI = Math.PI, ROAD = -0.34, W = 1.24, HI = 2.24, DOORS = [-10.6, -3.6, 3.6, 10.6], JOINT = [-7.1, 0, 7.1], END = 14.2; export const needs = fetches([], ['brick', 'walk', 'road', 'formed']);
 const NORTH = [[7, 'LAKEVIEW LUNCH', 'cafe', { tint: '#d9a98c', front: '#1f4f49', font: 'slab', fg: '#ffe6b0' }], [6.4, 'CORNER PHARMACY', 'odds', { wall: 'paint', tint: '#e7e0cf', front: '#1d5f8a', font: 'sans' }], [6.8, 'BLUE JAR RECORDS', 'records', { tint: '#c98d78', front: '#22324a', awning: '#2c4f7a', font: 'narrow' }], [7.2, 'DUFFERIN HARDWARE', 'odds', { tint: '#d7b08f', front: '#8f2d1f', font: 'heavy' }], [6.4, 'PAPER LANTERN', 'books', { wall: 'paint', tint: '#a9bdb4', front: '#3a2a22', font: 'serif' }], [6.8, 'SUNRISE BAKERY', 'bakery', { tint: '#e2b89a', front: '#a3531f', awning: '#e0a13a', stripe: '#fff3dc', font: 'serif' }], [6.6, 'NEEDLE & THREAD', 'clothes', { tint: '#c48a74', front: '#4a2f4f', font: 'serif' }], [7, 'THE LONG TABLE', 'cafe', { wall: 'paint', tint: '#2a3034', front: '#15181a', font: 'type', fg: '#ffb45e' }]];
@@ -65,6 +65,6 @@ export function build(b, v, scene, o = {}) {
   if (D.at(1)) for (const z of [0, -3.4]) D.bar([-60, 5.4, z], [60, 5.4, z], 0.012, '#17191b', 'matte', { n: 3 });
 
   const out = { spots: { doors: [-3.6, 0.22, PI / 2], seat: [-10.65, -W + 0.3, 0], front: [10.7, 0.2, PI / 2], pole: [-10.7, 0.24, PI / 2], platform: [4.4, 2.65, 1.5], shelter: [-1.1, 4.62, PI] }, post: [14, 3.6], entry: [18.6, 3.2], aed: [-18.4, 3.4], bounds: [-19.4, 19.4, -W + 0.2, 5.2], ground: () => 0, skyline: false, hazards: [], sound: { street: 0.4 }, covers: [{ x: 0, z: 0, hw: END + 0.4, hd: W + 0.1, y: HI }, { x: 0, z: 4.55, hw: 2.9, hd: 0.95, y: 2.5 }], lights: [[-7.6, 1.75, 0.1, '#fff0da', 20], [7.4, 1.75, 0.1, '#fff0da', 20], [0, 2.4, 4.3, '#fff0da', 12]],
-    lanes: [{ a: [100, ROAD, 7.6], b: [-100, ROAD, 7.6], speed: 9, every: [3, 8], kind: 'car' }].slice(0, 0), crowd: [{ x: 0, z: 0.1, w: 22, d: 0.7, n: Math.round(3 + v.crowd * 6) }, { x: 0, z: 3.4, w: 22, d: 1.6, n: Math.round(3 + v.crowd * 6) }], walkers: [] };
+    lanes: [{ a: [100, ROAD, 7.6], b: [-100, ROAD, 7.6], speed: 9, every: [3, 8], kind: 'car' }].slice(0, 0), crowd: [...sitters([[-13.4, 10], [-5.9, 4], [1.4, 9], [8.4, 3]].flatMap(([x, n]) => Array.from({ length: n }, (_, i) => [x + (i + 0.5) * 0.5, -W + 0.3, 1])), Math.round(4 + v.crowd * 12), b.rnd), { x: 0, z: 0.1, w: 22, d: 0.7, n: Math.round(3 + v.crowd * 6) }, { x: 0, z: 3.4, w: 22, d: 1.6, n: Math.round(3 + v.crowd * 6) }], walkers: [] };
   let gone = 0; out.tick = () => { if (!gone) dropFar(b), (gone = 1); }; D.finish(); return out;
 }

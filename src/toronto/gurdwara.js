@@ -1,5 +1,6 @@
 // A gurdwara's community meal hall: rows of long mats on a polished stone floor, a few tables, the big kitchen through a serving hatch (west), the front lobby with its shoe racks a few steps down (east), and the prayer hall seen through glass doors (north, z-).
 // The prayer hall can be looked into but not walked into.
+import { sitters } from '../kit.js';
 import * as THREE from 'three';
 import { F, line, words, choose, quads, moulding } from './parts-halls.js';
 import { Hall, dice, street, frond } from './library.js';
@@ -111,7 +112,7 @@ export function build(b, v, scene, o) {
     spots: { mats: [...SPOT, PI / 2 + 0.06], table: [...SEAT, 0], kitchen: [-17.1, -2.4, 0.15], sacks: [-17.2, 3.5, 0.5], lobby: [14.4, -3.1, 1.45, -DOWN], steps: [13.5, 0.7, 1.35, -DOWN] },
     post: v.event ? [1.6, 5.2] : [15.6, 1.6], entry: [17.4, 0], aed: [17.6, 2.9], bounds: [KX + 0.3, LX - 0.3, -Z + 0.35, Z - 0.35], ground, indoor: { key: dim ? 0.95 : 1.15, env: dim ? 0.8 : 0.95, warm: 1 }, sound: {},
     hazards: [{ kind: 'fire', x: -19.5, z: -2.75, r: 0.8, flame: [-19.5, 0.86, -2.75], off: [KX + 0.12, 0.35, 1.15, 'Gas shut-off'] }],
-    crowd: [{ x: -9.6, z: -1.9, w: 0.5, d: 6, n: Math.round(3 + v.crowd * 5), face: 'z+' }, { x: -3, z: -0.2, w: 11, d: 0.8, n: Math.round(1 + v.crowd * 5) }, { x: -3, z: -6.4, w: 10, d: 0.8, n: Math.round((v.event ? 4 : 0) + v.crowd * 6), face: 'z-' }, { x: 1, z: 5.0, w: 10, d: 0.8, n: Math.round((v.event ? 3 : 1) + v.crowd * 6), face: 'z+' }, { x: -13.1, z: 2.2, w: 1.6, d: 3, n: 2 }, { x: -13.2, z: -3, w: 0.8, d: 3, n: 1 }, { x: 15, z: 3.6, w: 2.6, d: 1.4, n: Math.round(1 + v.crowd * 3) }],
+    crowd: [...sitters([[-4.4, [[-0.8, -1], [0.1, 1], [-0.8, 1]]], [-1.6, [[0.8, -1], [0.8, 1]]], [3.1, [[-0.8, 1], [0.9, 1]]]].flatMap(([z, q]) => q.map(([u, e]) => [7.6 + u, z + e * 0.62, -e])), Math.round(2 + v.crowd * 5), b.rnd), { x: -9.6, z: -1.9, w: 0.5, d: 6, n: Math.round(3 + v.crowd * 5), face: 'z+' }, { x: -3, z: -0.2, w: 11, d: 0.8, n: Math.round(1 + v.crowd * 5) }, { x: -3, z: -6.4, w: 10, d: 0.8, n: Math.round((v.event ? 4 : 0) + v.crowd * 6), face: 'z-' }, { x: 1, z: 5.0, w: 10, d: 0.8, n: Math.round((v.event ? 3 : 1) + v.crowd * 6), face: 'z+' }, { x: -13.1, z: 2.2, w: 1.6, d: 3, n: 2 }, { x: -13.2, z: -3, w: 0.8, d: 3, n: 1 }, { x: 15, z: 3.6, w: 2.6, d: 1.4, n: Math.round(1 + v.crowd * 3) }],
     walkers: [{ path: [[4.6, -5.8], [4.5, 0], [4.6, 4.6], [-8.6, 4.5], [4.4, 4.7], [4.6, -5.8]], n: v.event ? 3 : 2, speed: 0.95 }],
   };
 }

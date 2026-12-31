@@ -1,7 +1,7 @@
 // An old Gothic church: buff brick with stone arches, a timber roof, stained glass, an organ loft over the doors, and a raised choir behind a great pointed arch.
 // z runs along the nave: the doors are at z+, the altar at z-. The nave is 10 m wide, with a lower aisle on each side.
 import * as THREE from 'three';
-import { fetched } from '../kit.js';
+import { fetched, sitters } from '../kit.js';
 import { F, line, words, choose, quads, sheet, moulding } from './parts-halls.js';
 import { Hall, dice, keep, repeat } from './library.js';
 
@@ -144,7 +144,7 @@ export function build(b, v, scene, o) {
   return {
     spots: { pew: [1.95, -3.62, PI], aisle: [0, 3.9, 0.04], steps: [0.95, -6.55, 0.5], candles: [7.2, -4.9, 0.3], loft: [8.0, 5.75, 0.25], tea: [...SEAT, 0] },
     post: v.event ? [-3, 14.9] : [0, 13.6], entry: [0, 16.2], aed: [2.75, 16.2], bounds: [-AX + 0.35, AX - 0.35, END + 0.8, Z1 - 0.3], ground, indoor: { key: dim ? 0.85 : 1.05, env: night ? 0.72 : dim ? 0.8 : 0.92, warm: 1 }, sound: {}, hazards: [], lights: [],
-    crowd: [{ x: 0, z: 13.2, w: 6, d: 2.4, n: Math.round((v.event ? 4 : 1) + v.crowd * 6) }, { x: -6.6, z: 13, w: 3, d: 2.4, n: Math.round((lunch ? 4 : 1) + v.crowd * 4) }, { x: 6.8, z: 1, w: 2, d: 4, n: Math.round(v.crowd * 4) }, ...(choir ? [{ x: 0, z: -10.9, w: 5, d: 1.5, n: 16, face: 'z+' }] : wed ? [{ x: 0, z: -9.6, w: 4.4, d: 1, n: 5 }] : [])],
+    crowd: [...sitters(ROWS.filter((z) => z < 10.6 && z > -3).flatMap((z) => [-3, 3].flatMap((x) => [-1.2, -0.6, 0, 0.6, 1.2].map((u) => [x + u, z, -1]))), Math.round((v.event ? 14 : 2) + v.crowd * (v.event ? 26 : 5)), b.rnd), { x: 0, z: 13.2, w: 6, d: 2.4, n: Math.round((v.event ? 4 : 1) + v.crowd * 6) }, { x: -6.6, z: 13, w: 3, d: 2.4, n: Math.round((lunch ? 4 : 1) + v.crowd * 4) }, { x: 6.8, z: 1, w: 2, d: 4, n: Math.round(v.crowd * 4) }, ...(choir ? [{ x: 0, z: -10.9, w: 5, d: 1.5, n: 16, face: 'z+' }] : wed ? [{ x: 0, z: -9.6, w: 4.4, d: 1, n: 5 }] : [])],
     walkers: v.event ? [] : [{ path: [[-5.9, 13], [-6, 1], [-5.95, -3], [-6.1, 1], [-5.9, 13]], n: 2, speed: 0.8 }],
   };
 }

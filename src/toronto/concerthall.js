@@ -1,5 +1,6 @@
 // A round concert hall: a circular stage with seats on every side, two curved balconies, pale discs hung over the players to reflect the sound, an organ behind the choir seats, and a lobby with a curved wall of glass.
 // Everything is laid out in circles round the middle of the stage, C. Angles are measured from z+ (the audience). The main floor rises in steps of 17 cm towards the lobby.
+import { sitters } from '../kit.js';
 import * as THREE from 'three';
 import { F, line, words, choose, quads, chamfer } from './parts-halls.js';
 import { Hall, carpet, dice, street, sweep, frond } from './library.js';
@@ -93,7 +94,7 @@ export function build(b, v, scene, o) {
   return {
     spots: { seat: spot(R0 + D * 0.62, PLACE.seat, PLACE.seat + PI, 0), aisle: spot(R0 - 1.02, AIS, AIS + PI / 2 + 0.05, 0), edge: spot(STAGE + 1.27, -0.55, -0.55 + PI / 2, 0), stage: [...ST, 0.62 + PI / 2 - 0.2, SY], lobby: spot(IN + 3.1, 0.12, 0.12 + PI / 2 - 0.3, Y), window: spot(BR, BA, BA + PI, Y) },
     post, entry: xz(25.5, 0.86), aed: xz(IN + 0.8, -0.64), bounds: [-25.5, 25.5, CZ - T0 + 0.4, CZ + GLASS - 0.4], ground, indoor: { key: 1.05, env: dark ? 0.8 : 0.86, warm: 1 }, sound: {}, hazards: [],
-    crowd: [{ x: 1, z: CZ + 25.4, w: 8, d: 1.6, n: Math.round((v.event ? 6 : 1) + v.crowd * 8) }, { x: -8, z: CZ + 26, w: 5, d: 2, n: Math.round((v.event ? 3 : 1) + v.crowd * 6) }, { x: 10, z: CZ + 25.5, w: 5, d: 2, n: Math.round((v.event ? 3 : 0) + v.crowd * 5) }, { x: 0, z: CZ + 20.9, w: 13, d: 0.7, n: Math.round((v.event ? 3 : 1) + v.crowd * 6), face: 'z-' }, ...(choirs ? [] : [{ x: 2.2, z: CZ + 3.6, w: 2.4, d: 1.4, n: concert ? 3 : 2 }])],
+    crowd: [...sitters(Array.from({ length: ROWS - 1 }, (_, i) => i + 1).flatMap((i) => { const R = R0 + D * (i + 0.62), w = 0.97 / R, n = Math.floor(((AIS - w) * 2 * R) / 0.565), step = ((AIS - w) * 2) / n; return Array.from({ length: n }, (_, j) => [...xz(R, -AIS + w + (j + 0.5) * step), -1]); }), Math.round((v.event ? 16 : 1) + v.crowd * (v.event ? 26 : 4)), b.rnd), { x: 1, z: CZ + 25.4, w: 8, d: 1.6, n: Math.round((v.event ? 6 : 1) + v.crowd * 8) }, { x: -8, z: CZ + 26, w: 5, d: 2, n: Math.round((v.event ? 3 : 1) + v.crowd * 6) }, { x: 10, z: CZ + 25.5, w: 5, d: 2, n: Math.round((v.event ? 3 : 0) + v.crowd * 5) }, { x: 0, z: CZ + 20.9, w: 13, d: 0.7, n: Math.round((v.event ? 3 : 1) + v.crowd * 6), face: 'z-' }, ...(choirs ? [] : [{ x: 2.2, z: CZ + 3.6, w: 2.4, d: 1.4, n: concert ? 3 : 2 }])],
     walkers: [{ path: [xz(26.4, -0.8), xz(26.3, -0.4), xz(26.3, 0), xz(26.3, 0.4), xz(26.4, 0.75), xz(27, 0.4), xz(27, 0), xz(27, -0.4), xz(26.4, -0.8)], n: v.event ? 4 : 1, speed: 0.95 }],
   };
 }
