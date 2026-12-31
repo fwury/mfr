@@ -16,39 +16,39 @@ import { TORONTO } from './toronto/data.js';
 const s = (d, tags, act, seat) => ({ d, tags: tags.split(' '), act, seat });
 export const PLACES = {
   // cold: people dress for winter. helpers: how many bystanders there's room for. lanes: which danger moves there, and at which spots.
-  street: { name: 'Main street', lanes: { hazard: 'traffic', spots: ['road'] }, event: ['a charity road race'], daily: ['an ordinary day downtown'], where: 'on Main Street, outside the bakery', aed: 'there is one in the pharmacy across the street', aedSay: 'The pharmacy has one. I’ll run.', times: ['morning', 'day', 'evening'], weathers: ['clear', 'cloudy', 'rain'], hazards: ['traffic'], spots: {
+  street: { name: 'East end main street', lanes: { hazard: 'traffic', spots: ['road'] }, event: ['a charity road race'], daily: ['an ordinary day in the east end'], where: 'on the main street in the east end, outside the bakery', aed: 'there is one in the pharmacy across the street', aedSay: 'The pharmacy has one. I’ll run.', times: ['morning', 'day', 'evening'], weathers: ['clear', 'cloudy', 'rain'], hazards: ['traffic'], spots: {
     road: s('lying or sitting on the road in the near lane, behind a stopped car', 'road', 'I was crossing the street.'),
     sidewalk: s('on the sidewalk by the shops', 'walk fall food dog', 'I was walking past the shops.'),
     shelter: s('on the bench in the bus shelter', 'quiet walk', 'I was waiting for the bus.', 'bench'),
     alley: s('in an alley beside bins and broken glass', 'alley glass', 'I was cutting through the alley.'),
     ladder: s('on the sidewalk at the foot of a ladder leaning on a shop sign', 'height', 'I was up the ladder fixing the sign.'),
     curb: s('sitting on the curb', 'walk sport heat fall', 'I was heading home.') } },
-  waterfront: { name: 'Waterfront', event: ['a dragon boat festival', 'a fishing derby'], daily: ['a public beach'], where: 'at the beach, near the dock', aed: 'there is one at the canteen', aedSay: 'The canteen has one. Back in a minute.', times: ['morning', 'day', 'evening'], weathers: ['clear', 'cloudy', 'rain'], hazards: ['water'], spots: {
+  waterfront: { name: 'East end beach', event: ['a dragon boat festival', 'a fishing derby'], daily: ['a public beach'], where: 'at the beach in the east end, near the dock', aed: 'there is one at the canteen', aedSay: 'The canteen has one. Back in a minute.', times: ['morning', 'day', 'evening'], weathers: ['clear', 'cloudy', 'rain'], hazards: ['water'], spots: {
     sand: s('on the sand', 'water heat sting sport', 'I was swimming.'),
     edge: s('on wet sand at the edge of the water, pulled out by others', 'drown dive water cold', 'I was in the water.'),
     dock: s('on the wooden dock', 'drown dive water fall sport', 'I was getting out of a boat.'),
     canteen: s('at a picnic table by the canteen', 'food quiet heat sting', 'I was having lunch.', 'bench'),
     grass: s('on the grass behind the beach', 'heat sting sport walk dog', 'I was watching the boats.') } },
-  fair: { name: 'Fairground', event: ['a fall fair', 'a tractor pull', 'a car show'], daily: null, where: 'at the fairgrounds, by the main barn', aed: 'there is one in the fair office', aedSay: 'The fair office has one. I’ll get it.', times: ['morning', 'day', 'evening'], weathers: ['clear', 'cloudy', 'rain'], hazards: ['machine', 'electric'], spots: {
+  fair: { name: 'Fall fair, north of the city', event: ['a fall fair', 'a tractor pull', 'a car show'], daily: null, where: 'at the fairgrounds, by the main barn', aed: 'there is one in the fair office', aedSay: 'The fair office has one. I’ll get it.', times: ['morning', 'day', 'evening'], weathers: ['clear', 'cloudy', 'rain'], hazards: ['machine', 'electric'], spots: {
     midway: s('on the gravel between the stalls', 'walk crowd heat fall sting', 'I was looking around the stalls.'),
     food: s('at a picnic table by the food trucks', 'food quiet heat sting', 'I was eating.', 'bench'),
     tractor: s('on the ground beside a running tractor', 'machine crush glass farm', 'I was hooking up the machine.'),
     generator: s('beside a generator and its cables', 'electric', 'I was plugging in a cable.'),
     stands: s('on the ground at the foot of the grandstand', 'height fall crowd', 'I was up in the stands.'),
     cars: s('on the ground beside a display car with its hood up', 'machine glass walk fumes', 'I was working on the car.') } },
-  concert: { name: 'Outdoor concert', event: ['a night concert in a field'], daily: null, where: 'at the concert field, left of the stage', aed: 'there is one in the first aid tent', aedSay: 'The first aid tent has one. I’ll go.', times: ['night', 'evening'], weathers: ['clear', 'cloudy', 'rain'], hazards: ['electric'], spots: {
+  concert: { name: 'Island park concert', event: ['a night concert on the island'], daily: null, where: 'at the concert field on the island, left of the stage', aed: 'there is one in the first aid tent', aedSay: 'The first aid tent has one. I’ll go.', times: ['night', 'evening'], weathers: ['clear', 'cloudy', 'rain'], hazards: ['electric'], spots: {
     barrier: s('on the grass just behind the front barrier, in the crowd', 'crowd heat drugs crush sport', 'I was up near the front.'),
     field: s('on the grass at the back of the crowd', 'drugs heat walk crowd fall', 'I was dancing.'),
     toilets: s('beside the portable toilets', 'drugs alley quiet glass', 'I was in line for the toilet.'),
     stage: s('on the ground below the side of the stage', 'height electric', 'I was working up on the stage.'),
     bench: s('at a picnic table near the food stalls', 'food quiet drugs heat', 'I was taking a break.', 'bench') } },
-  arena: { name: 'Community arena', event: ['a hockey tournament', 'a figure skating competition'], daily: ['a public skate'], where: 'at the community arena, by the players’ benches', aed: 'there is one on the wall in the lobby', aedSay: 'There’s one in the lobby. I’ll grab it.', times: ['indoor'], weathers: ['indoor'], hazards: ['fumes'], spots: {
+  arena: { name: 'Neighbourhood arena', event: ['a hockey tournament', 'a figure skating competition'], daily: ['a public skate'], where: 'at the neighbourhood arena, by the players’ benches', aed: 'there is one on the wall in the lobby', aedSay: 'There’s one in the lobby. I’ll grab it.', times: ['indoor'], weathers: ['indoor'], hazards: ['fumes'], spots: {
     ice: s('on the ice, near the blue line', 'ice sport fall skate', 'I was skating.'),
     boards: s('on the ice against the boards', 'ice sport skate boards', 'I was going for the puck.'),
     bench: s('on the players’ bench', 'quiet sport skate fumes', 'I’d just come off the ice.', 'bench'),
     stairs: s('at the foot of the stairs of the stands', 'stairs fall crowd height', 'I was coming down the stairs.'),
     lobby: s('on the lobby floor by the snack counter', 'food walk fumes', 'I was getting a coffee.') } },
-  winter: { name: 'Winter festival', cold: true, lanes: { hazard: 'sleds', spots: ['hill'] }, event: ['a winter festival'], daily: ['a snowy day at the toboggan hill'], where: 'at the toboggan hill in the park', aed: 'there is one in the warming tent', aedSay: 'The warming tent has one. I’ll go.', times: ['morning', 'day', 'evening'], weathers: ['cloudy', 'snow', 'clear'], hazards: ['sleds', 'fire'], spots: {
+  winter: { name: 'Toboggan hill', cold: true, lanes: { hazard: 'sleds', spots: ['hill'] }, event: ['a winter festival'], daily: ['a snowy day at the toboggan hill'], where: 'at the toboggan hill in the park', aed: 'there is one in the warming tent', aedSay: 'The warming tent has one. I’ll go.', times: ['morning', 'day', 'evening'], weathers: ['cloudy', 'snow', 'clear'], hazards: ['sleds', 'fire'], spots: {
     hill: s('in the snow at the bottom of the toboggan hill, beside a sled', 'sled fall cold sport snow', 'I was going down the hill.'),
     rink: s('on the outdoor rink', 'ice skate fall cold snow', 'I was skating.'),
     firepit: s('on a bench by the fire pit', 'fire quiet cold food snow', 'I was warming up.', 'bench'),
@@ -59,23 +59,23 @@ export const PLACES = {
     bench: s('on a park bench', 'quiet heat food sting', 'I was resting on the bench.', 'bench'),
     path: s('on the path to the community hall', 'walk heat sport fall dog', 'I was out for a walk.'),
     grass: s('on the grass under a tree', 'heat sting quiet height dog', 'I was sitting in the shade.') } },
-  hall: { name: 'Community hall', event: ['a wedding reception', 'a cultural festival dinner', 'a bingo night'], daily: ['a family party'], where: 'in the main room of the community hall', aed: 'there is one in the entrance', aedSay: 'I saw one by the entrance. I’ll get it.', times: ['indoor'], weathers: ['indoor'], hazards: ['stove'], spots: {
+  hall: { name: 'Community centre hall', event: ['a wedding reception', 'a cultural festival dinner', 'a bingo night'], daily: ['a family party'], where: 'in the main room of the community centre', aed: 'there is one in the entrance', aedSay: 'I saw one by the entrance. I’ll get it.', times: ['indoor'], weathers: ['indoor'], hazards: ['stove'], spots: {
     table: s('at a dinner table', 'food quiet', 'I was eating dinner.', 'chair'),
     dance: s('on the dance floor', 'crowd sport heat fall', 'I was dancing.'),
     stairs: s('at the foot of the stage steps', 'stairs fall', 'I was coming down the steps.'),
     kitchen: s('on the kitchen floor', 'kitchen glass fire fall', 'I was helping in the kitchen.') } },
-  pool: { name: 'Indoor pool', event: ['a swim meet'], daily: ['a public swim'], where: 'at the community pool, on the deck', aed: 'there is one on the wall by the lifeguard office', aedSay: 'The guards have one. I’ll get it.', times: ['indoor'], weathers: ['indoor'], hazards: ['chlorine', 'water'], spots: {
+  pool: { name: 'Community centre pool', event: ['a swim meet'], daily: ['a public swim'], where: 'at the community pool, on the deck', aed: 'there is one on the wall by the lifeguard office', aedSay: 'The guards have one. I’ll get it.', times: ['indoor'], weathers: ['indoor'], hazards: ['chlorine', 'water'], spots: {
     deck: s('on the wet deck beside the pool, lifted out by the lifeguards', 'drown dive water fall', 'I was swimming lengths.'),
     board: s('on the deck by the starting blocks', 'dive sport drown fall', 'I was warming up for my race.'),
     bench: s('on a bench at the side', 'quiet heat crowd water', 'I was watching the swimmers.', 'bench'),
     pump: s('on the floor outside the pump room', 'chemical walk', 'I was moving some pool chemicals.') } },
-  home: { name: 'Apartment', helpers: 1, event: null, daily: ['a visit to a neighbour’s apartment'], where: 'at 40 King Street, apartment 302, third floor', aed: 'there is one in the building lobby', aedSay: 'There’s one down in the lobby. I’ll be quick.', times: ['indoor'], weathers: ['indoor'], hazards: ['stove', 'fumes'], spots: {
+  home: { name: 'Apartment, high-rise', helpers: 1, event: null, daily: ['a visit to a neighbour’s apartment'], where: 'at 40 King Street, apartment 302, third floor', aed: 'there is one in the building lobby', aedSay: 'There’s one down in the lobby. I’ll be quick.', times: ['indoor'], weathers: ['indoor'], hazards: ['stove', 'fumes'], spots: {
     living: s('on the living room floor', 'home quiet fall drugs fumes', 'I was watching TV.'),
     sofa: s('on the sofa', 'home quiet drugs fumes', 'I was watching TV.', 'sofa'),
     kitchen: s('on the kitchen floor', 'kitchen home food glass fire', 'I was making something to eat.'),
     bathroom: s('on the bathroom floor beside a full bathtub', 'drown home quiet fall', 'I was having a bath.'),
     stairs: s('at the foot of the stairwell outside the apartment', 'stairs fall', 'I was coming down the stairs.') } },
-  trail: { name: 'Ravine trail', event: ['a charity trail run'], daily: ['a weekend hike'], where: 'on the ravine trail, by marker 7', aed: 'there is one at the trailhead kiosk, about ten minutes away', aedSay: 'There’s one back at the trailhead. It’ll take me a while.', far: true, times: ['morning', 'day', 'evening'], weathers: ['clear', 'cloudy', 'rain'], hazards: ['slope'], spots: {
+  trail: { name: 'Don Valley ravine', event: ['a charity trail run'], daily: ['a weekend hike'], where: 'on the ravine trail in the Don Valley, by marker 7', aed: 'there is one at the trailhead kiosk, about ten minutes away', aedSay: 'There’s one back at the trailhead. It’ll take me a while.', far: true, times: ['morning', 'day', 'evening'], weathers: ['clear', 'cloudy', 'rain'], hazards: ['slope'], spots: {
     cliff: s('at the bottom of a steep rocky drop', 'height nature', 'I was near the edge at the top.'),
     path: s('on the trail', 'nature walk sport fall sting heat dog', 'I was hiking.'),
     creek: s('on stones beside the creek', 'nature water fall cold', 'I was crossing the creek.'),

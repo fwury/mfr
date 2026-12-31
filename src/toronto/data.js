@@ -14,6 +14,7 @@ import { place as gym } from './gym.data.js';
 import { place as climbing } from './climbing.data.js';
 import { place as foodcourt } from './foodcourt.data.js';
 import { place as curling } from './curling.data.js';
+import { place as airport } from './airport.data.js';
 import { place as aquarium } from './aquarium.data.js';
 import { place as backyard } from './backyard.data.js';
 import { place as ballpark } from './ballpark.data.js';
@@ -27,6 +28,7 @@ import { place as exhibition } from './exhibition.data.js';
 import { place as ferry } from './ferry.data.js';
 import { place as gurdwara } from './gurdwara.data.js';
 import { place as highpark } from './highpark.data.js';
+import { place as highway } from './highway.data.js';
 import { place as library } from './library.data.js';
 import { place as market } from './market.data.js';
 import { place as mosque } from './mosque.data.js';
@@ -40,6 +42,7 @@ import { place as streetcar } from './streetcar.data.js';
 import { place as trainhall } from './trainhall.data.js';
 import { place as village } from './village.data.js';
 import { place as winterwoods } from './winterwoods.data.js';
+import { place as zoo } from './zoo.data.js';
 
 export const TORONTO = {
   nathan,
@@ -57,6 +60,7 @@ export const TORONTO = {
   climbing,
   foodcourt,
   curling,
+  airport,
   aquarium,
   backyard,
   ballpark,
@@ -70,6 +74,7 @@ export const TORONTO = {
   ferry,
   gurdwara,
   highpark,
+  highway,
   library,
   market,
   mosque,
@@ -83,4 +88,5 @@ export const TORONTO = {
   trainhall,
   village,
   winterwoods,
+  zoo,
 };

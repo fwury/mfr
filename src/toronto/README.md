@@ -49,6 +49,7 @@ Real shops, brands, team names and transit logos are left out or made up. Buildi
 - x and z are in metres. A spot is `[x, z, yaw, ground height]`: the head points to z-, and someone sitting faces z+, before turning by yaw. Always give the ground height if it isn't 0, and return `ground: (x, z) => height` if the land isn't flat.
 - At least five or six spots, with varied tags (see other data files), and at least one seat with its real shape. A 2 m circle round each spot has to be nearly clear, because a medic kneels on both sides and lays the person flat. `tools/check-places.mjs` checks this.
 - Everything big is `solid`. Nobody can walk through walls or off `bounds`.
+- `b.height(w, d, h)` takes a height from the ground of the whole place, not from the `y` given to `b.at(x, z, yaw, fn, y)`. Inside a raised `b.at`, add that `y` yourself.
 - Under about 230,000 triangles and 100 draw calls with the patient, in every view. Small things that repeat go through `many` or `scatter`. Keep materials few.
 - Dispose of any texture you make per visit: `material.addEventListener('dispose', () => t.dispose())`. Better, keep one copy for good.
 - No white light so strong, or coloured light so heavy, that paleness, blueness or flushing can't be read on skin. No music and no steady noise.
