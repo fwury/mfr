@@ -7,6 +7,7 @@
 1. **First places to build:** main street, waterfront, then fairground. Building waits for the user's go-ahead.
 2. **Standard First Aid mix:** half everyday places, half events attended as a guest.
 3. **How an MFR call starts:** at the first aid post with a one-line radio call, sometimes vague or wrong. The player chooses what to bring, then walks to the patient with their partner.
+4. **Hazards can hurt people:** an ignored hazard can injure the player, their partner or a bystander, shown without gore.
 
 Suggested alongside these, with no objection but not explicitly confirmed:
 - MFR calls are nearly all at events.
@@ -14,8 +15,8 @@ Suggested alongside these, with no objection but not explicitly confirmed:
 - The MFR walk takes about 20–40 seconds. About 1 call in 4 starts another way: someone runs up, or it happens in front of the player on patrol.
 - A "skip the walk" setting for quick practice.
 - The partner can fetch equipment left behind, which costs time and a pair of hands.
-
-Open questions are at the end.
+- If the player is hurt, an exam call ends and goes to the debrief; teaching mode rewinds to just before the mistake. If a partner or bystander is hurt, they become a second patient and a lost helper.
+- Danger depends on the situation, not a script. Every hazard can be seen or heard beforehand, and the debrief marks an ignored one even if nobody was hurt.
 
 ---
 
@@ -265,8 +266,4 @@ With the existing park dressed as a Canada Day festival using the same event kit
 
 ## 6. Open questions
 
-Asked one at a time, in this order:
-1. ~~Which places come first?~~ Decided, see the top.
-2. ~~How should events and everyday places be split?~~ Decided, see the top.
-3. ~~How does an MFR call start?~~ Decided, see the top.
-4. **How dangerous can hazards get?** Suggestion: ignoring one can hurt your partner, a bystander or you, shown without gore, and ends an exam call.
+None about the plan. The next step is the user's go-ahead to build the main street.
