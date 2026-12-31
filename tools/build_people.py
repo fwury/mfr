@@ -10,7 +10,8 @@ Underwear is painted onto every skin here, so no nude texture is ever shipped.
 import sys, os, re, json, gzip, glob
 import numpy as np
 from concurrent.futures import ProcessPoolExecutor
-from PIL import Image, ImageFilter
+from PIL import Image, ImageFile, ImageFilter
+ImageFile.LOAD_TRUNCATED_IMAGES = True  # some packs' pictures have odd notes in them
 from collections import defaultdict
 
 SRC, OUT = sys.argv[1], os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'people')
@@ -69,8 +70,11 @@ MORE = {  # id: (path, kind, logos, options)   tris: simplify to about this many
 ITEMS.update(MORE)
 DRESS = ('suit', 'top', 'bottom', 'shoes', 'coat', 'hat', 'gloves', 'scarf')
 HP = f'{SRC}/packs/hair01_cc0/hair'
-for h in ['afro01', 'bob01', 'bob02', 'braid01', 'long01', 'ponytail01', 'short01', 'short02', 'short03', 'short04']: ITEMS[h] = (f'{SYS}/hair/{h}', 'hair', [])
-for h in ['toigo_blunt_bob_with_bangs', 'toigo_inverted_bob', 'cortu_short_messy_hair', 'cortu_straight_bangs']: ITEMS[h.split('_', 1)[1]] = (f'{HP}/{h}', 'hair', [])
+for h in ['afro01', 'braid01', 'long01', 'ponytail01', 'short01', 'short02', 'short04']: ITEMS[h] = (f'{SYS}/hair/{h}', 'hair', [])
+for h in ['toigo_blunt_bob_with_bangs', 'toigo_inverted_bob']: ITEMS[h.split('_', 1)[1]] = (f'{HP}/{h}', 'hair', [])
+H2, H3 = f'{P_}/hair02_ccby/hair', f'{P_}/hair03_ccby/hair'
+for n, d, q in [('center_long', H2 + '/elvs_hazel_hair', 0), ('puffs', H2 + '/elvs_micky_afro', 0), ('updo', H2 + '/elvs_50s_updo', 0), ('layered_bob', H2 + '/elvs_short_daisy_hair', 0), ('spiky', H2 + '/elvs_maxwell_hair', 0), ('tousled', HP + '/culturalibre_hair_05', 0), ('half_up_long', H2 + '/elvs_keylth_hair', 0),
+                ('blunt_bob', HP + '/toigo_blunt_bob', 0), ('curled_bob', HP + '/toigo_curled_under_bob', 0), ('braid_bun', H2 + '/elvs_braid_bun', 5000), ('swept_back', H2 + '/elvs_grump_hair', 5000), ('cornrows', H2 + '/elvs_braided_rows', 9000), ('loose_long', H2 + '/elvs_that_80s_babe_hair', 0)]: ITEMS[n] = (d, 'hair', [], {'tris': q} if q else {})  # none of these covers an eye: pupils have to be seen
 for b in ['rehmanpolanski_beard_viking', 'rehmanpolanski_moustache_viking']: ITEMS[b.split('_', 1)[1]] = (f'{SRC}/packs/bodyparts05_cc0/clothes/{b}', 'beard', [])
 for i in ['001', '003', '005', '008', '009', '012']: ITEMS['eyebrow' + i] = (f'{SYS}/eyebrows/eyebrow{i}', 'brow', [])
 ITEMS['eyelashes'] = (f'{SYS}/eyelashes/eyelashes02', 'lash', [])
@@ -311,6 +315,8 @@ def item(args):
                 means.append(np.median(a[np.clip(((1 - uv[:, 1]) * H).astype(int), 0, H - 1), np.clip((uv[:, 0] * W_).astype(int), 0, W_ - 1)], 0).round(1).tolist() if s.any() else None)
             e['mean'] = means
         else:
+            if kind in ('hair', 'beard'):  # only light and dark strands are kept, evenly strong in every style: the colour is given in the game
+                a = np.asarray(im).astype(float); w = a[..., 3] / 255; l = a[..., :3] @ [.2126, .7152, .0722] + 4; m_ = (l * w).sum() / max(1, w.sum()); z = np.log(l / m_); sd = np.sqrt((z ** 2 * w).sum() / max(1, w.sum())); l = 112 * np.exp(np.clip(z * np.clip(.34 / max(sd, .02), .5, 4), -1.6, .75)); im = Image.fromarray(np.dstack([l, l, l, a[..., 3]]).clip(0, 255).astype('uint8'), 'RGBA'); S = min(S, 1024 if id in ('ponytail01',) else 512 if id in ('cornrows', 'puffs', 'braid_bun') else 640)
             a = np.asarray(im).astype(float); w = a[..., 3:] / 255; e['mean'] = [((a[..., :3] * w).sum((0, 1)) / max(1, w.sum())).round(1).tolist(), None]
         e['map'] = jpg(im, id, S, 80, alpha)
     n = m.get('normalmapTexture') or m.get('bumpmapTexture'); n = n and os.path.join(path, os.path.basename(n))
@@ -453,7 +459,7 @@ if __name__ == '__main__':
         for k in ('nylon', 'smooth', 'quilt', 'knit', 'weave'): jpg(Image.fromarray(cloth(k).astype('uint8')), 'cloth_' + k, 512, 78)
         some = only.split(':')[1] if ':' in only else ''  # 'i:coat|hat' builds only those items
         if not only or 'i' in only.split(':')[0]:
-            new = dict(ex.map(item, [k for k in ITEMS.items() if re.search(some, k[0])])); new.update(ex.map(make, [k for k in MADE.items() if re.search(some, k[0])])); man['items'] = {**(man['items'] if some else {}), **new}
+            new = dict(ex.map(item, [k for k in ITEMS.items() if re.search(some, k[0])])); new.update(ex.map(make, [k for k in MADE.items() if re.search(some, k[0])])); man['items'] = {k: v for k, v in {**(man['items'] if some else {}), **new}.items() if k in ITEMS or k in MADE}
         if not only or 'e' in only.split(':')[0]: man['eyes'] = dict(ex.map(eye, [(k, f'{SYS}/eyes/materials/{k}_eye.png') for k in ('brown', 'brownlight', 'blue', 'grey', 'green', 'lightblue')]))
         if not only or 's' in only.split(':')[0]: cn = uv_canon(); man['skins'] = dict(ex.map(skin, [(k, v, cn) for k, v in SKINS.items()]))
     json.dump(man, open(f'{OUT}/people.json', 'w'), separators=(',', ':'))

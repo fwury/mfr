@@ -143,6 +143,26 @@ const trim = drop && ((tri) => { const o = []; for (let t = 0; t < tri.length; t
   const geo = pack({ pos: r(pos), nor: r(N), uv: Float32Array.from(I.uv), rest: r(rest), si: r(si, 4), sw: r(sw, 4), part: r(Float32Array.from(I.part), 1), idx, ...mv }); if (trim) geo.userData.trim = trim; return geo;
 }
 
+/** Depth and a soft hairline for hair, as ordinary vertex colours: darker close to the head and underneath, uneven from lock to lock, and thinning out where it meets the skin. aPart says how early each part goes grey: temples first. */
+function hairShade(g, P) {
+  const p = g.attributes.position, n = g.attributes.normal, rest = g.attributes.aRest, ix = g.index.array, e = [nearest([0.075, 1.585, 0.045]), nearest([-0.075, 1.585, 0.045])], o = [0, 1, 2].map((j) => (P[e[0] * 3 + j] + P[e[1] * 3 + j]) / 2), k = (P[nearest([0, 1.7, 0.05]) * 3 + 1] - o[1]) / 0.13, { C, reg } = chart(), A = 40, B = 24, head = new Float32Array(A * B);
+  const cell = (x, y, z) => { const d = Math.hypot(x, y, z) || 1; return [d, Math.min(A - 1, Math.floor(((Math.atan2(x, z) + Math.PI) / (2 * Math.PI)) * A)) + A * Math.min(B - 1, Math.floor((Math.acos(y / d) / Math.PI) * B))]; };
+  for (let i = 0; i < 13380; i++) if (reg[i] < 3) { const [d, c] = cell(P[i * 3] - o[0], P[i * 3 + 1] - o[1], P[i * 3 + 2] - o[2]); if (d > head[c]) head[c] = d; }
+  const at = new Map(), id = Int32Array.from({ length: p.count }, (_, i) => { const q = [p.getX(i), p.getY(i), p.getZ(i)].map((v) => Math.round(v * 2e4)).join(); if (!at.has(q)) at.set(q, i); return at.get(q); }), edges = new Map(), rim = new Uint8Array(p.count); // the free edge of the hair
+  for (let t = 0; t < ix.length; t += 3) for (let j = 0; j < 3; j++) { const a = id[ix[t + j]], b = id[ix[t + ((j + 1) % 3)]], q = a < b ? a * 1e6 + b : b * 1e6 + a; edges.set(q, (edges.get(q) ?? 0) + 1); }
+  for (const [q, c] of edges) if (c === 1) rim[Math.floor(q / 1e6)] = rim[q % 1e6] = 1;
+  const color = new Float32Array(p.count * 4), part = new Float32Array(p.count), wave = (x, y, z) => Math.sin(x * 97 + 2.3 * Math.sin(y * 31)) * Math.sin(z * 83 + 1.7 * Math.sin(y * 23 + x * 40));
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i) - o[0], y = p.getY(i) - o[1], z = p.getZ(i) - o[2], [d, c] = cell(x, y, z), deep = head[c] ? (d - head[c]) / k : 0.03, inside = n.getX(i) * x + n.getY(i) * y + n.getZ(i) * z < 0, s = Math.max(0, Math.min(1, (deep + 0.004) / 0.03)), v = (0.6 + 0.44 * s * (2 - s)) * (inside ? 0.72 : 1) * (1 + 0.07 * wave(x / k, y / k, z / k)) * (y < -0.09 * k ? 1 - 0.18 * Math.max(0, 1 - Math.hypot(x, z) / (0.1 * k)) : 1);
+    color.set([v, v, v, rim[id[i]] && deep < 0.014 && y > -0.13 * k ? 0.3 : 1], i * 4); const ax = Math.abs(rest.getX(i)), ry = rest.getY(i); part[i] = Math.max(0, Math.min(1, 0.35 + 5 * (ax - 0.045) - 4 * Math.max(0, ry - 1.63)));
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(color, 4)); g.setAttribute('aPart', new THREE.BufferAttribute(part, 1)); void C;
+}
+/** Loose strands that hang in front of the eyes are drawn aside, past their outer corners. */
+function offEyes(P) {
+  const e = nearest([0.031, 1.547, 0.145]) * 3, X = P[e], Y = P[e + 1], Z = P[e + 2], k = X / 0.031, out = X + 0.024 * k;
+  return (pos) => { for (let i = 0; i < pos.length; i += 3) { const x = Math.abs(pos[i]), y = (pos[i + 1] - Y) / k; if (pos[i + 2] < Z - 0.03 * k || x > out + 0.02 * k || x < 0.002) continue; const w = Math.min(1, Math.max(0, (0.045 - y) / 0.03)) * Math.min(1, Math.max(0, (y + 0.09) / 0.04)); pos[i] += Math.sign(pos[i]) * (out + (x * 0.02) / out - x) * (x < out ? w : 0); } };
+}
 /** Hair is pressed flat where a hat sits on it: hair may reach no further out than the hat does in that direction. */
 function underHat(id, P) {
   const g = fitted(id, P).attributes.position, up = P[nearest([0, 1.7, 0.05]) * 3 + 1], e = [nearest([0.075, 1.585, 0.045]), nearest([-0.075, 1.585, 0.045])], o = [0, 1, 2].map((j) => (P[e[0] * 3 + j] + P[e[1] * 3 + j]) / 2), A = 28, B = 18, far = new Float32Array(A * B), k = (up - o[1]) / 0.13;
@@ -475,7 +495,7 @@ export class Human {
       const mesh = this.add(fitted(c.id, P, (m.kind === 'top' ? (coat ? -0.004 : 0.011) : m.kind === 'coat' ? 0.004 : /hat|scarf|gloves/.test(m.kind) ? 0 : m.kind === 'bottom' ? 0.004 : m.kind === 'shoes' ? -0.001 : 0.0025) * k, 1, { drop: coat && /top|suit/.test(m.kind) ? (x, y, z) => y > 0.935 && !(y > collar(z) - 0.022 && Math.abs(x) < 0.095) : m.kind === 'bottom' && boots ? (x, y) => y < bootTop : m.kind === 'shoes' && !boots && trousers ? (x, y) => y > 0.105 : null, warp: m.kind === 'coat' && openNeck ? (pos, rest) => { for (let i = 0; i < pos.length; i += 3) { const d = (rest[i + 1] - collar(rest[i + 2])) * 0.88; if (d > 0 && Math.abs(rest[i]) < 0.12) { pos[i + 1] -= d; rest[i + 1] -= d; } } } : null }), mat); mesh.userData.kind = m.kind; Object.assign(mesh.userData, { tintA: T(c.top), tintB: T(c.bottom), meanA: mean(m.mean[0]), meanB: mean(m.mean[1]) }); mesh.userData.id = c.id; mesh.userData.skirt = /skirt/.test(c.id); this.lighten(mesh, c.id); return mesh;
     });
     // Hair, brows, lashes, eyes, teeth
-    const strands = (id, extra = {}, u = {}) => { const m = M.items[id]; const g = fitted(id, P, 0, kf, { warp: hat && m.kind === 'hair' ? underHat(hat.id, P) : null }), U = { ...this.u, uMeanA: { value: new THREE.Vector3(...lin(m.mean[0]).toArray()) }, ...u }, base = { map: getTex(m.map), side: THREE.DoubleSide, roughness: 0.74, ...extra };
+    const strands = (id, extra = {}, u = {}) => { const m = M.items[id]; const g = fitted(id, P, 0, kf, { warp: m.kind !== 'hair' ? null : hat ? underHat(hat.id, P) : /layered_bob|loose_long/.test(id) ? offEyes(P) : null }), U = { ...this.u, uMeanA: { value: new THREE.Vector3(...lin(m.mean[0]).toArray()) }, ...u }, base = { map: getTex(m.map), side: THREE.DoubleSide, roughness: 0.74, ...extra }; if (/hair|beard/.test(m.kind)) { hairShade(g, P); base.vertexColors = true; }
       if (!extra.transparent) { const s = this.add(g, material('hair', { ...base, alphaTest: 0.6 }, U)); s.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: base.map, alphaTest: 0.5 }); } // solid strands, then their soft edges
       const e = this.add(g, material('hair', { ...base, alphaTest: 0.03, transparent: true, depthWrite: false }, U)); e.castShadow = false; return e; };
     if (l.hair) strands(l.hair); if (l.beard) strands(l.beard);
@@ -484,7 +504,7 @@ export class Human {
     const G = fitted('eyes', P), uv = G.attributes.uv, a = [], b = [], ix = G.index.array;
     for (let t = 0; t < ix.length; t += 3) (uv.getX(ix[t]) > 0.86 && uv.getY(ix[t]) < 0.14 ? b : a).push(ix[t], ix[t + 1], ix[t + 2]);
     G.setIndex(a); const C = G.clone(); C.setIndex(b);
-    this.add(G, material('eye', { map: getTex(M.eyes[l.eyes]), roughness: 0.32 }, this.u)).castShadow = false;
+    this.eyes = this.add(G, material('eye', { map: getTex(M.eyes[l.eyes]), roughness: 0.32 }, this.u)); this.eyes.castShadow = false;
     this.near_.push(this.add(C, new THREE.MeshStandardMaterial({ color: '#000000', transparent: true, blending: THREE.AdditiveBlending, roughness: 0.04, envMapIntensity: 1.6, depthWrite: false }))); this.near_.at(-1).castShadow = false;
     this.teeth = this.add(fitted('teeth', P, 0, kf), material('teeth', { map: getTex(M.items.teeth.map), roughness: 0.35, side: THREE.DoubleSide, alphaTest: 0.2 }, this.u)); this.teeth.castShadow = false;
     if (l.glasses) { const m = M.items[l.glasses]; this.add(fitted(l.glasses, P), new THREE.MeshStandardMaterial({ color: l.glassesColor ?? '#1c1a19', roughness: 0.35, side: THREE.DoubleSide })); void m; }
@@ -652,6 +672,8 @@ export class Human {
     for (const c of this.cloth) if ((upper && /top|coat|scarf/.test(c.userData.kind)) || (/skirt|pants/.test(what) && c.userData.kind === 'bottom')) c.visible = false;
     for (const x of regions) this.setExposed(x, 'cut'); return { what, regions };
   }
+  /** The front of each pupil, before posing. */
+  eyePoints() { const g = this.eyes.geometry.attributes; return [1, -1].map((s) => { let z = -9, b = 0; for (let i = 0; i < g.position.count; i++) if (g.aRest.getX(i) * s > 0 && g.position.getZ(i) > z) { z = g.position.getZ(i); b = i; } return [g.position.getX(b), g.position.getY(b), z]; }); }
   regionRadius(region) { return this.radius[region]; }
   /** A point on the skin: front of a limb or the trunk, or the back for 'back'. */
   surface(region, at) {
