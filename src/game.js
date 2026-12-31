@@ -11,6 +11,7 @@ import { createGear } from './kitwork.js';
 import { createGuide } from './guide.js';
 import * as BIRTH from './birth.js';
 import { newborn } from './objects.js';
+import { createAlone, does, thrust, tick as tickAlone, marks as aloneMarks, fading, DOES } from './alone.js';
 import { mindSays, mindStance, NOTE as MIND_NOTE } from './mind.js';
 import { smallChest, isBaby, ageText, BACK as PAD_BACK } from './kids.js';
 import { PAD_SPOTS, PREP, inTheWay, loosePads, padPlan } from './chest.js';
@@ -551,9 +552,9 @@ let opt = null, optWait = 0;
 /** One place for everything you can do: the thing under the dot, or else whatever your hands are already doing. */
 function tickOptions(t, dt) {
   const h = S.holds.at(-1), still = S.task || ui.active || walk || drag?.moved || getHold('palms') || getHold('tie') || getHold('cuff');
-  if (still) t = null; const own = !still && h && (!t || getHold('hands') || (t.type !== 'npc' && S.holds.some((x) => /^(cpr|blow|inject|puffer)$/.test(x.id) || /^(mask|bvm|light|suction|listen)$/.test(x.id) || x.id === 'look' || x.id === 'watch')) || (t.type === 'region' && mine(t.region)));
+  if (still) t = null; const own = !still && h && (!t || getHold('hands') || (t.type !== 'npc' && S.holds.some((x) => /^(cpr|blow|inject|puffer|birth|newborn)$/.test(x.id) || /^(mask|bvm|light|suction|listen)$/.test(x.id) || x.id === 'look' || x.id === 'watch')) || (t.type === 'region' && mine(t.region)));
   if (own) t = null;
-  const id = own ? 'hold' + h.seq : t && (t.npc?.id ?? t.prop?.id ?? (t.type === 'cas' ? 'cas' + t.cas : t.region)), key = id && `${id}|` + [S.item, S.touch, player.kneel, JSON.stringify(S.exposed), S.holds.map((x) => x.id + (x.how ?? '') + (x.what ?? '')), t?.npc?.job?.type, t?.npc?.known, !!S.aed, own && getHold('hands') ? hover?.name : t?.name].join();
+  const id = own ? 'hold' + h.seq : t && (t.npc?.id ?? t.prop?.id ?? (t.type === 'cas' ? 'cas' + t.cas : t.region)), key = id && `${id}|` + [S.item, S.touch, player.kneel, JSON.stringify(S.exposed), S.holds.map((x) => x.id + (x.how ?? '') + (x.what ?? '')), t?.npc?.job?.type, t?.npc?.known, !!S.aed, S.birth && own && `${S.birth.voice}${S.birth.hand}${BIRTH.choices(S.birth).length}${!!S.birth.baby}`, own && getHold('hands') ? hover?.name : t?.name].join();
   if (key !== (opt?.key ?? null)) { optWait += dt; if (optWait > (key ? (opt?.id === id ? 0 : 0.09) : still ? 0 : 0.3)) {
     if (own) { const rows = nextOptions(), at = getHold('hands')?.touch?.region ?? (/^(look|watch)$/.test(h.id) ? h.region : null); opt = { key, id, rows, title: at ? (getHold('hands') && hover?.type === 'region' && hover.name) || REGION_NAME[at] : h.label, keys: [], none: !rows.length, far: /^(look|watch)$/.test(h.id) || !!getHold('look') }; } else opt = t ? { ...optionsAt(t), key, id, npc: t.type === 'npc' && talkMode() === 'list' } : null;
     optWait = 0; } } else optWait = 0;
@@ -936,11 +937,11 @@ function drape() {
   if (!S.covered) return;
   const c = regionPos('chest'), nx = 64, nz = 84, w = 1.15, l = 1.5, z0 = c.z - 0.12, g = new THREE.PlaneGeometry(w, l, nx, nz).rotateX(-Math.PI / 2).translate(regionPos('pelvis').x, 0, z0 + l / 2);
   const rc = new THREE.Raycaster(), Pp = g.attributes.position, down = new V3(0, -1, 0), H = new Float32Array(Pp.count), list = patient.proxies.filter((p) => !/head|face|neck/.test(p.userData.region));
-  for (let i = 0; i < Pp.count; i++) { rc.set(new V3(Pp.getX(i), 2, Pp.getZ(i)), down); const h = rc.intersectObjects(list, false)[0]; H[i] = h ? h.point.y + 0.05 : 0.01; }
+  for (let i = 0; i < Pp.count; i++) { rc.set(new V3(Pp.getX(i), 2, Pp.getZ(i)), down); const h = rc.intersectObjects(list, false)[0]; H[i] = h ? h.point.y + 0.05 : 0.03; }
   { const G = H.slice(), W = nx + 1; for (let i = 0; i < G.length; i++) for (const d of [-1, 1, -W, W, -W - 1, W + 1, -W + 1, W - 1]) if (G[i + d] !== undefined && Math.abs(((i + d) % W) - (i % W)) < 2) H[i] = Math.max(H[i], G[i + d]); }
   for (let k = 0; k < 14; k++) for (let i = 0; i < H.length; i++) { const W = nx + 1, x = i % W, n = [x ? H[i - 1] : H[i], x < nx ? H[i + 1] : H[i], H[i - W] ?? H[i], H[i + W] ?? H[i]]; H[i] = Math.max(H[i], (n[0] + n[1] + n[2] + n[3]) / 4 - 0.004); }
   for (let i = 0; i < Pp.count; i++) { const x = Pp.getX(i), z = Pp.getZ(i); Pp.setY(i, H[i] + 0.006 + 0.0045 * (Math.sin(x * 41 + z * 23) + Math.sin(x * 27 - z * 49 + 1) * 0.8 + Math.sin(x * 90 + z * 71) * 0.4)); }
-  g.computeVertexNormals(); blanket = mesh(g, new THREE.MeshStandardMaterial({ color: '#d8b04a', metalness: 0.8, roughness: 0.27, side: THREE.DoubleSide, normalMap: crinkle(), normalScale: new THREE.Vector2(1.1, 1.1) })); scene.add(blanket);
+  g.computeVertexNormals(); blanket = mesh(g, new THREE.MeshStandardMaterial(S.birth?.sheet ? { color: '#a9c4cf', roughness: 0.95, side: THREE.DoubleSide } : { color: '#d8b04a', metalness: 0.8, roughness: 0.27, side: THREE.DoubleSide, normalMap: crinkle(), normalScale: new THREE.Vector2(1.1, 1.1) })); scene.add(blanket);
 }
 
 /* ================= what happens to the patient during the call ================= */
@@ -1501,13 +1502,25 @@ function openNotes() {
   $('nf').onsubmit = (e) => { e.preventDefault(); if (!$('nx').value.trim()) return $('nx').focus(); S.notes.push({ time: $('nt').value.trim() || '--:--', text: $('nx').value.trim(), at: S.t }); S.draft = null; sfx.write(); openNotes(); };
   setTimeout(() => $('nt')?.focus(), 0);
 }
+/* ---------- the drill where you're the one choking ---------- */
+let alone = null;
+function startAlone() { alone = createAlone(); sfx.choke(); drawAlone(); }
+function endAlone() { alone = null; $('faint').hidden = true; hidePanels(); }
+function pushAlone() { if (!alone || alone.over || !alone.at) return; thrust(alone); jolt = 0.6; if (alone.over) { sfx.cough(); setTimeout(sfx.gasp, 700); } else sfx.thump(); drawAlone(); }
+function drawAlone() {
+  const a = alone, m = a.over && aloneMarks(a);
+  show('ALONE', { title: a.over ? (a.over === 'clear' ? 'You can breathe again' : 'You passed out') : 'You can’t breathe, and nobody is near you', cls: 'alone', close: endAlone, make: (b) => (m
+    ? `<ul>${m.map(([label, why, ok]) => `<li class="st-${ok ? 'done' : 'missed'}"><b>${ok ? '✓' : '✗'} ${label}</b><br><span>${why}</span></li>`).join('')}</ul><p class="txt">See a doctor afterwards. Thrusts can cause injuries inside that you don’t feel.</p>${b({ label: 'Again', run: startAlone })}${b({ label: 'Back to the practice ground', run: endAlone })}`
+    : `<p class="feel" aria-live="polite">${a.last}</p>${DOES.map(([id, label]) => b({ label, on: a.at === id, run: () => { does(a, id); if (id === 'cough') sfx.choke(); drawAlone(); } })).join('')}${a.at ? b({ nokey: true, html: `${ui.kbd('Space')}<span>Push hard, inward and upward</span>`, run: pushAlone }) : ''}`) });
+  ui.active.outside = () => {};
+}
 function openPractice() {
   const pre = (label, o) => ({ label, on: S.preset === label, run: () => { S.preset = label; resetPatient(o); openPractice(); } });
   const seq = sequence(S.events, { alert: P.loc === 'A', trauma: !S.sit || wholeBody(S.sit) }), sg = signs(P);
   show('K', { title: 'Practice patient', cls: 'side', rows: [
     { text: 'Change the patient to try different things. This panel won’t be in the real game.' },
     ...(S.sit ? [] : [pre('Healthy and alert', {})]), pre('Bleeding forearm', { wound: 'forearmL' }), pre('Closed fracture, right forearm', { injury: 'forearmR' }), { label: 'Hidden injury, somewhere random', on: S.preset === 'hidden', run: () => { S.preset = 'hidden'; resetPatient(hidden()); openPractice(); } }, pre('Unresponsive, breathing', { base: { loc: 'U', rr: 11 } }), pre('Not breathing, has a pulse', { base: { loc: 'U', rr: 0 }, o2: 82 }), pre('Cardiac arrest', { arrest: true }),
-    { sec: 'Things to feel' }, ...DRILLS.map(([label, o]) => pre(label, o)), { label: 'Any of these, without telling you', on: S.preset === 'drill', run: () => { S.preset = 'drill'; resetPatient(randomDrill()); openPractice(); } }, { sec: 'Things to see or hear' }, ...SIGHTS.map(([label, o]) => pre(label, o)), { label: 'Any of these, without telling you ', on: S.preset === 'sight', run: () => { S.preset = 'sight'; resetPatient(rand(SIGHTS)[1]); openPractice(); } }, ...(lungsOn() ? [{ sec: 'Things to hear with a stethoscope' }, ...LISTENS.map(([label, o]) => pre(label, o)), { label: 'Any of these, without telling you  ', on: S.preset === 'listen', run: () => { S.preset = 'listen'; resetPatient(rand(LISTENS)[1]); openPractice(); } }] : []), { sec: 'Change them' },
+    ...(S.sit ? [] : [{ sec: 'Yourself' }, { label: 'You’re choking, alone', run: startAlone }]), { sec: 'Things to feel' }, ...DRILLS.map(([label, o]) => pre(label, o)), { label: 'Any of these, without telling you', on: S.preset === 'drill', run: () => { S.preset = 'drill'; resetPatient(randomDrill()); openPractice(); } }, { sec: 'Things to see or hear' }, ...SIGHTS.map(([label, o]) => pre(label, o)), { label: 'Any of these, without telling you ', on: S.preset === 'sight', run: () => { S.preset = 'sight'; resetPatient(rand(SIGHTS)[1]); openPractice(); } }, ...(lungsOn() ? [{ sec: 'Things to hear with a stethoscope' }, ...LISTENS.map(([label, o]) => pre(label, o)), { label: 'Any of these, without telling you  ', on: S.preset === 'listen', run: () => { S.preset = 'listen'; resetPatient(rand(LISTENS)[1]); openPractice(); } }] : []), { sec: 'Change them' },
     { label: 'Someone new', run: () => { S.preset = 'Healthy and alert'; resetPatient({ person: nextPerson() }); openPractice(); } },
     { label: 'Randomize pulse and breathing', run: () => { P.base.hr = P.hr = Math.round(52 + Math.random() * 80); if (P.base.rr) P.base.rr = P.rr = Math.round(9 + Math.random() * 20); say('New values set. Count them yourself, then check.'); openPractice(); } },
     { label: S.truth ? 'Hide the true values' : 'Show the true values', run: () => { S.truth = !S.truth; openPractice(); } },
@@ -1751,6 +1764,7 @@ addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key.length === 1 ? (e.key === ' ' ? 'Space' : e.key.toUpperCase()) : e.key;
   if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Backspace', "'", '/'].includes(k)) e.preventDefault();
+  if (alone && k === 'Space') { if (!e.repeat) pushAlone(); return; }
   if (k === 'F') { S.fast = true; return; }
   if (['Space', 'R', 'U', 'Enter'].includes(k)) { if (!e.repeat && holdKey(k, true)) { e.preventDefault(); return; } if (k === 'Space') return; }
   if (e.repeat) return;
@@ -1989,6 +2003,7 @@ function tick(dt, ms) {
   if (T) { rate = T.game / T.play; T.f = Math.min(1, T.f + dt / T.play); T.on?.(T.f); ui.task(T); if (T.f >= 1) { S.task = null; ui.task(null); T.done(); drawHolds(); } } else if (S.fast) rate = 20;
   $('fast').hidden = !(S.fast && !T); const gdt = S.running && !paused() && !S.over && !S.handing ? dt * rate : 0; S.t += gdt;
   if (S.running && S.over) { player.eye += (0.4 - player.eye) * Math.min(1, dt * 5); camera.position.y = player.y + player.eye; } else if (S.running) { movePlayer(dt); if (!T) for (const h of [...S.holds]) { h.t += gdt; h.update?.(h.id === 'cpr' || h.id === 'tie' || h.id === 'cap' ? dt : gdt); } } else { const a = ms / 9000; camera.position.set(Math.cos(a * 0.35 + 0.7) * 3.4, 1.55, Math.sin(a * 0.35 + 0.7) * 3.4); camera.lookAt(0.2, 0.25, -0.1); }
+  if (alone) { const was = alone.over; if (S.panel !== 'ALONE') alone = null; else tickAlone(alone, dt); $('faint').hidden = !alone; if (alone) { $('faint').style.setProperty('--f', fading(alone).toFixed(3)); if (alone.over !== was) drawAlone(); } }
   simulate(gdt, dt); mci.tick(S.running && S.walked ? gdt : 0, dt); patient.update(dt); patient.group.updateMatrixWorld(true);
   npcs.forEach((n) => { tickNPC(n, S.fast ? Math.min(0.3, dt * 6) : T ? Math.min(0.3, dt * Math.min(6, rate)) : dt); n.h.update(dt); }); tickMedics(dt);
   if (S.running && S.sit) tickTrouble(gdt); world.held = !!helperHas('traffic'); const live = S.running && !S.ended && !S.over && gdt > 0; world.tick(ms / 1000, live || !S.running ? dt : 0, live ? player : null, camera.position); if (live && world.lanes.length) audio.passing(world.loudest); audio.listening(S.holds.some((h) => /^(pulse|watch|cuff|listen)$/.test(h.id)), getHold('listen')?.held ? 0.35 : 0.12); flashT = Math.max(0, flashT - dt); tickFeel(dt); drawClose(dt); if (S.running) placeHands(dt);
