@@ -8,6 +8,11 @@ export const bag = (b, items) => `<div class="tray">${items.map((i) => b({ cls: 
 /** Someone's own bag. Labels are there to be read; nothing says what's worth taking out. */
 export const theirs = (b, items) => `<div class="tray labels">${items.map((i) => b({ cls: 'pocket', off: i.left === 0, on: i.held, run: i.run, html: `<i class="pic"><img src="assets/ui/items/${i.id}.webp" alt="" draggable="false"></i><span>${esc(i.name)}</span><small>${esc(i.label)}</small>${i.left ? '' : '<em>Empty</em>'}` })).join('')}</div>`;
 
+/** Triage tags, always in the same order. */
+export const tags = (b, list) => `<div class="tagrow">${list.map((t) => b({ cls: `ttag t-${t.id}`, on: t.on, run: t.run, html: `<b>${esc(t.name)}</b><span>${esc(t.why)}</span>` })).join('')}</div>`;
+/** Everyone waiting for an ambulance, and the order you've chosen. */
+export const sendoff = (b, list, go) => `<div class="queue scroll">${list.map((c) => b({ cls: 'qrow', nokey: true, on: c.n > 0, run: c.run, html: `<i class="t-${c.tag ?? 'none'}">${c.n || ''}</i><span>${esc(c.name)}</span><em>${c.tag ? esc(c.tag) : 'no tag'}</em>` })).join('')}</div><div class="foot">${b({ ...go, cls: 'btn main' })}</div>`;
+
 /** The bags laid out at the first aid post. Taking one lifts it off the table. */
 export const post = (b, kit, go) => `<div class="kits">${kit.map((k) => b({ cls: 'kit', on: k.on, run: k.run, html: `<i class="pic"><img src="assets/ui/items/kit_${k.id}.webp" alt="" draggable="false"></i><span>${esc(k.name)}</span><small>${esc(ui.cap(k.has))}</small><em>${k.on ? 'Taking' : ''}</em>` })).join('')}</div><div class="foot">${b({ ...go, nokey: true, cls: 'btn main', html: `Set off ${kbd('Enter')}` })}</div>`;
 
@@ -73,5 +78,6 @@ export const debrief = (b, o) => {
     time: () => `<table class="tl"><thead><tr><th>Time</th><th>What you did</th><th>How they really were</th></tr></thead><tbody>${o.rows.map((e) => `<tr class="${e.turn ? 'turn' : ''}"><td>${o.time(e.t)}</td><td>${esc(e.text)}</td><td>${e.s ? `${{ A: 'Alert', V: 'Voice', P: 'Pain', U: 'Unresponsive' }[e.s.loc]}, ${e.s.arrest ? 'no pulse' : `pulse ${e.s.hr}, breathing ${e.s.rr}, SpO₂ ${e.s.o2}%`}${e.s.lost > 150 ? `, ${(e.s.lost / 1000).toFixed(1)} L lost` : ''}` : ''}</td></tr>`).join('')}</tbody></table>`,
     hand: () => `<table class="tl"><thead><tr><th></th><th>What you said</th><th>The truth</th><th></th></tr></thead><tbody>${o.handover.rows.map((r) => `<tr class="${r.state}"><td>${esc(r.name)}</td><td>${esc(r.said ?? 'Not mentioned')}</td><td>${esc(r.truth)}</td><td>${{ right: 'Right', wrong: 'Wrong', missing: '', unknown: 'Honest', unchecked: 'Never checked' }[r.state]}</td></tr>`).join('')}</tbody></table>`,
   };
+  if (o.cas) body.cas = () => `<table class="tl"><thead><tr><th>Casualty at the end</th><th>Your tag</th><th>START then</th><th>START now</th><th>Tagged after</th></tr></thead><tbody>${o.cas.map((c) => `<tr class="${c.tag ? (c.tag === c.right || c.tag === c.now ? 'right' : 'wrong') : 'missing'}"><td>${esc(c.name)}</td><td>${c.tag ?? 'None'}</td><td>${c.right}</td><td>${c.now}</td><td>${c.at ? clock(c.at - o.start) : ''}</td></tr>`).join('')}</tbody></table>`;
   return `<nav class="tabs">${o.tabs.map((t) => b({ ...t, nokey: true, cls: 'tab' })).join('')}<span>${kbd('Tab')} Next</span></nav><div class="body scroll">${body[o.tab]()}</div><div class="foot">${o.foot.map((r, i) => b({ ...r, cls: i ? 'btn' : 'btn main' })).join('')}</div>`;
 };
