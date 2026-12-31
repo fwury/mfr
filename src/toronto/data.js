@@ -27,14 +27,12 @@ import { place as library } from './library.data.js';
 import { place as market } from './market.data.js';
 import { place as museum } from './museum.data.js';
 import { place as ruralroad } from './ruralroad.data.js';
-import { place as ferry } from './ferry.data.js';
 import { place as winterwoods } from './winterwoods.data.js';
 import { place as orchard } from './orchard.data.js';
 import { place as skatepark } from './skatepark.data.js';
 import { place as stadium } from './stadium.data.js';
 import { place as streetcar } from './streetcar.data.js';
 import { place as village } from './village.data.js';
-import { place as winterwoods } from './winterwoods.data.js';
 
 export const TORONTO = {
   nathan,
@@ -65,12 +63,10 @@ export const TORONTO = {
   market,
   museum,
   ruralroad,
-  ferry,
   winterwoods,
   orchard,
   skatepark,
   stadium,
   streetcar,
   village,
-  winterwoods,
 };
