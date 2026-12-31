@@ -448,6 +448,8 @@ export const POSES = {
   choke: { q: E(0.12, 0, 0), b: { ...pair('upperArm', -0.8, 0, -0.08), ...pair('forearm', -2.05, 0, -0.85), spine: [0.15, 0, 0], ...pair('thigh', -0.15, 0, 0.1), ...pair('shin', 0.12, 0, 0) } },
   kneel: { q: E(0.08, 0, 0), b: { ...pair('thigh', -0.1, 0, 0.1), ...pair('shin', 1.52, 0, 0), ...pair('foot', 0.9, 0, 0), spine: [0.32, 0, 0], chest: [0.3, 0, 0], neck: [0.2, 0, 0], ...pair('upperArm', -1.05, 0, -0.28), ...pair('forearm', -0.35, 0, -0.1) } },
 };
+/** Seats are made for grown-ups. A child sits on the same bench with their feet off the ground. */
+const SEATED = new Set([POSES.sit, POSES.sitLean, POSES.tripod, POSES.slump]), SEAT = 0.4;
 /** On the side, facing the rescuer. dir = +1 faces +x (left side down), -1 faces -x. */
 export function sidePose(dir, straight) {
   const top = dir > 0 ? 'R' : 'L', low = dir > 0 ? 'L' : 'R', m = flip[top];
@@ -580,7 +582,7 @@ export class Human {
   bone(n) { return this.bones[this.id[n]]; }
   /** Local rotation of bone i for a pose. */
   local(i, p, out) {
-    const n = this.names[i], o = OLD[n]; let r = (o && (this.over[o] ?? this.stance?.[o] ?? this.fall?.get(p)?.[o] ?? p.b[o])) ?? null, e; const m = o && this.idle[o]; if (m) r = r ? [r[0] + m[0], r[1] + m[1], r[2] + m[2]] : m;
+    const n = this.names[i], o = OLD[n]; let r = (o && (this.over[o] ?? this.stance?.[o] ?? this.fall?.get(p)?.[o] ?? p.b[o])) ?? null, e; if (o === 'head' && p.q === LIE && !p.side && /helmet/.test(this.headwear?.id) && this.headwear.mesh.visible) r = r ? [r[0] + 0.24, r[1], r[2]] : [0.24, 0, 0]; /* lying in a helmet pushes the head forward */ const m = o && this.idle[o]; if (m) r = r ? [r[0] + m[0], r[1] + m[1], r[2] + m[2]] : m;
     if (o?.startsWith('fingers')) { const c = r ? r[2] + 0.28 * flip[o.at(-1)] : 0; e = E(0, 0, c * 0.78); } else if (n.startsWith('thumb') && this.over['fingers' + (n.endsWith('l') ? 'L' : 'R')]) { const k = n.endsWith('l') ? 'L' : 'R'; e = E(0, 0, (this.over['fingers' + k][2] + 0.28 * flip[k]) * 0.25); } else e = r ? (o === 'spine' ? E(r[0] / 2, r[1] / 2, r[2] / 2) : E(...r)) : null;
     const par = this.par[i]; out.copy(par >= 0 ? this.fix[par] : this.fix[i]).invert(); if (par < 0) out.identity(); if (e) out.multiply(e); if (this.twist?.[n]) out.multiply(this.twist[n]); return out.multiply(this.fix[i]);
   }
@@ -624,14 +626,15 @@ export class Human {
     const keep = this.bones.map((b) => b.quaternion.clone()), gq = this.group.quaternion.clone(), gp = this.group.position.clone(), over = this.over, idle = this.idle, stance = this.stance; this.over = {}; this.idle = {}; this.stance = null;
     this.bones.forEach((b, i) => this.local(i, p, b.quaternion)); this.group.quaternion.copy(p.q); this.group.position.copy(this.J[0]).negate().applyQuaternion(p.q); this.group.updateMatrixWorld(true);
     let lo = 9; const v = V3(0, 0, 0), inv = this.group.parent ? this.group.parent.matrixWorld.clone().invert() : null;
-    for (const m of [this.skin, ...this.cloth.filter((c) => !c.userData.skirt)]) { const n = m.geometry.attributes.position.count, st = m === this.skin ? 9 : 5; const c = m.geometry.attributes.aRest; for (let i = 0; i < n; i += st) { if ((p.drop || p.side) && Math.abs(c.getX(i)) > 0.215 && c.getY(i) > 0.92) continue; /* arms never hold the body up */ this.skinned(m, i, v); if (inv) v.applyMatrix4(inv); if (v.y < lo) lo = v.y; } }
+    for (const m of [this.skin, ...this.cloth.filter((c) => !c.userData.skirt && c.userData.kind !== 'hat')]) { const n = m.geometry.attributes.position.count, st = m === this.skin ? 9 : 5; const c = m.geometry.attributes.aRest; for (let i = 0; i < n; i += st) { if ((p.drop || p.side) && Math.abs(c.getX(i)) > 0.215 && c.getY(i) > 0.92) continue; /* arms never hold the body up */ this.skinned(m, i, v); if (inv) v.applyMatrix4(inv); if (v.y < lo) lo = v.y; } }
+    let seat = 9; if (SEATED.has(p) && this.minor) for (const m of this.cloth) { const c = m.geometry.attributes.aRest; for (let i = 0; i < c.count; i += 3) if (c.getY(i) > 0.76 && c.getY(i) < 0.95 && Math.abs(c.getX(i)) < 0.2) { this.skinned(m, i, v); if (inv) v.applyMatrix4(inv); if (v.y < seat) seat = v.y; } }
     if (p.drop) for (const k of 'LR') { // let each arm fall until the hand lies on the ground
       const hand = this.bone('middle_01_' + k.toLowerCase()), i = this.id['upperarm_' + k.toLowerCase()], r = p.b['upperArm' + k], [ax, sg] = p.drop, at = (m) => r.map((x, j) => (j === ax ? x + sg * m : x)); let a = -0.7, b = 1.1;
       for (let n = 0; n < 10; n++) { const m = (a + b) / 2; this.over = { ['upperArm' + k]: at(m) }; this.local(i, p, this.bones[i].quaternion); this.group.updateMatrixWorld(true); hand.getWorldPosition(v); if (inv) v.applyMatrix4(inv); if (v.y - lo > 0.035) a = m; else b = m; }
       (this.fall ??= new Map()).set(p, { ...this.fall?.get(p), ['upperArm' + k]: at(a) });
     }
     this.over = over; this.idle = idle; this.stance = stance; this.bones.forEach((b, i) => b.quaternion.copy(keep[i])); this.group.quaternion.copy(gq); this.group.position.copy(gp); this.group.updateMatrixWorld(true);
-    const h = -lo - (p.side ? 0.036 : p.q === LIE || p.b.head ? 0.012 : 0.002); this.heights.set(p, h); return h;
+    const h = Math.max(0, seat > 8 ? 0 : SEAT - (seat - lo)) - lo - (p.side ? 0.036 : p.q === LIE || p.b.head ? 0.012 : 0.002); this.heights.set(p, h); return h;
   }
   /** World position of vertex i of a mesh, posed (without breathing or swelling). */
   skinned(mesh, i, out = V3(0, 0, 0)) {
