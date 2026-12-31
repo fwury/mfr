@@ -588,7 +588,7 @@ const FINGER = { thumb: 'thumb', index: 'index finger', middle: 'middle finger',
 function digit(r, p, tip) {
   if (p.digit === undefined) { p.digit = null; p.nail = false;
     const s = sideOf(r), k = kind(r);
-    if (k === 'foot') { const d = patient.mark('toe' + s).distanceTo(p); p.digit = d < 0.032 ? 'big toe' : d < 0.075 ? 'little toes, I think' : null; p.nail = !!p.digit; }
+    if (k === 'foot') { const d = patient.mark('toe' + s).distanceTo(p); p.digit = d < 0.048 ? 'big toe' : d < 0.09 ? 'little toes, I think' : null; p.nail = !!p.digit; }
     if (k === 'hand') { const [b, n] = patient.boneAt(camera.position, p)?.split('_') ?? []; p.digit = FINGER[b] ?? null; p.nail = !!p.digit && n !== '01'; }
   }
   return tip && !p.nail ? null : p.digit;
