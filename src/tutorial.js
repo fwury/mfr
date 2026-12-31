@@ -3,7 +3,7 @@
 // It names steps, never findings. A step that depends on a finding only appears once the player has made that check.
 import { RAPID, HEAD_TO_TOE, rapidLeft } from './sim.js';
 import { spotName, areaName } from './regions.js';
-import { ITEM_NAME, KITS } from './data.js';
+import { ITEM_NAME, SUPPLY, KITS } from './data.js';
 
 export const PHASES = ['Scene survey', 'Primary survey', 'Secondary survey', 'Ongoing care'];
 const LIMB = /(upperArm|forearm|hand|thigh|knee|shin|foot)[LR]$/, KIT = { bag: 'First aid kit', oxygen: 'Oxygen kit', aed: 'AED kit' };
@@ -18,7 +18,7 @@ const pose = (label, text) => ({ how: [['M', text ?? label]], find: [exact(label
 const TOOL = { penlight: 'light', suction: 'suction', cuff: 'cuff', mask: 'mask', bvm: 'bvm', roller: 'tie', triangular: 'tie', binder: 'tie', inhaler: 'puffer', epi: 'inject' };
 /** Take something out, then use it on a part of the body. then: what the popup after it asks. */
 const use = (c, id, at, place, then = [], find = []) => {
-  const name = ITEM_NAME[id]; if (then.some(([k]) => k) && c.holding?.includes(TOOL[id])) return { how: then.filter(([k]) => k), find, at }; if (c.item === id) return { how: [['5', `Use it on ${place}`, /^Use the/], ...then], find, at };
+  const name = (c.mfr && SUPPLY.mfr.find((i) => i.id === id)?.name) || ITEM_NAME[id]; if (then.some(([k]) => k) && c.holding?.includes(TOOL[id])) return { how: then.filter(([k]) => k), find, at }; if (c.item === id) return { how: [['5', `Use it on ${place}`, /^Use the/], ...then], find, at };
   return { how: [['B', c.mfr ? `${KIT[kitOf(id)]}: ${name.toLowerCase()}` : `Take out the ${name.toLowerCase()}`], ['5', `Use it on ${place}`], ...then], find: [...find, exact(name), ...(c.mfr ? [exact(KIT[kitOf(id)])] : [])], at: 'bag' };
 };
 /** Things lying around: the water bottle, or what's in the patient's own bag. */
@@ -82,7 +82,7 @@ function* steps(c) {
   const live = c.m.items.filter((i) => i.state === 'missed' && !i.harm), missed = (re) => live.some((i) => re.test(i.label)), care = (k) => live.some((i) => i.key === k), did = (...ids) => c.events.some((e) => ids.includes(e.id));
   const last = (re, f = () => true) => c.events.findLast((e) => re.test(e.id) && f(e))?.t ?? -1, turn = (k) => c.turns.findLast((t) => t.kind === k)?.t ?? -1;
   const step = (id, phase, what, o = {}) => ({ id, phase, do: what, ...o }), treat = (k, phase) => { const [what, o] = TREAT[k]?.(c) ?? []; return what && step(k, phase, what, { why: c.m.items.find((i) => i.key === k)?.why, ...o }); };
-  const watch = { how: [['Q', 'On the chest: watch it rise and fall', /^Watch the chest/]], at: 'chest' }, neck = { how: [['2', 'Rest your fingers on the neck', /^(Rest your fingers|Feel the neck pulse)/]], at: 'neck' };
+  const watch = { how: [['Q', 'On the chest: watch it rise and fall', /^Watch the chest/]], at: 'chest' }, neck = { how: [['2', 'Rest your fingers on the neck', /^(Rest your fingers|Feel the neck pulse)/]], at: 'artery' };
   const call = () => step('911', 1, c.call?.live ? 'Tell 911 what you need' : 'Call 911', c.call?.live ? { why: 'Stay on the line until they’re done.', how: [['P', c.list ? 'An ambulance, where you are, who’s hurt' : 'Say “Ambulance, please”, then where you are']], find: [/^Ambulance, please/, /^We’re /, /^One adult/] } : { why: 'The sooner they’re moving, the better.', ...(c.mfr && !c.partnerBusy ? { how: [['T', 'Tell your partner: “Radio for an ambulance.”'], ['P', 'Or call 911 yourself']], find: [/^Radio for an ambulance/, exact(c.names.partner ?? 'Partner'), /Call$/] } : { how: [['P', 'Call on speaker'], ['T', 'Or ask a bystander to call']], find: [/^Call 911, then/, /Call$/] }) });
   const helped = c.call?.sent || c.calling, need = c.m.items.some((i) => i.label === 'Called 911');
 

@@ -43,6 +43,7 @@ export function createGuide(G) {
       return SPOTS[k] ? G.regionPos(LIMBS[k] + s) : null;
     }
     if (what === 'who') return head(G.npcs.find((n) => n.id === id)); if (what === 'mark') return G.patient.mark(id).clone();
+    if (what === 'artery') return near([G.patient.mark('carotidL').clone(), G.patient.mark('carotidR').clone()]);
     if (what === 'eyes') return G.patient.mark('eyes'); return G.regionPos(REGION_NAME[what] ? what : what + (G.player.x >= 0 ? 'L' : 'R'));
   }
   /** The keys, as they are at this moment: an option on screen shows its own key. */

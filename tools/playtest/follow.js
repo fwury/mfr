@@ -1,18 +1,18 @@
 // Plays a call by doing only what the tutorial card says: its keys, its marked choices and its place. Returns the marking, and any step it got stuck on.
-window.playGuide = async ({ cond, level, seed, firm, sit: given }) => {
+window.playGuide = async ({ cond, level, seed, firm, diff, sit: given }) => {
   const O = window.__on, S = O.S, G = O.guide, sleep = (ms) => new Promise((r) => window.__st(r, ms)), notes = [], trail = [];
   Object.assign(S.set, { level, talk: 'list', ems: 'timed', eta: 99, guide: true });
-  const sit = given ?? O.roll({ seed, level, want: { condition: cond, ...(firm === 'fire' ? { trap: { kind: 'blaze', what: 'a grill', side: 1 } } : firm && { refuses: firm === 'later' ? 'later' : 'firm', response: 'A' }) } }); await O.stage(sit); S.running = true; O.draw();
+  const sit = given ?? O.roll({ seed, level, difficulty: diff ?? 'standard', want: { condition: cond, ...(firm === 'fire' ? { trap: { kind: 'blaze', what: 'a grill', side: 1 } } : firm && { refuses: firm === 'later' ? 'later' : 'firm', response: 'A' }) } }); await O.stage(sit); S.running = true; O.draw();
   const R = (s) => O.run(s), F = (s) => { const t = S.t; S.fast = true; let n = 0; while (S.t - t < s && n++ < 300) O.run(0.2); S.fast = false; }, free = () => { let n = 0; while ((S.task || O.walking) && n++ < 90) O.run(0.2); };
   const esc = () => O.escape('key'), rowsAt = (r) => O.ui.keyed(O.bodyRows(r)), find = (l, re) => l.find((x) => re.test(x[0])), T = O.player;
   const aim = (p) => { O.unfocus(); dispatchEvent(new PointerEvent('pointermove', { clientX: 683, clientY: 384 })); const e = O.camera.position, dx = p.x - e.x, dy = p.y - e.y, dz = p.z - e.z; T.yaw = Math.atan2(-dx, -dz); T.pitch = Math.atan2(dy, Math.hypot(dx, dz)); };
   /** Look at a part, moving the dot around until it's really on it, as anyone would. */
-  const sight = (r, p) => { for (const [x, y, z] of [[0, 0, 0], ...[0.03, 0.06, 0.1].flatMap((d) => [[0, d, 0], [0, -d, 0], [d, 0, 0], [-d, 0, 0], [0, 0, d], [0, 0, -d]])]) { aim({ x: p.x + x, y: p.y + y, z: p.z + z }); R(0.05); if (O.pick()?.region === r) return true; } return false; };
+  const sight = (r, p) => { O.scene.updateMatrixWorld(true); for (const [x, y, z] of [[0, 0, 0], ...[0.03, 0.06, 0.1].flatMap((d) => [[0, d, 0], [0, -d, 0], [d, 0, 0], [-d, 0, 0], [0, 0, d], [0, 0, -d]])]) { aim({ x: p.x + x, y: p.y + y, z: p.z + z }); R(0.05); if (O.pick()?.region === r) return true; } return false; };
   const at = async (r, fn, secs = 1.6) => { O.near(r, fn); let n = 0; do O.run(0.2); while ((n += 0.2) < secs || ((S.task || O.walking) && n < 16)); await sleep(2); };
   const press = (k, d) => { const h = S.holds.findLast((h) => h.key && h.keys?.some((x) => x[0] === k)); if (!h) return false; h.key(d, k); return true; };
   const LIMB = { upperArm: 'upperArm', lowerArm: 'forearm', hand: 'hand', upperLeg: 'thigh', lowerLeg: 'shin', foot: 'foot' };
   /** Which clickable part of the body the ring is on. */
-  const region = (s) => { const [w, id] = (s.at ?? '').split(':'); if (w === 'eyes') return 'face'; if (w === 'mark') return (/toe/.test(id) ? 'foot' : 'hand') + id.at(-1); if (w !== 'spot' && w !== 'area') return O.S.exposed && /^(head|face|neck|chest|abdomen|pelvis|back)$|[LR]$/.test(w) ? w : w + (T.x >= 0 ? 'L' : 'R'); return id; };
+  const region = (s) => { const [w, id] = (s.at ?? '').split(':'); if (w === 'eyes') return 'face'; if (w === 'artery') return 'neck'; if (w === 'mark') return (/toe/.test(id) ? 'foot' : 'hand') + id.at(-1); if (w !== 'spot' && w !== 'area') return O.S.exposed && /^(head|face|neck|chest|abdomen|pelvis|back)$|[LR]$/.test(w) ? w : w + (T.x >= 0 ? 'L' : 'R'); return id; };
   let popup = 0;
   const act = async (s) => {
     const h = s.timer && O.hold(s.timer[0]); if (h) { if (h.secs >= s.timer[1]) { esc(); R(0.3); return 'let go'; } F(Math.min(12, s.timer[1] - h.secs + 0.5)); return 'count'; }
