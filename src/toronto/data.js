@@ -28,12 +28,12 @@ import { place as chinatown } from './chinatown.data.js';
 import { place as concerthall } from './concerthall.data.js';
 import { place as cottage } from './cottage.data.js';
 import { place as danforth } from './danforth.data.js';
-import { place as gerrard } from './gerrard.data.js';
 import { place as distillery } from './distillery.data.js';
 import { place as dowest } from './dowest.data.js';
 import { place as eatoncentre } from './eatoncentre.data.js';
 import { place as exhibition } from './exhibition.data.js';
 import { place as ferry } from './ferry.data.js';
+import { place as gerrard } from './gerrard.data.js';
 import { place as gurdwara } from './gurdwara.data.js';
 import { place as highpark } from './highpark.data.js';
 import { place as highway } from './highway.data.js';
@@ -84,11 +84,11 @@ export const TORONTO = {
   cottage,
   danforth,
   distillery,
-  gerrard,
   dowest,
   eatoncentre,
   exhibition,
   ferry,
+  gerrard,
   gurdwara,
   highpark,
   highway,
