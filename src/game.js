@@ -22,7 +22,7 @@ import { SPOTS, spotAt, spotName, spotKey, spotUnder, feltAt, along, AREAS, MIDD
 import { drawCloseup, drawSkin, SIZE } from './closeup.js';
 import { createBlood } from './blood.js';
 import { pullSpeed, roundCar } from './extricate.js';
-import { beam, BEAM, mustLift, CLEAR } from './heavy.js';
+import { beam, BEAM, mustLift, CLEAR, restOn } from './heavy.js';
 import { stir, soothe, breathOf } from './vitals.js';
 import { tissueFor, through, obvious, guards, describe, DRILLS, randomDrill, plain, strength } from './findings.js';
 import { lungsFor, heardAt, lungTruth, CLIPS, SAID, LISTENS } from './lungs.js';
@@ -101,8 +101,8 @@ async function stage(sit) {
   if (patient) { resetPatient(sit ? { ...sit, person } : { person }); } else { patient = new Human({ person, pose: 'supine' }); scene.add(patient.group); }
   const spots = [[-2.0, 0.9], [-1.5, -2.3]].slice(0, PLACES[sit?.place]?.helpers ?? 2);
   const parent = sit?.parent ? await parentOf(sit, person) : null;
-  npcs = spots.map(([x, z], i) => { const h0 = world.near(x, z, 0.3, 1.5), p = parent && !i ? parent : nextPerson('bystander'), yaw = Math.atan2(-h0.x, -h0.z), h = new Human({ person: p, pos: [h0.x, world.height(h0.x, h0.z), h0.z], yaw }); scene.add(h.group); return { id: 'n' + (i + 1), pitch: i ? 0.8 : 1.2, short: p.short, real: p.name.split(' ')[0], h, home: h0, homeYaw: yaw, job: null, known: false, walkT: 0, ...(parent && !i && { parent: true }) }; });
-  if (npcs[1]?.home.distanceTo(npcs[0].home) < 0.8) { npcs[1].home = world.near(1.9, -1.6, 0.3, 1.5); npcs[1].h.pos.copy(npcs[1].home); npcs[1].homeYaw = npcs[1].h.yaw = Math.atan2(-npcs[1].home.x, -npcs[1].home.z); }
+  npcs = spots.map(([x, z], i) => { const h0 = spot(x, z, 0.3, 1.5), p = parent && !i ? parent : nextPerson('bystander'), yaw = Math.atan2(-h0.x, -h0.z), h = new Human({ person: p, pos: [h0.x, world.height(h0.x, h0.z), h0.z], yaw }); scene.add(h.group); return { id: 'n' + (i + 1), pitch: i ? 0.8 : 1.2, short: p.short, real: p.name.split(' ')[0], h, home: h0, homeYaw: yaw, job: null, known: false, walkT: 0, ...(parent && !i && { parent: true }) }; });
+  if (npcs[1]?.home.distanceTo(npcs[0].home) < 0.8) { npcs[1].home = spot(1.9, -1.6, 0.3, 1.5); npcs[1].h.pos.copy(npcs[1].home); npcs[1].homeYaw = npcs[1].h.yaw = Math.atan2(-npcs[1].home.x, -npcs[1].home.z); }
   if (S.duty) await joinPartner(); mci.end(); S.incident = sit?.incident ?? null; if (sit?.casualties) await mci.begin(sit); else if (sit) { theirThings(sit); hideLate(sit); }
   if (!bagProp) { bagProp = prop('bag', 'First aid bag', firstAidBag(), 1.02, 0.72, 0.4); prop('jacket', 'Folded jacket', jacket(), 0, 0, 0.75); prop('bottle', 'Water bottle', bottle(), 0, 0); prop('boards', 'Two wooden boards', boards(), 0, 0, 0.5); }
   bagProp.group.position.set(1.02, 0, 0.72); bagProp.group.visible = !sit; for (const [id, x, z] of [['jacket', -2.6, -1.6], ['bottle', -3, 1.9], ['boards', 2.9, -2.6]]) { const p = world.near(x, z, 0.35, 1.7), o = props.find((q) => q.id === id).group; o.position.set(p.x, world.height(p.x, p.z), p.z); o.visible = true; }
@@ -127,12 +127,12 @@ function practiceKit() {
 /** On foot, the bag is in your hand. It goes down beside you when you reach the patient. */
 function putBagDown() {
   if (S.walked) return; S.walked = true; log('arrived', ''); if (world.blaze) { world.blaze.going = true; const n = npcs.find((x) => !x.partner); if (n) setTimeout(() => npcSay(n, 'That fire’s getting bigger!'), 2500); } setOff(); for (const k of S.kit) unpack(k); if (S.kit.size) sfx.drop();
-  if (partner) { const s = player.x >= 0 ? -1 : 1; partner.home = world.near(0.95 * s, -0.95, 0.24, 1.05); partner.homeYaw = Math.atan2(-partner.home.x, -partner.home.z - 0.3); }
+  if (partner) { const s = player.x >= 0 ? -1 : 1; partner.home = spot(0.95 * s, -0.95, 0.24, 1.05); partner.homeYaw = Math.atan2(-partner.home.x, -partner.home.z - 0.3); }
 }
 /** Each bag has its own place beside the patient, on the side you came from. */
 const PLACE = { bag: [1.02, 0.72], oxygen: [0.98, -1.12], aed: [1.18, 0.12] };
 function unpack(k) {
-  const s = player.x >= 0 ? 1 : -1, [x, z] = PLACE[k], p = world.near(x * s, z, 0.18, 0.72); S.kit.add(k);
+  const s = player.x >= 0 ? 1 : -1, [x, z] = PLACE[k], p = spot(x * s, z, 0.18, 0.72); S.kit.add(k);
   if (k === 'aed') { if (!S.aed) placeAED(p.x, p.z); return; } const g = k === 'bag' ? bagProp.group : (prop(k, KIT.find((q) => q.id === k).name, kitBag(k), 0, 0, 0.3 * s).kit = true, props.at(-1).group);
   g.position.set(p.x, world.height(p.x, p.z), p.z); g.visible = true;
 }
@@ -140,7 +140,7 @@ function unpack(k) {
 /** Once they're clear of a fire, what was left beside it comes too. */
 function bringKit() {
   if (!world.blaze?.clear) return; const s = player.x >= 0 ? 1 : -1, far = [...S.kit].map((k) => [k, k === 'bag' ? bagProp : k === 'aed' ? S.aed?.prop : props.find((p) => p.kit && p.id === k)]).filter(([, p]) => p && Math.hypot(p.group.position.x, p.group.position.z) > 1.7); if (!far.length) return;
-  for (const [k, p] of far) { const [x, z] = PLACE[k], q = world.near(x * s, z, 0.18, 0.72); p.group.position.set(q.x, world.height(q.x, q.z), q.z); }
+  for (const [k, p] of far) { const [x, z] = PLACE[k], q = spot(x * s, z, 0.18, 0.72); p.group.position.set(q.x, world.height(q.x, q.z), q.z); }
   const n = partner ?? npcs.find((x) => !x.job); if (n) npcSay(n, far.length > 1 ? 'I grabbed the bags.' : 'I grabbed your bag.');
 }
 /* ================= the first aid post and your partner (MFR) ================= */
@@ -247,9 +247,18 @@ function stiff(text) { no(text); sfx.thud(); log('solidFelt', 'Found that their 
 /** The beam across them. Its near end rests on them and its far end on the ground. */
 function theLoad(region) {
   { const old = props.find((x) => x.id === 'load'); if (old) { old.group.removeFromParent(); props.splice(props.indexOf(old), 1); } }
-  patient.update(0.001); patient.group.updateMatrixWorld(true); const p = patient.surfaceWorld(P.injury.pt).clone(), way = region.endsWith('R') ? -1 : 1, top = p.y - 0.012, h = BEAM.thick / 2, over = 0.55, run = BEAM.long - over, a = Math.asin(Math.min(0.6, Math.max(0, top) / run)), mid = BEAM.long / 2 - over;
+  patient.update(0.001); patient.group.updateMatrixWorld(true); const p = patient.surfaceWorld(P.injury.pt).clone(), y0 = world.height(p.x, p.z), over = 0.55, run = BEAM.long - over, side = region.endsWith('R') ? -1 : 1;
+  const ways = [0, 0.25, -0.25, 0.5, -0.5, 0.75, -0.75, 1, -1].flatMap((t) => (/[LR]$/.test(region) ? [side] : [side, -side]).map((way) => ({ way, yaw: 0.12 * way + t }))), hits = ({ way, yaw }) => { let n = 0; for (let d = 0.6; d <= run; d += 0.15) n += !world.free(p.x + way * d * Math.cos(yaw), p.z - way * d * Math.sin(yaw), 0.12); return n; };
+  const { way, yaw } = ways.map((w) => [hits(w), w]).sort((a, b) => a[0] - b[0])[0][1]; // its far end lies where there's room for it
+  const top = restOn((f) => { const q = new V3(); for (const m of [patient.skin, ...patient.cloth.filter((c) => c.visible)]) for (let k = 0; k < m.geometry.attributes.position.count; k += 2) { patient.skinned(m, k, q); q.y -= y0; f(q); } }, p, { yaw, way, run, over }), h = BEAM.thick / 2, a = Math.asin(Math.min(0.6, Math.max(0, top) / run)), mid = BEAM.long / 2 - over;
   const g = new THREE.Group(), b = beam(S.sit.place === 'site'); b.rotation.z = -way * a; b.position.set(way * mid * Math.cos(a), h * Math.cos(a) - mid * Math.sin(a), 0); g.add(b); g.updateMatrixWorld(true);
-  const L = { region, lift: mustLift(region) }; L.prop = prop('load', S.sit.place === 'site' ? 'Steel beam' : 'Heavy beam', g, p.x, p.z, 0.12 * way, top); L.prop.use = () => liftIt(L); return L;
+  const L = { region, lift: mustLift(region), at: p, way, yaw, run, over }; L.prop = prop('load', S.sit.place === 'site' ? 'Steel beam' : 'Heavy beam', g, p.x, p.z, yaw, y0 + top); L.prop.use = () => liftIt(L); return L;
+}
+/** Somewhere to put something down: clear ground, and not where the beam lies. */
+function spot(x, z, r, away) {
+  const L = S.load, under = (q) => { if (!L) return false; const dx = q.x - L.at.x, dz = q.z - L.at.z, c = Math.cos(L.yaw), s = Math.sin(L.yaw), along = (dx * c - dz * s) * L.way; return along > -L.over - r && along < L.run + r && Math.abs(dx * s + dz * c) < BEAM.thick / 2 + r; };
+  const first = world.near(x, z, r, away); if (!under(first)) return first;
+  for (const [a, b] of [[x, z + 0.5], [x, z - 0.5], [-x, z], [x, z + 0.9], [x, z - 0.9], [-x, z + 0.5], [-x, z - 0.5]]) { const q = world.near(a, b, r, away); if (!under(q) && !props.some((o) => o.group.visible && Math.hypot(o.group.position.x - q.x, o.group.position.z - q.z) < r + 0.2)) return q; } return first;
 }
 function liftIt(L) {
   if (S.load !== L) return; choose(L.prop.name, [['Lift it off, with help', 'pad', () => { const n = partner && !partner.job ? partner : npcs.find((x) => !x.job); if (!n) return no('It won’t move. It’s too heavy for one person.'); say('Help me lift this. On three.', 'You'); task('Lifting it together', 3, 12, 2, () => {
@@ -988,8 +997,8 @@ function fitOut(o) {
 }
 /** Their own bag is there in every call. A finger or a tooth only when there's one to find. */
 function theirThings(sit) {
-  S.theirs = { ...Object.fromEntries(Object.entries(sit.meds ?? {}).map(([k]) => [k, MEDS[k].count])) }; const p = world.near(-1.3, 1.15, 0.22, 1.1); prop('theirs', 'Their bag', backpack(), p.x, p.z, 0.8, world.height(p.x, p.z)).use = openTheirs;
-  if (!sit.part) return; const q = world.near(0.9, 1.35, 0.06, 0.85), it = prop('part', { finger: 'Finger', limb: 'Bundled towel' }[sit.part] ?? 'Tooth', ({ finger, limb: bundle }[sit.part] ?? tooth)(), q.x, q.z, 1.1, world.height(q.x, q.z)); it.use = () => carePart(sit.part, it);
+  S.theirs = { ...Object.fromEntries(Object.entries(sit.meds ?? {}).map(([k]) => [k, MEDS[k].count])) }; const p = spot(-1.3, 1.15, 0.22, 1.1); prop('theirs', 'Their bag', backpack(), p.x, p.z, 0.8, world.height(p.x, p.z)).use = openTheirs;
+  if (!sit.part) return; const q = spot(0.9, 1.35, 0.06, 0.85), it = prop('part', { finger: 'Finger', limb: 'Bundled towel' }[sit.part] ?? 'Tooth', ({ finger, limb: bundle }[sit.part] ?? tooth)(), q.x, q.z, 1.1, world.height(q.x, q.z)); it.use = () => carePart(sit.part, it);
 }
 /** They fall, or slide down, onto clear ground. */
 function drop(pose, hard = true) {
@@ -1899,7 +1908,7 @@ const mci = createMCI({ S, player, scene, sfx, get P() { return P; }, get patien
   letGo() { [...S.holds].forEach(endHold); S.sel = null; closeMenu(); if (partner?.job?.type === 'do' && !/^(radio|cpr)$/.test(partner.job.task)) { partner.queue = []; give(partner, null); } }, busy: () => busyHolds().some((h) => !LIGHT.includes(h.id)) || !!S.task,
   slide(x, z) { slideAll(x, z); if (walk) { walk.x -= x; walk.z -= z; walk.way = null; } focus = null; bPhase = 0; },
   /** You carry the bags, so they go down beside whoever you're with. */
-  bagsHere() { for (const k of S.kit) { const o = k === 'bag' ? bagProp : props.find((p) => p.id === k); if (!o?.group.visible) continue; const s = player.x >= 0 ? 1 : -1, [x, z] = PLACE[k] ?? [1.05, 0.5], q = world.near(x * s, z, 0.18, 0.72); o.group.position.set(q.x, world.height(q.x, q.z), q.z); } if (partner && !partner.job) { const s = player.x >= 0 ? -1 : 1; partner.home = world.near(0.95 * s, -0.95, 0.24, 1.05); partner.homeYaw = Math.atan2(-partner.home.x, -partner.home.z - 0.3); } },
+  bagsHere() { for (const k of S.kit) { const o = k === 'bag' ? bagProp : props.find((p) => p.id === k); if (!o?.group.visible) continue; const s = player.x >= 0 ? 1 : -1, [x, z] = PLACE[k] ?? [1.05, 0.5], q = spot(x * s, z, 0.18, 0.72); o.group.position.set(q.x, world.height(q.x, q.z), q.z); } if (partner && !partner.job) { const s = player.x >= 0 ? -1 : 1; partner.home = spot(0.95 * s, -0.95, 0.24, 1.05); partner.homeYaw = Math.atan2(-partner.home.x, -partner.home.z - 0.3); } },
   shout(t, c) { say(t, c.h.person.short); audio.speak(t, 1, 'n2'); } });
 /** The four tags, always in the same order, with what each means. */
 function openTags() { const r = target()?.region ?? 'chest'; near(r, () => show('PICK', { title: 'Triage tag', sub: 'START for adults, JumpSTART for children', cls: 'tags', make: (b) => PANEL.tags(b, Object.entries(TAG).map(([id, [name, why]]) => ({ id, name, why, on: mci.list[mci.at].tag === id, run: () => { closeMenu(); task('Tying on a tag', 0.9, 6, 2, () => mci.putTag(id)); } }))) })); }
