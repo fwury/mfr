@@ -17,6 +17,14 @@ export function rain({ low = false, level = true, glow = 1 } = {}) {
     `varying vec2 vQ; varying float vL; uniform float uGlow; void main() { float d = length(vQ), a = smoothstep(0.55, 0.78, d) * smoothstep(1.0, 0.85, d) * (1.0 - vL) + (1.0 - smoothstep(0.0, 0.22, d)) * step(vL, 0.25); if (a < 0.01) discard; gl_FragColor = vec4(vec3(1.0, 1.06, 1.1) * uGlow, a * 0.3);\n${OUT} }`);
   g.userData.tick = (t) => { u.uT.value = t % 3600; }; return g;
 }
+/** Snow drifting down all round the viewer: big soft flakes close by, fine ones further off. glow: how light it looks. */
+export function snow({ low = false, glow = 1 } = {}) {
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.35 : 1, u = { uT: { value: 0 }, uGlow: { value: glow } };
+  const m = new THREE.Mesh(quads(Math.round((low ? 1100 : 4400) * calm), 4), new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, vertexShader: `attribute vec4 aSeed; uniform float uT; varying vec2 vQ; varying float vA;
+    void main() { float R = mix(3.5, 18.0, aSeed.w), H = 9.0, w = uT * (0.35 + 0.4 * aSeed.x) + aSeed.z * 40.0; vec3 p = vec3((aSeed.x - 0.5) * 2.0 * R + uT * 0.22 + 0.30 * sin(w), 0.0, (aSeed.z - 0.5) * 2.0 * R + 0.24 * cos(w * 0.8)); p.xz = mod(p.xz - cameraPosition.xz + R, 2.0 * R) - R + cameraPosition.xz;
+      p.y = H - 0.2 - fract(aSeed.y + uT * (0.085 + 0.055 * aSeed.w)) * H; vec4 c = viewMatrix * vec4(p, 1.0); float d = -c.z; c.xy += position.xy * max(0.018 + 0.022 * aSeed.x, d * 0.0052); vQ = position.xy * 2.0; vA = smoothstep(0.35, 1.3, d) * (1.0 - 0.45 * smoothstep(7.0, 18.0, d)); gl_Position = projectionMatrix * c; }`,
+    fragmentShader: `varying vec2 vQ; varying float vA; uniform float uGlow; void main() { float a = smoothstep(1.0, 0.25, length(vQ)) * vA * 0.92; if (a < 0.01) discard; gl_FragColor = vec4(vec3(1.5, 1.52, 1.56) * uGlow, a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n }` })); m.frustumCulled = false; m.renderOrder = 5; m.userData.tick = (t) => { u.uT.value = t % 3600; }; return m;
+}
 /** Give wet ground its puddles: water lies in the low spots, dark and mirror-smooth, with rings from the drops. */
 export function puddles(root, low) {
   const done = new Set(); root.traverse((o) => { const m = o.material; if (!o.isMesh || Array.isArray(m) || !m?.isMeshStandardMaterial || done.has(m) || !m.map || o.castShadow || m.transparent || m.roughness > 0.35 || !o.geometry.attributes.normal || o.geometry.attributes.normal.getY(0) < 0.9) return; done.add(m); if (m.userData.puddles) return; m.userData.puddles = true;
