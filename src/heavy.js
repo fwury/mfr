@@ -46,6 +46,16 @@ export function cylinder() {
   o.userData.shut = () => { mist.forEach((s) => (s.visible = false)); o.userData.tick = null; }; return o;
 }
 export const BEAM = { long: 2.7, thick: 0.17 };
+/** Which way a beam lying across p should point: the first of the ways that is clear all along, or else the clearest, and how long it can be: shorter where there is little room. way is which side its far end is on, and it sticks out over metres past p on the other.
+ *  free: called with (x, z, r, d) for a place on the ground, d metres out from p. */
+export function wayFor(p, prefer, free, { over = 0.55, from = 0.5 } = {}) {
+  let best = null; for (const long of [BEAM.long, 2.3, 1.9, 1.6]) for (const way of [prefer, -prefer]) for (const turn of [0.12, -0.12, 0.35, -0.35, 0.6, -0.6]) {
+    const run = long - over, yaw = turn * way, dx = Math.cos(yaw) * way, dz = -Math.sin(yaw) * way; let bad = 0, n = 0; for (let d = from; d <= run + 0.05; d += 0.13, n++) if (!free(p.x + dx * d, p.z + dz * d, BEAM.thick / 2 + 0.05, d)) bad++;
+    if (!free(p.x - dx * over, p.z - dz * over, BEAM.thick / 2 + 0.02, 0)) bad++;
+    if (!bad) return { way, yaw, long, clear: true }; if (!best || bad < best.bad) best = { way, yaw, long, clear: false, bad };
+  }
+  return best;
+}
 /** How high the underside of a leaning beam is where it crosses p, so that it rests on the highest part of the body under it and never sinks in. Its far end is on the ground, run metres off.
  *  points: called with a function that takes each point of the body, in the scene. way: +1 or -1, which side the far end is on. over: how far it sticks out past p. */
 export function restOn(points, p, { yaw = 0, way = 1, run, over, press = 0.012 }) {
@@ -54,8 +64,8 @@ export function restOn(points, p, { yaw = 0, way = 1, run, over, press = 0.012 }
   return run * Math.sin(Math.atan(slope));
 }
 /** A heavy squared timber, lying along x with its middle at the origin, or a rusty steel beam. */
-export function beam(steel) {
-  const o = new THREE.Group(), { long: L, thick: d } = BEAM, r = chance(steel ? 311 : 7);
+export function beam(steel, L = BEAM.long) {
+  const o = new THREE.Group(), d = BEAM.thick, r = chance(steel ? 311 : 7);
   if (steel) { // an I-beam: red primer worn through to rust, with bolt holes at the ends
     const rust = skin(canvas(1024, 128, (g, w, h) => { g.fillStyle = '#84402f'; g.fillRect(0, 0, w, h); const spots = Array.from({ length: 16 }, () => [r() * w, r() * h, 20 + r() * 70]); for (let i = 0; i < 5200; i++) { const [X, Y, R] = spots[i % 16], a = r() * 7, q = r() ** 0.6 * R * 1.5, far = i % 3 === 0, k = 0.5 + r() ** 3 * 3.4; g.fillStyle = ['rgba(150,80,40,.34)', 'rgba(62,36,30,.30)', 'rgba(180,112,64,.26)'][Math.floor(r() * 3)]; g.beginPath(); g.ellipse(far ? r() * w : X + Math.cos(a) * q * 1.8, far ? r() * h : Y + Math.sin(a) * q * 0.7, k, k * (0.5 + r() * 0.6), 0, 0, 7); g.fill(); } /* fine rust, gathered in patches */ for (let i = 0; i < 60; i++) { g.strokeStyle = `rgba(186,180,172,${0.15 + r() * 0.35})`; g.lineWidth = 0.6 + r() * 1.4; const x = r() * w, y = r() * h; g.beginPath(); g.moveTo(x, y); g.lineTo(x + r() * 90 - 45, y + r() * 16 - 8); g.stroke(); } })); rust.wrapS = rust.wrapT = THREE.RepeatWrapping;
     const m = std('#ffffff', { map: rust, metalness: 0.3, roughness: 0.78 }), w = d / 2, f = 0.0085, b = 0.0055, k = 0.012, sh = new THREE.Shape(); sh.moveTo(-w, -w); sh.lineTo(w, -w); sh.lineTo(w, -w + 2 * f); sh.lineTo(b + k, -w + 2 * f + 0.002); sh.quadraticCurveTo(b, -w + 2 * f + 0.002, b, -w + 2 * f + k); sh.lineTo(b, w - 2 * f - k); sh.quadraticCurveTo(b, w - 2 * f - 0.002, b + k, w - 2 * f - 0.002); sh.lineTo(w, w - 2 * f); sh.lineTo(w, w); sh.lineTo(-w, w); sh.lineTo(-w, w - 2 * f); sh.lineTo(-b - k, w - 2 * f - 0.002); sh.quadraticCurveTo(-b, w - 2 * f - 0.002, -b, w - 2 * f - k); sh.lineTo(-b, -w + 2 * f + k); sh.quadraticCurveTo(-b, -w + 2 * f + 0.002, -b - k, -w + 2 * f + 0.002); sh.lineTo(-w, -w + 2 * f); sh.closePath();

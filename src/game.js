@@ -21,7 +21,7 @@ import { SPOTS, spotAt, spotName, spotKey, spotUnder, feltAt, along, AREAS, MIDD
 import { drawCloseup, drawSkin, SIZE } from './closeup.js';
 import { createBlood } from './blood.js';
 import { pullSpeed, roundCar } from './extricate.js';
-import { beam, BEAM, mustLift, CLEAR } from './heavy.js';
+import { beam, BEAM, restOn, wayFor, mustLift, CLEAR } from './heavy.js';
 import { stir, soothe, breathOf } from './vitals.js';
 import { tissueFor, through, obvious, guards, describe, DRILLS, randomDrill, plain, strength } from './findings.js';
 import { lungsFor, heardAt, lungTruth, CLIPS, SAID, LISTENS } from './lungs.js';
@@ -246,13 +246,14 @@ function stiff(text) { no(text); sfx.thud(); log('solidFelt', 'Found that their 
 /** The beam across them. Its near end rests on them and its far end on the ground. */
 function theLoad(region) {
   { const old = props.find((x) => x.id === 'load'); if (old) { old.group.removeFromParent(); props.splice(props.indexOf(old), 1); } }
-  patient.update(0.001); patient.group.updateMatrixWorld(true); const p = patient.surfaceWorld(P.injury.pt).clone(), way = region.endsWith('R') ? -1 : 1, top = p.y - 0.012, h = BEAM.thick / 2, over = 0.55, run = BEAM.long - over, a = Math.asin(Math.min(0.6, Math.max(0, top) / run)), mid = BEAM.long / 2 - over;
-  const g = new THREE.Group(), b = beam(S.sit.place === 'site'); b.rotation.z = -way * a; b.position.set(way * mid * Math.cos(a), h * Math.cos(a) - mid * Math.sin(a), 0); g.add(b); g.updateMatrixWorld(true);
-  const L = { region, lift: mustLift(region) }; L.prop = prop('load', S.sit.place === 'site' ? 'Steel beam' : 'Heavy beam', g, p.x, p.z, 0.12 * way, top); L.prop.use = () => liftIt(L); return L;
+  patient.update(0.001); patient.group.updateMatrixWorld(true); const p = patient.surfaceWorld(P.injury.pt).clone(), on = world.tops(p.x, p.z, 2.5), h = BEAM.thick / 2, over = 0.55, { way, yaw, long } = wayFor(p, region.endsWith('R') ? -1 : 1, (x, z, r, d) => world.free(x, z, r) && on(x, z, r) < 0.03 + 0.10 * Math.max(0, 1 - d / 2), { over }), run = long - over, dx = Math.cos(yaw) * way, dz = -Math.sin(yaw) * way,
+    top = restOn((f) => { const q = new V3(), y0 = world.height(p.x, p.z); for (const m of [patient.skin, ...patient.cloth.filter((c) => c.visible)]) for (let i = 0; i < m.geometry.attributes.position.count; i += 2) { patient.skinned(m, i, q); q.y -= y0; f(q); } }, p, { yaw, way, run, over }), a = Math.asin(Math.min(0.6, Math.max(0, top) / run)), mid = long / 2 - over;
+  const g = new THREE.Group(), b = beam(S.sit.place === 'site', long); b.rotation.z = -way * a; b.position.set(way * mid * Math.cos(a), h * Math.cos(a) - mid * Math.sin(a), 0); g.add(b); g.updateMatrixWorld(true);
+  const L = { region, long, lift: mustLift(region) }; L.prop = prop('load', S.sit.place === 'site' ? 'Steel beam' : 'Heavy beam', g, p.x, p.z, yaw, top); L.prop.use = () => liftIt(L); world.lay({ a: [p.x - dx * over, p.z - dz * over], b: [p.x + dx * run, p.z + dz * run], half: h }); return L;
 }
 function liftIt(L) {
   if (S.load !== L) return; choose(L.prop.name, [['Lift it off, with help', 'pad', () => { const n = partner && !partner.job ? partner : npcs.find((x) => !x.job); if (!n) return no('It won’t move. It’s too heavy for one person.'); say('Help me lift this. On three.', 'You'); task('Lifting it together', 3, 12, 2, () => {
-    const g = L.prop.group, b = g.children[0], side = Math.sign(b.position.x) || 1; b.rotation.z = 0; const at = [[2.2 * side, 0.4], [-2.2 * side, 0.4], [2.2 * side, -0.8], [0, 2.6]].find(([x, z]) => world.free(x, z, 0.3)) ?? [2.4 * side, 0]; b.position.set(0, BEAM.thick / 2, 0); g.position.set(at[0], world.height(...at), at[1]); g.rotation.y = Math.PI / 2; L.prop.use = () => {}; S.load = null;
+    const g = L.prop.group, b = g.children[0], side = Math.sign(b.position.x) || 1; b.rotation.z = 0; world.lay(null); const near = [...props.filter((q) => q !== L.prop && q.group.parent && q.id !== 'control').map((q) => q.group.position), ...npcs.map((q) => q.h.pos)], clear = ([x, z]) => [-1.3, -0.65, 0, 0.65, 1.3].every((d) => world.free(x, z + d, 0.14) && near.every((q) => Math.hypot(q.x - x, q.z - z - d) > 0.42)), spots = [[2.2 * side, 0.4], [-2.2 * side, 0.4], [2.2 * side, -0.8], [-2.2 * side, -0.8], [1.8 * side, 0.4], [-1.8 * side, 0.4], [2.7 * side, 0], [-2.7 * side, 0]], at = spots.find(clear) ?? [...spots, [0, 2.6]].find(([x, z]) => world.free(x, z, 0.3)) ?? [2.4 * side, 0]; b.position.set(0, BEAM.thick / 2, 0); g.position.set(at[0], world.height(...at), at[1]); g.rotation.y = Math.PI / 2; world.lay({ a: [at[0], at[1] - L.long / 2], b: [at[0], at[1] + L.long / 2], half: BEAM.thick / 2 }); L.prop.use = () => {}; S.load = null;
     sfx.thud(); P.did.add('lifted'); if (L.lift) relieve(P, 'lifted', 0.45, 60); ouch(L.region, true); log('lift', 'Lifted the beam off with help', { region: L.region }); }); }], ['Leave it where it is', 'pad', () => {}]]);
 }
 /** The things in it you can use. Each is a clear box over the real part, for the dot to find. */
