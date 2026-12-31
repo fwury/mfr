@@ -28,6 +28,13 @@ test('every outfit a child can wear covers the trunk, shoulders and thighs', asy
   }
 });
 test('a child’s body has no skin on the trunk, shoulders or thighs at any age, so nothing can uncover it', async () => { for (const age of AGES) for (const sex of ['female', 'male']) { const h = await build({ age, sex }); assert.deepEqual([...skinDrawn(h)], [], `${sex}, ${age}`); h.dispose(); } });
+test('the lighter bodies of child bystanders, and their shadows, leave out the same skin', async () => {
+  for (const age of [2, 7, 12, 17]) {
+    const h = await build({ age, role: 'bystander' }), A = h.skin.geometry.attributes.aRest, bad = (ix) => [...ix].some((i) => { const p = [A.getX(i), A.getY(i), A.getZ(i)], r = REGIONS[region(p)]; return INTIMATE.test(r) && !(p[1] > 1.3 && !/thigh|pelvis|abdomen/.test(r)); });
+    assert.equal(h.tiers.length > 0, true, 'light bodies are loaded'); for (const t of [0, 1, 2]) { h.setTier(t); assert.deepEqual([...skinDrawn(h)], [], `${age}, level ${t}`); assert.ok(h.skin.geometry.index.count > 300); }
+    const shadow = h.skin.children.find((m) => m.isSkinnedMesh); assert.ok(shadow && !bad(shadow.geometry.index.array)); h.dispose();
+  }
+});
 test('an adult’s body is whole', async () => { const h = await build({ age: 30 }); assert.ok(skinDrawn(h).has('chest')); assert.equal(h.setExposed('chest', 1), true); assert.equal(h.cut('chest').what, 'shirt'); assert.equal(h.u.uCutTop.value, 1); h.dispose(); });
 test('exposing, cutting and the switches behind them all refuse on a child', async () => {
   for (const age of AGES) {

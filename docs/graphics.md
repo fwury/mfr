@@ -19,6 +19,13 @@ The rules every graphics change has to keep, and what the user has asked for. Th
 - There is no music and no steady background noise.
 - Outside art must be CC0 or CC BY, recorded with its source.
 
+## Clothes for the day
+`await setScene({ place, season, cold, weather, swim })` in `src/people.js` sets what everyone made afterwards dresses for, and gets new people ready. Call it before `nextPerson` or `makePerson` for a call.
+
+Patients never wear hats, scarves, gloves, head coverings or tall boots, and their coats have a low collar. The game treats the head, neck and hands as always in view, and a rolled trouser leg as showing the shin. To put these on patients, the game first needs a way to take them off.
+
+After changing any mesh in `assets/people/`, run `node tools/light-bodies.mjs`, and `python3 tools/people-credits.py` for the CC BY list.
+
 ## Children
 Anyone under 18, and anyone whose age isn't known, stays fully clothed. The rule is in `src/minors.js`, applied in `src/body.js`, and tested in `test/minors.test.js`.
 
@@ -27,6 +34,7 @@ Anyone under 18, and anyone whose age isn't known, stays fully clothed. The rule
 - **There is nothing underneath.** A child's body is built without any skin on the trunk, shoulders or thighs, so hiding the clothes by mistake can't show it.
 - **Clothes come from a short list** that is checked against the meshes: tops with sleeves, long trousers, and no skirts, shorts or tank tops. Building a child in anything else stops with an error. Add a garment to the list in `src/minors.js` only when the coverage test passes.
 - **Findings on the trunk** have to be shown over the clothes: chest rise, a hand on the belly, blood soaking through. Dressings, bands and AED pads go on top of the clothes.
+- **Lighter bodies too.** Bystanders swap to shorter triangle lists further away, and shadows use another. `lighten` passes each list through the same filter (`userData.trim`). Any new list must go through it.
 - Never build, show or photograph a child without clothes, including in tests.
 
 ## What the simulation provides
