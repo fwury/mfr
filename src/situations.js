@@ -10,6 +10,7 @@ import { refusal } from './refuse.js';
 import { trapFor } from './extricate.js';
 import { MORE, pointAt } from './more/index.js';
 import { plan as trouble } from './trouble.js';
+import { chestFor } from './chest.js';
 import { moreInjuries, pace, weightAt, levelOf } from './hard.js';
 import { belongings } from './treat.js';
 import { TORONTO } from './toronto/data.js';
@@ -245,6 +246,7 @@ export function roll({ seed = Math.floor(Math.random() * 2 ** 31), level = 'sfa'
     saw: vague ? 'I didn’t see it. They were already like this.' : said('saw', c.saw ?? 'I didn’t see it. They were like this when I got here.'), name: P.name, where: P.where, aed: P.aed, aedSay: P.aedSay, far: !!P.far,
   };
   Object.assign(out, safety(id, meds, maker(seed ^ 0x5a1f3), MORE[id]?.d.at(-1)?.unsafe), want.safety); if (k.arrest) { const g = maker(seed ^ 0x90a7)(); out.gasps = want.gasps ?? (g < 0.4 ? 60 + Math.round(g * 200) : 0); }
+  out.chest = want.chest ?? chestFor(out, maker(seed ^ 0x2b7e1));
   out.trap = want.trap !== undefined ? want.trap : trapFor({ ...out, loc }, maker(seed ^ 0x77e13));
   out.trouble = trouble(out, maker(seed ^ 0x4c1d), { ...(/firm|later/.test(won) && { lash: false }), ...(out.trap && { angry: false, late: false }), ...want.trouble }); return out;
 }
@@ -255,9 +257,9 @@ const near = (d) => d.replace(/^lying or sitting /, '').split(',')[0];
 export function askPrompt({ level = 'sfa', recent = [], seed = 1, place, difficulty } = {}) {
   const r = maker(seed), event = level === 'mfr' ? true : r() < 0.5, seen = recent.slice(-6);
   const able = Object.keys(CONDITIONS).filter((c) => homes(c, { event }).some((h) => !place || h.place === place) && !seen.slice(-4).some((x) => x.condition === c)), short = []; while (short.length < Math.min(7, able.length)) { const c = weigh(r, able.filter((x) => !short.includes(x)), (x) => weightAt(x, CONDITIONS[x].w, difficulty)); short.push(c); }
-  // Only spots where one of these could happen, and no more than a dozen maps, so the prompt stays short however many places there are.
-  const suits = (sp) => short.some((c) => fits(CONDITIONS[c], sp)), maps = Object.entries(PLACES).filter(([p, P]) => (event ? P.event : P.daily) && (!place || p === place) && Object.values(P.spots).some(suits)); while (maps.length > 12) maps.splice(Math.floor(r() * maps.length), 1);
-  for (const c of short) if (!maps.some(([, P]) => Object.values(P.spots).some((sp) => fits(CONDITIONS[c], sp)))) { const h = weigh(r, homes(c, { event }).filter((q) => !place || q.place === place), (q) => q.n); maps.push([h.place, PLACES[h.place]]); }
+  const could = Object.entries(PLACES).filter(([p, P]) => (event ? P.event : P.daily) && (!place || p === place)), some = new Set(); // about ten places, with somewhere for every condition on the list
+  for (const c of short) { const h = homes(c, { event }).filter((x) => (!place || x.place === place)); if (h.length && !h.some((x) => some.has(x.place))) some.add(pick(r, h).place); }
+  while (some.size < Math.min(10, could.length)) some.add(pick(r, could)[0]); const maps = could.filter(([p]) => some.has(p));
   return `Write one realistic call for a first aid training simulator, for a St. John Ambulance volunteer in Ontario, Canada. First decide what happened to whom. Then choose the map and spot where that would most naturally happen, and the position the patient would really be found in.
 
 The setting is ${event ? 'an event with first aid cover' : 'everyday life, not an event'}. Patients are adults. Nothing gory, sexual or self-inflicted.
@@ -266,7 +268,7 @@ CONDITIONS (choose one id):
 ${short.map((c) => { const x = CONDITIONS[c]; return `${c}: ${x.name}. Age ${x.age.join('-')}. Response and position: ${x.st.map((q) => `${q[1]} (${q[2].split(' ').join(', ')})`).join('; ')}. Spots tagged: ${x.at.join(', ')}`; }).join('\n')}
 
 MAPS AND SPOTS (place/spot: where the patient is [tags]):
-${maps.map(([p, P]) => `${p} = ${P.name}. Occasion: ${(event ? P.event : P.daily).join(' or ')}. Times: ${P.times.join(', ')}. Weather: ${P.weathers.join(', ')}.\n${Object.entries(P.spots).filter(([, x]) => suits(x)).map(([k, x]) => `  ${p}/${k}: ${x.d} [${x.tags.join(' ')}]${x.seat ? ' has a seat' : ''}`).join('\n')}`).join('\n')}
+${maps.map(([p, P]) => `${p} = ${P.name}. Occasion: ${(event ? P.event : P.daily).join(' or ')}. Times: ${P.times.join(', ')}. Weather: ${P.weathers.join(', ')}.\n${Object.entries(P.spots).filter(([, x]) => short.some((c) => fits(CONDITIONS[c], x))).map(([k, x]) => `  ${p}/${k}: ${x.d} [${x.tags.join(' ')}]${x.seat ? ' has a seat' : ''}`).join('\n')}`).join('\n')}
 
 POSITIONS:
 ${Object.entries(POSE).map(([k, v]) => `${k}: ${v}`).join('\n')}

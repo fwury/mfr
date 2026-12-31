@@ -85,10 +85,11 @@ Heart attack, angina, cardiac arrest, electrocution, stroke, TIA, asthma, COPD, 
 | Poison ivy | A blistered streak | Both |
 
 ### Batch 6: cardiac arrest and choking, all the variations
-- Agonal breathing at the start, in roughly 4 witnessed arrests in 10 (marking and tutorial in the current work)
-- AED problems: wet chest, medication patch, pacemaker, hairy chest, metal surface, jewellery, explosive gas nearby
+- ~~Agonal breathing~~ in the game, at the start, in roughly 4 witnessed arrests in 10 (marking and tutorial in the current work)
+- ~~Wet chest, hairy chest, medication patch, implanted device~~ in the game
+- Still to come for the AED: metal surface, jewellery, explosive gas nearby
 - Choking: large or pregnant person, in a wheelchair, found unresponsive, and the player choking alone
-- Pulse back, then lost again
+- ~~Pulse back, then lost again~~ in the game
 - Obvious death: frozen solid, or beyond any doubt. Neither level pronounces death
 
 ### Batch 7: children and infants (needs the child bodies from the Graphics chat)

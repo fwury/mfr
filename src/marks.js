@@ -1,9 +1,9 @@
 // More things that can be seen on the skin and in the eyes, for the emergencies in the first aid guide. The first 17 kinds are in visible.js and body.js.
 // Each is a mark like the others: { kind, at: [x, y, z] on the chart, r: size in metres, k: strength 0 to 1, to?: where it runs to }, and works on any part of the body.
-export const MORE = ['deep', 'laceration', 'flap', 'sunburn', 'blisters', 'frostnip', 'frostbite', 'trench', 'sting', 'stinger', 'tick', 'leech', 'snakebite', 'fern', 'whip', 'bite', 'ivy', 'splinter', 'blast', 'corrosive', 'nail'];
+export const MORE = ['deep', 'laceration', 'flap', 'sunburn', 'blisters', 'frostnip', 'frostbite', 'trench', 'sting', 'stinger', 'tick', 'leech', 'snakebite', 'fern', 'whip', 'bite', 'ivy', 'splinter', 'blast', 'corrosive', 'nail', 'hair', 'device'];
 export const FIRST = 18; // the number of the first of them in the shader
 /** A sensible size for each, in metres. */
-export const SIZE = { deep: 0.05, laceration: 0.032, flap: 0.03, sunburn: 0.14, blisters: 0.05, frostnip: 0.03, frostbite: 0.045, trench: 0.09, sting: 0.02, stinger: 0.02, tick: 0.012, leech: 0.024, snakebite: 0.045, fern: 0.10, whip: 0.012, bite: 0.024, ivy: 0.012, splinter: 0.014, blast: 0.09, corrosive: 0.03, nail: 0.006 };
+export const SIZE = { deep: 0.05, laceration: 0.032, flap: 0.03, sunburn: 0.14, blisters: 0.05, frostnip: 0.03, frostbite: 0.045, trench: 0.09, sting: 0.02, stinger: 0.02, tick: 0.012, leech: 0.024, snakebite: 0.045, fern: 0.10, whip: 0.012, bite: 0.024, ivy: 0.012, splinter: 0.014, blast: 0.09, corrosive: 0.03, nail: 0.006, hair: 0.13, device: 0.026 };
 /** Which number a kind has in the shader. kinds: the first list, as visible.js keeps it. 0 for one nobody knows. */
 export const markNumber = (kind, kinds) => { const i = kinds.indexOf(kind), j = MORE.indexOf(kind); return i >= 0 && i < FIRST - 1 ? i + 1 : j >= 0 ? FIRST + j : 0; };
 
@@ -17,6 +17,12 @@ vec3 blister(vec3 c, vec2 a, float cell, float seed, float amount, inout float h
   float on = smoothstep(0.0, 0.35, best); h += 0.45 * cell * best; wet = max(wet, 0.75 * on); return mix(c, c * vec3(1.12, 1.24, 1.16) + vec3(0.05, 0.035, 0.016), 0.6 * on); }
 `;
 export const LOOK = `
+        else if (${of('hair')}) { // chest hair: thick in the middle, thin at the edges, lying down and outward
+          float a = 0.0; vec2 e = vec2(dot(q, T), dot(q, B)); for (int i = 0; i < 3; i++) { float g = 0.5 + 0.55 * float(i) + 0.9 * (n3(p * 22.0 + float(i) * 3.1) - 0.5); vec2 u = mat2(cos(g), -sin(g), sin(g), cos(g)) * e; a = max(a, smoothstep(0.62, 0.80, n3(vec3(u.x * 1500.0, u.y * 95.0, float(i) * 7.0 + s)))); }
+          float on = (1.0 - smoothstep(0.35, 1.0, w)) * k; c = mix(c, c * vec3(0.62, 0.60, 0.60), 0.45 * on); c = mix(c, vec3(0.030, 0.022, 0.017), 0.88 * a * smoothstep(0.0, 0.35, on)); gH += 0.0006 * a * on; }
+        else if (${of('device')}) { // a flat box under the skin, with an old scar above it
+          vec2 a = abs(vec2(dot(q, T), dot(q, B))) / vec2(r, r * 0.86); float box = 1.0 - smoothstep(0.42, 1.08, pow(pow(a.x, 4.0) + pow(a.y, 4.0), 0.25)); gH += 0.0062 * k * box; c = mix(c, c * 1.07, 0.4 * box);
+          float v = abs(dot(q, B) - r * 1.18), line = (1.0 - smoothstep(0.0008, 0.0020, v)) * step(abs(dot(q, T)), r * 0.95); c = mix(c, c * vec3(1.12, 0.92, 0.90) + 0.05, 0.75 * line * k); gH += 0.0006 * line * k; }
         else if (${of('deep')}) { // deep bruising: dark and swollen in the middle, purple then red at the edge
           float in_ = (1.0 - smoothstep(0.25, 0.85, w)) * k, out_ = (1.0 - smoothstep(0.85, 1.35, w)) * k; c = mix(c, c * vec3(1.02, 0.62, 0.60), 0.75 * out_); c = mix(c, c * vec3(0.52, 0.34, 0.56) + vec3(0.012, 0.0, 0.022), 0.85 * m); c = mix(c, c * vec3(0.48, 0.48, 0.66), 0.75 * in_ * (0.6 + 0.5 * n3(p * 120.0)));
           float z = min(1.0, d / (r * 1.25)); gH += 0.0075 * k * (1.0 - z * z) * (1.0 - z * z); }

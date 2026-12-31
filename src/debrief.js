@@ -1,6 +1,7 @@
 // Marking a call: what was wrong, what was done and when, and whether the handover was true. No graphics, so it can be tested on its own.
 // Every rule here comes from docs/scope.md; the number after § is its section. Time limits are this game's own.
 import { MORE } from './more/index.js';
+import { onDevice } from './chest.js';
 import { SAID } from './lungs.js';
 import { signs, bloodPressure, temperature, palpated, HEAD_TO_TOE, RAPID, areaIn } from './sim.js';
 import { CONDITIONS } from './situations.js';
@@ -321,6 +322,16 @@ export function mark(c) {
   const low = l.mfr && !dead && (s0.o2 ?? 98) < 90 && l.sit.condition !== 'copd' && l.sit.condition !== 'choking', more = [...(l.sit.fluid && !(l.sit.arrest && !l.mfr) ? ['clearAir'] : []), ...(l.mfr && l.sit.internal && l.sit.injury?.region === 'pelvis' ? ['binder'] : []), ...(low && !K.care.includes('oxygenHigh') ? ['oxygenLow'] : [])];
   const LIFE = ['cpr', 'breaths', 'openAir', 'bleed', 'cspine', 'aed', 'thrusts', 'chokeCPR', 'cough', 'epi', 'clearAir'], care = [...new Set([...K.care, ...more, ...(dead ? ['cpr', 'aed'] : [])])].filter((k) => !(l.sit.condition === 'drowning' && k === 'breaths' && s0.rr > 0 && !l.sit.arrest) && !(dead && k === 'warm') && !l.refused);
   for (const k of care) { const [label, why, src, find, late, w] = CARE[k]; if (l.awake < 100 && s0.loc === 'A' && /^(fast|onset|chestQ|headQ|askSugar|calm|coach|whatPoison|inhaler|nitro)$/.test(k)) continue; const e = find(l); const it = add(LIFE.includes(k) ? 'primary' : 'treatment', label, why, src, e, late, w, e?.from ?? (/^(cpr|aed)$/.test(k) && dead ? l.arrestAt : l.t0)); if (it) it.key = k; }
+  /* the chest under the pads */
+  if (dead) {
+    const pads = l.all('pads'), c = l.sit.chest ?? {}, spots = pads.map((e) => e.spot).filter(Boolean), ready = (k) => l.first('prep', (e) => e.how === k), AREA = l.arrestAt;
+    if (pads.length) {
+      if (c.wet) add('treatment', 'Dried the chest for the AED pads', 'Water stops them sticking, and lets the shock run across the skin.', 7, ready('dry'), 300, 3, AREA);
+      if (c.hair) add('treatment', 'Shaved the chest where the pads go', 'Pads have to lie flat on the skin.', 7, ready('shave'), 300, 3, AREA);
+      if (c.patch && spots.includes('Upper right chest')) add('treatment', 'Took the medication patch off before the pads', 'With gloves on, then wipe the skin. It can block the shock and burn them.', 7, ready('peel'), 300, 3, AREA);
+      if (c.device) add('treatment', 'Kept the pads clear of the device under the skin', 'A lump and a scar on the chest can be a pacemaker. Stay about 2.5 cm away.', 7, onDevice(c, spots) ? null : pads[0], 9999, 3);
+    }
+  }
   /* second and third injuries, which nobody may have mentioned */
   if (!l.refused && !dead) for (const x of l.sit.also ?? []) {
     const g = (x.wound ?? x.injury).region, where = partOf(g).toLowerCase(), k = g.replace(/[LR]$/, ''), arm = /shoulder|upperArm|forearm|hand/.test(k), here = (e) => e.region === g;
@@ -379,7 +390,7 @@ export function mark(c) {
   drop();
   /* communication */
   if (!l.sit.arrest && !l.lay) add('communication', 'Explained what you were doing, or reassured them', 'It keeps people calm and still.', 6, l.first(['explain', 'reassure']), 600, 1);
-  add('communication', 'Wrote timed notes', 'Memory is unreliable under stress.', 6, (c.notes ?? []).filter((n) => /\d/.test(n.time)).length >= 2 || null, 9999, 1);
+  if (!(dead && !l.mfr)) /* alone, your hands stay on the chest */ add('communication', 'Wrote timed notes', 'Memory is unreliable under stress.', 6, (c.notes ?? []).filter((n) => /\d/.test(n.time)).length >= 2 || null, 9999, 1);
   const told = l.all('report').map((e) => [e, claimTrue(e.claim, e.s)]).filter((x) => x[1] !== null); if (told.length) { const bad = told.filter((x) => !x[1]); add('communication', bad.length ? `Told 911 something that wasn’t right: ${bad[0][0].claim}` : 'What you told 911 was right', 'Paramedics plan around it.', 9, bad.length ? null : true, 9999, 2); }
   if (c.handover) { const h = c.handover, it = add('communication', `Handover to paramedics (${h.right} of ${h.of} right${h.wrong ? `, ${h.wrong} wrong` : ''})`, 'A wrong fact does more harm than “I didn’t check”.', 6, h.score >= 0.8 || null, 9999, 6); it.part = h.score; }
 

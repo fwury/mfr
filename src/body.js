@@ -9,6 +9,7 @@ import { Headwear, HEADWEAR, HIDES_HAIR, nextStep, visorMaterial } from './headw
 import { hook, ring, swell } from './smallthings.js';
 import { reshape, LOST_LOOK, PARTLY } from './limbs.js';
 import { LOOK, HELP, EYE_LOOK, markNumber } from './marks.js';
+import { PAD_SPOTS } from './chest.js';
 import { isMinor, mayShow, fullyDressed, allowed, drawnSkin, childGarment, growth, headShare } from './minors.js';
 import { REGIONS, R, regionOf, SH, EL, WR, D1, D2, DE, dot3 } from './chart.js';
 export { REGIONS, R, regionOf };
@@ -451,7 +452,7 @@ const side = (p, s) => [p[0] * flip[s], p[1], p[2]];
 const SURFACE = { head: [0.045, 1.64, 0.09], face: [0.04, 1.51, 0.13], neck: [0.035, 1.405, 0.055], chest: [0.07, 1.23, 0.14], abdomen: [0.05, 1.03, 0.14], pelvis: [0.08, 0.9, 0.125], back: [0.05, 1.2, -0.035], shoulder: [0.185, 1.35, 0.06], upperArm: [0.255, 1.25, 0.055], forearm: [0.365, 1.145, 0.115], hand: [0.455, 1.045, 0.225], thigh: [0.13, 0.66, 0.11], knee: [0.158, 0.447, 0.09], shin: [0.19, 0.27, 0.05], foot: [0.215, 0.06, 0.06] };
 const MARK = { sternum: [0, 1.19, 0.15], forehead: [0, 1.6, 0.147], chin: [0, 1.437, 0.143], eyes: [0, 1.547, 0.15], mouth: [0, 1.484, 0.16], umbilicus: [0, 1.004, 0.14] };
 for (const s of 'LR') Object.assign(MARK, { ['carotid' + s]: side([0.042, 1.406, 0.047], s), ['jaw' + s]: side([0.062, 1.475, 0.05], s), ['ear' + s]: side([0.088, 1.54, 0.037], s), ['radial' + s]: side([0.405, 1.075, 0.178], s), ['nail' + s]: side([0.489, 0.955, 0.306], s), ['toe' + s]: side([0.19, 0.025, 0.188], s), ['elbow' + s]: side([0.322, 1.15, -0.02], s) });
-const AED_SPOTS = { 'Upper right chest': [-0.085, 1.285, 0.11], 'Upper left chest': [0.085, 1.285, 0.11], 'Centre of the chest': [0, 1.2, 0.15], 'Lower right side': [-0.13, 1.1, 0.08], 'Lower left side': [0.13, 1.1, 0.08] };
+const AED_SPOTS = Object.fromEntries(PAD_SPOTS.map(([n, , , p]) => [n, p]));
 const PROXY_BONE = { head: 'head', face: 'head', neck: 'neck_01', chest: 'spine_03', back: 'spine_02', abdomen: 'spine_01', pelvis: 'pelvis', shoulder: 'upperarm', upperArm: 'upperarm', forearm: 'lowerarm', hand: 'hand', thigh: 'thigh', knee: 'calf', shin: 'calf', foot: 'foot' };
 const boneFor = (region) => { const k = region.replace(/[LR]$/, ''); return PROXY_BONE[k] + (k === region ? '' : '_' + region.at(-1).toLowerCase()); };
 // Limb segments: origin, direction, the side that faces forward, and how much of the length a bandage covers.

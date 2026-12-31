@@ -1,7 +1,7 @@
 // The late-summer exhibition grounds. The gate stands at the north (z = -27), the avenue runs south from it past the fountain, the food building is to the west and the midway to the east and south. Metres.
 import * as THREE from 'three';
 import { parts as P, water } from '../kit.js';
-import { Dress, needs as fetches, street, streetTrees, litter, stain, block, cnTower, dropFar, join, fit, stick, dice } from './parts-downtown.js';
+import { Dress, needs as fetches, street, streetTrees, litter, stain, block, cnTower, join, fit, stick, dice } from './parts-downtown.js';
 import { fresh, fence, booth, bunting, bulbs, cable, canopy, balloon, bedding, Sheet, treeline } from './village.js';
 import { turbine } from './carnival.js';
 
@@ -117,10 +117,10 @@ export function build(b, v, scene, { quality } = {}) {
   D.zone = 'far'; for (const [x, z, w, a] of [[-40, 33, 26, PI / 2], [39, 5, 30, -PI / 2]]) b.at(x, z, a, () => { D.box('matte', w, 5, 8, '#e4ddcc', 0, 0, -4, { solid: true }); D.box('matte', w + 0.4, 0.4, 8.4, '#f7f3e8', 0, 5, -4); for (let i = 0; i < w / 3 - 1; i++) D.box('dark', 1.6, 2, 0.06, '#45606e', -w / 2 + 2 + i * 3, 1.6, 0.02); }); D.zone = ''; treeline(D, -90, 90, 52, 11); treeline(D, -130, -44, GZ - 4, 10); treeline(D, 44, 130, GZ - 4, 10); b.at(-62, 0, PI / 2, () => treeline(D, -60, 30, 0, 10)); b.at(66, 0, PI / 2, () => treeline(D, -60, 30, 0, 10)); turbine(D, -58, 62, 54, live);
   for (const [k, w, h, d, x, z, c] of [['glass', 18, 60, 18, 24, -112, '#c4d6de'], ['band', 18, 48, 18, -12, -120, '#efeae0'], ['glass', 18, 74, 18, 58, -108, '#c9d9e2'], ['black', 18, 84, 18, 84, -124, '#ffffff'], ['grid', 18, 40, 18, -42, -104, '#d9d3c6'], ['glass', 18, 52, 18, -78, -118, '#a9c0cc'], ['band', 16, 66, 16, 112, -96, '#e4ddd0'], ['stone', 40, 14, 12, 4, -84, '#c98d78']]) block(D, k, w, h, d, x, z, { color: c }); cnTower(D, 104, -70, 100);
 
-  const out = { moving: live, post: [-15.6, -10.6], entry: [2, -21], aed: [-30.6, 9.4], bounds: [-31, 34.5, GZ - 6, 33.6], skyline: 'none', sound: {}, lights: [[1.5, 4.6, 7.5, '#ffe0b4', 30], [9.4, 3.9, 3, '#ffdcae', 32], [-23, 4.4, 4, '#ffe2bc', 32]],
+  const out = { moving: live, post: [-15.6, -10.6], entry: [2, -21], aed: [-30.6, 9.4], bounds: [-31, 34.5, GZ - 6, 33.6], skyline: false, sound: {}, lights: [[1.5, 4.6, 7.5, '#ffe0b4', 30], [9.4, 3.9, 3, '#ffdcae', 32], [-23, 4.4, 4, '#ffe2bc', 32]],
     spots: { gate: [0.6, GZ + 0.4, 0.4], fountain: [2.6, 6.3, 1.2], midway: [9.4, 4.6, 0.1], swings: [-13.6, 21.6, 1.5], tables: [-22.4 + 0.7 * Math.sin(0.3), 2.4 + 0.7 * Math.cos(0.3), 0.3], generator: [22.4, 3.6, 0.2] },
     hazards: [{ kind: 'electric', x: 19.7, z: 2.4, r: 0.85, off: [20.18, 6.25, 1.1, 'Generator switch'] }] };
   const N = (a, k) => Math.round(a + v.crowd * k); out.crowd = open ? [{ x: 10.2, z: 1.4, w: 1.4, d: 17, n: N(7, 12) }, { x: -8.6, z: -9, w: 1, d: 12, n: N(4, 7) }, { x: 5, z: 32.4, w: 12, d: 1.4, n: N(4, 9), face: 'z+' }, { x: -10, z: 21.6, w: 9, d: 1.6, n: N(4, 8), face: 'z+' }, { x: -24, z: 5, w: 10, d: 14, n: N(3, 6) }, { x: 0, z: -20, w: 9, d: 5, n: N(4, 6) }] : [{ x: 9, z: 12, w: 3, d: 2, n: 2 }, { x: -9, z: -8, w: 2, d: 4, n: 2 }];
   out.walkers = [{ path: [[-1.6, GZ - 5], [-4.8, -8], [-5, 10], [-2, 30]], n: open ? 9 : 1, speed: 1.05 }, { path: [[2, 30], [5, 14], [5, -6], [1.8, GZ - 5]], n: open ? 9 : 2, speed: 1.1 }, { path: [[8, 28], [21, 14], [21, -12], [8, -18]], n: open ? 4 : 0, speed: 1.1 }, { path: [[-28, -8], [-27.6, 17]], n: open ? 4 : 1, speed: 0.95 }, { path: [[-20, 20], [16, 21.4]], n: open ? 5 : 0, speed: 1 }];
-  let far = 0; out.tick = () => { if (!far) dropFar(b), (far = 1); }; D.finish(); return out;
+  D.finish(); return out;
 }

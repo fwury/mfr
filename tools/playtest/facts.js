@@ -2,8 +2,8 @@
 import { spotAt, areaKeys } from '../../src/regions.js';
 import { HEAD_TO_TOE, RAPID, rapidLeft } from '../../src/sim.js';
 import { aspirinOut, nitroOut, labelOut } from '../../src/rights.js';
-import { lookAt, CASES, wholeBody, snapshot, partOf, lookAt, GIVEN } from '../../src/debrief.js';
-window.__lookAt = lookAt; window.__out = { aspirin: aspirinOut, nitro: nitroOut, label: labelOut }; window.__areaKeys = areaKeys; window.__rapidLeft = rapidLeft; window.__trauma = wholeBody; window.__toeList = HEAD_TO_TOE.flat(); window.__rapid = RAPID; window.__snap = snapshot; window.__look = lookAt;
+import { CASES, wholeBody, snapshot, partOf, lookAt, GIVEN } from '../../src/debrief.js';
+window.__lookAt = lookAt; window.__out = { aspirin: aspirinOut, nitro: nitroOut, label: labelOut }; window.__areaKeys = areaKeys; window.__rapidLeft = rapidLeft; window.__trauma = wholeBody; window.__toeList = HEAD_TO_TOE.flat(); window.__rapid = RAPID; window.__snap = snapshot;
 window.__spot = async (key, want, skip = 0) => { // where on the skin you'd have to touch for this, from whichever side works
   const O = window.__on, T = O.player, m = key.match(/^(.*?)([LR])?$/), c = window.__grid ??= (() => { const g = []; for (let y = 0.02; y < 1.76; y += 0.02) for (let x = -0.5; x <= 0.5; x += 0.02) for (const z of [0.14, 0.11, 0.08, 0.05, 0.02, -0.02, -0.06, -0.1]) { const s = spotAt([x, y, z]); g.push([[x, y, z], s.id, s.side, s.region]); } return g; })();
   const all = c.filter((g) => (g[1] === key || (m[2] && g[1] === m[1] && g[2] === m[2])) && (!want || g[3] === want)), step = Math.max(1, Math.floor(all.length / 90)), x0 = T.x, z0 = T.z, s = Math.sign(T.x) || 1;

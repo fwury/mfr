@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MORE as SKIN } from '../src/marks.js';
+import { MORE as SKIN, MORE } from '../src/marks.js';
 import { seenFor, veins, breathNoise, MARKS, MAX_MARKS, SIGHTS, AT } from '../src/visible.js';
 import { roll, CONDITIONS } from '../src/situations.js';
 
@@ -22,4 +22,4 @@ test('neck veins empty with blood loss, and mild ones empty on sitting up', () =
 test('a blocked airway snores until it’s opened, and fluid gurgles', () => {
   const u = { loc: 'U', rr: 10 }; assert.equal(breathNoise(u), 'snore'); assert.equal(breathNoise({ ...u, open: true }), null); assert.equal(breathNoise({ ...u, side: true }), null); assert.equal(breathNoise({ ...u, fluid: 1, open: true }), 'gurgle'); assert.equal(breathNoise({ loc: 'U', rr: 0 }), null); assert.equal(breathNoise({ loc: 'A', rr: 15 }), null);
 });
-test('practice patients use kinds that exist', () => { for (const [, o] of SIGHTS) for (const m of o.seen?.marks ?? []) assert.ok(MARKS.includes(m.kind)); });
+test('practice patients use kinds that exist', () => { for (const [, o] of SIGHTS) for (const m of o.seen?.marks ?? []) assert.ok([...MARKS, ...MORE].includes(m.kind)); });

@@ -1,5 +1,6 @@
 // The tutorial on screen: a card with the next step and its keys, a ring around the place it means, and a mark on the right choice in a list.
 // What the next step is comes from tutorial.js.
+import { inTheWay, padPlan } from './chest.js';
 import * as THREE from 'three';
 import { nextStep, PHASES } from './tutorial.js';
 import { aspirinOut, nitroOut } from './rights.js';
@@ -30,8 +31,8 @@ export function createGuide(G) {
       wound: w && { rate: w.rate, region: w.region, object: w.object, at: w.at, pad: !!d?.pad, wrap: !!d?.wrap, found: G.bare(w.region) || felt(w.region) }, site, injury: sit.injury?.region ?? site, bareSite: !!site && G.bare(site), bareChest: G.bare('chest'),
       splint: splint && { region: splint[0], ties: splint[1].ties }, splinted: !!splint, bag: S.bag, item: S.item, panel: S.panel, maskOn: !!S.maskOn,
       duty: S.duty, left: S.left, walked: S.walked, flat: G.flat(), onSide: /side|curled|recovery|prone|crumpled/.test(S.pose), hazards: G.world.hazards.filter((h) => h.on && h.kind !== 'blaze' && (h.kind !== 'fire' || h.control)), lanes: G.world.lanes.length > 0,
-      call: S.call, calling: G.npcs.some((n) => n.job?.type === 'call' || n.job?.task === 'radio' || n.queue?.some((j) => j.task === 'radio')), aed: a && { on: a.on, state: a.state, pads: S.pads.length },
-      head: !!hold('head'), looking: /head|face/.test(hold('look')?.region ?? '') || hold('look')?.what === 'mouth', lookingAt: hold('look')?.region, mask: !!hold('mask'), cpr: hold('cpr') && { n: hold('cpr').total }, blow: hold('blow') && { how: hold('blow').tech === 'blows' ? 'back' : hold('blow').tech, n: hold('blow').n }, bagging: !!(hold('mask') || hold('bvm')),
+      call: S.call, calling: G.npcs.some((n) => n.job?.type === 'call' || n.job?.task === 'radio' || n.queue?.some((j) => j.task === 'radio')), aed: a && { on: a.on, state: a.state, pads: S.pads.length, prep: inTheWay(sit.chest, S.prep), plan: padPlan(sit.chest) },
+      head: !!hold('head'), looking: /head|face/.test(hold('look')?.region ?? '') || hold('look')?.what === 'mouth', lookingAt: hold('look')?.region, mouthView: hold('look')?.what === 'mouth', mask: !!hold('mask'), cpr: hold('cpr') && { n: hold('cpr').total }, blow: hold('blow') && { how: hold('blow').tech === 'blows' ? 'back' : hold('blow').tech, n: hold('blow').n }, bagging: !!(hold('mask') || hold('bvm')),
       angry: S.angry && !S.angry.over && { id: S.angry.n.id, name: G.nName(S.angry.n), hostile: S.angry.temper === 'hostile', backed: S.angry.backed, police: S.angry.police }, lash: S.lash && !S.lash.done && { calm: S.lash.calm, hands: S.holds.some((h) => h.hands) },
       trauma: isTrauma(sit), gone: gone(sit), look: lookAt(sit), oriented: oriented(S.events), out: { aspirin: aspirinOut(sit), nitro: nitroOut(sit) }, standing: S.pose === 'stand', lungs: G.lungsOn?.() && S.level === 'mfr', sized: S.sized === 'opa', capped: !!hold('cap')?.pressed && !hold('cap').down,
       wrist: ['L', 'R'].sort((a, b) => hurt(a) - hurt(b) || (G.player.x >= 0 ? 1 : -1) * (a === 'L' ? -1 : 1))[0], nitroWait: sit.before?.n && !did('nitro') ? 300 - sit.before.ago * 60 - (S.t - (S.events.find((e) => e.id === 'arrived')?.t ?? S.t)) : 0,

@@ -19,6 +19,11 @@ function context(sit, x = {}) {
 function all(c) { const out = []; for (let n = 0; n < 120; n++) { const s = nextStep(c); if (!s) return out; assert.ok(!out.some((q) => q.id === s.id), `${s.id} came twice`); out.push(s); c.skipped.add(s.id); } assert.fail('it never ends'); }
 const sound = (s, name) => { assert.ok(s.do && s.how?.length && s.phase in PHASES, `${name}: ${s.id}`); for (const [k, t] of s.how) assert.ok(typeof k === 'string' && t && !/undefined|null|\[object/.test(k + t), `${name}: ${s.id}: ${k} ${t}`); assert.ok(!/undefined|\[object/.test(`${s.do}${s.why ?? ''}${s.n ?? ''}`), `${name}: ${s.id}`); };
 
+test('alone in an arrest, 30 compressions lead to the mask and 2 breaths, then back to the chest', () => {
+  const sit = roll({ seed: 3, level: 'sfa', want: { condition: 'arrest' } }), at = (more, x) => nextStep(context(sit, { arrestAt: 0, flat: true, call: { sent: 1 }, aed: null, bag: { mask: 1 }, events: [{ id: 'arrived', t: 10, text: '' }, { id: 'scan', t: 5, text: '' }, { id: 'gloves', t: 11, text: '' }, { id: 'introduced', t: 12, text: '' }, { id: 'voice', t: 13, text: '' }, { id: 'tap', t: 14, text: '' }, { id: 'breathing', t: 20, secs: 8, text: '' }, { id: '911', t: 25, text: '' }, { id: 'aedSent', t: 30, text: '' }, { id: 'whatHappened', t: 31, text: '' }, ...more], skipped: new Set(['identify', 'consent', 'moi', '911', 'reach', 'scan', 'voice', 'tap', 'spine', 'check']), ...x })).id;
+  const set = { id: 'compressions', t: 690, count: 30, text: '' }, breath = (t) => ({ id: 'breath', t, good: true, text: '' });
+  assert.equal(at([]), 'cpr'); assert.equal(at([set]), 'breaths'); assert.equal(at([set, breath(695)], { mask: true }), 'breaths'); assert.equal(at([{ ...set, t: 600 }]), 'cpr'); assert.equal(at([{ ...set, count: 12 }]), 'cpr');
+});
 test('every kind of care has an instruction', () => { for (const c in CASES) for (const k of CASES[c].care) assert.ok(COVERED.includes(k), `${c}: ${k}`); });
 test('there is a sound next step for every condition, at both levels, whatever is in their hands', () => {
   for (const level of LEVELS) for (const condition in CONDITIONS) for (const seed of [3, 8]) for (const x of [{}, { partnerBusy: true, holding: ['tie', 'cap'], tying: true, bareSite: true }, { loc: 'P', lay: true, bareFoot: { L: true, R: true } }]) {
@@ -46,4 +51,16 @@ test('the whole body is checked after an injury or when they aren’t alert, and
 test('it never asks to touch someone who has said no', () => {
   const sit = { ...roll({ seed: 3, level: 'mfr', want: { condition: 'mi' } }), refuses: 'firm' }, ev = [{ id: 'arrived', t: 10, text: '', s: { loc: 'A' } }, { id: 'refused', t: 20, text: '', s: { loc: 'A', no: true } }], c = context(sit, { events: ev, saidNo: true, refusedAt: 20, quit: false, loc: 'A', lay: false });
   const ids = all(c).map((s) => s.id); assert.ok(ids.includes('risks') && ids.includes('911') && ids.at(-1) === 'stay', ids.join()); for (const id of ids) assert.ok(!/^(pulse|skin|spo2|bp|rapid|toe|cspine|bleed)/.test(id), id);
+});
+test('watching from a distance isn’t holding on to someone who said no', () => {
+  const sit = roll({ seed: 3, level: 'sfa', want: { condition: 'cut' } }), has = (holding) => all(context(sit, { saidNo: true, loc: 'A', lay: false, refusedAt: 5, holding })).some((s) => s.id === 'letGo');
+  assert.ok(!has(['watch'])); assert.ok(!has(['look'])); assert.ok(has(['pressure']));
+});
+test('a responder stays on the chest until their partner can take over', () => {
+  const sit = roll({ seed: 3, level: 'mfr', want: { condition: 'arrest' } }), at = (x) => nextStep(context(sit, { arrestAt: 0, flat: true, call: { sent: 1 }, aed: { on: false, pads: 0, state: 'off' }, holding: ['cpr'], skipped: new Set(['scan', 'gloves', 'identify', 'voice', 'tap', '911', 'moi', 'aedNear']), events: [{ id: 'arrived', t: 10, text: '' }, { id: 'breathing', t: 40, secs: 10, text: '' }, { id: 'cprStart', t: 690, text: '' }], ...x })).id;
+  assert.equal(at({ cpr: { n: 4 }, partnerBusy: true }), 'push'); assert.equal(at({ cpr: { n: 34 }, partnerBusy: true }), 'push'); assert.equal(at({ cpr: { n: 4 }, partnerBusy: false }), 'swap'); assert.equal(at({ cpr: null, holding: [], partner: 'cpr' }), 'aed');
+});
+test('what’s in the mouth is swept out only once it can be seen', () => {
+  const sit = { ...roll({ seed: 3, level: 'mfr', want: { condition: 'arrest' } }), block: { need: 9, loose: true } }, how = (x) => all(context(sit, { arrestAt: 0, flat: true, call: { sent: 1 }, partner: 'cpr', holding: [], ...x })).find((s) => s.id === 'sweep').how[0][0];
+  assert.match(how({}), /^[ER]$/); assert.equal(how({ holding: ['airway'] }), '1'); assert.equal(how({ holding: ['airway', 'look'], mouthView: true }), 'V');
 });

@@ -198,6 +198,7 @@ Short interactions, used only where technique is part of the knowledge.
 
 - **CPR:** tap the rhythm at 100–120 per minute, count your own 30, then give breaths. Too fast, too slow or too long a pause lowers perfusion. After two good cycles it can continue automatically until something changes.
 - **AED:** switch on, expose, dry or shave if needed, place the pads yourself, clear everyone, shock, and resume compressions.
+- **What's under the pads** (`src/chest.js`): some chests are wet, hairy, or have a medication patch or a lump with a scar over an implanted device. You have to see it. **R** on a bare chest, *Get the skin ready for pads*, always offers the same three things: dry, shave, or peel off what's stuck there. Pads on wet or hairy skin, or over a patch, fall off and the AED says to check them. Nothing warns you about a device: move the pad about 2.5 cm away. Your partner deals with all of this if you ask them to put the AED on.
 - **Bandaging:** choose a dressing, cover the wound, choose a bandage, set the tension. Too tight harms circulation; too loose lets it bleed.
 - **Splinting:** support, check CSM, choose and pad the splint, place each bandage, tie in order, recheck CSM. You must know the number and positions.
 - **Slings:** choose the type, the tie side and the supporting broad bandage.
@@ -364,6 +365,9 @@ Off by default. Turn it on from the start screen: **Tutorial: show me each step*
 - It reads the same marking sheet as the debrief (`src/tutorial.js`), so it only asks for things that are marked, in the order they matter
 - It never names a finding. A step that depends on one only appears once you've made that check
 - **J** skips a step. When the patient changes, it goes back to breathing, just as you should
+- In mass-casualty mode it teaches triage first: move the walkers, then breathing, circulation and commands for each person, a tag, and the numbers to 911
+- Once you've found a second injury, or checked the whole body, it covers that one too
+- Alone in a cardiac arrest, it always follows 30 compressions with 2 breaths
 - If an alert adult refuses care, it switches to explaining the risk, checking they understand, and staying nearby
 
 ## Getting someone out of danger

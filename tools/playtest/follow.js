@@ -43,6 +43,7 @@ window.playGuide = async ({ cond, level, seed, firm, diff, sit: given }) => {
         if (k === 'T') S.talkTo = s.at === 'partner' ? O.partner?.id : s.at?.startsWith('who:') ? s.at.slice(4) : s.at === 'bystander' ? O.npcs.find((n) => !n.partner)?.id : 'patient'; O.command(k); R(0.1); if (k === 'P') { await sleep(150); R(0.2); } return 'open ' + k;
       }
       if (O.hold('puffer') && /^(R|U|Enter)$/.test(k)) { press(k, true); R(1.2); return 'puffer ' + k; }
+      if (k === 'R' && !re && O.hold('cpr')) { press('R', true); R(0.8); return 'breath'; }
       if (re) { let r = region(s); const near_ = /^mark:radial/.test(s.at ?? '') ? 0.07 : /^mark:/.test(s.at ?? '') ? 0.045 : 0, o = find(rowsAt(r), re); if (o) { await at(r, () => {}, 1.2); if (act.tries) { T.x = (act.tries % 2 ? 1 : -1) * Math.sign(T.x || 1) * (act.tries > 4 ? 0.95 : 0.6); T.z = [0, 0.4, -0.4][act.tries % 3]; } O.S.sel = r; let p = G.place(s.at); const sd = Math.sign(T.x || 1); // if something is in the way, move around them until it's in plain view
         let on = p && sight(r, p, near_); if (p && !on) for (const [x, z] of [[-0.95 * sd, 0], [0.8 * sd, 0.7], [-0.8 * sd, 0.7], [0.8 * sd, -0.5], [-0.8 * sd, -0.5]]) { T.x = x; T.z = p.z + z * 0.8; R(0.3); p = G.place(s.at); if ((on = sight(r, p, near_))) break; } if (on) { r = on; O.S.sel = r; } R(0.1); find(rowsAt(r), re)?.[1](); R(1.2); free(); return `${o[4]} ${o[0]} on ${r}`; } continue; }
       if (k === '5' && S.item) { const r = region(s); await at(r, () => O.useItem(S.item, r)); return 'use on ' + r; }
@@ -59,7 +60,7 @@ window.playGuide = async ({ cond, level, seed, firm, diff, sit: given }) => {
   let same = 0, was = '', n = 0, kept = 0; act.tries = 0; const start = performance.now(), arrived = () => S.events.find((e) => e.id === 'arrived')?.t ?? S.t;
   while (n++ < 420 && !S.over && !S.ended && S.t - arrived() < 45 * 60) {
     R(0.35); let s = G.step; if (!s) { R(0.4); s = G.step; if (!s) { if (S.panel) { O.ui.active?.close?.(); esc(); } continue; } }
-    if (/^(wait|done)$/.test(s.id) || ((s.id === 'keep' || (s.id === 'breaths' && /^Keep giving/.test(s.do))) && ++kept > 8)) break; if (s.id === 'skin' && O.hold('skin')) { R(2.5); esc(); R(0.3); trail.push('skin→felt'); continue; } const sig = s.id + '|' + (s.n ?? '') + '|' + (s.spot ?? '') + '|' + s.do; if (sig === was) { same++; act.tries++; } else { same = 0; act.tries = 0; was = sig; }
+    if (/^(wait|done)$/.test(s.id) || ((/^(keep|stay)$/.test(s.id) || (s.id === 'breaths' && /^Keep giving/.test(s.do))) && ++kept > 8)) break; if (s.id === 'skin' && O.hold('skin')) { R(2.5); esc(); R(0.3); trail.push('skin→felt'); continue; } const sig = s.id + '|' + (s.n ?? '') + '|' + (s.spot ?? '') + '|' + s.do; if (sig === was) { same++; act.tries++; } else { same = 0; act.tries = 0; was = sig; }
     let did; try { did = await act(s); } catch (e) { did = 'ERR ' + e.message; notes.push(`${s.id}: ${e.message}`); }
     trail.push(`${s.id}→${did}`); R(0.2);
     if (same > (s.timer ? 18 : 14)) { notes.push(`STUCK on “${s.do}” (${s.id}) after ${[...new Set(trail.slice(-5))].join(', ')} [${[...document.querySelectorAll('#caps p')].slice(-2).map((x) => x.textContent).join(' / ')}] holds ${S.holds.map((h) => h.id)} at ${T.x.toFixed(1)},${T.z.toFixed(1)} ${S.pose}`); if (G.step?.id === s.id && !G.skip()) break; same = 0; }

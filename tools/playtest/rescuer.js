@@ -174,7 +174,6 @@ window.playCall = async ({ cond, level, seed, firm, diff }) => {
     if (has('recovery') && !/curled/.test(sit.pose)) { move('recovery'); }
     if (has('warm')) await item('blanket', 'chest');
     if (await react()) return end();
-    if (sit.base.loc === 'A' && window.__look(sit)) await tech(window.__look(sit), 'Look closely');
     if (has('cleanDress') && !w && m) { S.item = mfr ? 'bottle' : 'wipe'; await at(m, () => O.useItem(S.item, m)); free(); S.item = null; await item(pad, m); }
     // ---- vitals and head to toe
     if (S.touch !== 'careful') O.command('Tab'); // the rapid survey was cut short

@@ -10,7 +10,7 @@ export const TECHNIQUES = [
   ['skin', 'Feel the forehead', 'Z', 'head face'],
   ['hold', 'Hold the head still', 'Q', 'head face neck'], ['tilt', 'Tilt the head, lift the chin', 'E', 'head face neck'], ['jaw', 'Jaw thrust', 'R', 'head face neck'],
   ['tap', 'Tap the shoulder and call out', 'Q', 'shoulder'], ['pinch', 'Pinch the shoulder muscle', 'E', 'shoulder'],
-  ['watch', 'Watch the chest', 'Q', 'chest'], ['cpr', 'Start compressions', 'E', 'chest'],
+  ['watch', 'Watch the chest', 'Q', 'chest'], ['cpr', 'Start compressions', 'E', 'chest'], ['prep', 'Get the skin ready for pads', 'R', 'chest'],
   ['blows', 'Back blows', 'V', 'shoulder back'], ['belly', 'Abdominal thrusts', 'V', 'abdomen'], ['thrust', 'Chest thrusts', 'V', 'chest'], ['rings', 'Take off rings and watch', 'V', 'hand'], ['nose', 'Pinch the nose', 'V', 'head face neck'],
 ];
 export const techniquesFor = (part) => TECHNIQUES.filter((t) => t[3].split(' ').includes(part));
