@@ -57,6 +57,7 @@ export const COVERAGE = {
   'Flail chest': 'flail', 'Collapsed lung and blood in the chest': 'pneumo hemo', 'Breastbone and shoulder blade': 'sternum scapula', 'Blast': 'blast', 'Cuts, scrapes and punctures': 'gash scrape nailFoot', 'Deep bruising': 'bruising', 'Face': 'jaw cheek noseBreak', 'Pressure inside the skull': 'icp', 'Lost feeling or movement': 'cordNeck cordBack', 'Broken pelvis': 'pelvis',
   'Open fractures': 'openBreak', 'Elbow, wrist, hand, foot, toe and kneecap': 'elbow colles handBreak footBreak toe kneecap', 'Dislocations': 'dislocShoulder dislocElbow dislocFinger dislocKneecap', 'Sprains and strains': 'sprain backStrain', 'Parts cut off or torn back': 'limbLost limbPartly scalp skinFlap', 'Hand, up close': 'splinter fishHook nailPinch',
   'Helmets': 'helmetCrack helmetAirway',
+  'Trapped, or already out of a crash': 'pinLeg pinChest walkedAway', 'Obvious death': 'frozen',
   // optional pack
   'Pregnancy and childbirth': 'miscarriage lateBleed eclampsia labour birth', 'Mental health': 'distress overwork darkThoughts confused',
   // batch 2

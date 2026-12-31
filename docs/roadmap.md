@@ -18,6 +18,6 @@ The queue from the long unattended session, in the order it's being worked. Rule
 | 9 | Mass-casualty mode with START and JumpSTART triage | In the game, with JumpSTART for children |
 | 10 | Better graphics: lighting, skin, people, places, and a graphics setting | Graphics chat |
 | 11 | More places, starting with real Toronto ones | Graphics chat |
-| 13 | Every emergency in the SJA guide, in eight batches, plus two optional packs: `scenarios.md` | Batches 1 to 7 and both packs are in the game. Left: a few extrications, the AED near gas, choking alone |
+| 13 | Every emergency in the SJA guide, in eight batches, plus two optional packs: `scenarios.md` | Batches 1 to 7 and both packs are in the game. Left: KED and boards, carrying someone out, choking alone |
 | 14 | Tutorial and marking in the right order for each level; six rights and contraindications; agonal breathing | In the game |
 | 12 | Polish: menus, progress and records, sound, small touches | Queued |

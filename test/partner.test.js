@@ -30,4 +30,4 @@ test('unclear oxygen orders get a question, clear ones are read back exactly, ri
   assert.match(oxygenOrder('', '').ask, /Which mask/); assert.match(oxygenOrder('simple mask').ask, /only carry/); assert.match(oxygenOrder('cannula').ask, /How many litres/); assert.match(oxygenOrder('nrb', 25).ask, /15/);
 });
 test('compressions fade after about two minutes, and bags slow you down', () => { assert.ok(pushing(60) > 0.9); assert.ok(pushing(240) < 0.55); assert.ok(pace(4) < pace(1)); });
-test('every condition has sensible blood pressure and temperature', () => { for (const c of Object.values(CONDITIONS)) { assert.ok(c.bp[0] >= 80 && c.bp[1] <= 210); assert.ok(c.temp[0] >= 30 && c.temp[1] <= 42); } });
+test('every condition has sensible blood pressure and temperature', () => { for (const c of Object.values(CONDITIONS)) { assert.ok(c.bp[0] >= 80 && c.bp[1] <= 210); assert.ok((c.solid || c.temp[0] >= 30) && c.temp[1] <= 42); } });

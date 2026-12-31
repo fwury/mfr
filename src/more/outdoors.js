@@ -18,6 +18,11 @@ export const OUTDOORS = {
     d: ['Severe hypothermia. They had stopped shivering, and the pulse and breathing were so slow that they were easy to miss. A cold heart can stop if they’re handled roughly.', 'cold', true, 'openAir breaths warm gentle heatPack'], serious: true,
     plan: (r, h) => [h.drift('temp', -0.03, 28, 'warm'), ...h.maybe(r, 0.3, h.ev('arrest', h.between(r, 260, 480), { shockable: true }))],
   },
+  frozen: {
+    c: ['Found frozen solid', 'snow', [[1, 'U', 'supine curled', { arrest: true }]], { w: 1, age: [25, 80], temp: [2, 6], solid: true, look: { pale: 1, cool: true, cyan: 0.25 }, saw: 'I only just found them. I don’t think anyone’s seen them since last night.' }],
+    d: ['Someone who had frozen solid. The chest was too stiff for compressions, which is one of the few times CPR isn’t started. They’re left as they were found, and only a doctor or the coroner can say they have died.', 'cold', true, 'solidFelt solidLeave solidBack'], serious: true,
+    see: (v, h) => { for (const p of ['cheek', 'hand', 'arm']) v.marks.push({ kind: 'frostbite', at: h.AT[p], r: 0.05, k: 0.9 }); },
+  },
   frostnip: {
     c: ['Frostnip', 'snow', [[1, 'A', 'sit floorSit stand']], { w: 2, temp: [35.8, 36.6], look: { cool: true }, skin: [LR('hand'), 'frostnip'], symptom: 'My fingers have gone white and numb.', pain: 'My fingers. They’re prickling.', score: 'Two.', story: 'I took my gloves off to use my phone.', saw: 'Their fingers have gone a funny colour.' }],
     d: ['Frostnip: only the surface had chilled, and the skin was still soft. Warm hands are enough, with no rubbing.', 'cold', false, 'warm jewel', { avoid: ['pressMark'], local: true }], minor: true,
