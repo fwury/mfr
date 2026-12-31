@@ -104,10 +104,12 @@ function hazardLook(kind, h, group) {
 }
 
 /* ---------- the world ---------- */
+/** The season of a call, known before its place is built, so people can dress for it. */
+export const seasonOf = (sit) => (PLACES[sit.place].cold ? 'winter' : PLACES[sit.place].season ?? (maker(sit.seed ^ 0x5f3759df)() < 0.25 ? 'autumn' : 'summer'));
 export async function createWorld(scene, renderer, sit, { quality = 'high' } = {}) {
   setDetail(quality); await loadGround(NEEDS[sit.place]);
   const rnd = maker(sit.seed ^ 0x5f3759df), low = quality === 'low', dim = sit.time === 'night' || sit.time === 'evening', b = new Build({ low, rnd, wet: sit.weather === 'rain' });
-  const v = { event: sit.event, occasion: sit.occasion, time: sit.time, weather: sit.weather, crowd: sit.crowd, dim, season: PLACES[sit.place].cold ? 'winter' : rnd() < 0.25 ? 'autumn' : 'summer' }, d = BUILD[sit.place](b, v, scene, { quality });
+  const v = { event: sit.event, occasion: sit.occasion, time: sit.time, weather: sit.weather, crowd: sit.crowd, dim, season: (rnd(), seasonOf(sit)) }, d = BUILD[sit.place](b, v, scene, { quality });
   let [sx, sz, yaw, sy = 0] = d.spots[sit.spot]; const c = Math.cos(yaw), s = Math.sin(yaw);
   if (PLACES[sit.place].spots[sit.spot]?.seat && !/^(sit|tripod|slump)/.test(sit.pose)) { // not on the seat: on clear floor beside it
     const lying = !/^(stand|choke|floor)/.test(sit.pose), seat = { x: sx, z: sz, yaw, hw: lying ? 1.25 : 0.75, hd: 0.28 }, clear = (x, z) => (lying ? [-0.85, -0.4, 0, 0.4, 0.85] : [0]).every((k) => [seat, ...b.solids].every((q) => { const X = x + k * s - q.x, Z = z + k * c - q.z, C = Math.cos(q.yaw), S = Math.sin(q.yaw); return Math.abs(X * C - Z * S) > q.hw + 0.3 || Math.abs(X * S + Z * C) > q.hd + 0.3; }));
