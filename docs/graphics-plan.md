@@ -29,6 +29,9 @@ Measured with `tools/shots.mjs` at 640 × 400 in software rendering, in one view
 11. **Equipment models,** seen close up in your hands.
 12. **Children,** for the later multi-casualty mode, always fully clothed.
 
+## Known faults
+- **Black patches in the park lawn** on the practice ground, seen from outside the paved circle, for example from (7, 1.7, 8.5) looking at the patient. Hiding the grass tufts in `src/park.js` removes them. Turning off their blending, coverage, tone mapping, shadows or tints does not. Seen in software rendering only so far.
+
 ## Settings that should really reduce lag
 | Setting | Low | Medium | High |
 |---|---|---|---|
