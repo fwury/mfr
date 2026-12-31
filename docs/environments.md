@@ -9,6 +9,7 @@
 3. **How an MFR call starts:** at the first aid post with a one-line radio call, sometimes vague or wrong. The player chooses what to bring, then walks to the patient with their partner.
 4. **Hazards can hurt people:** an ignored hazard can injure the player, their partner or a bystander, shown without gore.
 5. **Claude makes up the situation,** then picks the map that suits it best and the position the patient is found in.
+6. **Marking time limits** for full marks and critical errors: as in the table under "Handover and debrief".
 
 Suggested alongside these, with no objection but not explicitly confirmed:
 - MFR calls are nearly all at events.
@@ -58,7 +59,7 @@ Suggested alongside these, with no objection but not explicitly confirmed:
 - Marking uses the weights in `mechanics.md`. Each condition has its own list of what it needs. A category with nothing in it passes its weight to the others. Treatments the game can't do yet are mentioned but never marked, and SFA players are never marked on MFR equipment.
 - *Ending without paramedics:* "End the call here" in the menu goes straight to the debrief.
 
-These time limits are the game's own and need the user's review. They count from reaching the patient:
+These time limits are agreed with the user. They count from reaching the patient:
 
 | Action | Full marks | Critical error |
 |---|---|---|
