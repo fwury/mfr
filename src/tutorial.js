@@ -3,7 +3,7 @@
 // It names steps, never findings. A step that depends on a finding only appears once the player has made that check.
 import { RAPID, HEAD_TO_TOE, rapidLeft } from './sim.js';
 import { spotName, areaName } from './regions.js';
-import { ITEM_NAME, KITS } from './data.js';
+import { ITEM_NAME, SUPPLY, KITS } from './data.js';
 
 export const PHASES = ['Scene survey', 'Primary survey', 'Secondary survey', 'Ongoing care'];
 const LIMB = /(upperArm|forearm|hand|thigh|knee|shin|foot)[LR]$/, KIT = { bag: 'First aid kit', oxygen: 'Oxygen kit', aed: 'AED kit' };
@@ -18,12 +18,12 @@ const pose = (label, text) => ({ how: [['M', text ?? label]], find: [exact(label
 const TOOL = { penlight: 'light', suction: 'suction', cuff: 'cuff', mask: 'mask', bvm: 'bvm', roller: 'tie', triangular: 'tie', binder: 'tie', inhaler: 'puffer', epi: 'inject' };
 /** Take something out, then use it on a part of the body. then: what the popup after it asks. */
 const use = (c, id, at, place, then = [], find = []) => {
-  const name = ITEM_NAME[id]; if (then.some(([k]) => k) && c.holding?.includes(TOOL[id])) return { how: then.filter(([k]) => k), find, at }; if (c.item === id) return { how: [['5', `Use it on ${place}`, /^Use the/], ...then], find, at };
+  const name = (c.mfr && SUPPLY.mfr.find((i) => i.id === id)?.name) || ITEM_NAME[id]; if (then.some(([k]) => k) && c.holding?.includes(TOOL[id])) return { how: then.filter(([k]) => k), find, at }; if (c.item === id) return { how: [['5', `Use it on ${place}`, /^Use the/], ...then], find, at };
   return { how: [['B', c.mfr ? `${KIT[kitOf(id)]}: ${name.toLowerCase()}` : `Take out the ${name.toLowerCase()}`], ['5', `Use it on ${place}`], ...then], find: [...find, exact(name), ...(c.mfr ? [exact(KIT[kitOf(id)])] : [])], at: 'bag' };
 };
 /** Things lying around: the water bottle, or what's in the patient's own bag. */
 const water = (c, at, place) => (c.item === 'bottle' ? { how: [['5', `Pour it on ${place}`, /^Use the/]], at } : { how: [['Click', 'Pick up the water bottle'], ['5', `Pour it on ${place}`]], at: 'prop:bottle' });
-const theirs = (c, id, at, place, then = []) => (c.item === id ? { how: [['5', `Use it on ${place}`, /^Use the/], ...then], at } : { how: [['Click', 'Open their own bag'], ['', `Take out the ${ITEM_NAME[id].toLowerCase()}`]], find: [exact(ITEM_NAME[id])], at: 'prop:theirs' });
+const theirs = (c, id, at, place, then = []) => (then.length && c.holding?.includes(TOOL[id]) ? { how: then, at } : c.item === id ? { how: [['5', `Use it on ${place}`, /^Use the/], ...then], at } : { how: [['Click', 'Open their own bag'], ['', `Take out the ${ITEM_NAME[id].toLowerCase()}`]], find: [exact(ITEM_NAME[id])], at: 'prop:theirs' });
 /** Setting the tank up by hand, one part at a time. */
 const tank = (c, id, name, flow) => {
   const k = c.tank ?? {}, open = ['B', 'Oxygen kit: tank'], next = !k.open ? ['Turn the key to open the valve', /^Turn the key: open/] : k.tube !== id ? [`Plug in the ${name}`, exact(name)] : k.flow !== flow ? [`Set ${flow} litres`, new RegExp(`^${flow}$`)] : id === 'nrb' && !((k.full ?? 0) > 0.85) ? ['Fill the bag first', /^Hold the valve inside/] : ['Put it on them', /^Put it on them/];
@@ -82,7 +82,7 @@ function* steps(c) {
   const live = c.m.items.filter((i) => i.state === 'missed' && !i.harm), missed = (re) => live.some((i) => re.test(i.label)), care = (k) => live.some((i) => i.key === k), did = (...ids) => c.events.some((e) => ids.includes(e.id));
   const last = (re, f = () => true) => c.events.findLast((e) => re.test(e.id) && f(e))?.t ?? -1, turn = (k) => c.turns.findLast((t) => t.kind === k)?.t ?? -1;
   const step = (id, phase, what, o = {}) => ({ id, phase, do: what, ...o }), treat = (k, phase) => { const [what, o] = TREAT[k]?.(c) ?? []; return what && step(k, phase, what, { why: c.m.items.find((i) => i.key === k)?.why, ...o }); };
-  const watch = { how: [['Q', 'On the chest: watch it rise and fall', /^Watch the chest/]], at: 'chest' }, neck = { how: [['2', 'Rest your fingers on the neck', /^(Rest your fingers|Feel the neck pulse)/]], at: 'neck' };
+  const watch = { how: [['Q', 'On the chest: watch it rise and fall', /^Watch the chest/]], at: 'chest' }, neck = { how: [['2', 'Rest your fingers on the neck', /^(Rest your fingers|Feel the neck pulse)/]], at: 'artery' };
   const call = () => step('911', 1, c.call?.live ? 'Tell 911 what you need' : 'Call 911', c.call?.live ? { why: 'Stay on the line until they’re done.', how: [['P', c.list ? 'An ambulance, where you are, who’s hurt' : 'Say “Ambulance, please”, then where you are']], find: [/^Ambulance, please/, /^We’re /, /^One adult/] } : { why: 'The sooner they’re moving, the better.', ...(c.mfr && !c.partnerBusy ? { how: [['T', 'Tell your partner: “Radio for an ambulance.”'], ['P', 'Or call 911 yourself']], find: [/^Radio for an ambulance/, exact(c.names.partner ?? 'Partner'), /Call$/] } : { how: [['P', 'Call on speaker'], ['T', 'Or ask a bystander to call']], find: [/^Call 911, then/, /Call$/] }) });
   const helped = c.call?.sent || c.calling, need = c.m.items.some((i) => i.label === 'Called 911');
 
@@ -94,6 +94,9 @@ function* steps(c) {
   if (!c.walked) yield step('reach', 0, 'Go to the patient', { how: [['W A S D', 'Walk'], ['Click', 'Kneel beside them']], at: 'patient' });
   if (c.blaze && !c.blaze.clear) yield step('drag', 0, 'Get them away from the fire', { why: 'It’s spreading, and you can’t put it out. Danger comes before everything else.', ...(c.holding?.includes('drag') ? { how: [['S', 'Walk backwards until you’re well clear']] } : { how: [['M', 'Drag them clear, by the shoulders']], find: [/^Drag them clear/], at: 'patient' }) });
   if (c.holding?.includes('drag')) yield step('lower', 0, 'Lower them gently', { why: 'You’re far enough away now.', how: [['Esc', 'Let go']] });
+  if (c.lash) yield step('room', 0, 'Give them room', { why: 'They’re confused and frightened. Holding on makes it worse, and it passes faster without hands on them.', ...(c.lash.hands ? { how: [['Esc', 'Take your hands off']] } : c.lash.calm ? { how: [['F', 'Hold to speed up time, until they settle']] } : { ...ask(c, 'Help is on the way. I’m staying with you.') }) });
+  if (c.angry && !c.angry.hostile) yield step('upset', 0, 'Settle the upset bystander', { why: 'They’re scared. Calm words or a small job usually do it.', how: [['T', `${c.list ? 'Choose' : 'Say'} “I can see you’re upset”`]], find: [/^I can see you’re upset/, exact(c.angry.name)], at: 'who:' + c.angry.id });
+  if (c.angry?.hostile) yield !c.angry.backed ? step('back', 0, 'Get away from the aggressive bystander', { why: 'You can’t help anyone if you’re hurt.', how: [['W A S D', 'Go at least three big steps away']] }) : !c.angry.police ? step('police', 0, c.call?.live ? 'Tell 911 someone is threatening you' : 'Call 911 and ask for the police', { why: 'They’re the right service for this.', how: [['P', 'Say someone is threatening you']], find: [/^Someone is threatening/, /Call$/, ...(c.call?.sent ? [] : [/^Ambulance, please/, /^We’re /])] }) : step('clearOff', 0, 'Keep your distance until they leave', { why: 'Go back to the patient once it’s safe.', how: [['F', 'Hold to speed up time']] });
   if (c.fit) yield step('fit', 1, 'Let the seizure run its course', { why: 'Don’t hold them down or put anything in the mouth. Note the time, and check their breathing as soon as it stops.', how: [['F', 'Hold to speed up time']] });
   if (missed(/^Put on gloves/)) yield step('gloves', 0, 'Put on gloves', { why: 'They protect both of you.', how: [['B', c.mfr ? 'First aid kit: gloves' : 'Take out the gloves']], find: [/^Gloves/, exact(KIT.bag)], at: 'bag' });
   if (missed(/^Said who you are/)) yield step('identify', 0, 'Say who you are', { why: 'People need to know who’s helping them.', ...ask(c, 'Hi, I’m a first aider with St. John Ambulance.') });

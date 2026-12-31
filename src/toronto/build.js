@@ -10,11 +10,49 @@ import * as kensington from './kensington.js';
 import * as bluffs from './bluffs.js';
 import * as condo from './condo.js';
 import * as rouge from './rouge.js';
-import * as village from './village.js';
+import * as gym from './gym.js';
+import * as climbing from './climbing.js';
+import * as foodcourt from './foodcourt.js';
+import * as curling from './curling.js';
 import * as carnival from './carnival.js';
 import * as exhibition from './exhibition.js';
 import * as stadium from './stadium.js';
 
 const ALL = { nathan, nathanrink, harbour, site, subway, queenwest, greathall, kensington, bluffs, condo, rouge, village, carnival, exhibition, stadium };
+import * as cathedral from './cathedral.js';
+import * as distillery from './distillery.js';
+import * as gurdwara from './gurdwara.js';
+import * as highpark from './highpark.js';
+import * as library from './library.js';
+import * as ruralroad from './ruralroad.js';
+import * as skatepark from './skatepark.js';
+import * as village from './village.js';
+
+const ALL = {
+  nathan,
+  nathanrink,
+  harbour,
+  site,
+  subway,
+  queenwest,
+  greathall,
+  kensington,
+  bluffs,
+  condo,
+  rouge,
+  gym,
+  climbing,
+  foodcourt,
+  curling,
+  carnival,
+  cathedral,
+  distillery,
+  gurdwara,
+  highpark,
+  library,
+  ruralroad,
+  skatepark,
+  village,
+};
 export const TORONTO_BUILD = Object.fromEntries(Object.entries(ALL).map(([k, m]) => [k, m.build]));
 export const TORONTO_NEEDS = Object.fromEntries(Object.entries(ALL).map(([k, m]) => [k, m.needs]));

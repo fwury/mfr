@@ -125,15 +125,17 @@ export function join(list) { return mergeGeometries(list.map(([g, c, x = 0, y = 
 export const stick = (a, b, r, n = 5) => { const A = new V3(...a), B = new V3(...b); return new THREE.CylinderGeometry(r, r, A.distanceTo(B), n).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, B.clone().sub(A).normalize())).translate(...A.add(B).multiplyScalar(0.5).toArray()); };
 
 /* ---------- trees ---------- */
-let thin = null;
-/** The park's tree with a third of its leaves, each larger: a fifth of the triangles, much the same from a few metres away. */
-export function thinLeaves() {
-  if (thin) return thin; const g = art().GEO.tree.leaf, q = g.index ? g.toNonIndexed() : g.clone(), p = q.attributes.position, out = {}, take = [], c = new V3(), v = new V3();
-  for (let i = 0; i + 5 < p.count; i += 6) if ((i / 6) % 3 === 0) take.push(i);
+const thinned = new Map();
+/** A plant made of leaf cards, with only one card in every so many kept, each made larger to fill the gap: far fewer triangles, and much the same from a few metres away. */
+export function thinCards(g, every, grow) {
+  const key = g.uuid + every; if (thinned.has(key)) return thinned.get(key); const q = g.index ? g.toNonIndexed() : g.clone(), p = q.attributes.position, out = {}, take = [], c = new V3(), v = new V3();
+  for (let i = 0; i + 5 < p.count; i += 6) if ((i / 6) % every === 0) take.push(i);
   for (const k of ['position', 'normal', 'uv']) { const a = q.attributes[k], n = a.itemSize, f = new Float32Array(take.length * 6 * n); take.forEach((s, i) => { for (let j = 0; j < 6; j++) for (let e = 0; e < n; e++) f[(i * 6 + j) * n + e] = a.getComponent(s + j, e); }); out[k] = new THREE.BufferAttribute(f, n); }
-  for (let i = 0; i < take.length; i++) { c.set(0, 0, 0); for (let j = 0; j < 6; j++) c.add(v.fromBufferAttribute(out.position, i * 6 + j)); c.multiplyScalar(1 / 6); for (let j = 0; j < 6; j++) { v.fromBufferAttribute(out.position, i * 6 + j).sub(c).multiplyScalar(1.75).add(c); out.position.setXYZ(i * 6 + j, v.x, v.y, v.z); } }
-  thin = new THREE.BufferGeometry(); for (const k in out) thin.setAttribute(k, out[k]); return thin;
+  for (let i = 0; i < take.length; i++) { c.set(0, 0, 0); for (let j = 0; j < 6; j++) c.add(v.fromBufferAttribute(out.position, i * 6 + j)); c.multiplyScalar(1 / 6); for (let j = 0; j < 6; j++) { v.fromBufferAttribute(out.position, i * 6 + j).sub(c).multiplyScalar(grow).add(c); out.position.setXYZ(i * 6 + j, v.x, v.y, v.z); } }
+  const t = new THREE.BufferGeometry(); for (const k in out) t.setAttribute(k, out[k]); thinned.set(key, t); return t;
 }
+/** The park's tree with a third of its leaves; far: with a tenth. */
+export const thinLeaves = (far) => (far ? thinCards(art().GEO.tree.leaf, 11, 3.1) : thinCards(art().GEO.tree.leaf, 3, 1.75));
 const LEAF = { summer: [0.66, 0.76, 0.46], autumn: [1.7, 0.95, 0.3] };
 /** Street trees. list: [x, z, size, y]. Winter trees keep only their branches. */
 export function streetTrees(D, list, season) {

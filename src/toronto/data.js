@@ -10,10 +10,21 @@ import { place as kensington } from './kensington.data.js';
 import { place as bluffs } from './bluffs.data.js';
 import { place as condo } from './condo.data.js';
 import { place as rouge } from './rouge.data.js';
-import { place as village } from './village.data.js';
+import { place as gym } from './gym.data.js';
+import { place as climbing } from './climbing.data.js';
+import { place as foodcourt } from './foodcourt.data.js';
+import { place as curling } from './curling.data.js';
 import { place as carnival } from './carnival.data.js';
 import { place as exhibition } from './exhibition.data.js';
 import { place as stadium } from './stadium.data.js';
+import { place as cathedral } from './cathedral.data.js';
+import { place as distillery } from './distillery.data.js';
+import { place as gurdwara } from './gurdwara.data.js';
+import { place as highpark } from './highpark.data.js';
+import { place as library } from './library.data.js';
+import { place as ruralroad } from './ruralroad.data.js';
+import { place as skatepark } from './skatepark.data.js';
+import { place as village } from './village.data.js';
 
 export const TORONTO = {
   nathan,
@@ -27,8 +38,19 @@ export const TORONTO = {
   bluffs,
   condo,
   rouge,
-  village,
+  gym,
+  climbing,
+  foodcourt,
+  curling,
   carnival,
   exhibition,
   stadium,
+  cathedral,
+  distillery,
+  gurdwara,
+  highpark,
+  library,
+  ruralroad,
+  skatepark,
+  village,
 };

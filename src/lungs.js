@@ -19,6 +19,7 @@ export function lungsFor(s, { seen = {}, tissue = {} } = {}) {
   if (id === 'drowning') v.kind = 'crackles';
   if (id === 'chlorine') v.kind = roll < 0.6 ? 'wheeze' : 'crackles';
   if (id === 'smoke') v.kind = roll < 0.5 ? 'wheeze' : 'rhonchi';
+  if (id === 'tension') v.air = 0.8;
   if (id === 'pesticide') v.kind = 'rhonchi';
   const hole = (seen.marks ?? []).find((m) => m.kind === 'hole'); if (hole && seen.suck) v[hole.at[0] >= 0 ? 'L' : 'R'] = { air: 0.12 };
   for (const q of ['L', 'R']) { const t = tissue['ribs' + q]; if (t?.air) v[q] = { air: tissue.trachea?.dev ? 0 : 0.25 }; else if (t?.flail) v[q] = { air: 0.4 }; }
