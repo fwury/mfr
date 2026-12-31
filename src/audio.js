@@ -8,11 +8,24 @@ export function start() {
     out = ctx.createGain(); out.gain.value = vol; out.connect(ctx.destination);
     const n = noise(4), f = ctx.createBiquadFilter(), g = ctx.createGain(), l = ctx.createOscillator(), lg = ctx.createGain();
     n.loop = true; f.type = 'lowpass'; f.frequency.value = 420; g.gain.value = 0.03; l.frequency.value = 0.09; lg.gain.value = 0.014;
-    l.connect(lg).connect(g.gain); n.connect(f).connect(g).connect(out); n.start(); l.start();
-    const bird = () => { if (Math.random() < 0.8) chirp(); setTimeout(bird, 3500 + Math.random() * 9000); };
+    l.connect(lg).connect(g.gain); n.connect(f).connect(g).connect(out); n.start(); l.start(); base = g; ambience(amb);
+    const bird = () => { if (Math.random() < 0.8 * (amb.birds ?? 0)) chirp(); setTimeout(bird, 3500 + Math.random() * 9000); };
     setTimeout(bird, 2500);
   } catch { ctx = null; }
 }
+/* What a place sounds like. Each layer is filtered noise; nothing is recorded. */
+let amb = { birds: 1 }, base, layers = [], beat, beeps;
+const LAYER = { traffic: [150, 0.5, 0.09, 0.13], crowd: [620, 0.9, 0.035, 1.7], waves: [480, 0.4, 0.07, 0.14], stream: [1900, 0.5, 0.035, 2.3], wind: [380, 1.3, 0.06, 0.21], rain: [4200, 0.3, 0.045, 0.4], hum: [118, 7, 0.16, 0.05], engine: [95, 5, 0.34, 7], echo: [950, 2.5, 0.012, 0.6] };
+export function ambience(spec = {}) {
+  amb = spec; if (!ctx) return; layers.forEach((l) => { l.n.stop(); l.o.stop(); l.g.disconnect(); }); layers = []; clearInterval(beat); clearInterval(beeps);
+  for (const [k, [freq, q, gain, rate]] of Object.entries(LAYER)) {
+    const v = spec[k]; if (!v) continue; const n = noise(3), f = ctx.createBiquadFilter(), g = ctx.createGain(), o = ctx.createOscillator(), d = ctx.createGain(); n.loop = true; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q; g.gain.value = gain * v; o.frequency.value = rate; d.gain.value = gain * v * 0.45; o.connect(d).connect(g.gain); n.connect(f).connect(g).connect(out); n.start(); o.start(); layers.push({ k, n, o, g, v: gain * v });
+  }
+  if (spec.music) { let i = 0; const m = spec.music; beat = setInterval(() => { if (document.hidden) return; tone(120, 42, 0.16, 0.34 * m); if (i % 2) hiss(0.05, 0.05 * m, 5200); const b = [55, 55, 65.4, 49][Math.floor(i / 4) % 4]; tone(b, b, 0.3, 0.13 * m, 'triangle', 0.24); if (i % 8 === 6) tone(b * 6, b * 6, 0.4, 0.03 * m, 'sawtooth'); i++; }, 500); }
+  if (spec.alarm) { const a = () => [0, 0.16, 0.32, 0.48].forEach((t) => tone(3100, 3100, 0.1, 0.035, 'square', t)); a(); beeps = setInterval(a, 5200); }
+}
+/** Louder as a car comes closer. */
+export function passing(v) { const l = layers.find((x) => x.k === 'traffic'); if (l && ctx) l.g.gain.setTargetAtTime(l.v * (0.5 + 3.2 * v), ctx.currentTime, 0.12); }
 function noise(sec) {
   const b = ctx.createBuffer(1, ctx.sampleRate * sec, ctx.sampleRate), d = b.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -45,6 +58,7 @@ export const sfx = {
   shock: () => { tone(160, 38, 0.22, 0.8, 'sawtooth'); hiss(0.12, 0.3, 1800); }, write: () => hiss(0.16, 0.05, 3000, 2),
   grind: () => { for (let i = 0; i < 5; i++) hiss(0.045, 0.16, 900 + Math.random() * 900, 4, i * 0.045 + Math.random() * 0.02); tone(130, 70, 0.1, 0.12, 'triangle'); },
   gasp: () => hiss(0.35, 0.09, 1500),
+  horn: () => { for (const f of [392, 494]) tone(f, f, 0.7, 0.13, 'sawtooth'); }, crash: () => { hiss(0.5, 0.3, 2600, 1.5); hiss(0.25, 0.7, 260, 0.6, 0.45, 'lowpass'); tone(80, 30, 0.3, 0.7, 'triangle', 0.45); }, radio: () => { hiss(0.14, 0.12, 2300, 1.2); tone(1150, 1150, 0.06, 0.05, 'square', 0.15); }, drop: () => { hiss(0.16, 0.16, 300, 0.7, 0, 'lowpass'); hiss(0.1, 0.05, 2200, 1, 0.03); },
 };
 import { speak as claudeVoice, quiet } from './voice.js';
 let voiceOn = false;

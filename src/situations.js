@@ -183,7 +183,7 @@ export function roll({ seed = Math.floor(Math.random() * 2 ** 31), level = 'sfa'
   const version = event ? P.event : P.daily, title = version.find((v) => v === want.occasion) ?? pick(r, version), sex = /^(female|male)$/.test(want.sex) ? want.sex : r() < 0.5 ? 'female' : 'male', age = num(c.age, want.age);
   const time = P.times.includes(want.time) ? want.time : pick(r, P.times); let weather = P.weathers.includes(want.weather) ? want.weather : pick(r, P.weathers); if (c.at.includes('heat') && tag === 'heat' && weather !== 'indoor' && P.weathers.includes('clear') && time !== 'night') weather = 'clear';
   const hazards = P.hazards.filter((h) => (h === 'traffic' ? !event : h === 'fumes' ? id === 'fumes' : h === 'chlorine' ? id === 'chlorine' : h === 'electric' ? sp.tags.includes('electric') : h === 'machine' ? sp.tags.includes('machine') && id !== 'fumes' : h === 'stove' ? at.spot === 'kitchen' && r() < 0.6 : h === 'sleds' ? at.spot === 'hill' : h === 'fire' ? at.spot === 'firepit' : true));
-  const them = sex === 'female' ? 'woman' : 'man', calls = [`Someone’s down ${near(sp.d)}. No other details.`, `Person unwell at ${P.name.toLowerCase()}, ${near(sp.d)}.`, `We’ve got a ${them} ${near(sp.d)}. The caller sounded worried.`];
+  const them = sex === 'female' ? 'woman' : 'man', here = near(sp.d), calls = level === 'mfr' ? [`Someone’s down ${here}. No other details.`, `Person unwell, ${here}. Can you take a look?`, `We’ve got a ${them} ${here}. The caller sounded worried.`] : [`Help! There’s someone ${here}!`, `Is anybody here a first aider? There’s a ${them} ${here}.`, `Excuse me, can you help? There’s someone ${here}, and they don’t look right.`];
   return {
     seed, level, condition: id, place: at.place, spot: at.spot, event, occasion: title, time, weather, crowd: event ? 0.45 + r() * 0.55 : r() * 0.4, hazards, others: !!c.others,
     pose, sex, age, base: { loc, hr: num(k.hr, want.pulse), rr: num(k.rr, want.breathing), ...(k.o2 && { o2: Math.round(span(r, k.o2)) }) }, arrest: !!k.arrest, volume: k.volume ? num(k.volume) : 5000, look: k.look ?? {}, mute: !!k.mute, pin: !!k.pin,
@@ -216,6 +216,7 @@ Seat positions (${SEATED.join(', ')}) need a spot with a seat. Examples of the t
 
 RESPONSE: A alert, V responds to voice, P responds to pain, U unresponsive.
 ${seen.length ? `\nALREADY PLAYED, so make this one clearly different: ${seen.map((x) => `${x.condition} at ${x.place}/${x.spot}`).join('; ')}\n` : ''}
+"dispatch" here is ${level === 'mfr' ? 'a radio call to the first aid post' : 'a bystander calling out for help'}.
 Words must sound like ordinary people, one or two short sentences each, and must describe what they feel or saw, never naming the condition. "dispatch" is what the radio or caller says: short, vague, sometimes a little wrong, never a diagnosis. Keep every fact consistent with the condition, the place and each other.
 
 Reply with only this JSON:

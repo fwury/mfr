@@ -139,7 +139,7 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
   });
   const far = (p) => { const q = out(...p); return new V3(q.x, 0, q.z); }; W.post = far(d.post); W.entryAt = () => far(d.entry).sub(W.shift); W.aedAt = () => { const p = far(d.aed).sub(W.shift); return p; };
   { // where the player walks in from: a clear line, as far off as the place allows, preferably from the first aid post
-    const pa = Math.atan2(W.post.x, W.post.z); let best = null; for (let i = 0; i < 36; i++) { const a = (i / 36) * PI * 2; let r = 1.5; while (r < (d.indoor ? 13 : 20) && free(Math.sin(a) * (r + 0.4), Math.cos(a) * (r + 0.4), 0.3)) r += 0.4; const k = Math.cos(a - pa) * 4 + (sit.pose.startsWith('sit') || /tripod|slump/.test(sit.pose) ? Math.cos(a) * 3 : 0), inLane = d.lanes?.some((L) => L.kind === 'car' && Math.abs(into(Math.sin(a) * r, Math.cos(a) * r).z - L.a[1]) < 2.4); if (inLane) continue; if (!best || r + k > best.v) best = { v: r + k, r, a }; } W.start = { x: Math.sin(best.a) * best.r, z: Math.cos(best.a) * best.r, yaw: best.a };
+    const pa = Math.atan2(W.post.x, W.post.z); let best = null; for (let i = 0; i < 36; i++) { const a = (i / 36) * PI * 2; let r = 1.5; while (r < (d.indoor ? 13 : 20) && free(Math.sin(a) * (r + 0.4), Math.cos(a) * (r + 0.4), 0.3)) r += 0.4; while (r > 2 && !free(Math.sin(a) * r, Math.cos(a) * r, 0.75)) r -= 0.4; const k = Math.cos(a - pa) * 4 + (sit.pose.startsWith('sit') || /tripod|slump/.test(sit.pose) ? Math.cos(a) * 3 : 0), inLane = d.lanes?.some((L) => L.kind === 'car' && Math.abs(into(Math.sin(a) * r, Math.cos(a) * r).z - L.a[1]) < 2.4); if (inLane) continue; if (!best || r + k > best.v) best = { v: r + k, r, a }; } W.start = { x: Math.sin(best.a) * best.r, z: Math.cos(best.a) * best.r, yaw: best.a };
   }
 
   /* the crowd, leaving room round the patient and the way in */
@@ -156,7 +156,7 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
     const mx = (me.x - L.a[0]) * L.dir[0] + (me.z - L.a[1]) * L.dir[1], side = Math.abs(-(me.x - L.a[0]) * L.dir[1] + (me.z - L.a[1]) * L.dir[0]), car = L.kind === 'car', half = car ? 2.3 : 0.7, reach = car ? 1.2 : 0.6, line = (L.stop[0] - L.a[0]) * L.dir[0] + (L.stop[1] - L.a[1]) * L.dir[1] - (car ? 5 : 0); const by = [...L.list].sort((p, q) => q.s - p.s);
     by.forEach((k, i) => {
       if (!car && k.s < 0) { k.wait -= dt; k.o.visible = false; if (k.wait > 0 || W.held) return; k.s = 0; k.v = 1.5; }
-      let gap = i ? by[i - 1].s - k.s - half * 2 - 1.6 : 999; if (W.held && k.s + half < line) gap = Math.min(gap, line - k.s - half);
+      let gap = i ? by[i - 1].s - k.s - half * 2 - 1.6 : 999; if (W.held && k.s + half < line + 2) gap = Math.min(gap, line - k.s - half);
       const inWay = side < reach && mx > k.s; k.seen = inWay ? k.seen + dt : 0; if (inWay && k.seen > (car ? 0.7 : 99)) gap = Math.min(gap, mx - k.s - half - 1.2);
       const want = car ? Math.min(L.speed, Math.sqrt(Math.max(0, 2 * 5.5 * gap))) : L.speed * (k.s < L.len * 0.72 ? 1 : Math.max(0.08, (L.len - k.s) / (L.len * 0.28))); k.v += Math.max(-7.5 * dt, Math.min((car ? 2.5 : 4) * dt, want - k.v)); k.v = Math.max(0, k.v); k.s += k.v * dt;
       if (side < reach && Math.abs(mx - k.s) < half + 0.2 && k.v > 1.4) W.hit?.(L.kind);

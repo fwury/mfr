@@ -1,13 +1,14 @@
 # Environments: proposal for discussion
 
-**Status: nothing here is built.** Only the points under "Decisions" are agreed; the rest is a proposal. `scope.md` stays the rulebook; this file only says where calls happen.
+**Status: all eleven places are built as first versions**, plain in detail and meant for variety. `scope.md` stays the rulebook; this file only says where calls happen. Section 0 describes what exists. Sections 1 to 5 are the original proposal, kept for its reasoning and sources.
 
 ## Decisions
 
-1. **First places to build:** main street, waterfront, then fairground. Building waits for the user's go-ahead.
+1. **Build all the places,** without perfect detail, for the widest variety of random calls. (This replaced the earlier plan to start with the street, waterfront and fairground.)
 2. **Standard First Aid mix:** half everyday places, half events attended as a guest.
 3. **How an MFR call starts:** at the first aid post with a one-line radio call, sometimes vague or wrong. The player chooses what to bring, then walks to the patient with their partner.
 4. **Hazards can hurt people:** an ignored hazard can injure the player, their partner or a bystander, shown without gore.
+5. **Claude makes up the situation,** then picks the map that suits it best and the position the patient is found in.
 
 Suggested alongside these, with no objection but not explicitly confirmed:
 - MFR calls are nearly all at events.
@@ -17,6 +18,39 @@ Suggested alongside these, with no objection but not explicitly confirmed:
 - The partner can fetch equipment left behind, which costs time and a pair of hands.
 - If the player is hurt, an exam call ends and goes to the debrief; teaching mode rewinds to just before the mistake. If a partner or bystander is hurt, they become a second patient and a lost helper.
 - Danger depends on the situation, not a script. Every hazard can be seen or heard beforehand, and the debrief marks an ignored one even if nobody was hurt.
+
+---
+
+## 0. What is built
+
+**How a call is made** (`src/situations.js`)
+1. Claude gets a short random list of approved conditions, every map and spot, the possible positions, and what was played recently. It returns who the patient is, where, how they're found, and what they and a bystander would say.
+2. The game checks the answer. An impossible place or position is replaced, and ages, pulse, breathing and injuries always come from the game's own limits, never from Claude.
+3. Without Claude, or if it takes over 25 seconds, the game makes up the call itself from the same lists. Settings can force this.
+
+**Places:** 11 places with 53 patient spots. Eight have both an event and an everyday version, the fairground and concert are events only, and the apartment is everyday only. Time, weather, season, crowd, shop fronts and stock vary.
+
+**Positions:** on the back, face down, on the side, crumpled, sitting, leaning forward with a fist to the chest, tripod, slumped, sitting on the ground, holding an injury, standing, and hands at the throat. Moving someone off a seat puts them on clear ground beside it.
+
+| Hazard | Where | Making it safe |
+|---|---|---|
+| Traffic | Street | Send someone to stop it, or time it. Drivers brake if they've had time to see you |
+| Sleds | Toboggan hill | Send someone to stop them |
+| Machine | Tractor | Stop lever |
+| Electricity | Fairground, concert | Generator switch |
+| Stove fire | Hall, apartment | Stove knob |
+| Fire pit | Winter festival | Keep back |
+| Chlorine gas | Pool | Fan switch, or keep out |
+| Carbon monoxide | Apartment (alarm sounds), arena (no alarm; others feel ill too) | Open the window in the apartment. Nothing to control in the arena yet |
+
+**Not done yet**
+- Only the player can be hurt so far, not a partner or bystander.
+- MFR level changes the mix of events and the radio call only. The first aid post, choosing equipment, the partner and MFR equipment aren't built. The walk is about 5 to 10 seconds, not 20 to 40.
+- An event's own first aiders can't take over yet.
+- These conditions are never drawn, because the body can't show them yet: burns, frostbite, embedded objects, evisceration, amputation, eye injuries, nosebleeds, knocked-out teeth and open chest wounds.
+- Some conditions can happen before their treatment exists, such as back blows for choking and an auto-injector for anaphylaxis.
+- Drowning patients wear ordinary wet clothes. There is no swimwear.
+- Speed on a real laptop hasn't been measured.
 
 ---
 
@@ -266,4 +300,4 @@ With the existing park dressed as a Canada Day festival using the same event kit
 
 ## 6. Open questions
 
-None about the plan. The next step is the user's go-ahead to build the main street.
+None about the plan. The unconfirmed suggestions under "Decisions" still need a yes or no.
