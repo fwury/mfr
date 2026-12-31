@@ -113,6 +113,11 @@ Only what is listed under "Agreed" is settled; the rest of the proposal is still
    - Never marked when off. When on, they support the handover but unlock no treatment outside MFR scope.
    - Stridor, audible wheezing, gurgling and snoring don't need a stethoscope, so they are in the main game at both levels.
 
+10. **NPA:** ruled out by a suspected basilar skull fracture as well as by signs of facial trauma.
+    - Suspect it with clear or pink fluid from the nose or ear after a head injury, bleeding from the ear after a significant blow to the head, or Battle's sign or periorbital bruising hours later. A blow to the head alone doesn't rule out an NPA.
+    - Alternatives: jaw thrust with C-spine held, an OPA if there's no gag reflex, suction in the mouth only, and BVM ventilation if breathing is ineffective.
+    - Inserting one anyway: exam mode allows it without warning and it loses marks as harmful treatment, but it isn't an automatic fail. Teaching mode flags it at once with the reason.
+
 **To confirm:** `docs/scope.md` allows a log roll into the recovery position at both levels. The assumption is that this stays, and only log rolling to examine the back is MFR only.
 
 ## Proposal so far
@@ -145,7 +150,6 @@ The same list shows for every body part, so it never hints. Right-click opens th
 - **CSM:** "Which finger am I touching?", "Wiggle your fingers" and "Squeeze my hands" move to the general Talk list. The hand menu currently offers some of these, which is a prompt.
 
 ### Scope points to settle
-- **NPA:** the scope only rules it out for facial trauma. I'd add suspected basilar skull fracture.
 - **Pelvis:** some protocols advise against pressing it, or against repeating it once it's unstable. Please check what your St. John manual says.
 
-**Waiting on the player:** the NPA rule for a suspected basilar skull fracture. Nothing gets built until the player says so.
+**Waiting on the player:** whether the on-screen list is identical for every body part, then the pelvis. Nothing gets built until the player says so.

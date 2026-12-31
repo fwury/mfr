@@ -134,7 +134,7 @@ Based on the manual's sample vehicle checklist, plus your rulings.
 - Pulse returns: reassess ABCs, take vitals, position, monitor for re-arrest
 - Recovery position, including a log roll with 2–3 people for spinal injury
 - OPA **(MFR)**
-- NPA; not with signs of facial trauma **(MFR)**
+- NPA; not with signs of facial trauma or a suspected basilar skull fracture **(MFR)**
 - Suction **(MFR)**
 - BVM ventilation, one- and two-person **(MFR)**
 - Oxygen setup, safety and remaining supply **(MFR)**
