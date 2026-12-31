@@ -60,7 +60,7 @@ window.playGuide = async ({ cond, level, seed, firm, diff, sit: given }) => {
   let same = 0, was = '', n = 0, kept = 0; act.tries = 0; const start = performance.now(), arrived = () => S.events.find((e) => e.id === 'arrived')?.t ?? S.t;
   while (n++ < 420 && !S.over && !S.ended && S.t - arrived() < 45 * 60) {
     R(0.35); let s = G.step; if (!s) { R(0.4); s = G.step; if (!s) { if (S.panel) { O.ui.active?.close?.(); esc(); } continue; } }
-    if (/^(wait|done)$/.test(s.id) || ((s.id === 'keep' || (s.id === 'breaths' && /^Keep giving/.test(s.do))) && ++kept > 8)) break; if (s.id === 'skin' && O.hold('skin')) { R(2.5); esc(); R(0.3); trail.push('skin→felt'); continue; } const sig = s.id + '|' + (s.n ?? '') + '|' + (s.spot ?? '') + '|' + s.do; if (sig === was) { same++; act.tries++; } else { same = 0; act.tries = 0; was = sig; }
+    if (/^(wait|done)$/.test(s.id) || ((/^(keep|stay)$/.test(s.id) || (s.id === 'breaths' && /^Keep giving/.test(s.do))) && ++kept > 8)) break; if (s.id === 'skin' && O.hold('skin')) { R(2.5); esc(); R(0.3); trail.push('skin→felt'); continue; } const sig = s.id + '|' + (s.n ?? '') + '|' + (s.spot ?? '') + '|' + s.do; if (sig === was) { same++; act.tries++; } else { same = 0; act.tries = 0; was = sig; }
     let did; try { did = await act(s); } catch (e) { did = 'ERR ' + e.message; notes.push(`${s.id}: ${e.message}`); }
     trail.push(`${s.id}→${did}`); R(0.2);
     if (same > (s.timer ? 18 : 14)) { notes.push(`STUCK on “${s.do}” (${s.id}) after ${[...new Set(trail.slice(-5))].join(', ')} [${[...document.querySelectorAll('#caps p')].slice(-2).map((x) => x.textContent).join(' / ')}] holds ${S.holds.map((h) => h.id)} at ${T.x.toFixed(1)},${T.z.toFixed(1)} ${S.pose}`); if (G.step?.id === s.id && !G.skip()) break; same = 0; }

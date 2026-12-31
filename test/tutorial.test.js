@@ -60,3 +60,7 @@ test('a responder stays on the chest until their partner can take over', () => {
   const sit = roll({ seed: 3, level: 'mfr', want: { condition: 'arrest' } }), at = (x) => nextStep(context(sit, { arrestAt: 0, flat: true, call: { sent: 1 }, aed: { on: false, pads: 0, state: 'off' }, holding: ['cpr'], skipped: new Set(['scan', 'gloves', 'identify', 'voice', 'tap', '911', 'moi', 'aedNear']), events: [{ id: 'arrived', t: 10, text: '' }, { id: 'breathing', t: 40, secs: 10, text: '' }, { id: 'cprStart', t: 690, text: '' }], ...x })).id;
   assert.equal(at({ cpr: { n: 4 }, partnerBusy: true }), 'push'); assert.equal(at({ cpr: { n: 34 }, partnerBusy: true }), 'push'); assert.equal(at({ cpr: { n: 4 }, partnerBusy: false }), 'swap'); assert.equal(at({ cpr: null, holding: [], partner: 'cpr' }), 'aed');
 });
+test('what’s in the mouth is swept out only once it can be seen', () => {
+  const sit = { ...roll({ seed: 3, level: 'mfr', want: { condition: 'arrest' } }), block: { need: 9, loose: true } }, how = (x) => all(context(sit, { arrestAt: 0, flat: true, call: { sent: 1 }, partner: 'cpr', holding: [], ...x })).find((s) => s.id === 'sweep').how[0][0];
+  assert.match(how({}), /^[ER]$/); assert.equal(how({ holding: ['airway'] }), '1'); assert.equal(how({ holding: ['airway', 'look'], mouthView: true }), 'V');
+});
