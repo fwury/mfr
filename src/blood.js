@@ -68,7 +68,7 @@ const closest = (N, p) => { let b = 0, d = 9; N.rest.forEach((q, i) => { if (!q)
 
 export function createBlood(scene, renderer) {
   const U = uniforms(), T = { v: new V3(), m: new THREE.Matrix4(), q: new THREE.Quaternion(), s: new V3(), up: new V3(0, 1, 0) };
-  let level = 'full', quality = 'high', wound = null, man = null, place = null, start = 0, shed = 0, spread = 0, given = 0, trails = [], look = 0, facing = null, fresh = 1, owed = 0, drip = 0, idle = 0;
+  let level = 'full', quality = 'high', wound = null, man = null, place = null, start = 0, shed = 0, spread = 0, given = 0, trails = [], look = 0, facing = null, fresh = 1, owed = 0, drip = 0, idle = 0, age = 0;
 
   /* drops in the air */
   const MAX = 260, drops = [], air = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshStandardMaterial({ roughness: 0.08, envMapIntensity: 1.2 }), MAX);
@@ -145,7 +145,7 @@ float blood(vec2 p) { float v = texture2D(uField, vec2(p.x, -p.y) / ${SPAN.toFix
   const keep = (i, j) => { for (let k = 0; k < PTS; k++) U.uBt.value[j * PTS + k].copy(U.uBt.value[i * PTS + k]); U.uBb.value[j].copy(U.uBb.value[i]); };
   function trace(first) {
     const n = wound.vessel === 'artery' ? 3 : wound.vessel === 'vein' ? 2 : 1;
-    if (!first && trails[0]?.front > 0.03) { keep(0, TRAILS - 1); trails[TRAILS - 1] = { ...trails[0], old: true }; } // what has already run stays behind when they're moved
+    if (!first && age > 4 && trails[0]?.front > 0.03) { keep(0, TRAILS - 1); trails[TRAILS - 1] = { ...trails[0], old: true }; } // what has already run stays behind when they're moved, once they've come to rest
     const a = at(start, new V3()), side = normal(start).cross(T.up), rim = [start, ...NET.near[start]]; if (side.length() < 0.2) side.set(1, 0, 0); side.normalize();
     const ends = [start, ...[1, -1].map((s) => rim.reduce((x, y) => (at(y, T.v).sub(a).dot(side) * s > at(x, T.s).sub(a).dot(side) * s ? y : x)))];
     for (let i = 0; i < TRAILS - 1; i++) { trails[i] = i < n ? { ...run(ends[i], [0, 1, -1][i]), front: 0, width: 0, share: [1, 0.72, 0.5][i] } : null; if (trails[i]) lay(trails[i], i); }
@@ -156,7 +156,7 @@ float blood(vec2 p) { float v = texture2D(uField, vec2(p.x, -p.y) / ${SPAN.toFix
 
   function begin(P, patient, world) {
     clear(); wound = P.wound; man = patient; place = world; net(patient); start = closest(NET, wound.pt.rest); if (!patient.bled) { patient.bled = true; wear(patient.skin.material, U, false); for (const c of patient.cloth) wear(c.material, U, true); }
-    target(); settle(); trace(true); shed = 5 + (wound.rate ?? 60) * 0.12; spread = wound.spread ?? 0; given = 0; fresh = 1; for (const t of trails) if (t) t.front = Math.min(t.len, reach(shed) * t.share); // it was bleeding before you got here
+    target(); settle(); trace(true); age = 0; shed = 5 + (wound.rate ?? 60) * 0.12; spread = wound.spread ?? 0; given = 0; fresh = 1; for (const t of trails) if (t) t.front = Math.min(t.len, reach(shed) * t.share); // it was bleeding before you got here
     floor.visible = true;
   }
   function clear() { wound = null; man = null; trails = []; pools.length = drops.length = queue.length = 0; air.count = 0; air.visible = floor.visible = false; owed = drip = 0; U.uBw.value.set(0, 0, 0, 0); U.uBr.value.forEach((r) => r.set(0, 0, 0, 0)); G.uPool.value.forEach((p) => p.set(0, 0, 0, 0)); if (rt) wipe(); }
@@ -174,12 +174,12 @@ float blood(vec2 p) { float v = texture2D(uField, vec2(p.x, -p.y) / ${SPAN.toFix
     const w = wound, flow = w.flow ?? 0, k = clamp(flow / 230, 0, 1.4), art = w.vessel === 'artery', d = P.dressings?.[w.region], covered = !!(d?.pad || d?.wrap), beat = P.arrest || !art ? 0 : pulseAt(P.beat ?? 0), bare = patient.bare(w.region);
     if (floor.userData.shift && place?.shift) { const [x, z] = floor.userData.shift, dx = place.shift.x - x, dz = place.shift.z - z; if (dx || dz) { floor.position.x -= dx; floor.position.z -= dz; floor.userData.shift = [place.shift.x, place.shift.z]; } }
     if ((w.spread ?? 0) < spread - 0.02) { shed = 0; for (const t of trails) if (t) t.front = 0; } spread = w.spread ?? 0; // wiped or rinsed
-    look += dt; if (look > 0.4) { look = 0; const f = down(); if (Math.abs(f[0] - facing[0]) > 0.3 || Math.abs(f[1] - facing[1]) > 0.35) { if (++idle > 1) { idle = 0; trace(); shed = Math.min(shed, 4); } } else idle = 0; }
+    age += dt; look += dt; if (look > 0.4) { look = 0; const f = down(); if (Math.abs(f[0] - facing[0]) > 0.3 || Math.abs(f[1] - facing[1]) > 0.35) { if (++idle > 1) { idle = 0; trace(); if (age > 4) shed = Math.min(shed, 4); else for (const t of trails) if (t) t.front = Math.min(t.len, reach(shed) * t.share); } } else idle = 0; }
     // colour: short of oxygen, even an artery runs darker
     const C = COLOR[w.vessel] ?? COLOR.capillary, V = COLOR.vein, low = art ? clamp((90 - P.o2) / 45) * 0.7 : 0; U.uBc.value.set(...C.map((c, i) => c + (V[i] - c) * low)); air.material.color.setRGB(...U.uBc.value);
     fresh += ((flow > 4 ? 1 : 0) - fresh) * (1 - Math.exp(-gdt / (flow > 4 ? 2 : 90)));
     shed += (flow * gdt) / 60;
-    const well = covered ? 0 : (w.at ? 0.0045 : 0.007 + 0.009 * Math.sqrt(k)); patient.woundR = Math.min(patient.woundR || 1, (0.011 + 0.014 * spread) * (w.at ? 0.5 : 1)); U.uBs.value = (0.02 + 0.05 * spread) * (w.at ? 0.5 : 1); U.uBw.value.set(well, beat, clamp(0.25 + flow / 25) * fresh, ((P.beat ?? 0) % 1000) * 6.283);
+    const well = covered ? 0 : (w.at ? 0.0032 : 0.007 + 0.009 * Math.sqrt(k)); patient.woundR = Math.min(patient.woundR || 1, (0.011 + 0.014 * spread) * (w.at ? 0.3 : 1)); U.uBs.value = (0.02 + 0.05 * spread) * (w.at ? 0.5 : 1); U.uBw.value.set(well, beat, clamp(0.25 + flow / 25) * fresh, ((P.beat ?? 0) % 1000) * 6.283);
     let out = 0; trails.forEach((t, i) => { if (!t) return U.uBr.value[i].set(0, 0, 0, 0);
       if (!t.old) { const most = Math.min(t.len, reach(shed) * t.share), go = 0.012 + 0.1 * Math.sqrt(k); if (flow > 1.5) t.front = Math.min(Math.max(t.front, most), t.front + go * gdt * (art ? 0.45 + 1.4 * beat : 1)); t.width = Math.max(t.width, (0.0019 + 0.0036 * Math.sqrt(k)) * (0.6 + 0.4 * t.share)); if (t.front >= t.len - 0.004) out += t.share; }
       U.uBr.value[i].set(t.front, t.width, PTS, t.old ? fresh * 0.35 : fresh); });
