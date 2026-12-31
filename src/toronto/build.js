@@ -15,7 +15,10 @@ import * as climbing from './climbing.js';
 import * as foodcourt from './foodcourt.js';
 import * as curling from './curling.js';
 import * as carnival from './carnival.js';
+import * as cathedral from './cathedral.js';
+import * as gurdwara from './gurdwara.js';
 import * as highpark from './highpark.js';
+import * as library from './library.js';
 import * as ruralroad from './ruralroad.js';
 import * as village from './village.js';
 
@@ -36,14 +39,12 @@ const ALL = {
   foodcourt,
   curling,
   carnival,
+  cathedral,
+  gurdwara,
   highpark,
+  library,
   ruralroad,
   village,
 };
-import * as library from './library.js';
-import * as cathedral from './cathedral.js';
-import * as gurdwara from './gurdwara.js';
-
-const ALL = { nathan, nathanrink, harbour, site, subway, queenwest, greathall, kensington, bluffs, condo, rouge, library, cathedral, gurdwara };
 export const TORONTO_BUILD = Object.fromEntries(Object.entries(ALL).map(([k, m]) => [k, m.build]));
 export const TORONTO_NEEDS = Object.fromEntries(Object.entries(ALL).map(([k, m]) => [k, m.needs]));
