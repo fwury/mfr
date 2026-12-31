@@ -24,6 +24,7 @@ import { place as cathedral } from './cathedral.data.js';
 import { place as chinatown } from './chinatown.data.js';
 import { place as concerthall } from './concerthall.data.js';
 import { place as cottage } from './cottage.data.js';
+import { place as danforth } from './danforth.data.js';
 import { place as distillery } from './distillery.data.js';
 import { place as dowest } from './dowest.data.js';
 import { place as exhibition } from './exhibition.data.js';
@@ -38,6 +39,7 @@ import { place as museum } from './museum.data.js';
 import { place as nuitblanche } from './nuitblanche.data.js';
 import { place as orchard } from './orchard.data.js';
 import { place as ruralroad } from './ruralroad.data.js';
+import { place as sankofa } from './sankofa.data.js';
 import { place as skatepark } from './skatepark.data.js';
 import { place as stadium } from './stadium.data.js';
 import { place as streetcar } from './streetcar.data.js';
@@ -72,6 +74,7 @@ export const TORONTO = {
   chinatown,
   concerthall,
   cottage,
+  danforth,
   distillery,
   dowest,
   exhibition,
@@ -86,6 +89,7 @@ export const TORONTO = {
   nuitblanche,
   orchard,
   ruralroad,
+  sankofa,
   skatepark,
   stadium,
   streetcar,

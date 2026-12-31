@@ -25,6 +25,7 @@ import * as cathedral from './cathedral.js';
 import * as chinatown from './chinatown.js';
 import * as concerthall from './concerthall.js';
 import * as cottage from './cottage.js';
+import * as danforth from './danforth.js';
 import * as distillery from './distillery.js';
 import * as dowest from './dowest.js';
 import * as exhibition from './exhibition.js';
@@ -39,6 +40,7 @@ import * as museum from './museum.js';
 import * as nuitblanche from './nuitblanche.js';
 import * as orchard from './orchard.js';
 import * as ruralroad from './ruralroad.js';
+import * as sankofa from './sankofa.js';
 import * as skatepark from './skatepark.js';
 import * as stadium from './stadium.js';
 import * as streetcar from './streetcar.js';
@@ -73,6 +75,7 @@ const ALL = {
   chinatown,
   concerthall,
   cottage,
+  danforth,
   distillery,
   dowest,
   exhibition,
@@ -87,6 +90,7 @@ const ALL = {
   nuitblanche,
   orchard,
   ruralroad,
+  sankofa,
   skatepark,
   stadium,
   streetcar,
