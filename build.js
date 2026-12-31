@@ -7,10 +7,10 @@ import { gunzipSync } from 'node:zlib';
 import { createServer } from 'node:http';
 import { join, normalize, extname } from 'node:path';
 
-const OUT = process.env.OUT ?? 'dist', ENTRY = /^(places|items)$/.test(process.env.VIEW) ? `src/viewer-${process.env.VIEW}.js` : process.env.VIEW ? 'src/viewer.js' : 'src/game.js';
+const ROOT = import.meta.dirname, at = (f) => join(ROOT, f), OUT = process.env.OUT ?? at('dist'), ENTRY = /^(places|items)$/.test(process.env.VIEW) ? `src/viewer-${process.env.VIEW}.js` : process.env.VIEW ? 'src/viewer.js' : 'src/game.js';
 async function make() {
-  const js = await build({ entryPoints: [ENTRY], bundle: true, minify: !process.env.VIEW && !process.env.RAW, format: 'iife', target: 'es2022', write: false });
-  const [html, css] = await Promise.all(['src/index.html', 'src/style.css'].map((f) => readFile(f, 'utf8')));
+  const js = await build({ entryPoints: [at(ENTRY)], bundle: true, minify: !process.env.VIEW && !process.env.RAW, format: 'iife', target: 'es2022', write: false });
+  const [html, css] = await Promise.all(['src/index.html', 'src/style.css'].map((f) => readFile(at(f), 'utf8')));
   const code = js.outputFiles[0].text.replaceAll('</script', '<\\/script');
   const page = process.env.VIEW ? `<!doctype html><canvas></canvas><script>${code}</script>` : html.replace('/*CSS*/', () => css).replace('/*JS*/', () => code);
   await mkdir(OUT, { recursive: true });
@@ -18,8 +18,8 @@ async function make() {
 }
 // Meshes are gzipped in the repository and published unpacked.
 async function art() {
-  await cp('assets', `${OUT}/assets`, { recursive: true, filter: (f) => !f.endsWith('.bin') });
-  for (const f of (await readdir('assets/people')).filter((f) => f.endsWith('.bin'))) { const b = await readFile(`assets/people/${f}`); await writeFile(`${OUT}/assets/people/${f}`, b[0] === 0x1f && b[1] === 0x8b ? gunzipSync(b) : b); }
+  await cp(at('assets'), `${OUT}/assets`, { recursive: true, filter: (f) => !f.endsWith('.bin') });
+  for (const f of (await readdir(at('assets/people'))).filter((f) => f.endsWith('.bin'))) { const b = await readFile(at(`assets/people/${f}`)); await writeFile(`${OUT}/assets/people/${f}`, b[0] === 0x1f && b[1] === 0x8b ? gunzipSync(b) : b); }
 }
 await Promise.all([make(), art()]);
 if (process.argv.includes('--serve')) {

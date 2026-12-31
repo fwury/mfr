@@ -1,8 +1,8 @@
 // The tutorial: what to do next in emergency scene management, and the keys for it. No graphics, so it can be tested on its own.
 // It reads the marking sheet as it stands, so it can never ask for something that isn't marked, or miss something that is.
 // It names steps, never findings. A step that depends on a finding only appears once the player has made that check.
-import { RAPID, HEAD_TO_TOE } from './sim.js';
-import { spotName } from './regions.js';
+import { RAPID, HEAD_TO_TOE, rapidLeft } from './sim.js';
+import { spotName, areaName } from './regions.js';
 import { ITEM_NAME, KITS } from './data.js';
 
 export const PHASES = ['Scene survey', 'Primary survey', 'Secondary survey', 'Ongoing care'];
@@ -42,7 +42,7 @@ const TREAT = {
   sling: (c) => ['Support the arm in a sling', use(c, 'triangular', c.injury ?? c.site, 'the arm', [['', 'Pick a sling']], [/^Arm sling/])],
   splintHand: (c) => ['Splint or strap the finger', use(c, 'triangular', c.injury ?? c.site, 'the hand', [], [/^Arm sling/])],
   csm: (c) => { const foot = /thigh|knee|shin|foot|hip/.test(c.injury ?? ''), alert = c.loc === 'A'; return ['Check circulation, sensation and movement beyond the injury', alert ? ask(c, foot ? 'Wiggle your toes.' : 'Wiggle your fingers.') : { how: [['2', `Feel for a pulse at the ${foot ? 'foot' : 'wrist'}`, /^Rest your fingers/]], at: foot ? 'footL' : 'handL' }]; },
-  bellyFeel: () => ['Feel all four parts of the abdomen', { how: [['Click', 'Press once on each quarter']], at: 'abdomen' }], cleanDress: (c) => (c.did('clean', 'rinse') ? ['Cover the cut', use(c, c.mfr ? 'gauze4' : 'gauzeS', c.site, 'the cut')] : ['Clean the cut', c.bareSite ? (c.mfr ? water(c, c.site, 'the cut') : use(c, 'wipe', c.site, 'the cut')) : { how: cut('wound'), at: c.site }]),
+  bellyFeel: () => ['Feel all four parts of the abdomen', { how: [['Click', 'Press on it, and watch their face']], at: 'abdomen' }], cleanDress: (c) => (c.did('clean', 'rinse') ? ['Cover the cut', use(c, c.mfr ? 'gauze4' : 'gauzeS', c.site, 'the cut')] : ['Clean the cut', c.bareSite ? (c.mfr ? water(c, c.site, 'the cut') : use(c, 'wipe', c.site, 'the cut')) : { how: cut('wound'), at: c.site }]),
   epi: (c) => ['Give their own epinephrine', theirs(c, 'epi', 'thighL', 'the outer thigh', [['Space', 'Push it in and hold for 3 seconds']])], inhaler: (c) => ['Help them use their own inhaler', theirs(c, 'inhaler', 'face', 'the mouth', [['R', 'Shake it, then U, Space and Enter with their breath']])],
   nitro: (c) => (c.did('edQ') ? ['Help them take their own nitroglycerin', theirs(c, 'nitro', 'face', 'the mouth')] : ['Ask about erectile dysfunction drugs before nitroglycerin', ask(c, 'Have you taken anything for erectile dysfunction')]),
   sugar: (c) => ['Give them something sugary', theirs(c, 'juice', 'face', 'the mouth')],
@@ -107,7 +107,7 @@ function* steps(c) {
     if (c.block && !did('mouth')) yield step('mouth', 1, 'Look in the mouth before each breath', { why: 'Take out only what you can see.', how: [['1', 'During compressions', /^Look in the mouth/], ['V', 'Sweep it out', /^Sweep out/]], at: 'face' });
     if (c.cpr && (c.cpr.n % 30 || !c.cpr.n || c.mfr) && !(c.mfr && c.partner !== 'cpr' && c.cpr.n >= 30)) yield step('push', 1, c.mfr ? 'Keep the compressions going' : '30 compressions', { why: 'Two a second, 5 cm deep, and let the chest come all the way back up.', n: c.mfr ? null : `${c.cpr.n % 30} of 30`, how: [['Space', 'Push, 100 to 120 a minute']], at: null });
     if (c.mfr && care('breaths')) yield step('breaths', 1, 'Give 2 breaths with the bag', { why: 'After every 30 compressions.', ...use(c, 'bvm', 'face', 'the face', [['Space', 'Squeeze until the chest rises']]) });
-    if (c.mfr && missed(/^Gave high-flow oxygen/)) yield step('o2', 1, 'Connect oxygen to the bag', { why: '15 litres a minute.', how: [['B', 'Oxygen kit: tank. Key to clear it, regulator on, handle tight, valve open, 15 litres']], find: [/^Oxygen tank/, exact(KIT.oxygen)], at: 'bag' });
+    if (c.mfr && missed(/^Gave high-flow oxygen/)) yield step('o2', 1, 'Connect oxygen to the bag', { why: '15 litres a minute.', how: [['B', 'Oxygen kit: tank. open the valve, plug in the bag, 15 litres']], find: [/^Oxygen tank/, exact(KIT.oxygen)], at: 'bag' });
     if (!c.mfr) yield step('breaths', 1, 'Give 2 breaths, then 30 more compressions', { why: 'Keep going until the AED needs you to stop, they start to breathe, or paramedics take over.', ...(c.mask ? { how: [['Space', 'One breath, watch the chest rise'], ['Esc', 'Then back to compressions']] } : c.maskOn ? { how: [['E', 'On the chest', /^Start compressions/]], at: 'chest' } : use(c, 'mask', 'face', 'the face', [['Space', 'Give a breath']])) });
     yield step('keep', 1, 'Keep going', { why: 'Until they start to breathe, or paramedics take over. Swap who’s compressing every 2 minutes.', how: [['Space', 'Keep the rhythm']] }); return;
   }
@@ -121,24 +121,24 @@ function* steps(c) {
   const w = c.wound, severe = w && !w.object && w.rate >= 100;
   if (care('bleed') && severe) yield step('bleed', 1, 'Press on the bleeding', { why: 'Direct pressure comes first.', how: [['3', 'On the wound', /^Press firmly/]], at: w.region });
   if (care('cspine')) yield step('cspine', 1, 'Have the head held still', { why: 'Until you know the spine isn’t injured.', ...(c.mfr && !c.partnerBusy ? tell(c, 'Hold their head still.') : { how: [['Q', 'On the head', /^Hold the head still/]], at: 'head' }) });
-  if (c.head) yield step('over', 1, 'Hand the head over to someone', { why: 'You need your hands free for the rest.', how: [['7', 'Show them how', /^Ask someone to take over/]], find: [] });
+  if (c.head && c.helper) yield step('over', 1, 'Hand the head over to someone', { why: 'You need your hands free for the rest.', how: [['7', 'Show them how', /^Ask someone to take over/]], find: [] });
   if (missed(/^Found out what happened/)) yield step('moi', 0, 'Find out what happened', { why: 'It tells you what injuries to expect.', ...(c.loc === 'A' && !(c.block && !c.block.mild) ? ask(c, 'What happened?') : ask(c, 'Did you see what happened?', 'bystander')) });
   if (need && !helped && (c.loc !== 'A' || c.spine || severe)) yield call();
-  for (const k of EARLY) if (care(k)) yield treat(k, 1);
 
   /* primary */
   if (missed(/^Opened or checked the airway/)) yield step('airway', 1, 'Open the airway', { why: 'The tongue can block it without a sound.', how: [c.spine ? ['R', 'Jaw thrust, on the head: it keeps the neck still', /^Jaw thrust/] : ['E', 'Tilt the head, lift the chin', /^Tilt the head/]], at: 'face' });
   if (c.lay && !did('mouth', 'sweep', 'suction')) yield step('mouth', 1, 'Look in the mouth', { why: 'Take out only what you can see.', how: [['1', 'While you hold the airway open', /^Look in the mouth/]], at: 'face' });
   if (missed(/^Checked breathing for/)) yield step('breathing', 1, 'Check their breathing for 10 seconds', { why: 'Look at the rate, the rhythm and the depth.', ...watch, timer: ['watch', 10] });
   if (c.rr < 8 && c.rr > 0 && (care('breaths') || !c.mfr || c.partner !== 'bvm')) yield step('breaths', 1, c.bagging ? 'Keep giving a breath every 5 seconds' : 'Breathe for them', { why: 'They aren’t breathing enough to stay alive.', ...(c.bagging ? { how: [['Space', 'One breath, watch the chest rise'], ['F', 'Hold to speed up time']] } : !c.flat ? pose('Lay flat on their back') : c.mfr && !c.partnerBusy ? tell(c, 'Breathe for them with the bag-valve-mask.') : use(c, c.mfr ? 'bvm' : 'mask', 'face', 'the face', [['Space', 'A breath every 5 seconds']])) });
+  for (const k of EARLY) if (care(k)) yield treat(k, 1);
   if (care('naloxone')) yield treat('naloxone', 1);
   if (missed(/^Checked the pulse for/)) yield step('pulse', 1, 'Check their pulse for 10 seconds', { why: 'Feel for the rate, the rhythm and the strength.', ...neck, timer: ['pulse', 10] });
   if (missed(/^Checked the skin/)) yield step('skin', 1, 'Feel their skin', { why: 'Colour, temperature and moisture show how the blood is flowing.', how: [['2', 'On the forehead or a hand', /^Rest your fingers/]], at: 'face' });
-  if (care('bleed') && !severe) yield step('bleed', 1, 'Press on the bleeding', { why: 'Direct pressure comes first.', how: [['3', 'On the wound', /^Press firmly/]], at: w?.region });
+  if (care('bleed') && !severe && (w?.found || !rapidLeft(c.events, ['feel', 'look']).length)) yield step('bleed', 1, 'Press on the bleeding', { why: 'Direct pressure comes first.', how: [['3', 'On the wound', /^Press firmly/]], at: w?.region });
   if (w && !w.object && w.at !== 'ear' && w.rate > 20 && did('pressure') && w.region && (LIMB.test(w.region) || w.region === 'head')) {
     if (!w.pad) yield step('pad', 1, 'Put a dressing on the wound', { why: 'Keep the pressure on while you do.', ...use(c, c.mfr ? 'gauze4' : 'gauzeL', w.region, 'the wound') }); else if (!w.wrap) yield step('wrap', 1, 'Bandage over the dressing', { why: 'It holds the pressure once you let go. Snug, not tight.', ...use(c, 'roller', w.region, 'the dressing', [['Space', 'Pull it snug']]) });
   }
-  { const left = RAPID.filter((r) => !c.events.some((e) => /^(feel|look)$/.test(e.id) && e.region === r)); if (left.length && missed(/^Rapid body survey/)) yield step('rapid', 1, 'Rapid body survey', { why: 'A quick pass from head to shins for bleeding and injuries. Check your gloves for blood with G.', n: `${RAPID.length - left.length} of ${RAPID.length}`, how: [['Click', `Press on the ${c.nameOf(left[0]).toLowerCase()}`]], at: left[0] }); }
+  { const left = rapidLeft(c.events, ['feel', 'look']); if (left.length && missed(/^Rapid body survey/)) yield step('rapid', 1, 'Rapid body survey', { why: 'A quick pass from head to shins for bleeding and injuries. Check your gloves for blood with G.', n: `${RAPID.length - left.length} of ${RAPID.length}`, how: [...(c.touch === 'careful' ? [['Tab', 'Quick touch: a whole area with each click']] : []), ['Click', `Feel the ${lower(areaName(left[0]))}`]], at: 'area:' + left[0] }); }
   if (care('air')) yield step('air', 1, 'Let fresh air in', { how: [['Click', 'Open a window or door']] });
   if (care('binder')) yield treat('binder', 1);
   if (need && !helped) yield call();
@@ -154,9 +154,9 @@ function* steps(c) {
   if (missed(/^Counted breathing for 30/)) yield step('breathing30', 2, 'Count their breathing for 30 seconds', { why: 'Double it for breaths a minute.', careful, ...partner('Count their breathing.', watch), timer: ['watch', 30] });
   if (missed(/^Counted the pulse for 30/)) yield step('pulse30', 2, 'Count their pulse for 30 seconds', { why: 'Double it for beats a minute. Use your watch.', careful, ...partner('Check their pulse and count it.', neck), timer: ['pulse', 30] });
   if (missed(/^Took a blood pressure/)) yield step('bp', 2, 'Take a blood pressure', { why: 'Part of a full set of vitals.', careful, ...(c.partnerBusy ? use(c, 'cuff', 'upperArmL', 'the upper arm', [['Space', 'Pump it up']], [/^Listen at the elbow/]) : tell(c, 'Take a blood pressure.')) });
-  if (missed(/^Checked the pupils/)) yield step('pupils', 2, 'Check their pupils', { why: 'Are they equal, and what size?', careful, ...(c.mfr ? (c.partnerBusy ? use(c, 'penlight', 'face', 'the eyes', [['Space', 'Hold to shine it']]) : tell(c, 'Check their pupils with the penlight.')) : { how: [['1', 'With the dot on an eye', /^(Check the pupils|Look closely)/]], at: 'eyes' }) });
+  if (missed(/^Checked the pupils/)) yield step('pupils', 2, 'Check their pupils', { why: 'Are they equal, and what size?', careful, ...(c.mfr ? (c.partnerBusy ? use(c, 'penlight', 'face', 'the eyes', [['Space', 'Hold to shine it']]) : tell(c, 'Check their pupils with the penlight.')) : { how: c.looking ? [['V', 'Check the pupils', /^Check the pupils/]] : [['1', 'Look closely at the face', /^Look closely/], ['V', 'Then check the pupils']], at: 'eyes' }) });
   if (missed(/^Wrote timed notes/)) yield step('notes', 2, 'Write down what you found', { why: 'Two notes or more, each with the time from your watch.', careful, n: `${Math.min(2, c.notes.filter((n) => /\d/.test(n.time)).length)} of 2`, how: [['N', 'The time, then their vitals']] });
-  { const left = HEAD_TO_TOE.filter((g) => !g.every((k) => c.events.some((e) => e.id === 'feel' && e.spots?.includes(k)))); if (left.length && missed(/^Head-to-toe/)) { const g = left[0].filter((k) => !c.events.some((e) => e.id === 'feel' && e.spots?.includes(k)))[0], m = SPOT.exec(g); yield step('toe', 2, 'Head-to-toe exam', { why: 'A slower pass, one region at a time. Look and feel for anything that isn’t right.', careful, n: `${HEAD_TO_TOE.length - left.length} of ${HEAD_TO_TOE.length}`, how: [['Click', `${spotName(m[1], m[2])}${left[0].length > 1 ? ', both sides' : ''}`]], at: 'spot:' + g, spot: g }); } }
+  { const left = HEAD_TO_TOE.filter((g) => !g.every((k) => c.events.some((e) => e.id === 'feel' && e.spots?.includes(k)))); if (left.length && missed(/^Head-to-toe/)) { const g = left[0].filter((k) => !c.events.some((e) => e.id === 'feel' && e.spots?.includes(k)))[0], m = SPOT.exec(g); yield step('toe', 2, 'Head-to-toe exam', { why: 'A slower pass, one region at a time. Look and feel for anything that isn’t right.', careful, n: `${HEAD_TO_TOE.length - left.length} of ${HEAD_TO_TOE.length}`, how: [...(c.touch === 'quick' ? [['Tab', 'Careful touch: one small part with each click']] : []), ['Click', `Feel the ${lower(spotName(m[1], m[2]))}${left[0].length > 1 ? ', both sides' : ''}`]], at: 'spot:' + g, spot: g }); } }
 
   /* ongoing */
   if (missed(/^Rechecked circulation below/)) yield step('below', 3, 'Recheck circulation below the bandage', { why: 'Swelling can make it too tight.', ...TREAT.csm(c)[1] });
@@ -166,6 +166,7 @@ function* steps(c) {
   if (helped) yield step('wait', 3, 'Stay with them until the paramedics arrive', { why: 'Keep watching for changes. Get your handover ready: age, time, what happened, injuries, signs and treatment.', careful, how: [['F', 'Hold to speed up time']] });
   yield step('done', 3, 'You’ve done the full sequence', { why: 'Not every call needs an ambulance. If you aren’t sure, call 911 (P).', careful, how: [['Esc', 'Menu: end the call here']], find: [/^End the call here/] });
 }
+const lower = (t) => t.replace(/^[A-Z](?!-)/, (c) => c.toLowerCase());
 const SPOT = /^(.*?)([LR])?$/;
 const treatCough = (c, step) => step('cough', 1, 'Tell them to keep coughing', { why: 'While they can still cough, coughing works best.', ...ask(c, 'Cough as hard as you can.') });
 

@@ -4,9 +4,12 @@ import * as THREE from 'three';
 import { nextStep, PHASES } from './tutorial.js';
 import { mark, CASES } from './debrief.js';
 import { isLarge } from './treat.js';
-import { SPOTS, REGION_NAME } from './regions.js';
+import { SPOTS, MIDDLE, areaKeys } from './regions.js';
+import { REGION_NAME } from './data.js';
 import { ui } from './ui.js';
 const V3 = THREE.Vector3, $ = (id) => document.getElementById(id), { kbd, esc } = ui;
+
+const LIMBS = { upperArm: 'upperArm', lowerArm: 'forearm', hand: 'hand', upperLeg: 'thigh', lowerLeg: 'shin', foot: 'foot' };
 
 export function createGuide(G) {
   const { S } = G; let step = null, last = null, wait = 0, shown = '', ticked = 0;
@@ -17,14 +20,14 @@ export function createGuide(G) {
     const did = (...ids) => S.events.some((e) => ids.includes(e.id)), site = sit.mark?.region ?? w?.region ?? sit.injury?.region, felt = (r) => S.events.some((e) => /^(feel|look|expose|pressure)$/.test(e.id) && (e.region === r || e.regions?.includes(r)));
     const splint = Object.entries(S.splints).at(-1), job = partner?.job, a = S.aed;
     return {
-      m, t: S.t, events: S.events, turns: S.turns, notes: S.notes, skipped: S.skipped, mfr: S.level === 'mfr', list: G.talkMode() === 'list', did, care: K.care, spine: !!K.spine,
+      m, t: S.t, events: S.events, turns: S.turns, notes: S.notes, skipped: S.skipped, mfr: S.level === 'mfr', list: G.talkMode() === 'list', touch: S.touch, did, care: K.care, spine: !!K.spine,
       names: { partner: partner && G.nName(partner), bystander: free && G.nName(free) }, helper: !!free && !free.job, partner: partner?.at ? job?.task : null, partnerBusy: !partner || !!job,
       loc: P.arrest ? 'U' : P.loc, lay: P.arrest || /[PU]/.test(P.loc), arrest: P.arrest, arrestAt: S.events.find((e) => e.s?.arrest)?.t, fit: P.fit > 0, block: P.block, large: isLarge(G.patient.person.look), rr: P.arrest ? 0 : P.rr, fluid: P.fluid ?? 0,
       wound: w && { rate: w.rate, region: w.region, object: w.object, at: w.at, pad: !!d?.pad, wrap: !!d?.wrap, found: G.bare(w.region) || felt(w.region) }, site, injury: sit.injury?.region ?? site, bareSite: !!site && G.bare(site), bareChest: G.bare('chest'),
       splint: splint && { region: splint[0], ties: splint[1].ties }, splinted: !!splint, bag: S.bag, item: S.item, panel: S.panel, maskOn: !!S.maskOn,
       duty: S.duty, left: S.left, walked: S.walked, flat: G.flat(), hazards: G.world.hazards.filter((h) => h.on && (h.kind !== 'fire' || h.control)), lanes: G.world.lanes.length > 0,
       call: S.call, calling: G.npcs.some((n) => n.job?.type === 'call' || n.job?.task === 'radio' || n.queue?.some((j) => j.task === 'radio')), aed: a && { on: a.on, state: a.state, pads: S.pads.length },
-      head: !!hold('head'), mask: !!hold('mask'), cpr: hold('cpr') && { n: hold('cpr').total }, blow: hold('blow') && { how: hold('blow').tech === 'blows' ? 'back' : hold('blow').tech, n: hold('blow').n }, bagging: !!(hold('mask') || hold('bvm')),
+      head: !!hold('head'), looking: /head|face/.test(hold('look')?.region ?? '') || hold('look')?.what === 'mouth', mask: !!hold('mask'), cpr: hold('cpr') && { n: hold('cpr').total }, blow: hold('blow') && { how: hold('blow').tech === 'blows' ? 'back' : hold('blow').tech, n: hold('blow').n }, bagging: !!(hold('mask') || hold('bvm')),
       nameOf: (r) => REGION_NAME[r] ?? r, unstable: S.events.some((e) => e.s && (e.s.loc !== 'A' || e.s.shock > 0.3 || e.s.o2 < 90)),
     };
   }
@@ -34,7 +37,10 @@ export function createGuide(G) {
     if (what === 'partner') return head(G.partner); if (what === 'bystander') return head(G.npcs.find((n) => !n.partner && !n.job) ?? G.npcs.find((n) => !n.partner)); if (what === 'patient') return G.regionPos('chest').clone();
     const props = (f) => near(G.props.filter((p) => f(p) && p.group.visible).map((p) => p.group.getWorldPosition(new V3()).add(new V3(0, 0.12, 0)))); if (what === 'bag') return S.walked && !S.item ? props((p) => p.id === step?.kit) ?? props((p) => p.id === 'bag') : null;
     if (what === 'prop') return props((p) => p.id === id); if (what === 'control') return props((p) => p.id === 'control' && p.name === id);
-    if (what === 'spot') { const [, k, s] = /^(.*?)([LR])?$/.exec(id), q = SPOTS[k] ? [k, s] : [id]; const sp = SPOTS[q[0]]; if (sp?.at) return G.patient.chartWorld([sp.at[0] * (q[1] === 'R' ? -1 : 1), ...sp.at.slice(1)]); return sp?.region ? G.regionPos(sp.region + (sp.limb ? q[1] : '')) : null; }
+    if (what === 'spot' || what === 'area') {
+      const key = what === 'area' ? areaKeys(id)[0] : id, [, k, s] = SPOTS[key] ? [0, key] : /^(.*)([LR])$/.exec(key) ?? [0, key], m = MIDDLE[k]; if (m) return G.patient.chartWorld([m[0] * (s === 'R' ? -1 : 1), m[1], m[2]]);
+      return SPOTS[k] ? G.regionPos(LIMBS[k] + s) : null;
+    }
     if (what === 'eyes') return G.patient.mark('eyes'); return G.regionPos(REGION_NAME[what] ? what : what + (G.player.x >= 0 ? 'L' : 'R'));
   }
   /** The keys, as they are at this moment: an option on screen shows its own key. */
@@ -64,7 +70,7 @@ export function createGuide(G) {
     el.hidden = false; el.classList.toggle('out', out); el.style.translate = `${Math.round((x + 1) / 2 * innerWidth)}px ${Math.round((1 - y) / 2 * innerHeight)}px`; el.style.setProperty('--r', `${Math.round(Math.max(26, Math.min(64, 58 / Math.max(0.6, far))))}px`); el.style.setProperty('--a', `${Math.atan2(-y, x)}rad`);
   }
   return {
-    get step() { return step; }, context,
+    get step() { return step; }, context, place,
     tick(dt) {
       if (!on()) { if (step || shown) { step = null; last = null; draw(); $('ring').hidden = true; highlight(); } return; }
       wait -= dt; if (wait <= 0) {
