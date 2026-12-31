@@ -6,10 +6,14 @@
 
 1. **First places to build:** main street, waterfront, then fairground. Building waits for the user's go-ahead.
 2. **Standard First Aid mix:** half everyday places, half events attended as a guest.
+3. **How an MFR call starts:** at the first aid post with a one-line radio call, sometimes vague or wrong. The player chooses what to bring, then walks to the patient with their partner.
 
 Suggested alongside these, with no objection but not explicitly confirmed:
 - MFR calls are nearly all at events.
 - At an event, an SFA player can send someone for the event's own first aiders. They arrive after a few minutes and take a handover as paramedics would.
+- The MFR walk takes about 20–40 seconds. About 1 call in 4 starts another way: someone runs up, or it happens in front of the player on patrol.
+- A "skip the walk" setting for quick practice.
+- The partner can fetch equipment left behind, which costs time and a pair of hands.
 
 Open questions are at the end.
 
@@ -264,5 +268,5 @@ With the existing park dressed as a Canada Day festival using the same event kit
 Asked one at a time, in this order:
 1. ~~Which places come first?~~ Decided, see the top.
 2. ~~How should events and everyday places be split?~~ Decided, see the top.
-3. **How does an MFR call start?** Suggestion: usually at the first aid post, with a radio call and a short walk, so that finding the way and bringing the right equipment matter. Sometimes a person runs up, or it happens in front of you.
+3. ~~How does an MFR call start?~~ Decided, see the top.
 4. **How dangerous can hazards get?** Suggestion: ignoring one can hurt your partner, a bystander or you, shown without gore, and ends an exam call.
