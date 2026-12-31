@@ -53,18 +53,18 @@ export function build(b, v, scene, o = {}) {
   if (snow) D.floor('matte', PX, 0.5, 0, 5.1, { y: 0.01, color: '#f2f5f8' });
 
   /* ---------- the avenue ---------- */
-  D.floor('road', 220, 28, 0, -1, { y: ROAD, color: snow ? '#d5dade' : '#ffffff' }); for (const z of [0, -3.4]) for (const s of [-1, 1]) D.box('metal', 200, 0.012, 0.07, '#a9adb0', 0, ROAD, z + s * 0.7475); D.floor('walk', 200, 2.6, 0, -3.4, { y: ROAD + 0.003, color: '#c9c6bf' });
+  D.floor('road', 220, 28, 0, -1, { y: ROAD, color: snow ? '#eef1f4' : '#ffffff', bright: snow ? 1.5 : 1 }); for (const z of [0, -3.4]) for (const s of [-1, 1]) D.box('metal', 200, 0.012, 0.07, '#a9adb0', 0, ROAD, z + s * 0.7475); D.floor('walk', 200, 2.6, 0, -3.4, { y: ROAD + 0.003, color: '#c9c6bf' });
   const line = (z) => { for (let x = -80; x < 80; x += 6) D.box('matte', 3, 0.005, 0.12, '#e9e6da', x, ROAD, z); }; line(9.1); line(-8.4);
-  for (const e of [-1, 1]) { const z0 = e > 0 ? 12.6 : -12; D.box('formed', 200, 0.17, 0.2, '#c9c6bd', 0, ROAD, z0); D.floor('walk', 200, 4.4, 0, z0 + e * 2.3, { y: ROAD + 0.15 }); }
+  for (const e of [-1, 1]) { const z0 = e > 0 ? 12.6 : -12; D.box('formed', 200, 0.17, 0.2, '#c9c6bd', 0, ROAD, z0); D.floor('walk', 200, 4.4, 0, z0 + e * 2.3, { y: ROAD + 0.15 }); if (snow) D.floor('matte', 200, 1.3, 0, z0 + e * 0.75, { y: ROAD + 0.17, color: '#eef2f6' }); }
   b.at(0, 17.2, PI, () => row(D, NORTH, -27.1, 0), ROAD + 0.15); b.at(0, -16.6, 0, () => row(D, [...NORTH.slice(4), ...NORTH.slice(0, 4)], -27.1, far), ROAD + 0.15);
   for (const [x, z, h, k] of [[-46, 24, 34, 'glass'], [-34, 32, 52, 'glass'], [42, 26, 40, 'glass'], [52, -26, 58, 'glass'], [-48, -28, 44, 'glass'], [-30, -40, 66, 'glass'], [36, -42, 74, 'glass']]) block(D, k, 18, h, 16, x, z); cnTower(D, 74, -58, 150);
-  streetTrees(D, [[-20, 14, 0.8], [-6, 14, 0.75], [8, 14, 0.85], [23, 14, 0.8], [-14, -13.6, 0.8], [1, -13.6, 0.75], [15, -13.6, 0.85]].map(([x, z, k]) => [x, z, k]), v.season);
+  streetTrees(D, [[-20, 14, 0.8], [-6, 14, 0.75], [8, 14, 0.85], [23, 14, 0.8], [-14, -13.6, 0.8], [1, -13.6, 0.75], [15, -13.6, 0.85]].map(([x, z, k]) => [x, z, k]), snow ? 'winter' : v.season);
   // parked and passing cars
   [[-15, 11.4, '#8f9ba3'], [-8.6, 11.4, '#7a1f1c'], [4, 11.4, '#20262b'], [11, 11.4, '#d9d6cc'], [-11, -10.8, '#2f4f6f'], [6, -10.8, '#c9c5ba'], [13, -10.8, '#3c4a3c']].forEach(([x, z, c]) => b.at(x, z, z > 0 ? 0 : PI, () => P.car(b, c, { solid: false }), ROAD));
   // wires overhead
   if (D.at(1)) for (const z of [0, -3.4]) D.bar([-60, 5.4, z], [60, 5.4, z], 0.012, '#17191b', 'matte', { n: 3 });
 
-  const out = { spots: { doors: [-3.6, 0.22, PI / 2], seat: [-10.65, -W + 0.3, 0], front: [10.7, 0.2, PI / 2], pole: [-10.7, 0.24, PI / 2], platform: [4.4, 2.65, 1.5], shelter: [-1.1, 4.62, PI] }, post: [14, 3.6], entry: [18.6, 3.2], aed: [-18.4, 3.4], bounds: [-19.4, 19.4, -W + 0.2, 5.2], ground: () => 0, skyline: false, hazards: [], sound: { street: 0.4 }, covers: [{ x: 0, z: 0, hw: END + 0.4, hd: W + 0.1, yaw: 0 }, { x: 0, z: 4.55, hw: 2.9, hd: 0.95, yaw: 0 }], lights: [[-7.6, 1.75, 0.1, '#fff0da', 20], [7.4, 1.75, 0.1, '#fff0da', 20], [0, 2.4, 4.3, '#fff0da', 12]],
+  const out = { spots: { doors: [-3.6, 0.22, PI / 2], seat: [-10.65, -W + 0.3, 0], front: [10.7, 0.2, PI / 2], pole: [-10.7, 0.24, PI / 2], platform: [4.4, 2.65, 1.5], shelter: [-1.1, 4.62, PI] }, post: [14, 3.6], entry: [18.6, 3.2], aed: [-18.4, 3.4], bounds: [-19.4, 19.4, -W + 0.2, 5.2], ground: () => 0, skyline: false, hazards: [], sound: { street: 0.4 }, covers: [{ x: 0, z: 0, hw: END + 0.4, hd: W + 0.1, y: HI }, { x: 0, z: 4.55, hw: 2.9, hd: 0.95, y: 2.5 }], lights: [[-7.6, 1.75, 0.1, '#fff0da', 20], [7.4, 1.75, 0.1, '#fff0da', 20], [0, 2.4, 4.3, '#fff0da', 12]],
     lanes: [{ a: [100, ROAD, 7.6], b: [-100, ROAD, 7.6], speed: 9, every: [3, 8], kind: 'car' }].slice(0, 0), crowd: [{ x: 0, z: 0.1, w: 22, d: 0.7, n: Math.round(3 + v.crowd * 6) }, { x: 0, z: 3.4, w: 22, d: 1.6, n: Math.round(3 + v.crowd * 6) }], walkers: [] };
   let gone = 0; out.tick = () => { if (!gone) dropFar(b), (gone = 1); }; D.finish(); return out;
 }

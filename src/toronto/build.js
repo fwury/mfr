@@ -14,11 +14,14 @@ import * as gym from './gym.js';
 import * as climbing from './climbing.js';
 import * as foodcourt from './foodcourt.js';
 import * as curling from './curling.js';
+import * as aquarium from './aquarium.js';
 import * as backyard from './backyard.js';
+import * as ballpark from './ballpark.js';
 import * as carnival from './carnival.js';
 import * as cathedral from './cathedral.js';
 import * as chinatown from './chinatown.js';
 import * as concerthall from './concerthall.js';
+import * as cottage from './cottage.js';
 import * as distillery from './distillery.js';
 import * as exhibition from './exhibition.js';
 import * as ferry from './ferry.js';
@@ -26,11 +29,15 @@ import * as gurdwara from './gurdwara.js';
 import * as highpark from './highpark.js';
 import * as library from './library.js';
 import * as market from './market.js';
+import * as mosque from './mosque.js';
 import * as museum from './museum.js';
+import * as nuitblanche from './nuitblanche.js';
+import * as orchard from './orchard.js';
 import * as ruralroad from './ruralroad.js';
 import * as skatepark from './skatepark.js';
 import * as stadium from './stadium.js';
 import * as streetcar from './streetcar.js';
+import * as trainhall from './trainhall.js';
 import * as village from './village.js';
 import * as winterwoods from './winterwoods.js';
 
@@ -50,11 +57,14 @@ const ALL = {
   climbing,
   foodcourt,
   curling,
+  aquarium,
   backyard,
+  ballpark,
   carnival,
   cathedral,
   chinatown,
   concerthall,
+  cottage,
   distillery,
   exhibition,
   ferry,
@@ -62,11 +72,15 @@ const ALL = {
   highpark,
   library,
   market,
+  mosque,
   museum,
+  nuitblanche,
+  orchard,
   ruralroad,
   skatepark,
   stadium,
   streetcar,
+  trainhall,
   village,
   winterwoods,
 };
