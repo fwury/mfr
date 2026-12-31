@@ -10,7 +10,7 @@ export const ui = {
   /** rows: {label, note?, off?, on?, run} | {sec} | {text} | {html}. Rows get keys in order. */
   list(el, { title, sub, rows, back, close, tabs, tab }) {
     let k = 0; const keyed = [];
-    el.innerHTML = `<div class="hd">${back ? `<button class="x" data-a="back" aria-label="Back">${kbd('⌫')}</button>` : ''}<span>${esc(title)}${sub ? ` <small>${esc(sub)}</small>` : ''}</span><button class="x" data-a="close" aria-label="Close">${kbd('Q')}</button></div>`
+    el.innerHTML = `<div class="hd"><span>${esc(title)}${sub ? ` <small>${esc(sub)}</small>` : ''}</span><button class="x" data-a="${back ? 'back' : 'close'}">${kbd('Esc')} ${back ? 'Back' : 'Close'}</button></div>`
       + (tabs ? `<div class="tabs">${tabs.map((t, i) => `<button data-t="${i}" class="${i === tab ? 'on' : ''}">${esc(t)}</button>`).join('')}${kbd('Tab')}</div>` : '')
       + rows.map((r) => {
         if (r.sec) return `<div class="sec">${esc(r.sec)}</div>`;
@@ -18,7 +18,7 @@ export const ui = {
         if (r.html) return r.html;
         const key = r.nokey ? null : KEYS[k++]; keyed.push({ ...r, key });
         return `<button class="row ${r.off ? 'off' : ''} ${r.on ? 'on' : ''}" data-i="${keyed.length - 1}">${key ? kbd(key) : ''}<span>${esc(r.label)}</span>${r.note ? `<em>${esc(r.note)}</em>` : ''}</button>`;
-      }).join('');
+      }).join('') + (keyed.length > 1 ? '<div class="ft">Press a number, or scroll and click</div>' : '');
     el.hidden = false;
     const was = ui.active, p = { el, close, back, keyed, tabs, tab, title, onTab: null, sel: was?.el === el && was.title === title ? was.sel : -1 };
     el.onclick = (e) => {
@@ -41,7 +41,6 @@ export const ui = {
   /** Returns true if an open panel used the key. */
   key(k) {
     const p = ui.active; if (!p) return false;
-    if (k === 'Escape' || (k === 'Q' && !p.typing)) { p.close(); return true; }
     if (k === 'Backspace' && p.back) { p.back(); return true; }
     if (k === 'Tab' && p.tabs) { p.onTab?.((p.tab + 1) % p.tabs.length); return true; }
     const r = p.keyed.find((r) => r.key === k);
@@ -56,18 +55,29 @@ export const ui = {
     const c = $('caps'); c.append(p); while (c.children.length > 3) c.firstChild.remove();
     setTimeout(() => p.remove(), ms ?? 3200 + text.length * 55);
   },
-  tip(x, y, text, key) {
-    const t = $('tip'); if (!text) { t.className = ''; return; }
-    t.className = 'on'; t.innerHTML = (key ? kbd(key) : '') + esc(text);
-    t.style.left = Math.min(x + 18, innerWidth - 230) + 'px'; t.style.top = Math.min(y + 14, innerHeight - 60) + 'px';
+  /** What you can do with the thing under the dot. */
+  options(x, y, o) {
+    const t = $('tip'); if (!o) { t.className = ''; t.dataset.k = ''; return; }
+    if (t.dataset.k !== o.key) { t.dataset.k = o.key; t.innerHTML = `<b>${esc(o.title)}</b>${o.rows.map(([l], i) => `<p>${kbd(i + 1)}${esc(l)}</p>`).join('')}<p class="${o.rows.length ? 'more' : ''}">${kbd('Click')}${esc(o.click)}</p>`; t.className = 'on'; }
+    t.style.left = Math.min(x + 44, innerWidth - t.offsetWidth - 16) + 'px'; t.style.top = Math.max(16, Math.min(y - 20, innerHeight - t.offsetHeight - 92)) + 'px';
   },
   hands(L, Rt, item) {
     const h = (n, v) => `<div class="${v ? 'busy' : ''}"><i></i>${n}: ${esc(v || 'free')}</div>`;
-    $('hands').innerHTML = h('Left hand', L) + h('Right hand', Rt) + (item ? `<div class="it"><span>${esc(item)}</span><button data-x="1">${kbd('X')} Put away</button></div>` : '');
+    $('hands').innerHTML = h('Left hand', L) + h('Right hand', Rt) + (item ? `<div class="it"><span>${esc(item)}</span></div>` : '');
   },
+  /** The prompt for what you're doing: its main key large, the rest small. Only the latest one can be ended with Esc. */
   holds(list) {
-    $('holds').innerHTML = list.map((h, i) => `<div class="hold" data-h="${i}"><b>${esc(h.label)}</b>${h.html ?? ''}<div>${(h.keys ?? []).map(([k, t]) => `<button data-k="${esc(k)}">${kbd(k)} ${esc(t)}</button>`).join('')}${h.locked ? '' : `<button data-k="Q">${kbd('Q')} ${esc(h.endLabel ?? 'Let go')}</button>`}</div></div>`).join('');
+    const under = list.slice(0, -1).map((h) => h.label).filter(Boolean);
+    $('holds').innerHTML = (under.length ? `<div class="hold under"><b>${under.map(esc).join(' + ')}</b></div>` : '') + list.slice(-1).map((h) => {
+      const [main, ...more] = h.cue ? [h.cue, ...(h.keys ?? [])] : h.keys ?? [], fresh = h.fresh; h.fresh = false;
+      const b = ([k, t], c = '') => `<button class="${c}" data-k="${esc(k)}">${k.split(' ').map(kbd).join('')}${k === 'Space' ? '<i>or click</i>' : ''}<span>${esc(t)}</span></button>`;
+      const small = [...more, ...(h.extra ?? []), ...(h.locked ? [] : [['Esc', h.endLabel ?? 'Let go']])];
+      return `<div class="hold ${fresh ? 'new' : ''} ${ui.known(h) ? 'known' : ''}" data-h="${h.seq ?? 0}">${h.label ? `<b>${esc(h.label)}</b>` : ''}${h.html ?? ''}${main ? b(main, 'main') : ''}${h.next?.length ? `<div class="next">${h.next.map(([t, , on], n) => `<button data-n="${n}" class="${on ? 'on' : ''}">${kbd(n + 1)}<span>${esc(t)}</span></button>`).join('')}</div>` : ''}<div class="more">${small.map((x) => b(x)).join('')}</div></div>`;
+    }).join('');
   },
+  known: (h) => (h.used ?? 0) >= (h.id === 'cpr' ? 4 : 1),
+  /** The key stops pulsing once it's been used. */
+  learned(h) { $('holds').querySelector(`[data-h="${h.seq}"]`)?.classList.toggle('known', ui.known(h)); },
   dock(items, on) {
     $('dock').innerHTML = items.map(([k, t]) => `<button data-k="${k}" class="${on === k ? 'on' : ''}" title="${esc(t)}">${kbd(k)} <span>${esc(t)}</span></button>`).join('');
   },

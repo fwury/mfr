@@ -32,15 +32,17 @@ Target length: 5–10 minutes of play.
 - Laptop only, in 3D from the rescuer's own eyes
 - Every action has a key shown on screen, and can also be clicked
 - The cursor is hidden: moving the mouse turns your head, and a dot in the centre marks what you're pointing at. Click to act on it
-- In a list, press its number, or use the wheel and click. Q or right-click closes it
-- Esc shows the cursor. It also appears for the notebook and settings, which need typing or dragging. A setting switches to drag-to-look
+- **Options on screen:** whatever the dot is on lists its main options beside it, each with a number key. Click shows the rest. They list what's possible, never what's right.
+- **While you're holding something,** its prompt lists what you can do from there. With the head held still: jaw thrust, look in the mouth, watch the chest, feel the neck pulse, check the pupils, or hand over. These run together.
+- **Switching:** starting something new lets go of light holds (pulse, nail bed, open airway, mask). Holding the head, pressing on a wound, tying and compressions are only let go with Esc.
+- **Esc** undoes the latest thing: go back, close a list, stop, let go, or put an item away. With nothing left to undo, it pauses and opens the menu. The cursor appears for the menu and notebook. A setting switches to drag-to-look
 - **Centre:** the scene or patient
 - **Edges:** bag, phone, notebook, wristwatch, and the people present
 - No health bar, objective list, or highlighted "next" item
 
 ### Working on the body
-Click a body part to look closely, feel it, move clothing or use an item. For a survey, use **hands-on mode** (H).
-- Clothing hides findings until you move or cut it. Exposure affects warmth and privacy.
+Look at a body part and press a number to look closely, feel it, move clothing or press on it. For a survey, use **hands-on mode** (H).
+- Clothing hides findings until you move or cut it. Exposure affects warmth and privacy. Shears take off the whole piece: the shirt, one pant leg, or the whole skirt.
 - You get only what that action would reveal. Looking at a leg shows swelling; it doesn't reveal a missing pulse.
 - Findings are never written out. They are drawn on the body, heard, or felt through your hands, and you have to recognize them.
 - The only text is what people say, the AED's voice, and messages about the controls, such as "Your hands are full".
