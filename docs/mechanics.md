@@ -31,6 +31,9 @@ Target length: 5–10 minutes of play.
 ### Screen
 - Laptop only, in 3D from the rescuer's own eyes
 - Every action has a key shown on screen, and can also be clicked
+- The cursor is hidden: moving the mouse turns your head, and a dot in the centre marks what you're pointing at. Click to act on it
+- In a list, press its number, or use the wheel and click. Q or right-click closes it
+- Esc shows the cursor. It also appears for the notebook and settings, which need typing or dragging. A setting switches to drag-to-look
 - **Centre:** the scene or patient
 - **Edges:** bag, phone, notebook, wristwatch, and the people present
 - No health bar, objective list, or highlighted "next" item
@@ -44,7 +47,7 @@ Click a body part to look closely, feel it, move clothing or use an item. For a 
 
 ### Hands-on mode
 There is no button that does a survey. You run your hands over each part yourself.
-- Your hands follow the pointer. Click to press firmly; U slides them underneath, to reach the back or the back of the neck.
+- Your hands follow where you look. Click to press firmly; U slides them underneath, to reach the back or the back of the neck.
 - You can only touch what is within arm's reach, so you have to move along the body.
 - Move off the body and your hands lift, palms toward you, to check for blood.
 - Nothing shows which parts you've done or missed. The debrief will.

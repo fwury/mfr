@@ -10,7 +10,7 @@ export const ui = {
   /** rows: {label, note?, off?, on?, run} | {sec} | {text} | {html}. Rows get keys in order. */
   list(el, { title, sub, rows, back, close, tabs, tab }) {
     let k = 0; const keyed = [];
-    el.innerHTML = `<div class="hd">${back ? `<button class="x" data-a="back" aria-label="Back">${kbd('⌫')}</button>` : ''}<span>${esc(title)}${sub ? ` <small>${esc(sub)}</small>` : ''}</span><button class="x" data-a="close" aria-label="Close">${kbd('Esc')}</button></div>`
+    el.innerHTML = `<div class="hd">${back ? `<button class="x" data-a="back" aria-label="Back">${kbd('⌫')}</button>` : ''}<span>${esc(title)}${sub ? ` <small>${esc(sub)}</small>` : ''}</span><button class="x" data-a="close" aria-label="Close">${kbd('Q')}</button></div>`
       + (tabs ? `<div class="tabs">${tabs.map((t, i) => `<button data-t="${i}" class="${i === tab ? 'on' : ''}">${esc(t)}</button>`).join('')}${kbd('Tab')}</div>` : '')
       + rows.map((r) => {
         if (r.sec) return `<div class="sec">${esc(r.sec)}</div>`;
@@ -20,20 +20,28 @@ export const ui = {
         return `<button class="row ${r.off ? 'off' : ''} ${r.on ? 'on' : ''}" data-i="${keyed.length - 1}">${key ? kbd(key) : ''}<span>${esc(r.label)}</span>${r.note ? `<em>${esc(r.note)}</em>` : ''}</button>`;
       }).join('');
     el.hidden = false;
-    const p = { el, close, back, keyed, tabs, tab, onTab: null };
+    const was = ui.active, p = { el, close, back, keyed, tabs, tab, title, onTab: null, sel: was?.el === el && was.title === title ? was.sel : -1 };
     el.onclick = (e) => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.a === 'close') close(); else if (b.dataset.a === 'back') back();
       else if (b.dataset.t) p.onTab?.(+b.dataset.t);
       else if (b.dataset.i) keyed[+b.dataset.i].run();
     };
-    ui.active = p;
+    ui.active = p; ui.mark();
     return p;
   },
+  /** Mouse wheel: move the highlight through the open list. */
+  scroll(d) {
+    const p = ui.active; if (!p?.keyed.length) return false;
+    p.sel = p.sel < 0 ? (d > 0 ? 0 : p.keyed.length - 1) : Math.max(0, Math.min(p.keyed.length - 1, p.sel + d)); ui.mark(true); return true;
+  },
+  mark(show) { const p = ui.active; p?.el.querySelectorAll('.row').forEach((b) => { const on = +b.dataset.i === p.sel; b.classList.toggle('sel', on); if (on && show) b.scrollIntoView({ block: 'nearest' }); }); },
+  /** Click while the cursor is hidden: choose the highlighted row. */
+  choose() { const p = ui.active, r = p?.keyed[p.sel]; if (!r) return false; r.run(); return true; },
   /** Returns true if an open panel used the key. */
   key(k) {
     const p = ui.active; if (!p) return false;
-    if (k === 'Escape') { p.close(); return true; }
+    if (k === 'Escape' || (k === 'Q' && !p.typing)) { p.close(); return true; }
     if (k === 'Backspace' && p.back) { p.back(); return true; }
     if (k === 'Tab' && p.tabs) { p.onTab?.((p.tab + 1) % p.tabs.length); return true; }
     const r = p.keyed.find((r) => r.key === k);

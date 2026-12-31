@@ -20,7 +20,7 @@ const S = {
   t: START, running: false, events: [], notes: [], bag: Object.fromEntries(ITEMS.map((i) => [i.id, i.qty])), item: null,
   gloves: false, maskOn: false, exposed: {}, splints: {}, slings: {}, pads: [], aed: null, call: null, ems: null, holds: [], task: null, fast: false,
   blood: [0, 0], report: null, sel: null, panel: null, talkTo: 'patient', topic: null, headHeld: 0, pose: 'supine', ended: false,
-  set: { ems: 'timed', eta: 8, sens: 1, vol: 0.7, voice: false, quality: 'high' }, truth: false,
+  set: { look: 'free', ems: 'timed', eta: 8, sens: 1, vol: 0.7, voice: false, quality: 'high' }, truth: false,
 };
 let P = createPatient(), world, patient, npcs = [], medics = [], props = [], bagProp, handMesh = [], blanket = null;
 
@@ -177,7 +177,7 @@ function startHands(r) {
   if (free() < 1) return no('Your hands are full.');
   const go = () => {
     if (S.item) putAway(); hidePanels();
-    startHold({ id: 'hands', hands: free(), short: 'on the patient', label: 'Hands on', html: '<div>Move the pointer to run your hands over them. Click to press.</div>', endLabel: 'Stop', keys: [['U', 'Slide underneath']],
+    startHold({ id: 'hands', hands: free(), short: 'on the patient', label: 'Hands on', html: '<div>Look over the body to run your hands along it. Click to press.</div>', endLabel: 'Stop', keys: [['U', 'Slide underneath']],
       contact: null, secs: 0, press: 0, under: 0, sore: 0,
       key(d, k) { if (d && k === 'U' && this.touch && !this.under) { this.under = 1.3; this.underAt = this.touch; sfx.cloth(); } },
       pressNow() { if (!this.touch) return; this.press = 0.5; sfx.cloth(); log('press', `Pressed on the ${REGION_NAME[this.touch.region].toLowerCase()}`, { region: this.touch.region }); this.sore = 0; meet(this.touch.p, this.touch.region, 0.13, true); },
@@ -619,9 +619,9 @@ function openMove() {
 }
 function openNotes() {
   dropHands();
-  hidePanels(); S.panel = 'N'; const el = $('paper'), did = [...new Set(S.events.filter((e) => e.text && e.id !== 'answered').map((e) => e.text))].slice(-9).reverse();
+  S.lent = false; hidePanels(); S.panel = 'N'; const el = $('paper'), did = [...new Set(S.events.filter((e) => e.text && e.id !== 'answered').map((e) => e.text))].slice(-9).reverse();
   el.innerHTML = `<header><h2>Notebook</h2><button class="x" id="nc"><kbd>Esc</kbd></button></header>${S.notes.length ? `<ol>${S.notes.map((n) => `<li><b>${ui.esc(n.time)}</b><span>${ui.esc(n.text)}</span></li>`).join('')}</ol>` : '<p>Nothing written yet. Read the time off your watch.</p>'}<form id="nf"><input id="nt" placeholder="Time" aria-label="Time" autocomplete="off" value="${ui.esc(S.draft?.t ?? '')}"><input id="nx" placeholder="What you found or did" aria-label="Note" autocomplete="off" value="${ui.esc(S.draft?.x ?? '')}"><button class="add">Write</button></form>${did.length ? `<p>Fill in from what you’ve done:</p><div class="pick">${did.map((t) => `<button type="button">${ui.esc(t)}</button>`).join('')}</div>` : ''}`;
-  el.hidden = false; ui.dock(DOCK, 'N'); ui.active = { el, close: hidePanels, keyed: [] };
+  el.hidden = false; ui.dock(DOCK, 'N'); ui.active = { el, close: hidePanels, keyed: [], typing: true }; freeCursor();
   const keep = () => (S.draft = { t: $('nt').value, x: $('nx').value }); $('nf').oninput = keep; $('nc').onclick = () => hidePanels();
   el.querySelectorAll('.pick button').forEach((b) => (b.onclick = () => { $('nx').value = b.textContent; keep(); $('nt').focus(); }));
   $('nf').onsubmit = (e) => { e.preventDefault(); if (!$('nx').value.trim()) return $('nx').focus(); S.notes.push({ time: $('nt').value.trim() || '--:--', text: $('nx').value.trim(), at: S.t }); S.draft = null; sfx.write(); openNotes(); };
@@ -646,18 +646,19 @@ function openSettings() {
   show('O', { title: 'Settings', rows: [
     { sec: 'When paramedics arrive' }, rad('ems', 'timed', `${S.set.eta} minutes after 911 is called`), rad('ems', 'sequence', 'Only after the full sequence'),
     { text: 'Full sequence means scene, primary and secondary surveys, then ongoing care started. In cardiac arrest, it means CPR and the AED.' },
+    { sec: 'Mouse' }, rad('look', 'free', 'Move the mouse to look around'), rad('look', 'drag', 'Keep the cursor, drag to look around'),
     { sec: 'Graphics' }, rad('quality', 'high', 'High'), rad('quality', 'low', 'Faster, for older laptops'),
     { sec: 'Sound' }, { label: 'Spoken lines (basic browser voice)', note: S.set.voice ? 'on' : 'off', on: S.set.voice, run: () => { S.set.voice = !S.set.voice; apply(); openSettings(); } },
     { html: `<label class="set"><span>Volume</span><input type="range" id="sv" min="0" max="1" step=".05" value="${S.set.vol}"></label><label class="set"><span>Turning speed</span><input type="range" id="ss" min=".4" max="2" step=".1" value="${S.set.sens}"></label>` },
   ] });
-  $('sv').oninput = (e) => { S.set.vol = +e.target.value; apply(); }; $('ss').oninput = (e) => { S.set.sens = +e.target.value; apply(); };
+  freeCursor(); $('sv').oninput = (e) => { S.set.vol = +e.target.value; apply(); }; $('ss').oninput = (e) => { S.set.sens = +e.target.value; apply(); };
 }
 function apply() {
   audio.setVolume(S.set.vol); audio.setVoice(S.set.voice); const hi = S.set.quality === 'high';
   renderer.setPixelRatio(hi ? Math.min(devicePixelRatio, 2) : 0.8); if (world) world.sun.castShadow = hi; resize(true);
   try { localStorage.setItem('onscene.settings', JSON.stringify(S.set)); } catch {}
 }
-const HELP = [['W A S D', 'Walk'], ['Drag', 'Look around (or arrow keys)'], ['Click', 'Examine a body part, person or object'], ['1–9', 'Choose from a list'], ['H', 'Hands on: run your hands over the body'], ['Space', 'Press, tighten or breathe'], ['Q', 'Let go'], ['F', 'Hold to let time pass']];
+const HELP = [['W A S D', 'Walk'], ['Mouse', 'Look around (or arrow keys)'], ['Click', 'Examine what the dot is on'], ['1–9', 'Choose from a list (or wheel, then click)'], ['H', 'Hands on: run your hands over the body'], ['Space', 'Press, tighten or breathe'], ['Q', 'Let go, or close a list (or right-click)'], ['F', 'Hold to let time pass'], ['Esc', 'Show the cursor']];
 const helpHTML = () => HELP.map(([k, t]) => `<li><span>${/^W A/.test(k) ? k.split(' ').map((x) => `<kbd>${x}</kbd>`).join('') : `<kbd>${k}</kbd>`}</span><span>${t}</span></li>`).join('');
 const DOCK = [['H', 'Hands'], ['B', 'Bag'], ['T', 'Talk'], ['P', 'Phone'], ['N', 'Notebook'], ['M', 'Move'], ['C', 'Kneel'], ['K', 'Practice'], ['O', 'Settings']];
 const OPEN = { B: openBag, T: openTalk, P: openPhone, N: openNotes, M: openMove, K: openPractice, O: openSettings };
@@ -665,7 +666,7 @@ function show(id, o) {
   if ($('paper').hidden === false) $('paper').hidden = true; closeMenu(); S.panel = id; ui.dock(DOCK, id);
   const top = $('side').scrollTop, same = $('side').dataset.id === id; const p = ui.list($('side'), { ...o, close: () => hidePanels() }); $('side').dataset.id = id; if (same) $('side').scrollTop = top; return p;
 }
-function hidePanels(keepSel) { ui.hide($('side')); $('side').dataset.id = ''; $('paper').hidden = true; ui.active = null; S.panel = null; ui.dock(DOCK); if (!keepSel) closeMenu(); canvas.focus({ preventScroll: true }); }
+function hidePanels(keepSel) { ui.hide($('side')); $('side').dataset.id = ''; $('paper').hidden = true; ui.active = null; S.panel = null; ui.dock(DOCK); if (!keepSel) closeMenu(); canvas.focus({ preventScroll: true }); if (S.lent) lookFreely(); }
 
 const SITES = ['upperArm', 'forearm', 'thigh', 'shin'].flatMap((k) => [k + 'L', k + 'R']);
 function hidden() {
@@ -711,7 +712,7 @@ function openEnd() {
     { html: `<div class="txt">${S.events.filter((e) => e.text && e.id !== 'answered').map((e) => `${ui.timeS(e.t)}  ${ui.esc(e.text)}`).join('<br>') || 'Nothing yet.'}</div>` },
     { label: 'Send them away and keep practising', run: away },
   ] });
-  ui.active.close = away; $('side').querySelector('[data-a=close]').onclick = (e) => { e.stopPropagation(); away(); };
+  freeCursor(); ui.active.close = away; $('side').querySelector('[data-a=close]').onclick = (e) => { e.stopPropagation(); away(); };
 }
 function away() {
   medics.forEach((m) => m.h.dispose()); medics = []; S.ems = null; S.ended = false; S.call = null; S.events = []; hidePanels();
@@ -733,7 +734,7 @@ function interact(h) {
   { const m = getHold('hands'); if (m && (!h || h.type === 'region')) return m.pressNow(); }
   if (!h) { // click the ground to walk there
     if (!$('menu').hidden) return closeMenu();
-    const g = new V3(); if (ray.ray.intersectPlane(new THREE.Plane(new V3(0, 1, 0), 0), g) && g.length() < 9 && !busyHolds().length) { walk = { x: g.x, z: g.z }; focus = null; player.kneel = false; } return;
+    if (locked()) return; const g = new V3(); if (ray.ray.intersectPlane(new THREE.Plane(new V3(0, 1, 0), 0), g) && g.length() < 9 && !busyHolds().length) { walk = { x: g.x, z: g.z }; focus = null; player.kneel = false; } return;
   }
   if (h.type === 'region') return S.item && !S.holds.some((x) => x.id === 'tie') ? near(h.region, () => { S.sel = h.region; useItem(S.item, h.region); }) : selectRegion(h.region);
   if (h.type === 'npc') { S.talkTo = h.npc.id; return openTalk(); }
@@ -770,11 +771,40 @@ addEventListener('keydown', (e) => {
 });
 addEventListener('keyup', (e) => { const k = e.key === ' ' ? 'Space' : e.key.length === 1 ? e.key.toUpperCase() : e.key; keys.delete(k); if (k === 'F') S.fast = false; if (k === 'Space' && S.running) holdKey(k, false); });
 addEventListener('blur', () => { keys.clear(); S.fast = false; holdKey('Space', false); });
+/* Mouse look: the cursor is hidden and the mouse turns your head. If the browser refuses, dragging still works. */
+const locked = () => document.pointerLockElement === canvas;
+let releasing = false, refused = 0, ever = false; const deny = () => { if (!ever) refused++; };
+function lookFreely() {
+  S.lent = false; if (S.set.look !== 'free' || !S.running || locked() || refused > 1) return;
+  try { canvas.requestPointerLock()?.catch?.(deny); } catch { deny(); }
+}
+/** Lend the cursor back while a panel needs typing or dragging. */
+function freeCursor() { if (locked()) { releasing = true; document.exitPointerLock(); } if (S.set.look === 'free') S.lent = true; }
+document.addEventListener('pointerlockerror', deny);
+document.addEventListener('pointerlockchange', () => {
+  keys.clear(); if (locked()) { ever = true; releasing = false; if (S.lent) return freeCursor(); drag = null; mouse.x = innerWidth / 2; mouse.y = innerHeight / 2; return; }
+  if (!releasing && ui.active) hidePanels(); holdKey('Space', false); releasing = false; // the player pressed Esc
+});
+let clicking = false;
+document.addEventListener('mousemove', (e) => {
+  if (!locked() || Math.abs(e.movementX) > 400 || Math.abs(e.movementY) > 400) return;
+  if (Math.abs(e.movementX) + Math.abs(e.movementY) > 2) focus = null;
+  const k = 0.0021 * S.set.sens * (camera.fov / 62); player.yaw -= e.movementX * k; player.pitch = Math.max(-1.45, Math.min(1.1, player.pitch - e.movementY * k));
+});
+document.addEventListener('mousedown', (e) => {
+  if (!locked() || !S.running) return; e.preventDefault();
+  if (e.button === 2) { const p = ui.active; if (p) (p.back ?? p.close)(); else letGo(); return; }
+  if (e.button !== 0 || ui.choose()) return;
+  if (holdKey('Space', true)) { clicking = true; return; }
+  hover = pick(); interact(hover);
+});
+document.addEventListener('mouseup', () => { if (clicking) { clicking = false; holdKey('Space', false); } });
+addEventListener('wheel', (e) => { if (locked() && Math.abs(e.deltaY) > 3 && performance.now() - (S.wheelAt ?? 0) > 55) { S.wheelAt = performance.now(); ui.scroll(Math.sign(e.deltaY)); } }, { passive: true });
 let drag = null, pressing = false;
 addEventListener('pointerdown', () => (pressing = true), true); addEventListener('pointerup', () => setTimeout(() => (pressing = false), 60), true);
-canvas.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, moved: false }; canvas.setPointerCapture(e.pointerId); canvas.focus({ preventScroll: true }); });
+canvas.addEventListener('pointerdown', (e) => { if (locked()) return; if (S.set.look === 'free' && S.running && refused < 2) { if (ui.active) hidePanels(); return lookFreely(); } drag = { x: e.clientX, y: e.clientY, moved: false }; canvas.setPointerCapture(e.pointerId); canvas.focus({ preventScroll: true }); });
 canvas.addEventListener('pointermove', (e) => {
-  mouse.x = e.clientX; mouse.y = e.clientY; if (!drag) return;
+  if (locked()) return; mouse.x = e.clientX; mouse.y = e.clientY; if (!drag) return;
   const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (!drag.moved && Math.hypot(dx, dy) < 5) return;
   drag.moved = true; drag.x = e.clientX; drag.y = e.clientY; focus = null; canvas.classList.add('turn');
   player.yaw += dx * 0.0042 * S.set.sens; player.pitch = Math.max(-1.45, Math.min(1.1, player.pitch + dy * 0.0036 * S.set.sens));
@@ -869,8 +899,8 @@ function simulate(gdt, dt) {
 let last = 0, sec = 0;
 function frame(ms) {
   requestAnimationFrame(frame); if (manual) return;
-  const dt = Math.min(0.05, (ms - last) / 1000 || 0.016); adapt((ms - last) / 1000); last = ms;
-  tick(dt, ms); renderer.render(scene, camera);
+  let left = Math.min(0.6, (ms - last) / 1000 || 0.016); adapt((ms - last) / 1000); last = ms; // small steps, so the clock stays real-time on a slow laptop
+  for (; left > 0.001; left -= 0.05) tick(Math.min(0.05, left), ms); renderer.render(scene, camera);
 }
 let manual = false, slow = 0;
 /** Quietly lower the sharpness if the laptop can't keep up. */
@@ -890,14 +920,14 @@ function tick(dt, ms) {
   const lid = bagProp.group.userData.lid; lid.rotation.x += ((S.panel === 'B' ? -1.9 : 0) - lid.rotation.x) * Math.min(1, dt * 7);
   if (S.running) {
     hover = drag?.moved || T ? null : pick(); const by = getHold('hands'); const plain = by || (zoom && S.t < zoom.until); patient.setRegionGlow(plain ? null : hover?.region, !plain && S.sel && (T || !$('menu').hidden) ? S.sel : null); canvas.classList.toggle('hot', !!hover && !by); canvas.classList.toggle('touch', !!by?.touch);
-    const over = document.elementFromPoint?.(mouse.x, mouse.y) === canvas; ui.tip(mouse.x, mouse.y, hover && over && !drag && !(by && hover.type === 'region') ? (S.item && hover.type === 'region' ? `${ITEM_NAME[S.item]} → ${hover.name.toLowerCase()}` : hover.name) : null, 'E');
+    const lk = locked(), over = lk || document.elementFromPoint?.(mouse.x, mouse.y) === canvas; $('dot').hidden = !lk || !!by?.touch || !!T; $('dot').classList.toggle('on', !!hover); $('free').hidden = lk || S.set.look !== 'free' || refused > 1 || !!ui.active; ui.tip(mouse.x, mouse.y, hover && over && !drag && !(by && hover.type === 'region') ? (S.item && hover.type === 'region' ? `${ITEM_NAME[S.item]} → ${hover.name.toLowerCase()}` : hover.name) : null, 'E');
     ui.watch(S.t); placeMenu(); if (S.t - sec > 0.5) { sec = S.t; tickAED(); tickEMS(); if (S.panel === 'K' && !S.fast && !pressing) { const y = $('side').scrollTop; openPractice(); $('side').scrollTop = y; } }
   }
 }
 function resize(force) { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize);
 
-function begin() { S.running = true; $('start').hidden = true; $('hud').hidden = false; audio.start(); audio.setVolume(S.set.vol); drawHolds(); ui.dock(DOCK); canvas.focus(); say('Walk with W A S D. Drag to look around. Click the patient to begin.', null, '', 9000); }
+function begin() { S.running = true; $('start').hidden = true; $('hud').hidden = false; audio.start(); audio.setVolume(S.set.vol); drawHolds(); ui.dock(DOCK); canvas.focus(); lookFreely(); say(S.set.look === 'free' ? 'Move the mouse to look, walk with W A S D, and click the patient to begin.' : 'Walk with W A S D. Drag to look around. Click the patient to begin.', null, '', 9000); }
 $('go').onclick = begin; $('go').disabled = true; $('keys').innerHTML = helpHTML(); ui.init();
 try { Object.assign(S.set, JSON.parse(localStorage.getItem('onscene.settings') ?? '{}')); } catch {}
 setTimeout(async () => {
