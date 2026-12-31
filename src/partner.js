@@ -22,6 +22,7 @@ export const TASKS = {
   spo2: { group: 'Check', label: 'Put the oximeter on.', back: 'Oximeter going on.', secs: 12, needs: 'oxygen', region: 'handL', did: 'used the oximeter', report: (p) => { const o = oximeter(p); return o === null ? 'It won’t give me a steady reading.' : `Sat is ${o} percent${p.oxygen ? ` on ${p.oxygen.flow} litres` : ' on room air'}.`; } },
   pupils: { group: 'Check', label: 'Check their pupils with the penlight.', back: 'Checking pupils.', secs: 10, needs: ['bag', 'oxygen'], region: 'head', did: 'checked the pupils', report: (p) => { const s = signs(p).pupils; return s < 0.1 ? 'Both about two millimetres. They barely react.' : s > 0.7 ? 'Both wide, about seven millimetres. No reaction.' : 'Both about four millimetres, and they react.'; } },
   head: { group: 'Hold', label: 'Hold their head still.', keep: true, busy: 'I’ve got the head' },
+  roll: { group: 'Hold', label: 'Help me log roll them, to look at the back.', keep: true, busy: 'I’m holding them on their side' },
   press: { group: 'Hold', label: 'Take over the pressure here.', keep: true, busy: 'I’m holding pressure' },
   seal: { group: 'Hold', label: 'Hold the mask on while I squeeze the bag.', back: 'I’ve got the seal.', keep: true, flat: true, needs: 'oxygen', region: 'face', busy: 'I’m holding the mask', did: 'held the mask seal' },
   cpr: { group: 'Treat', label: 'Start compressions.', back: 'Starting compressions.', keep: true, flat: true, region: 'chest', busy: 'I’m on compressions', did: 'started compressions' },

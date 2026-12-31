@@ -1,5 +1,6 @@
 // Marking a call: what was wrong, what was done and when, and whether the handover was true. No graphics, so it can be tested on its own.
 // Every rule here comes from docs/scope.md; the number after § is its section. Time limits are this game's own.
+import { SAID } from './lungs.js';
 import { signs, bloodPressure, temperature, palpated, HEAD_TO_TOE, RAPID } from './sim.js';
 import { CONDITIONS } from './situations.js';
 import { RIGHT } from './treat.js';
@@ -192,7 +193,7 @@ const CARE = {
 };
 const HARM = {
   drink: ['Gave a drink', 'Nothing by mouth for this patient.', 8, (l) => l.first('drink')],
-  moved: ['Moved them without needing to', 'It can make the injury worse.', 14, (l) => l.first('move')],
+  moved: ['Moved them without needing to', 'It can make the injury worse.', 14, (l) => l.first('move', (e) => !e.roll)],
   pulled: ['Pulled out the object', 'It can start heavy bleeding and more damage.', 9, (l) => l.first('pull')],
   pressEye: ['Pressed on the eye', 'Any pressure can damage it.', 9, (l) => l.first('pressure', (e) => e.region === 'face') ?? l.first('bandage', (e) => e.region === 'face' && e.tension > 0.5)],
   pressMark: ['Pressed or rubbed frozen skin', 'It tears the tissue.', 12, (l) => l.first('pressure', (e) => e.region === l.site)],
@@ -270,6 +271,7 @@ export function mark(c) {
   if (breathing) { const b = l.all('breath', (e) => e.good !== false), n = b.length, span = n ? l.end - b[0].t : 0; add('treatment', 'Kept giving breaths, about one every 5 seconds', 'They can’t breathe enough on their own, so stopping means their heart stops too.', 7, n && n >= span / 9 ? true : null, 9999, 6); }
   if (dead && l.mfr) add('treatment', 'Gave high-flow oxygen with the breaths', 'Cardiac arrest needs 10 to 15 litres.', 7, l.after(l.arrestAt).find((e) => e.id === 'oxygen' && e.device === 'bvm' && e.flow >= 10) ?? l.first('oxygen', (e) => e.flow >= 10), 360, 2, l.arrestAt);
   if (l.first('tourniquet')) { const at = l.first('tourniquet'); add('treatment', 'Wrote the time on the tourniquet', 'The hospital needs to know how long it’s been on.', 8, l.first('tourniquetTime'), 120, 2, at.t); }
+  if (!l.mfr && K.spine) { const e = l.first('move', (e) => /side|recovery/.test(e.text) && e.s?.loc === 'A' && !(e.s.o2 < 90)); if (e) { const it = add('treatment', 'Rolled a possible spinal injury onto their side while they were alert', 'Keep them still. Rolling someone to check the back is for responders, with help.', 10, null, 9999, 3); it.harm = true; it.at = e.t; } }
   if (l.mfr) for (const [label, why, src, find, w] of MISUSE) { const e = find(l); if (e) { const it = add('treatment', label, why, src, null, 9999, w); it.harm = true; it.at = e.t; } }
   for (const k of K.avoid ?? []) { const [label, why, src, find] = HARM[k], e = find(l); if (e) { const it = add('treatment', label, why, src, null, 9999, 3); it.harm = true; it.at = e.t; } }
 
@@ -349,6 +351,7 @@ export function gradeHandover(f, c, now) {
   row('Breathing', f.breathing, `${now.rr} a minute`, near(num(f.breathing), reads('breathing', (s) => s.rr), 4), 1, counted('breathing') || num(f.breathing) === 0); row('Pulse', f.pulse, now.arrest ? 'None' : `${now.hr} a minute`, near(num(f.pulse), reads('pulse', (s) => s.hr), (x) => Math.max(8, x * 0.12)), 1, counted('pulse') || num(f.pulse) === 0);
   row('Skin', SKIN[f.skin] ?? f.skin, SKIN[now.skin], f.skin === now.skin || (/pale/.test(f.skin) && /pale/.test(now.skin)) || (/hot|flushed/.test(f.skin) && /hot|flushed/.test(now.skin)) || (f.skin === 'normal' && now.skin === 'wet'), 1);
   if (l.mfr) { const b = `${f.bp ?? ''}`.match(/(\d{2,3})\D+(\d{2,3})/); row('Blood pressure', b ? `${b[1]}/${b[2]}` : f.bp, now.bp ? now.bp.join('/') : 'None', b && near(+b[1], reads('bp', (s) => s.bp?.[0]), 14), 1, counted('bp')); row('SpO₂', f.spo2, `${now.o2}%`, near(num(f.spo2), reads('spo2', (s) => s.o2), 3), 1, counted('spo2')); if (!none(f.temp)) row('Temperature', f.temp, `${now.temp.toFixed(1)} °C`, near(num(f.temp), reads('temp', (s) => s.temp), 0.4), 1, counted('temp')); }
+  if (c.lungs && !none(f.lungs)) { const said = unk(f.lungs) ? [] : f.lungs, name = (a) => a.map((k) => SAID[k]).join(', '), sides = new Set(l.all('listen').map((e) => e.side)); row('Lung sounds', unk(f.lungs) ? f.lungs : name(said), name(c.lungs), said.length && said.every((k) => c.lungs.includes(k)), 1, sides.size > 1); } // only with the extra on, and only if you mentioned them
   const did = GIVEN.filter(([, , ids]) => l.ev.some((e) => ids.includes(e.id) || (e.id === 'partner' && ids.includes(e.task)))).map((g) => g[0]), said = f.given ?? [], name = (a) => a.map((k) => GIVEN.find((g) => g[0] === k)?.[1] ?? k).join(', '); row('Treatment', said.includes('none') ? 'Nothing given' : name(said), name(did) || 'Nothing given', said.includes('none') ? !did.length : said.every((k) => did.includes(k)) && did.filter((k) => !said.includes(k)).length <= Math.floor(did.length / 3), 2);
   if (l.sit.base.loc === 'A' && !l.sit.mute && !l.sit.arrest) for (const [k, label, id] of [['allergies', 'Allergies', 'sampleA'], ['medications', 'Medications', 'sampleM'], ['history', 'Medical history', 'sampleP']]) row(label, f[k], l.sit.facts[k], matches(f[k], l.sit.facts[k]), 1, !!l.first(id));
   const val = { right: 1, unknown: 0.25, missing: 0, unchecked: -0.5, wrong: -1 }, of = rows.reduce((n, r) => n + r.w, 0), got = rows.reduce((n, r) => n + r.w * val[r.state], 0);
@@ -356,7 +359,7 @@ export function gradeHandover(f, c, now) {
 }
 
 /* ---------- handing over out loud ---------- */
-export function handoverPrompt({ said, before = [], asked, mfr }) {
+export function handoverPrompt({ said, before = [], asked, mfr, lungs }) {
   return `You are an Ontario paramedic arriving at a scene, in a first aid training simulator. A St. John Ambulance ${mfr ? 'medical first responder' : 'first aider'} is handing a patient over to you out loud, through speech recognition, so allow for misheard words.
 Write down only what they actually said. Never guess, correct, or fill in anything they left out.
 ${before.length ? `\nEARLIER IN THIS HANDOVER:\n${before.join('\n')}\n` : ''}
@@ -365,7 +368,7 @@ THEY NOW SAY: “${said}”
 Reply with only this JSON. Leave out a field that wasn't mentioned in any part of the handover. If they said they didn't check or don't know something, put "unknown".
 {"say":"${asked ? 'a brief thanks; you are taking over now, no question' : 'one short follow-up question about something important they left out, or a brief thanks if nothing is missing'}","done":${asked ? 'true' : 'true if you asked nothing, otherwise false'},
 "age":number,"when":"when it started or what time","mech":"one of ${Object.keys(MECHANISMS).join(', ')}","injuries":[any of ${PARTS.map((p) => `"${p}"`).join(', ')}],
-"response":"A alert, V voice, P pain or U unresponsive: just the letter","breathing":breaths a minute, 0 if not breathing,"pulse":beats a minute, 0 if none,"skin":"one of ${Object.keys(SKIN).join(', ')}","bp":"120/80","spo2":number,"temp":number,
+"response":"A alert, V voice, P pain or U unresponsive: just the letter","breathing":breaths a minute, 0 if not breathing,"pulse":beats a minute, 0 if none,"skin":"one of ${Object.keys(SKIN).join(', ')}","bp":"120/80","spo2":number,"temp":number,${lungs ? `"lungs":[any of ${Object.entries(SAID).map(([k, v]) => `"${k}" (${v.toLowerCase()})`).join(', ')}],` : ''}
 "given":[any of ${GIVEN.map((g) => `"${g[0]}"`).join(', ')}, or "none" if they said nothing was given],"allergies":"their words","medications":"their words","history":"their words"}
 Never comment on whether they are right, and never suggest a diagnosis.`;
 }
@@ -374,5 +377,6 @@ export function readHandover(text) {
   const f = {}, keep = (k, ok) => { const v = j[k]; if (v === 'unknown' || (v !== undefined && v !== null && v !== '' && ok(v))) f[k] = v; }, str = (v) => typeof v === 'string', num = (v) => Number.isFinite(+v);
   keep('age', num); keep('when', str); keep('mech', (v) => v in MECHANISMS); keep('response', (v) => v in RESPONSE); keep('breathing', num); keep('pulse', num); keep('skin', (v) => v in SKIN); keep('bp', (v) => /\d/.test(v)); keep('spo2', num); keep('temp', num); for (const k of ['allergies', 'medications', 'history']) keep(k, str);
   if (Array.isArray(j.injuries)) f.injuries = j.injuries.filter((x) => PARTS.includes(x)); if (Array.isArray(j.given)) f.given = j.given.filter((x) => x === 'none' || GIVEN.some((g) => g[0] === x));
+  if (Array.isArray(j.lungs)) f.lungs = j.lungs.filter((x) => x in SAID);
   return { fields: f, say: str(j.say) ? j.say.slice(0, 200) : 'Thanks. We’ll take it from here.', done: j.done !== false };
 }
