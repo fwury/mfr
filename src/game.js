@@ -8,7 +8,7 @@ import { ITEMS, ITEM_NAME, REGION_NAME, TALK } from './data.js';
 import { ui } from './ui.js';
 import * as audio from './audio.js';
 import * as V from './voice.js';
-import { scenePrompt, callPrompt, COVERS } from './talk.js';
+import { scenePrompt, callPrompt, COVERS, noteCall, wrapUp, asksBack } from './talk.js';
 const { voice } = V;
 const { sfx } = audio, $ = ui.$, V3 = THREE.Vector3;
 
@@ -583,7 +583,7 @@ function deliver() {
 let jolt = 0;
 
 /* ================= talking ================= */
-function patientSays(t) { say(t, 'Patient'); audio.speak(t, 1.0, 'patient'); log('answered', 'The patient answered'); patient.talk = 0.5 + t.length * 0.05; }
+function patientSays(t) { say(t, 'Patient'); const heard = audio.speak(t, 1.0, 'patient'); log('answered', 'The patient answered'); patient.talk = 0.5 + t.length * 0.05; return heard; }
 const firstName = () => patient.person.name.split(' ')[0], partName = (x) => REGION_NAME[x.region].toLowerCase();
 const STORY = {
   story: () => (P.wound ? 'I fell on some broken glass.' : P.injury ? 'I tripped and came down hard.' : 'Nothing, really. I’m here so you can practise.'),
@@ -611,20 +611,35 @@ function speakLine(l) {
 /* ================= speaking out loud ================= */
 /** voice, type or list: what the player chose, as far as this page allows it. */
 const talkMode = () => (!voice.ai || S.set.talk === 'list' ? 'list' : S.set.talk === 'voice' && voice.mic ? 'voice' : 'type');
-const mic = { on: null, busy: 0 };
-function talk(kind) {
-  if (mic.on) { const same = mic.on.kind === kind; if (mic.on.typed) return; if (same) return V.finish(); V.cancel(); }
-  const n = kind === 'people' && hover?.type === 'npc' ? hover.npc : null, m = (mic.on = { kind, at: S.t, down: performance.now(), text: '', to: kind === '911' ? '911' : n ? nName(n) : 'the patient', look: n ? n.id : 'patient', typed: talkMode() === 'type' });
+const mic = { on: null, busy: 0, wait: null, turns: 0 };
+/** kind: 'people' or '911'. auto: the question this answers, when the microphone opens by itself. */
+function talk(kind, auto) {
+  if (auto && mic.on) return;
+  if (mic.on) { const same = mic.on.kind === kind; if (mic.on.typed) return; if (same && mic.on.auto && !mic.on.text) { mic.on.down = performance.now(); return; } if (same) return V.finish(); V.cancel(); } // it may have just opened by itself: keep listening
+  const w = auto ?? (mic.wait?.kind === kind ? mic.wait : null); mic.wait = null; if (!w) mic.turns = 0;
+  const n = kind === 'people' ? (!auto && hover?.type === 'npc' ? hover.npc : npcs.find((x) => x.id === w?.look)) : null, m = (mic.on = { kind, at: S.t, down: performance.now(), text: '', to: kind === '911' ? '911' : n ? nName(n) : 'the patient', look: n ? n.id : 'patient', typed: talkMode() === 'type', question: w?.question, auto: !!auto });
   if (S.intro) { S.intro = 0; drawHolds(); }
   if (m.typed) return drawMic();
   if (!voice.allowed) freeCursor(); // the browser is about to ask
-  V.listen({ ready() { m.ready = true; drawMic(); if (S.lent) lookFreely(); }, update(t) { m.text = t; drawMic(); },
-    done(t) { mic.on = null; drawMic(); t ? send(m, t) : no('Nothing was heard. Try again.'); },
-    fail(why) { mic.on = null; drawMic(); if (S.lent) lookFreely(); if (why === 'hidden' || why === 'stopped') return; if (!voice.mic) { no('The microphone isn’t available here, so type instead.'); return talk(kind); } no(why === 'dismissed' ? 'The microphone wasn’t allowed yet. Try again to be asked.' : 'The microphone didn’t work just now. Try again.'); } });
+  V.listen({ patience: auto ? 7000 : 9000, ready() { m.ready = true; drawMic(); if (S.lent && !ui.active) lookFreely(); }, update(t) { m.text = t; drawMic(); },
+    done(t) { mic.on = null; drawMic(); t ? send(m, t) : auto || no('Nothing was heard. Try again.'); },
+    fail(why) { mic.on = null; drawMic(); if (S.lent && !ui.active) lookFreely(); if (auto && voice.mic && why !== 'hidden') return holdFor(auto, why === 'no_gesture' && !auto.pressed); if (why === 'hidden' || why === 'stopped') return; if (!voice.mic) { no('The microphone isn’t available here, so type instead.'); return talk(kind); } no(why === 'dismissed' ? 'The microphone wasn’t allowed yet. Try again to be asked.' : 'The microphone didn’t work just now. Try again.'); } });
   drawMic();
 }
-function hush() { if (!mic.on) return false; if (!mic.on.typed) V.cancel(); mic.on = null; drawMic(); canvas.focus({ preventScroll: true }); return true; }
-function drawMic() { ui.mic(mic.on, mic.busy, mic.on?.typed && ((t) => { const m = mic.on; mic.on = null; drawMic(); canvas.focus({ preventScroll: true }); if (t) send(m, t); })); }
+/** Someone asked you something: once they've finished speaking, listen for your answer. */
+function awaitAnswer(kind, look, to, question, heard) {
+  const w = (mic.wait = { kind, look, to, question });
+  heard.then(() => { if (mic.wait !== w || S.ended) return; talkMode() === 'voice' ? talk(kind, w) : holdFor(w); });
+}
+/** The browser may only open the microphone on a key press. Then your next key or click does it, whatever else that key does. */
+function holdFor(w, armed) { mic.wait = Object.assign(w, { shown: true, armed }); drawMic(); setTimeout(() => { if (mic.wait === w) { mic.wait = null; drawMic(); } }, 12000); }
+function answerNow(e) {
+  const w = mic.wait; if (!w?.armed || !e.isTrusted || e.repeat || e.ctrlKey || e.metaKey || e.altKey || /INPUT/.test(e.target.tagName) || /^(escape|shift|control|alt|meta|capslock|t|p|x)$/i.test(e.key ?? '')) return;
+  w.pressed = true; talk(w.kind, w);
+}
+addEventListener('keydown', answerNow, true); addEventListener('pointerdown', answerNow, true);
+function hush() { if (!mic.on) { const shown = mic.wait?.shown; mic.wait = null; if (shown) drawMic(); return !!shown; } if (!mic.on.typed) V.cancel(); mic.on = null; drawMic(); canvas.focus({ preventScroll: true }); return true; }
+function drawMic() { ui.mic(mic.on, mic.busy, mic.on?.typed && ((t) => { const m = mic.on; mic.on = null; drawMic(); canvas.focus({ preventScroll: true }); if (t) send(m, t); }), mic.wait?.shown && mic.wait); }
 const JOB = { call: 'on the phone with 911', aed: 'away, fetching the AED', head: 'kneeling and holding the patient’s head', press: 'kneeling and pressing on the wound' };
 function patientFacts() {
   if (P.loc !== 'A' || P.arrest) return [];
@@ -633,25 +648,29 @@ function patientFacts() {
 const sawWhat = () => (P.wound ? 'I heard glass break, then they were on the ground.' : P.injury ? 'They tripped on the edge and went down hard.' : 'No, they were just lying there when I got here.');
 /** Your words go to Claude, which answers as the person you meant and notes what you covered. */
 async function send(m, said) {
-  const now = P, c = S.call, chat = S.chat.slice(-14), quote = `Said: “${said}”`, call = m.kind === '911';
+  const now = P, c = S.call, chat = S.chat.slice(-14), quote = `Said: “${said}”`, call = m.kind === '911', turns = mic.turns, turn = (mic.turn = {}), closing = call && wrapUp(c);
   say(said, call ? 'You, to 911' : 'You'); mic.busy++; drawMic();
   const hands = S.holds.filter((h) => h.hands).map((h) => h.label.toLowerCase()).join(', ') || 'free', p = patient.person;
-  const prompt = call ? callPrompt({ known: { ambulance: c?.told?.svc, location: c?.told?.loc, sent: c?.sent }, reports: c?.reports ?? [], chat, said })
-    : scenePrompt({ said, chat, hands, lookingAt: m.look, aed: S.aed ? 'already here, beside the patient' : npcs.some((n) => n.job?.type === 'aed') ? 'someone is fetching it' : 'there is one on the wall in the community hall, and the bystanders know that',
+  const prompt = call ? callPrompt({ ...c, chat, said })
+    : scenePrompt({ said, chat, hands, enough: turns >= 2, lookingAt: m.look, aed: S.aed ? 'already here, beside the patient' : npcs.some((n) => n.job?.type === 'aed') ? 'someone is fetching it' : 'there is one on the wall in the community hall, and the bystanders know that',
       patient: { name: p.name, age: p.age, sex: p.sex, loc: P.arrest ? 'U' : P.loc, facts: patientFacts() }, people: npcs.map((n) => ({ id: n.id, look: n.short, name: n.real, doing: JOB[n.job?.type] ?? 'standing nearby, watching', saw: sawWhat() })) });
-  let who = null;
+  let who = null, heard = null;
   const reply = (r) => {
     if (P !== now || (call && S.call !== c)) return; who = r.who; if (!r.say || !who) return;
-    if (call) return disp(r.say);
-    if (who === 'patient') { if (P.arrest || !/[AV]/.test(P.loc)) return; if (P.loc === 'A') return patientSays(r.say); patient.lidHold = S.t + 2.6; audio.speak(r.say, 1, 'patient'); return say(r.say, 'Patient'); }
-    const n = npcs.find((x) => x.id === who); if (n) npcSay(n, r.say);
+    if (call) return (heard = disp(r.say));
+    if (who === 'patient') { if (P.arrest || !/[AV]/.test(P.loc)) return; if (P.loc === 'A') return (heard = patientSays(r.say)); patient.lidHold = S.t + 2.6; audio.speak(r.say, 1, 'patient'); return say(r.say, 'Patient'); }
+    const n = npcs.find((x) => x.id === who); if (n) heard = npcSay(n, r.say);
   };
   try {
     if (!call && P.loc === 'V' && !P.arrest) patient.lidHold = S.t + 2.4;
-    const r = await V.ask(prompt, reply); if (P === now && (!call || S.call === c)) (call ? heardBy911 : carryOut)(r, m, quote);
+    const r = await V.ask(prompt, reply); if (P === now && (!call || S.call === c)) {
+      if (call) return heardBy911(r, m, closing, heard);
+      carryOut(r, m, quote); const n = npcs.find((x) => x.id === who);
+      if (heard && turns < 2 && asksBack(r.say) && mic.turn === turn && !mic.on) { mic.turns = turns + 1; awaitAnswer('people', who, n ? nName(n) : 'the patient', r.say, heard); }
+    }
   } catch (e) {
     if (!voice.ai) { no('Claude isn’t available, so pick from a list instead.'); (call ? openPhone : openTalk)(); } else no(e?.code === 'rate_limited' ? (e.reason === 'usage_limit' ? 'You’ve reached your Claude usage limit for now. Choose “Pick from a list” in Settings to keep going.' : 'That was a lot of talking at once. Wait a moment, then try again.') : 'They didn’t catch that. Say it again.');
-  } finally { mic.busy--; drawMic(); if (S.lent && !ui.active) lookFreely(); }
+  } finally { mic.busy--; drawMic(); if (S.lent && !ui.active && !mic.on) lookFreely(); }
 }
 function carryOut(r, m, quote) {
   const has = (t) => r.tags.includes(t), n = npcs.find((x) => x.id === r.who), t = m.at;
@@ -669,21 +688,24 @@ function carryOut(r, m, quote) {
   else if (has('pressHere') && getHold('pressure')) give(n, { type: 'press', region: getHold('pressure').region, take: 'pressure' });
   else if (has('stop')) give(n, null);
 }
-function heardBy911(r, m, quote) {
-  const c = S.call; if (r.tags.includes('ambulance')) c.told.svc = true; if (r.tags.includes('location')) c.told.loc = true;
+function heardBy911(r, m, closing, heard) {
+  const c = S.call, over = noteCall(c, r, closing);
   for (const f of r.reports) { c.reports.push(f); log('report', `Told 911: ${f}`, { claim: f, t: m.at }); }
   if (c.told.svc && c.told.loc && !c.sent) { c.sent = S.t; log('911', 'Called 911', { t: m.at }); }
-  if (r.tags.includes('hangup')) hangUp();
+  const asks = r.say.includes('?'); if (!heard) return;
+  if (over) { if (asks) heard = heard.then(() => c.live && S.call === c ? disp('Paramedics are on the way. Call us back if anything changes.') : null); heard.then(() => S.call === c && mic.on?.kind !== '911' && hangUp()); }
+  else if (asks && c.live && !mic.on) awaitAnswer('911', null, 'the dispatcher', r.say, heard);
 }
 function dial() {
-  const c = S.call ?? {}; sfx.dial(); const call = (S.call = { ...c, live: true, told: c.told ?? {}, reports: c.reports ?? [] }); log('dial', 'Dialled 911'); dock(S.panel);
-  setTimeout(() => S.call === call && call.live && disp(c.sent ? '911. Do you have an update?' : '911. Do you need police, fire or ambulance?'), 1100);
+  const c = S.call ?? {}; sfx.dial(); const call = (S.call = { ...c, live: true, told: c.told ?? {}, reports: c.reports ?? [], update: !!c.sent, asked: 0 }); log('dial', 'Dialled 911'); dock(S.panel);
+  const q = c.sent ? '911. Do you have an update?' : '911. Do you need police, fire or ambulance?';
+  setTimeout(() => { if (S.call !== call || !call.live) return; const heard = disp(q); if (talkMode() !== 'list' && !mic.on) awaitAnswer('911', null, 'the dispatcher', q, heard); }, 1100);
 }
-function hangUp() { if (!S.call?.live) return; S.call.live = false; log('hangup', 'Hung up'); say('Call ended.', null, '', 1800); dock(S.panel); }
+function hangUp() { if (!S.call?.live) return; S.call.live = false; if ((mic.on ?? mic.wait)?.kind === '911') hush(); log('hangup', 'Hung up'); say('Call ended.', null, '', 1800); dock(S.panel); }
 
 /* ================= bystanders ================= */
 const nName = (n) => (n.known ? n.real : n.short);
-function npcSay(n, t) { say(t, nName(n)); audio.speak(t, n.pitch, n.id); n.h.talk = 1.2; }
+function npcSay(n, t) { say(t, nName(n)); n.h.talk = 1.2; return audio.speak(t, n.pitch, n.id); }
 function npcRows(n) {
   const you = (t) => { say(t, 'You'); }, r = [];
   const add = (label, run) => r.push({ label, run: () => { you(label.replace(/^Show them first, then: /, '')); hidePanels(); setTimeout(run, 1300); } });
@@ -763,7 +785,7 @@ function openReport() {
   if (!q.kind) return o('Injury', REPORT.Injury.map((k) => ({ label: k, run: () => { S.report = { topic: 'Injury', kind: k }; openReport(); } })));
   o(`${q.kind}: where?`, PARTS.map((w) => ({ label: w[0].toUpperCase() + w.slice(1), run: tell(`${q.kind.toLowerCase()}, ${w}`, `${INJURY_LINE[q.kind]} the ${w}.`) })));
 }
-const disp = (t) => { say(t, 'Dispatcher'); audio.speak(t, 0.9, '911'); };
+const disp = (t) => { say(t, 'Dispatcher'); return audio.speak(t, 0.9, '911'); };
 function openMove() {
   const m = (label, play, game, fn) => ({ label, run: () => { hidePanels(); near('chest', () => task(label, play, game, 2, fn)); } });
   const pose = (name, p) => { S.pose = name; patient.over = {}; patient.setPose(p); if (S.covered) { S.covered = false; drape(); } log('move', `Moved the patient: ${name}`); };
@@ -924,7 +946,7 @@ function escape(by = 'key') {
   if (S.item) return putAway(); openPause();
 }
 function openPause() {
-  V.quiet();
+  V.quiet(); mic.wait = null; drawMic();
   show('Esc', { title: 'Paused', rows: [
     { label: 'Keep going', run: () => hidePanels() },
     { label: 'Practice patient', note: 'K', run: openPractice }, { label: 'Settings', note: 'O', run: openSettings },
@@ -941,7 +963,7 @@ function command(k) {
   if (k === 'C') { player.kneel = !player.kneel; walk = null; return; }
   if (k === 'Esc') return openPause(); if (k === 'E') return interact(hover);
   if (k === 'X' && S.call?.live) return hangUp();
-  if (talkMode() !== 'list' && !S.panel && !S.task) { if (k === 'T') return talk('people'); if (k === 'P') return S.call?.live ? talk('911') : dial(); }
+  if (talkMode() !== 'list' && (mic.on || mic.wait || (!S.panel && !S.task))) { if (k === 'T') return talk('people'); if (k === 'P') return S.call?.live ? talk('911') : dial(); }
   if (OPEN[k]) return S.panel === k ? hidePanels() : S.task ? null : OPEN[k]();
 }
 addEventListener('keydown', (e) => {

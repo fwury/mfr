@@ -11,17 +11,18 @@ export function init(changed) {
   use('sample', (x) => (voice.ai = x)); use('tts', (x) => (voice.tts = x));
   use('dictation', (d) => {
     voice.mic = d;
-    d.onPartial(({ text }) => { if (!cur) return; guess = text; if (text) wait(9000); cur.update(heard + guess); });
-    d.onFinal(({ text }) => { if (!cur) return; heard += text; guess = ''; cur.update(heard); wait(1500); });
+    d.onPartial(({ text }) => { if (!cur?.began) return; guess = text; if (text) wait(9000); cur.update(heard + guess); });
+    d.onFinal(({ text }) => { if (!cur?.began) return; heard += text; guess = ''; cur.update(heard); wait(1500); });
     d.onState(({ state, reason }) => {
-      if (!cur) return; if (state === 'listening') { allow(); cur.ready(); wait(9000); }
-      if (state === 'idle' && !cur.ending) reason === 'viewer_stopped' || reason === 'time_limit' ? finish() : drop(reason);
+      if (!cur) return; if (state === 'starting' || state === 'listening') cur.began = true; if (!cur.began) return; // still closing the last one
+      if (state === 'listening') { allow(); cur.ready(); wait(cur.patience ?? 9000); }
+      if (state === 'idle' && !cur.ending && reason !== 'stopped') reason === 'viewer_stopped' || reason === 'time_limit' ? finish() : drop(reason);
     });
   });
 }
 const wait = (ms) => { clearTimeout(timer); timer = setTimeout(finish, ms); };
 function drop(reason) { clearTimeout(timer); const c = cur; cur = null; voice.listening = false; c?.fail(reason); }
-/** Start listening. Must be called straight from a key press or click. on: {ready, update(text), done(text), fail(reason)} */
+/** Start listening. Must be called straight from a key press or click. on: {ready, update(text), done(text), fail(reason), patience: ms to wait for the first word} */
 export function listen(on) {
   heard = guess = ''; cur = on; voice.listening = true; quiet();
   voice.mic.start({ language: 'en' }).catch((e) => { if (cur === on) { if (/not_granted|unavailable/.test(e?.code)) voice.mic = null; drop(e?.code ?? 'upstream_error'); } });
@@ -45,11 +46,10 @@ export async function ask(prompt, onReply) {
     throw e;
   }
 }
-/** Say a line in someone's own voice. Returns false if there are no Claude voices here. */
+/** Say a line in someone's own voice. Resolves when it has been heard. Returns null if there are no Claude voices here. */
 export function speak(text, who) {
-  if (!voice.tts) return voice.tts === false; // turned off by the player: stay quiet
-  voice.tts.add([{ text, voice: VOICES[who] ?? 'buttery', language: 'en', ...(who === 'aed' && { rate: 0.95 }) }]).catch((e) => { if (e?.code === 'not_granted') voice.tts = false; });
-  return true;
+  if (!voice.tts) return voice.tts === false ? Promise.reject() : null; // turned off by the player: stay quiet
+  return voice.tts.add([{ text, voice: VOICES[who] ?? 'buttery', language: 'en', ...(who === 'aed' && { rate: 0.95 }) }]).catch((e) => { if (e?.code === 'not_granted') voice.tts = false; if (e?.code !== 'stopped') throw e; });
 }
 export const quiet = () => { if (voice.tts) voice.tts.stop().catch(() => {}); };
 /** From the start screen: ask for the microphone and Claude before the cursor is hidden. */

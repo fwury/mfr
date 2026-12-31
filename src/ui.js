@@ -3,6 +3,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '='];
 const kbd = (k) => `<kbd>${esc(k)}</kbd>`;
+const cap = (t) => t[0].toUpperCase() + t.slice(1);
 const pad = (n) => String(n).padStart(2, '0');
 
 export const ui = {
@@ -62,15 +63,16 @@ export const ui = {
     t.style.left = Math.min(x + 44, innerWidth - t.offsetWidth - 16) + 'px'; t.style.top = Math.max(16, Math.min(y - 20, innerHeight - t.offsetHeight - 92)) + 'px';
   },
   /** What you're saying, as it's heard, or a box to type it in. */
-  mic(m, busy, typed) {
-    const el = $('mic'), key = m?.kind === '911' ? 'P' : 'T'; el.hidden = !m && !busy; el.className = 'glass' + (m ? (m.ready ? ' live' : '') : ' busy');
+  mic(m, busy, typed, wait) {
+    const el = $('mic'), key = m?.kind === '911' ? 'P' : 'T'; el.hidden = !m && !busy && !wait; el.className = 'glass' + (m ? (m.ready ? ' live' : '') : wait ? '' : ' busy');
+    if (!m && wait) { el.innerHTML = `<b>${esc(cap(wait.to))} is waiting</b><p>${esc(wait.question)}</p><span>${kbd(wait.armed ? 'Any key' : wait.kind === '911' ? 'P' : 'T')} Answer</span><span>${kbd('Esc')} Not now</span>`; return; }
     if (!m) { el.innerHTML = busy ? '<i></i><i></i><i></i>' : ''; return; }
     if (typed) {
       if (el.querySelector('input')) return;
       el.innerHTML = `<form><b>To ${esc(m.to)}</b><input id="saybox" placeholder="Type what you say" aria-label="What you say" autocomplete="off" maxlength="400"><span>${kbd('Enter')} Say it</span><span>${kbd('Esc')} Cancel</span></form>`;
       el.querySelector('form').onsubmit = (e) => { e.preventDefault(); typed($('saybox').value.trim()); }; $('saybox').focus(); return;
     }
-    el.innerHTML = `<b><u></u>${m.ready ? `To ${esc(m.to)}` : 'Opening the microphone…'}</b><p>${esc(m.text) || (m.ready ? 'Speak now' : '')}</p><span>${kbd(key)} Done</span><span>${kbd('Esc')} Cancel</span>`;
+    el.innerHTML = `<b><u></u>${m.ready ? `To ${esc(m.to)}` : 'Opening the microphone…'}</b><p>${esc(m.text) || (m.ready ? (m.question ? `<i>“${esc(m.question)}”</i> Your turn to speak` : 'Speak now') : '')}</p><span>${kbd(key)} Done</span><span>${kbd('Esc')} Cancel</span>`;
   },
   hands(L, Rt, item) {
     const h = (n, v) => `<div class="${v ? 'busy' : ''}"><i></i>${n}: ${esc(v || 'free')}</div>`;

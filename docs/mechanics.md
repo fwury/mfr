@@ -69,7 +69,9 @@ There is no button that does a survey. You run your hands over each part yoursel
 ### Talking
 **T** opens the microphone and you say it out loud. Press T again when you're done, or just pause. Claude answers as whoever you were speaking to: the person you addressed, or the one you're looking at. It also notes what your words covered (consent, allergies, "call 911" and so on), so the surveys still count and bystanders do what they agree to.
 - Claude is given only what that person would know. It never confirms a finding or hints at a step. A patient who can't answer stays silent.
-- **P** dials 911 on speaker. After that, P talks to the dispatcher and **X** hangs up. The call counts as made once you've said that you need an ambulance and where you are. What you report is noted in your own words, without comment.
+- When someone asks you a question, the microphone opens by itself as soon as they finish speaking. If the browser insists on a key press, the question stays on screen and your next key or click opens it. Staying silent closes it, and Esc declines.
+- Nobody chats. Patients and bystanders answer and stop, "okay, thanks" needs no reply, and the microphone reopens by itself at most twice in a row for them.
+- **P** dials 911 on speaker. After that, P talks to the dispatcher and **X** hangs up. The call counts as made once you've said that you need an ambulance and where you are. The dispatcher asks only for what's missing (ambulance, where, what happened, age, awake, breathing; "I don't know" is an answer), then says help is on the way and hangs up. Calling back is for an update: they take it down and end the call. What you report is noted in your own words, without comment.
 - Without a microphone you type instead. Without Claude, or if you prefer it (Settings), you pick from the lists below.
 
 **Lists.** Select a person, then a topic, then a line. The same full set of lines appears in every call, in the same order, including poor choices such as "You'll be fine". Its presence is therefore never a clue.

@@ -13,10 +13,30 @@ const DOES = {
   call911: 'agrees to call 911 now', getAED: 'agrees to go and get an AED now', holdHead: 'agrees to hold the patient’s head still now', shown: 'was shown or told how to hold the head, as well as being asked', pressHere: 'agrees to take over pressing on the wound now', stop: 'was told to stop what they are doing',
   squeeze: 'the patient squeezes the trainee’s hands', pushFeet: 'the patient pushes with their feet', openMouth: 'the patient opens their mouth', openEyes: 'the patient opens their eyes',
 };
-const CALL = { ambulance: 'they have now said they need an ambulance or paramedics, or described a medical emergency', location: 'they have now said where they are', hangup: 'the call is ending now, because the trainee said goodbye or hung up' };
+const CALL = {
+  ambulance: 'they have now said they need an ambulance or paramedics, or described a medical emergency', location: 'they have now said where they are', happened: 'they have now said what happened or what is wrong, or that they don’t know',
+  age: 'they have now given an age, even a rough one such as “an older man”, or said they don’t know', awake: 'they have now said whether the person is awake or responding, or that they don’t know', breathing: 'they have now said whether or how the person is breathing, or that they don’t know',
+  hangup: 'you just closed the call, or the caller said goodbye',
+};
+/** Everything a call-taker needs. Once it's all answered, the call wraps up. */
+const NEEDS = [['svc', 'ambulance', 'police, fire or ambulance'], ['loc', 'location', 'where they are'], ['what', 'happened', 'what happened'], ['age', 'age', 'roughly how old the person is'], ['awake', 'awake', 'whether the person is awake'], ['breathing', 'breathing', 'whether the person is breathing']];
+const LIMIT = { first: 8, update: 3 };
+export const missing = (c) => (c.update ? [] : NEEDS.filter(([k]) => !c.told[k]).map((n) => n[2]));
+/** Is it time to close? True once everything is known, or the dispatcher has asked enough. */
+export const wrapUp = (c) => !!c.sent && (c.update ? c.asked >= LIMIT.update - 1 : !missing(c).length || c.asked >= LIMIT.first - 1);
+/** Take down what a reply covered. Returns true if the call is over. closing: whether it was already time to close. */
+export function noteCall(c, r, closing) {
+  for (const [k, tag] of NEEDS) if (r.tags.includes(tag)) c.told[k] = true;
+  for (const f of r.reports) { if (/breath/i.test(f)) c.told.breathing = true; if (/awake|alert|respons|conscious/i.test(f)) c.told.awake = true; }
+  const asks = r.say.includes('?'); if (asks) c.asked++;
+  if (r.tags.includes('hangup')) return true;
+  return !!(c.sent || (c.told.svc && c.told.loc)) && (closing || (!missing(c).length && !asks));
+}
+/** Does this line expect an answer? */
+export const asksBack = (t) => /\?["”’)\s]*$/.test(t);
 
 const RULES = `You voice the characters in a first aid training simulator. The trainee is practising for a St. John Ambulance evaluation in Ontario, Canada, and is speaking out loud through speech recognition, so allow for misheard words.
-Stay in character. Never hint at, suggest, confirm or correct a first aid step, a finding or a diagnosis, and never mention a game, a test or an AI. If the trainee asks for that kind of help, answer as an ordinary person who doesn't know. Only answer what was said or asked. Speak the way people really talk: one or two short sentences, plain words, no stage directions.`;
+Stay in character. Never hint at, suggest, confirm or correct a first aid step, a finding or a diagnosis, and never mention a game, a test or an AI. If the trainee asks for that kind of help, answer as an ordinary person who doesn't know. Only answer what was said or asked. Speak the way people really talk: one or two short sentences, plain words, no stage directions. Don't keep a conversation going for its own sake: no small talk, no offers of more help, no “anything else?”. Answer, then stop.`;
 const list = (o) => Object.entries(o).map(([k, v]) => `${k}: ${v}`).join('\n');
 const past = (chat) => (chat.length ? chat.map(([w, t]) => `${w}: ${t}`).join('\n') : '(nothing yet)');
 
@@ -47,7 +67,8 @@ ${past(c.chat)}
 
 THE TRAINEE NOW SAYS: “${c.said}”
 
-Decide who answers: whoever the words are meant for. If that isn't clear, it's whoever the trainee is looking at. A bystander asked to do something they can do says so and does it. Someone who is away can't answer.
+Decide who answers: whoever the words are meant for. If that isn't clear, it's whoever the trainee is looking at. A bystander asked to do something they can do says so and does it. Someone who is away can't answer. If the trainee only acknowledges something (“okay”, “thanks”), nobody needs to reply.
+${c.enough ? 'They have asked the trainee enough. The reply must not contain a question.' : 'They ask the trainee something only if they truly can’t do or answer what was asked without knowing. Most replies contain no question.'}
 Reply with exactly two lines and nothing else.
 Line 1: the id, then |, then what they say. If nobody would answer, write: nobody|
 Line 2: every label below that fits, separated by commas, or: none
@@ -57,13 +78,16 @@ ${list(COVERS)}
 Labels for what the person answering does:
 ${list(DOES)}`;
 }
-/** c: { known: {ambulance, location, sent}, reports, chat, said } */
+/** c: { told, sent, update, asked, reports, chat, said } */
 export function callPrompt(c) {
-  const k = c.known;
+  const left = missing(c), close = `Then close the call: say help is on the way and to call back if anything changes, ask nothing, and use the label hangup.`;
+  const now = wrapUp(c) ? `You have everything you need. Take down what they said, answer it briefly if it was a question. ${close}`
+    : c.update ? `Paramedics are already on the way, and this caller has rung back with an update. If they haven't given it yet, ask what has changed. Once they have, take it down. ${close}`
+    : `You still need, in this order: ${left.join('; ')}. First check which of these the caller has just answered. Ask only for the first one that is still unanswered, and accept “I don't know”. ${c.sent ? '' : 'As soon as you know that they need an ambulance and where they are, also mention that paramedics are on the way. '}If they have just answered the last one, don't ask anything more. ${close}`;
   return `${RULES}
 
-You are the 911 call-taker, on speakerphone. Calm, brief and professional. Ask one question at a time, the way a real call-taker would: which service, where, what happened, the person's age, whether they are awake, whether they are breathing. Don't repeat a question that has been answered. Never give medical instructions; if asked what to do, say help is coming and to use their training.
-Service needed: ${k.ambulance ? 'ambulance' : 'not said yet'}. Location: ${k.location ? 'known' : 'not said yet'}. ${k.sent ? 'Paramedics are already on the way. Take updates and note them.' : 'As soon as you know that they need an ambulance and where they are, tell them paramedics are on the way.'}
+You are the 911 call-taker, on speakerphone. Calm, brief and professional. You have other calls waiting, so you never chat. One question at a time, and never one that has been answered. Never give medical instructions; if asked what to do, say help is coming and to use their training.
+${now}
 Reported so far: ${c.reports.join('; ') || 'nothing'}
 
 SO FAR:

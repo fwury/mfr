@@ -33,7 +33,7 @@ kbd{font:700 13px/1 Barlow,system-ui,sans-serif;display:inline-grid;place-items:
 #caps{display:grid;gap:5px;justify-items:center;text-align:center}
 #mic{max-width:100%;padding:10px 15px;border-radius:12px;font-size:15px;pointer-events:auto}
 #mic:not([hidden]):not(.busy){display:flex;gap:6px 14px;align-items:center;flex-wrap:wrap;justify-content:center}
-#mic b{color:var(--hi);display:flex;gap:8px;align-items:center}#mic p{margin:0;font-size:18px;flex:1 1 220px;min-width:220px}#mic span{color:var(--dim);white-space:nowrap}
+#mic b{color:var(--hi);display:flex;gap:8px;align-items:center}#mic p{margin:0;font-size:18px;flex:1 1 220px;min-width:220px}#mic p i{color:var(--dim);margin-right:6px}#mic span{color:var(--dim);white-space:nowrap}
 #mic u{width:11px;height:11px;border-radius:50%;background:#7f8f84}#mic.live u{background:#ff5a4d;animation:rec 1.2s infinite}@keyframes rec{50%{opacity:.35}}
 #mic form{display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap;justify-content:center}#mic input{width:300px;font:inherit;font-size:17px;padding:7px 10px;border-radius:7px;border:1px solid var(--line);background:rgba(255,255,255,.1);color:inherit}
 #mic.busy:not([hidden]){display:flex;gap:6px;padding:10px 14px}#mic.busy i{width:8px;height:8px;border-radius:50%;background:var(--dim);animation:rec 1s infinite}#mic.busy i:nth-child(2){animation-delay:.2s}#mic.busy i:nth-child(3){animation-delay:.4s}

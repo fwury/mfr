@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parse, scenePrompt, callPrompt } from '../src/talk.js';
+import { parse, scenePrompt, callPrompt, missing, wrapUp, noteCall, asksBack } from '../src/talk.js';
 
 test('reads who answered, what they said and what was covered', () => {
   const r = parse('patient|Penicillin. It gives me a rash.\nsampleA, sampleM');
@@ -25,5 +25,30 @@ test('a malformed answer says nothing rather than something wrong', () => {
 test('an unresponsive patient is described without any history to give away', () => {
   const p = scenePrompt({ patient: { name: 'A B', age: 40, sex: 'male', loc: 'U', facts: [] }, people: [], lookingAt: 'patient', hands: 'free', aed: 'none', chat: [], said: 'Hello?' });
   assert.match(p, /Unresponsive\. Never replies/); assert.match(p, /\(nothing\)/);
-  assert.match(callPrompt({ known: {}, reports: [], chat: [], said: 'hi' }), /Location: not said yet/);
+  assert.match(callPrompt({ told: {}, asked: 0, reports: [], chat: [], said: 'hi' }), /where they are/);
+});
+
+const call = (o = {}) => ({ told: {}, asked: 0, reports: [], ...o }), R = (say, tags = [], reports = []) => ({ who: '911', say, tags, reports });
+test('a 911 call ends once the dispatcher has everything', () => {
+  const c = call();
+  assert.equal(noteCall(c, R('Okay. Where are you?', ['ambulance']), wrapUp(c)), false);
+  assert.equal(noteCall(c, R('Paramedics are on the way. How old are they?', ['location', 'happened']), wrapUp(c)), false);
+  c.sent = 1; assert.deepEqual(missing(c).length, 3);
+  assert.equal(noteCall(c, R('Okay, help is coming. Call back if anything changes.', ['age'], ['alert', 'breathing: fast']), wrapUp(c)), true);
+});
+test('a dispatcher who keeps asking is cut off', () => {
+  const c = call({ sent: 1, told: { svc: true, loc: true } }); let n = 0;
+  while (!noteCall(c, R('And what else?'), wrapUp(c))) assert.ok(++n < 8);
+  const u = call({ sent: 1, update: true }); n = 0; while (!noteCall(u, R('And what else?'), wrapUp(u))) assert.ok(++n < 3);
+});
+test('the call stays open until they know where to send the ambulance', () => {
+  const c = call({ told: { svc: true, what: true, age: true, awake: true, breathing: true } });
+  assert.equal(noteCall(c, R('Where are you?'), wrapUp(c)), false);
+});
+test('an update call closes once the update is taken', () => {
+  const c = call({ sent: 1, update: true });
+  assert.equal(noteCall(c, R('Go ahead, what’s changed?'), wrapUp(c)), false); assert.equal(noteCall(c, R('Got it. Help is on the way.'), wrapUp(c)), true);
+});
+test('only a line that ends in a question waits for an answer', () => {
+  assert.ok(asksBack('Okay, like this?')); assert.ok(!asksBack('Like this? Okay, I’ve got it.')); assert.ok(!asksBack('Okay, calling now.'));
 });
