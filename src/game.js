@@ -1210,6 +1210,7 @@ function npcTarget(n) {
   const j = n.job, h = n.h, goal = (f) => (j.goal ??= world.reach(f()));
   if (n.partner && !S.walked) { if (!S.left) return { p: n.home, yaw: n.homeYaw }; const sy = Math.sin(player.yaw), cy = Math.cos(player.yaw), q = world.resolve(player.x + sy * 1.1 + cy * 0.75, player.z + cy * 1.1 - sy * 0.75, 0.24), far = Math.hypot(h.pos.x - player.x, h.pos.z - player.z); return far < 1.7 ? { p: h.pos.clone(), yaw: player.yaw + Math.PI } : { p: new V3(q.x, 0, q.z), run: far > 2.6 }; }
   if (!j) return { p: n.home, yaw: n.homeYaw, run: n.partner && h.pos.distanceTo(n.home) > 4, wave: S.duty && !S.walked && n.id === 'n1' };
+  if (mci.on() && j.cas !== undefined && j.cas !== mci.at && /^(press|head)$/.test(j.type)) return mci.beside(j);
   if (j.type === 'fetch') return j.phase === 'go' ? { p: goal(() => new V3(world.packs.x - world.shift.x, 0, world.packs.z - world.shift.z)), run: true } : { p: n.home, run: true };
   if (j.type === 'do' && !j.region) return { p: n.home, yaw: n.homeYaw };
   if (j.type === 'do') { const d = (j.side ??= player.x > 0 ? -1 : 1), c = regionPos(j.region.replace(/[LR]$/, d > 0 ? 'L' : 'R')), top = /head|face/.test(j.region); return top && flat() ? { p: new V3(c.x, 0, c.z - 0.6), yaw: 0, kneel: true } : { p: new V3(d * Math.max(0.6, Math.abs(c.x) + 0.42), 0, c.z - 0.1), yaw: (-Math.PI / 2) * d, kneel: !UP.includes(S.pose) }; }

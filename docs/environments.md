@@ -127,7 +127,7 @@ An automatic rescuer plays each condition at both levels in a real browser, usin
 The rescuer also deals with patients who change: vomiting, seizures, an arrest part-way through, and food stuck in the throat during CPR. Someone standing or lying at a spot with a seat is placed on clear floor beside it, never in the furniture.
 
 **Not done yet**
-- In the rulebook but not playable: anything with children, choking alone, choking in pregnancy, several casualties and triage, stretchers, boards, scoop, KED and lifts, traction splint, helmet removal, cutting someone out of a car, an extruded eyeball, and suspected abuse.
+- In the rulebook but not playable: anything with children, choking alone, choking in pregnancy, stretchers, boards, scoop, KED and lifts, traction splint, helmet removal, cutting someone out of a car, an extruded eyeball, and suspected abuse.
 - There are no glucose tablets, because they aren't in the kit list. Sugar comes from the juice box.
 - A partner can't be told to give back blows or medicines from the patient's own bag.
 - Only the player can be hurt so far, not a partner or bystander.
@@ -386,3 +386,15 @@ With the existing park dressed as a Canada Day festival using the same event kit
 ## 6. Open questions
 
 None about the plan. The unconfirmed suggestions under "Decisions" still need a yes or no.
+
+## Several casualties (MCI)
+
+Chosen with the difficulty setting, and always played as a Medical First Responder with a partner. `src/mci.js` holds the rules and needs no graphics. `src/mciplay.js` plays it.
+
+- **Incidents**: a stand collapses, a crowd crush, a tent blows down, or a car goes into a crowd. Six to eight adults are hurt. There is always someone whose tongue blocks their airway and someone bleeding heavily, and sometimes someone who can't be saved.
+- **Playing it**: walk up to anyone and your hands are on them. Say "If you can walk, come over here" to everyone, and the walking wounded do. Press `0` to tie on a tag. Bystanders keep pressing or holding a head after you move on.
+- **People get worse while you're away.** A blocked airway kills in about 8 minutes. It closes again if you leave them flat on their back with nothing holding it open.
+- **911** can be told how many of each colour there are. When the ambulances arrive, you choose who goes first.
+- **START**: walking is green. Not breathing after the airway is opened is black. Red is breathing only once the airway is opened, breathing over 30 a minute, no radial pulse or refill over 2 seconds, or not following instructions. Everyone else is yellow.
+- **Marking**: a tag is right if it matched START when you tied it on or at the end. Tagging someone who could be saved as deceased, or someone in danger as minor, fails the call.
+- **Time limits are guesses**, not from the manual: ask people to walk within 90 seconds, call 911 within 2 minutes, reach every red within 5 minutes, open airways within 5, control heavy bleeding within 6, and tag everyone within 2 minutes plus one for each person.
