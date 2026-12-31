@@ -23,6 +23,7 @@ import * as audio from './audio.js';
 import * as V from './voice.js';
 import { scenePrompt, callPrompt, COVERS, noteCall, wrapUp, asksBack } from './talk.js';
 import { createWorld, shootCrowd, HURT } from './world.js';
+import { createView, savedQuality, PRESETS } from './render.js';
 import { begin as startCourse, advance } from './course.js';
 import { hit, sweep, airflow, isLarge, giveMed, puffGrade, relieve, cool, warmUp, MEDS } from './treat.js';
 import { refusalReply, stance, isHands, QUIT } from './refuse.js';
@@ -35,8 +36,7 @@ const { sfx } = audio, $ = ui.$, V3 = THREE.Vector3;
 
 /* ================= scene ================= */
 const canvas = $('view');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+const view = createView(canvas, savedQuality()), renderer = view.renderer; // presets, shadows and post-processing: see render.js
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(62, 1, 0.04, 260);
 camera.rotation.order = 'YXZ'; scene.add(camera);
 
@@ -76,7 +76,7 @@ const PRACTICE = { ...roll({ seed: 1, want: { place: 'park', spot: 'plaza', even
 const poseOf = (p) => (p === 'curled' ? sidePose(1) : POSES[p]);
 /** Set up a place with its patient, two bystanders and loose things. sit: a call, or null for the practice ground. */
 async function stage(sit) {
-  const at = sit ?? PRACTICE, person = sit ? await dressed(sit) : nextPerson(), next = await createWorld(scene, renderer, at, { quality: S.set.quality }), old = world;
+  const at = sit ?? PRACTICE, person = sit ? await dressed(sit) : nextPerson(), next = await createWorld(scene, renderer, at, { quality: view.name }), old = world;
   hush(); hidePanels(); medics.forEach((m) => m.h.dispose()); medics = []; npcs.forEach((n) => n.h.dispose()); old?.dispose(); props.filter((p) => p.use || p.id === 'aed' || p.kit).forEach((p) => p.group.removeFromParent()); props = props.filter((p) => !p.use && p.id !== 'aed' && !p.kit);
   guide.reset(); world = next; S.sit = sit; Object.assign(S, { events: [], notes: [], call: null, ems: null, ended: false, over: false, handing: null, turns: [], was: null, aed: null, gloves: false, draft: null, touch: 'quick', touchSet: false, walked: !sit, preset: null, fast: false }); document.body.classList.remove('down'); yawSeen = new Set(); sec = 0;
   S.level = sit?.level ?? S.set.level; S.duty = sit?.level === 'mfr' && !!world.packs; S.kit = new Set(S.duty ? [] : S.level === 'mfr' ? KIT.map((k) => k.id) : ['bag']); S.left = !S.duty; partner = null;
@@ -1312,7 +1312,7 @@ function openPause(tab = 'Esc') {
       pick_('Paramedics arrive', 'The full sequence is the scene, primary and secondary surveys, then ongoing care started. In cardiac arrest, it’s CPR and the AED.', 'ems', [['timed', `${S.set.eta} minutes after 911`], ['sequence', 'After the full sequence']]),
       pick_('Level', '', 'level', [['sfa', 'Standard First Aid'], ['mfr', 'Medical First Responder']]), ...(S.set.level === 'mfr' ? [pick_('Lung sounds', 'Real recordings, best with headphones. Take out the stethoscope, then hold a click on the chest or back.', 'lungs', [[false, 'Off'], [true, 'On']])] : []), pick_('New calls', '', 'calls', [['claude', 'Written by Claude'], ['game', 'Made up by the game']]),
       pick_('Talking', voice.ai ? '' : 'Speaking and typing need Claude, which isn’t available on this page right now. You’ll get the lists.', 'talk', [['voice', 'Out loud'], ['type', 'Typed'], ['list', 'From a list']]),
-      pick_('Mouse', '', 'look', [['free', 'Move to look'], ['drag', 'Drag to look']]), pick_('Graphics', '', 'quality', [['high', 'High'], ['low', 'Faster, for older laptops']]), pick_('Blood', '', 'blood', [['full', 'Realistic'], ['less', 'Reduced, no spray']]), pick_('People’s voices', '', 'speakers', [[true, 'On'], [false, 'Off']]),
+      pick_('Mouse', '', 'look', [['free', 'Move to look'], ['drag', 'Drag to look']]), pick_('Graphics', '', 'quality', Object.entries(PRESETS).map(([k, q]) => [k, q.name + (q.note ? `, ${q.note}` : '')])), pick_('Blood', '', 'blood', [['full', 'Realistic'], ['less', 'Reduced, no spray']]), pick_('People’s voices', '', 'speakers', [[true, 'On'], [false, 'Off']]),
       ...(S.set.level === 'mfr' && S.set.lungs ? [{ html: '<p class="txt">Lung recordings: HF_Lung_V1 (Heroic-Faith Medical Science, TSECCM) and Fraiwan et al. 2021. CC BY 4.0, trimmed and filtered.</p>' }] : []),
       { html: `<label class="set"><span>Volume</span><input type="range" id="sv" min="0" max="1" step=".05" value="${S.set.vol}"></label><label class="set"><span>Turning speed</span><input type="range" id="ss" min=".4" max="2" step=".1" value="${S.set.sens}"></label>` }]),
   };
@@ -1321,8 +1321,7 @@ function openPause(tab = 'Esc') {
   if (tab === 'O') { $('sv').oninput = (e) => { S.set.vol = +e.target.value; apply(); }; $('ss').oninput = (e) => { S.set.sens = +e.target.value; apply(); }; }
 }
 function apply() {
-  audio.setVolume(S.set.vol); audio.setVoice(S.set.speakers); const hi = S.set.quality === 'high';
-  renderer.setPixelRatio(hi ? Math.min(devicePixelRatio, 2) : 0.8); if (world) world.sun.castShadow = hi; blood.quality = hi ? 'high' : 'low'; blood.level = S.set.blood === 'less' ? 'less' : 'full'; resize(true);
+  audio.setVolume(S.set.vol); audio.setVoice(S.set.speakers); if (apply.q !== S.set.quality) { view.set(S.set.quality, apply.q !== undefined); apply.q = S.set.quality; } blood.quality = view.name === 'low' ? 'low' : 'high'; blood.level = S.set.blood === 'less' ? 'less' : 'full'; resize();
   try { localStorage.setItem('onscene.settings', JSON.stringify(S.set)); } catch {}
 }
 const HELP = [['W A S D', 'Walk'], ['Mouse', 'Look around (or arrow keys)'], ['1–7', 'Do what’s listed beside the dot'], ['Q E R', 'Techniques for that part of the body'], ['Click', 'Palpate with your fingers, or go there'], ['T', 'Talk. Press again when you’re done, or just pause'], ['P', 'Call 911, then press again to talk to them'], ['X', 'Hang up'], ['B', 'Open the bag'], ['M', 'Turn or move them'], ['N', 'Write in the notebook'], ['H', 'Run your hands over the body'], ['G', 'Look at your hands or gloves'], ['C', 'Kneel or stand'], ['F', 'Hold to speed up time'], ['Tab', 'Quick or careful touch'], ['Esc', 'Back, close, let go or put away']];
@@ -1719,15 +1718,11 @@ let last = 0, sec = 0;
 function frame(ms) {
   requestAnimationFrame(frame); if (manual) return;
   let left = Math.min(0.6, (ms - last) / 1000 || 0.016); adapt((ms - last) / 1000); last = ms; // small steps, so the clock stays real-time on a slow laptop
-  for (; left > 0.001; left -= 0.05) tick(Math.min(0.05, left), ms); renderer.render(scene, camera);
+  for (; left > 0.001; left -= 0.05) tick(Math.min(0.05, left), ms); view.draw(scene, camera, world);
 }
-let manual = false, slow = 0;
-/** Quietly lower the sharpness if the laptop can't keep up. */
-function adapt(d) {
-  if (!S.running || document.hidden || d > 0.5) return;
-  slow = Math.max(0, slow + (d > 0.034 ? d : -d)); if (slow < 4 || renderer.getPixelRatio() <= 0.7) return;
-  slow = 0; renderer.setPixelRatio(Math.max(0.7, renderer.getPixelRatio() * 0.8)); resize();
-}
+let manual = false;
+/** Quietly draw less if the laptop can't keep up. */
+function adapt(d) { if (S.running) view.pace(d); }
 function tick(dt, ms) {
   let rate = 1; const T = S.task;
   if (T) { rate = T.game / T.play; T.f = Math.min(1, T.f + dt / T.play); T.on?.(T.f); ui.task(T); if (T.f >= 1) { S.task = null; ui.task(null); T.done(); drawHolds(); } } else if (S.fast) rate = 20;
@@ -1743,7 +1738,7 @@ function tick(dt, ms) {
     guide.tick(dt); ui.watch(S.t); if (player.kneel !== drawKit.kneel) drawKit(); if (S.call?.live && Math.floor(S.t) !== drawCall.s) { drawCall.s = Math.floor(S.t); drawCall(); } if (S.t - sec > 0.5) { sec = S.t; tickAED(); tickEMS(); if (S.sit) { const q = snapshot(P), x = turning(S.was, q); S.was = q; if (x) S.turns.push({ t: S.t, text: x, s: q }); giveWay(); } if (S.panel === 'K' && !S.fast && !pressing) openPractice(); }
   }
 }
-function resize(force) { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+function resize() { view.resize(); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize);
 
 function begin() { S.running = true; S.intro = 1; $('start').hidden = true; $('hud').hidden = false; audio.start(); audio.setVolume(S.set.vol); drawHolds(); canvas.focus(); lookFreely(); }
@@ -1772,4 +1767,4 @@ setTimeout(async () => {
   try { build(); apply(); drawLevel(); drawPlaces(); $('go').disabled = $('ground').disabled = false; setTimeout(extras, 1500); $('load').textContent = 'Best on a laptop with a mouse or trackpad. Nothing here replaces real training.'; requestAnimationFrame(frame); }
   catch (e) { $('load').textContent = 'This browser couldn’t start 3D graphics. Try turning on hardware acceleration, or use Chrome or Edge.'; console.error(e); }
 }, 60);
-if (location.hash === '#test') window.__on = { dragThem, interact, unfocus: () => (focus = walk = null), get walking() { return !!walk; }, guide, blood, renderer, scene, apply, audio, openSettings, camera, listenTo, liftOff, lungsFor, heardAt, sfx, DRILLS, SIGHTS, seenFor, askCSM, pick, loadLook, voice, mic,  S, player, get P() { return P; }, get patient() { return patient; }, get npcs() { return npcs; }, info: () => ({ ...renderer.info.memory, ...renderer.info.render }), act, palpate, locate, spotName, contact, bodyRows, nextOptions, get opt() { return opt; }, ui, near, useItem, command, resetPatient, step: (s) => (S.t += s), set zoom(z) { zoom = z; }, manual(v) { manual = v; }, run(secs) { for (let t = 0; t < secs; t += 0.04) tick(0.04, (last += 40)); }, draw() { renderer.render(scene, camera); }, hold: (id) => getHold(id), get medics() { return medics; }, get world() { return world; }, get props() { return props; }, get partner() { return partner; }, send, order, sendBack, openKit, toggleKit, setOff, cuff, gear, orderOxygen, openBag, take, practiceKit, putBagDown, newCall, finish, openAED, pulse, takeOver, escape, openHandover, drawHandover, sendHandover, stage, roll, extras, openMove, hurtBy, lower, give, guard, arrive, spots: () => Object.entries(PLACES).flatMap(([p, P]) => Object.keys(P.spots).map((q) => [p, q, Object.keys(CONDITIONS).filter((c) => homes(c).some((h) => h.place === p && h.spot === q))])) };
+if (location.hash === '#test') window.__on = { dragThem, interact, unfocus: () => (focus = walk = null), get walking() { return !!walk; }, guide, blood, renderer, scene, apply, audio, openSettings, camera, listenTo, liftOff, lungsFor, heardAt, sfx, DRILLS, SIGHTS, seenFor, askCSM, pick, loadLook, voice, mic,  S, player, get P() { return P; }, get patient() { return patient; }, get npcs() { return npcs; }, info: () => ({ ...renderer.info.memory, ...renderer.info.render }), act, palpate, locate, spotName, contact, bodyRows, nextOptions, get opt() { return opt; }, ui, near, useItem, command, resetPatient, step: (s) => (S.t += s), set zoom(z) { zoom = z; }, manual(v) { manual = v; }, run(secs) { for (let t = 0; t < secs; t += 0.04) tick(0.04, (last += 40)); }, draw() { view.draw(scene, camera, world); }, view, hold: (id) => getHold(id), get medics() { return medics; }, get world() { return world; }, get props() { return props; }, get partner() { return partner; }, send, order, sendBack, openKit, toggleKit, setOff, cuff, gear, orderOxygen, openBag, take, practiceKit, putBagDown, newCall, finish, openAED, pulse, takeOver, escape, openHandover, drawHandover, sendHandover, stage, roll, extras, openMove, hurtBy, lower, give, guard, arrive, spots: () => Object.entries(PLACES).flatMap(([p, P]) => Object.keys(P.spots).map((q) => [p, q, Object.keys(CONDITIONS).filter((c) => homes(c).some((h) => h.place === p && h.spot === q))])) };
