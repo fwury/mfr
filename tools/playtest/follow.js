@@ -5,7 +5,7 @@ window.playGuide = async ({ cond, level, seed, sit: given }) => {
   const sit = given ?? O.roll({ seed, level, want: { condition: cond } }); await O.stage(sit); S.running = true; O.draw();
   const R = (s) => O.run(s), F = (s) => { const t = S.t; S.fast = true; let n = 0; while (S.t - t < s && n++ < 300) O.run(0.2); S.fast = false; }, free = () => { let n = 0; while (S.task && n++ < 60) O.run(0.2); };
   const esc = () => O.escape('key'), rowsAt = (r) => O.ui.keyed(O.bodyRows(r)), find = (l, re) => l.find((x) => re.test(x[0])), T = O.player;
-  const aim = (p) => { const e = O.camera.position, dx = p.x - e.x, dy = p.y - e.y, dz = p.z - e.z; T.yaw = Math.atan2(-dx, -dz); T.pitch = Math.atan2(dy, Math.hypot(dx, dz)); };
+  const aim = (p) => { dispatchEvent(new PointerEvent('pointermove', { clientX: 683, clientY: 384 })); const e = O.camera.position, dx = p.x - e.x, dy = p.y - e.y, dz = p.z - e.z; T.yaw = Math.atan2(-dx, -dz); T.pitch = Math.atan2(dy, Math.hypot(dx, dz)); };
   const at = async (r, fn, secs = 1.6) => { O.near(r, fn); let n = 0; do O.run(0.2); while ((n += 0.2) < secs || (S.task && n < 14)); await sleep(2); };
   const press = (k, d) => { const h = S.holds.findLast((h) => h.key && h.keys?.some((x) => x[0] === k)); if (!h) return false; h.key(d, k); return true; };
   const LIMB = { upperArm: 'upperArm', lowerArm: 'forearm', hand: 'hand', upperLeg: 'thigh', lowerLeg: 'shin', foot: 'foot' };
@@ -40,7 +40,7 @@ window.playGuide = async ({ cond, level, seed, sit: given }) => {
       if (k === 'Click') {
         const [w, id] = (s.at ?? '').split(':'), p = G.place(s.at);
         if (w === 'control' || w === 'prop') { const q = O.props.find((x) => (w === 'prop' ? x.id === id : x.id === 'control' && x.name === id) && x.group.visible); if (!q) { notes.push(`${s.id}: no ${s.at} here`); return 'missing'; } O.interact({ type: 'prop', prop: q }); let n = 0; do O.run(0.2); while ((n += 0.2) < 8 && !O.ui.active && !S.task && !S.item); free(); return 'click ' + s.at; }
-        if (!p) continue; let hit = null; await at('chest', () => {}, 0.6); aim(p); R(0.2); const key = w === 'area' ? window.__areaKeys(id)[0] : w === 'spot' ? id : null, d = key ? await window.__spot(key, null, act.tries % 3) : null; if (key && !d) continue;
+        if (!p) continue; let hit = null; await at('chest', () => {}, 0.6); aim(p); R(0.2); const list = w === 'area' ? window.__areaKeys(id) : w === 'spot' ? [id] : []; let key = null, d = null; for (const x of list) { d = await window.__spot(x, null, act.tries % 3); if (d) { key = x; break; } } if (list.length && !d) continue;
         hit = d?.region ?? region(s); await at(hit, () => O.palpate(hit, d?.p ?? p), 2); return 'feel ' + (key ?? hit);
       }
     }
@@ -50,7 +50,7 @@ window.playGuide = async ({ cond, level, seed, sit: given }) => {
   let same = 0, was = '', n = 0; act.tries = 0; const start = performance.now(), arrived = () => S.events.find((e) => e.id === 'arrived')?.t ?? S.t;
   while (n++ < 420 && !S.over && !S.ended && S.t - arrived() < 45 * 60) {
     R(0.35); let s = G.step; if (!s) { R(0.4); s = G.step; if (!s) { if (S.panel) { O.ui.active?.close?.(); esc(); } continue; } }
-    if (/^(wait|done)$/.test(s.id)) break; const sig = s.id + '|' + (s.n ?? '') + '|' + (s.spot ?? '') + '|' + s.do; if (sig === was) { same++; act.tries++; } else { same = 0; act.tries = 0; was = sig; }
+    if (/^(wait|done)$/.test(s.id)) break; if (s.id === 'skin' && O.hold('skin')) { R(2.5); esc(); R(0.3); trail.push('skin→felt'); continue; } const sig = s.id + '|' + (s.n ?? '') + '|' + (s.spot ?? '') + '|' + s.do; if (sig === was) { same++; act.tries++; } else { same = 0; act.tries = 0; was = sig; }
     let did; try { did = await act(s); } catch (e) { did = 'ERR ' + e.message; notes.push(`${s.id}: ${e.message}`); }
     trail.push(`${s.id}→${did}`); R(0.2);
     if (same > (s.timer ? 14 : 9)) { notes.push(`STUCK on “${s.do}” (${s.id}) after ${trail.slice(-5).join(', ')}`); if (!G.skip()) break; same = 0; }

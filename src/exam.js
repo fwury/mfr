@@ -7,6 +7,7 @@ export const ACTIONS = [
 ];
 /** Techniques, on letter keys, listed first on the part of the body they belong to. */
 export const TECHNIQUES = [
+  ['skin', 'Feel the forehead', 'Z', 'head face'],
   ['hold', 'Hold the head still', 'Q', 'head face neck'], ['tilt', 'Tilt the head, lift the chin', 'E', 'head face neck'], ['jaw', 'Jaw thrust', 'R', 'head face neck'],
   ['tap', 'Tap the shoulder and call out', 'Q', 'shoulder'], ['pinch', 'Pinch the shoulder muscle', 'E', 'shoulder'],
   ['watch', 'Watch the chest', 'Q', 'chest'], ['cpr', 'Start compressions', 'E', 'chest'],

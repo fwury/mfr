@@ -94,12 +94,15 @@ Set by the user (December 2026). This replaces the longer list from the manual's
 ## 4. Primary survey
 - Airway: head tilt–chin lift; jaw thrust if spinal injury is suspected
 - Finger sweep of visible debris only
-- Breathing: 10 seconds; rate, rhythm, depth
+- Breathing: 10 seconds; rate, rhythm, depth. Then the oximeter, and oxygen if the reading or the cause calls for it **(MFR)**
 - Circulation: radial/carotid (brachial for infants), 10 seconds; rate, rhythm, quality
-- Skin: colour, temperature, condition
-- Rapid body survey, exposing as needed; medical alert jewellery
+- Skin: colour, temperature, condition, felt on the forehead
+- Deadly bleeding is controlled as soon as it's found
+- Rapid body survey (trauma), exposing as needed; medical alert jewellery
 - Treat life threats as they are found
 - Update EMS
+
+Why oxygen is here and blood pressure isn't: the [Ontario BLS standards](https://files.ontario.ca/moh_2/moh-standards-basic-life-support-patient-care-standards-v3-4-en-2023-03-10.pdf) list the blood pressure with the baseline vital signs that follow the primary, and the [Red Cross EMR summaries](https://cdn.redcross.ca/prodmedia/crc/documents/What-We-Do/First-Aid-and-CPR/Workplace/Online-Tools/emr_skills_summaries_2012.pdf) do the same. The [BC EMR and paramedic exam guidelines](https://www2.gov.bc.ca/assets/gov/health/about-bc-s-health-care-system/heath-care-partners/colleges-board-and-commissions/emergency-medical-assistants-licensing-board/britishcolumbiaprovincialexaminationguidelines.pdf) list oxygen and skin in the primary. The SJA manual gives no detailed order, so an SJA skill sheet that differs wins.
 
 ## 5. Secondary survey
 - SAMPLE history
@@ -108,8 +111,7 @@ Set by the user (December 2026). This replaces the longer list from the manual's
 - Pupils: equality, without a penlight
 - Pupils: size in mm and reactivity, with a penlight **(MFR)**
 - Glasgow Coma Scale **(MFR)**
-- Blood pressure by auscultation and palpation **(MFR)**
-- SpO2 **(MFR)**
+- Blood pressure by auscultation and palpation **(MFR)**: the first vital sign, right after the primary. Taken earlier by a partner, it counts in full
 - Temperature by touch (no thermometer in the kits)
 - Pelvis: press gently, once, down and then inward; stop at any instability or pain and don't repeat
 - Lung sounds with a stethoscope **(none)**: optional extra for MFR, off by default in Settings
