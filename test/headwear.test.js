@@ -58,3 +58,12 @@ test('lying in a helmet tips the head and leaves the body on the ground; childre
 test('seated bystanders keep their seat, and look around', async () => {
   for (const pose of ['seated', 'seatedKnees']) { const p = makePerson({ role: 'bystander', age: 50 }); await loadLook(p.look); const h = new Human({ person: p, pose, pos: [2, 0, 1] }); h.update(0.1); const y = h.hipsY, was = h.bone('head').quaternion.clone(); for (let i = 0; i < 60; i++) h.update(0.1); assert.equal(h.hipsY, y); assert.ok(h.bone('head').quaternion.angleTo(was) > 0.05); assert.ok([...Object.values(h.idle)].flat().every(Number.isFinite)); h.dispose(); }
 });
+test('hands hang clear of a coat, where they can be examined', async () => {
+  const v = new THREE.Vector3(); for (const [sex, role, id, weight, age] of [['female', 'patient', 'parka', 0.5, 31], ['female', 'patient', 'puffer', 1, 45], ['male', 'bystander', 'rain_jacket', 0.3, 60], ['male', 'patient', 'hivis_jacket', 0.7, 25], ['female', 'patient', 'parka', 0.5, 8]]) {
+    const p = makePerson({ sex, role, age, look: { weight, clothes: [{ id: 'sweater' }, { id: 'jeans' }, { id: 'work_boots' }, { id }] } }); await loadLook(p.look); const h = new Human({ person: p, pose: 'stand' }); for (let i = 0; i < 10; i++) h.update(0.3); h.group.updateMatrixWorld(true);
+    const o = h.bone('pelvis').getWorldPosition(new THREE.Vector3()), coat = h.cloth.find((m) => m.userData.kind === 'coat'), R = coat.geometry.attributes.aRest, S = h.skin.geometry.attributes.aRest, skirt = [];
+    for (let i = 0; i < R.count; i++) if (Math.abs(R.getX(i)) < 0.24 && R.getY(i) < 1.1) { h.skinned(coat, i, v); skirt.push([Math.atan2(v.x - o.x, v.z - o.z), v.y, Math.hypot(v.x - o.x, v.z - o.z)]); }
+    let all = 0, out = 0; for (let i = 0; i < S.count; i += 9) { if (Math.abs(S.getX(i)) < 0.44 || S.getY(i) < 0.85) continue; h.skinned(h.skin, i, v); const a = Math.atan2(v.x - o.x, v.z - o.z), far = skirt.reduce((m, [b, y, d]) => (Math.abs(y - v.y) < 0.03 && Math.abs(((b - a + 9.42477) % 6.28318) - 3.14159) < 0.12 ? Math.max(m, d) : m), 0); all++; out += +(Math.hypot(v.x - o.x, v.z - o.z) > far); }
+    assert.ok(all > 40 && out / all > 0.97, `${sex} ${role} ${id}: ${out} of ${all}`); h.dispose();
+  }
+});
