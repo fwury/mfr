@@ -21,7 +21,7 @@ test('sorting everyone well passes; mistakes cost, and writing off someone who c
 });
 test('children are sorted with JumpSTART, and 5 breaths can save one', () => {
   let kids = 0; for (let s = 0; s < 200; s++) kids += incident({ seed: s }).casualties.some((c) => c.kid); assert.ok(kids > 90 && kids < 150, `${kids}`);
-  const find = (k) => incident({ seed: 4, want: { child: k } }).casualties.find((c) => c.mci === k); assert.equal(start(body(find('kidFast'))), 'red'); assert.equal(start(body(find('kidFast')), { age: 9 }), 'yellow'); assert.equal(start(body(find('kidDrowsy')), { age: 8 }), 'yellow');
+  const find = (k) => incident({ seed: 4, want: { child: k, incident: 'crowd' } }).casualties.find((c) => c.mci === k); assert.equal(start(body(find('kidFast'))), 'red'); assert.equal(start(body(find('kidFast')), { age: 9 }), 'yellow'); assert.equal(start(body(find('kidDrowsy')), { age: 8 }), 'yellow');
   const p = body(find('kidBreath')); assert.equal(start(p, { age: 7 }), 'red'); for (let i = 0; i < 5; i++) step(p, 1, { breaths: 0.9 }); for (let i = 0; i < 20; i++) step(p, 1); assert.ok(p.rr > 14 && !p.breathless); assert.equal(start(p, { age: 7 }), 'red');
 });
 test('lightning turns the order around: whoever isn’t breathing is red, and gets CPR first', () => {

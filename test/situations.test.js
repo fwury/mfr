@@ -13,7 +13,7 @@ test('every condition has a place, and every spot can be used', () => {
 test('situations make sense: no seat without a seat, nobody unresponsive upright', () => {
   for (const x of many(4000)) {
     const P = PLACES[x.place], sp = P.spots[x.spot], c = CONDITIONS[x.condition];
-    assert.ok(POSE[x.pose]); assert.ok(x.age >= 1 && x.age <= 90); assert.equal(!!x.kid, x.age < 18); assert.ok(c.at.some((t) => sp.tags.includes(t)));
+    assert.ok(POSE[x.pose]); assert.ok(x.age >= 0.25 && x.age <= 90); assert.equal(!!x.kid, x.age < 18); assert.ok(c.at.some((t) => sp.tags.includes(t)));
     if (SEATED.includes(x.pose) && !x.chair) assert.ok(sp.seat, `${x.condition} ${x.pose} at ${x.place}/${x.spot}`);
     if (/[PU]/.test(x.base.loc)) assert.ok(!UP.includes(x.pose) && !x.pose.startsWith('floor') && !/^(sit|sitLean|tripod)$/.test(x.pose), x.pose);
     for (const i of [x.wound, x.injury]) if (i) assert.ok(typeof i.region === 'string' && REGION_NAME[i.region], `${x.condition}: ${i.region}`); if (x.wound) assert.ok(x.wound.rate > 0);

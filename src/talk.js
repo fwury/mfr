@@ -46,12 +46,14 @@ const list = (o) => Object.entries(o).map(([k, v]) => `${k}: ${v}`).join('\n');
 const past = (chat) => (chat.length ? chat.map(([w, t]) => `${w}: ${t}`).join('\n') : '(nothing yet)');
 
 const STATE = {
+  tiny: 'Awake, but too young or too upset to use words. They only cry or whimper. If the words are for them, write their id and “(crying)”.',
   A: 'Awake, alert and able to talk normally.',
   V: 'Drowsy. Reacts only when spoken to: eyes open briefly, then one or two slurred, confused words. Can’t give a history.',
   mute: 'Awake and frightened, but cannot speak, cough or make any sound. Never replies in words.',
   coughing: 'Awake and frightened, coughing hard with something stuck in the throat. Can force out one or two hoarse words between coughs.',
   P: 'Does not react to voice at all. Never replies.', U: 'Unresponsive. Never replies.',
 };
+const KNOWS = { lastMeal: 'last food or drink', history: 'medical history' };
 /** c: { patient: {name, age, sex, loc, facts, does}, people: [{id, look, name, doing, facts}], lookingAt, touch, hands, aed, chat, said } */
 export function scenePrompt(c) {
   const p = c.patient;
@@ -68,7 +70,7 @@ ${c.partner ? `PARTNER (id: ${c.partner.id}): ${c.partner.name}, a trained St. J
 The partner does what they're told, literally, and first repeats the order back in a few words. They never suggest, question or correct a step, and never say what a finding means. They only refuse something dangerous or outside a first responder's scope, briefly. If an oxygen order leaves out the mask or the litres, they ask. They don't report a measurement in this reply: they'll do that when they've taken it.
 
 ` : ''}BYSTANDERS, ordinary people with no first aid training who are willing to help:
-${c.people.map((n) => `- id: ${n.id}. ${n.look}. Name if asked: ${n.name}. Right now: ${n.doing}. If asked what happened: ${n.saw}`).join('\n')}
+${c.people.map((n) => `- id: ${n.id}. ${n.look}. Name if asked: ${n.name}. Right now: ${n.doing}. If asked what happened: ${n.saw}${n.knows ? ` This is the patient’s parent: worried, but listening. If asked whether the trainee may help their child, they say yes. Only if asked: ${Object.entries(n.knows).map(([k, v]) => `${KNOWS[k] ?? k}: ${v}`).join(' ')}` : ''}`).join('\n')}
 AED: ${c.aed}
 
 THE TRAINEE is looking at: ${c.lookingAt}. Their hands: ${c.hands}.

@@ -21,6 +21,19 @@ export const KIDS = {
     d: ['An absence seizure: a short spell of staring and blinking, with no shaking. It’s easily mistaken for daydreaming. They need a doctor, but not an ambulance if they recover fully.', 'illness', 'maybe', 'timeFit calm'], minor: true,
     plan: (r, h) => [h.ev('better', h.between(r, 22, 50))],
   },
+  infantArrest: {
+    c: ['Cardiac arrest in an infant', 'quiet home', [[1, 'U', 'supine', { arrest: true }]], { w: 4, infant: true, age: [3, 11], look: { pale: 0.5, cyan: 0.5 }, mute: true, hx: 'No. They were born healthy.', meds: 'No.', saw: 'I went to pick them up from their nap, and they wouldn’t wake up.' }],
+    d: ['An infant in cardiac arrest. Their hearts usually stop because of a lack of oxygen, so breaths matter as much as compressions.', 'illness', true, 'cpr aed', {}], serious: true,
+  },
+  infantChoke: {
+    c: ['Choking infant', 'home food quiet', [[1, 'A', 'supine']], { w: 5, infant: true, age: [5, 11], hr: [100, 116], rr: [18, 24], o2: [84, 91], look: { cyan: 0.4 }, mute: true, blocked: true, hx: 'No.', meds: 'No.', saw: 'They grabbed something off the floor and put it in their mouth. Now they can’t cry!' }],
+    d: ['A choking infant, who couldn’t cry, cough or breathe. An infant gets 5 back blows, face down along your arm, then 5 chest thrusts. Never abdominal thrusts.', 'choking', true, 'thrusts chokeCPR mouthLook', {}], serious: true,
+  },
+  infantFever: {
+    c: ['Fever in an infant', 'quiet home', [[1, 'A', 'supine']], { w: 3, infant: true, age: [3, 11], hr: [96, 108], rr: [17, 21], temp: [38.4, 39.6], look: { flush: 0.7 }, mute: true, hx: 'No.', meds: 'Nothing yet.', saw: 'They’ve been hot and fussy since last night, and they don’t want their bottle.' }],
+    d: ['A fever in an infant. At 38 degrees or more, someone this young needs medical care, even if they look well.', 'illness', 'maybe', 'calmParent coolLight', {}], minor: true,
+    plan: () => [], see: (v) => { v.noise = 'wail'; },
+  },
   battery: {
     c: ['Swallowed a button battery', 'quiet home', [[1, 'A', 'floorSit sit']], { w: 4, age: [3, 6], hr: [88, 104], rr: [16, 21], look: { pale: 0.15 }, symptom: 'It’s stuck. It hurts to swallow.', pain: 'Here, in my throat.', score: 'I don’t know.', story: 'I ate the shiny thing.', hx: 'No.', meds: 'No.', saw: 'They had the TV remote open, and the little round battery’s gone. They’re drooling.' }],
     d: ['They had swallowed a button battery. It can burn through the food pipe within about 2 hours, even when a child looks well, so it’s always an emergency.', 'poison', true, 'whatPoison nilByMouth calm', { avoid: ['drink'], look: 'neck' }], serious: true,

@@ -58,3 +58,7 @@ test('an update call closes once the update is taken', () => {
 test('only a line that ends in a question waits for an answer', () => {
   assert.ok(asksBack('Okay, like this?')); assert.ok(!asksBack('Like this? Okay, I’ve got it.')); assert.ok(!asksBack('Okay, calling now.'));
 });
+test('a parent can answer for a small child, and other people can’t', () => {
+  const base = { patient: { name: 'Kai', age: '9 months old', sex: 'male', loc: 'tiny', facts: [] }, lookingAt: 'them', hands: 'free', aed: 'on the wall', chat: [], said: 'Can I help your baby?' }, who = { id: 'n1', look: 'a person in a coat', name: 'Sam', doing: 'watching', saw: 'They were napping.' };
+  assert.match(scenePrompt({ ...base, people: [{ ...who, knows: { allergies: 'No allergies.' } }] }), /patient’s parent[^\n]*allergies: No allergies\./); assert.doesNotMatch(scenePrompt({ ...base, people: [who] }), /patient’s parent/); assert.match(scenePrompt({ ...base, people: [who] }), /too young or too upset/);
+});
