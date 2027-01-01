@@ -30,18 +30,16 @@ This is the rulebook the game will be built from. Nothing here is a medical prot
 ## 2. Equipment
 
 ### SFA kit
+The same first aid kit as at MFR, without what's outside the scope (set by the user, December 2026).
+
 | Item | Quantity |
 |---|---|
-| Triangular bandages | 7 (exactly one femur splint) |
-| SAM splint | 1 |
-| CPR mask, trauma shears, thermal blanket | 1 each |
-| Gloves | 4 pairs* |
-| Roller bandages | 4* |
-| Gauze pads | 10 small, 4 large* |
-| Large dressings | 2* |
-| BZK antiseptic wipes | 10* |
+| Triangular bandages, roller bandages, gauze, eye pads, abdominal pads, gloves, shock blankets, SAM splint | as in the MFR first aid kit below |
+| CPR mask, trauma shears | 1 each |
 
-**On the body:** notebook, pen, phone. *Starred quantities are placeholders and easy to change.*
+Left out: tourniquets and the penlight (MFR only).
+
+**On the body:** notebook, pen, phone. *Starred quantities below are placeholders and easy to change.*
 
 **Not in the kit:** penlight, AED, any medication, cold packs, tape, rigid leg splints, sterile water.
 These must be found, improvised or sent for: ice, clean water, a sugary drink, boards, pillows, coats, plastic bags. Scenes must therefore contain searchable objects.
@@ -70,6 +68,18 @@ Set by the user (December 2026). This replaces the longer list from the manual's
 **No longer carried:** thermometer, simple mask, glucose tablets, tape, burn kit, sterile water, rigid splints, boards, stretchers and extrication tools. Water, boards and coats can still be found at the scene.
 
 ---
+
+### How the equipment behaves
+- **Late** costs marks only where time matters: danger, airway, breathing, CPR and the AED, severe bleeding, anaphylaxis, choking, calling 911 for an emergency, and similar. Everything else counts whenever it's done.
+- **Oximeter:** once it's on, it stays on, and its reading stays on screen. The pulse is still counted by hand for 30 seconds.
+- **AED:** the first pad goes where you click first, the second where you click second. It analyses again by itself every 2 minutes.
+- **Blanket:** can be lifted to look underneath and laid back again.
+- **Dressings** go where you aim, and leave your hand once they're on.
+- **A sugary drink** is always at hand in a low blood sugar call, and only sometimes in others.
+
+### People nearby
+- Some panic, some phone a relative (not 911), some film, and sometimes a crowd presses in. Asking for room clears a crowd. Asking someone to stop filming works, now and then only the second time.
+- Most aggressive people can be talked down: say who you are, show you understand, say what you're doing, and give them a choice. Each helps once. Threats and "calm down" make it worse. A few can't be reached, and then it's distance and the police.
 
 ## 3. Scene survey
 In this order, at both levels:

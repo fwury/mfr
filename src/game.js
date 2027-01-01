@@ -45,7 +45,7 @@ import { createWorld, shootCrowd, HURT, seasonOf } from './world.js';
 import { createView, savedQuality, PRESETS } from './render.js';
 import { begin as startCourse, advance } from './course.js';
 import { angryNow, seethe, soothe as calmDown, thrash, LASH, tone } from './trouble.js';
-import { crowdFor, LINES, stopFilming, ringAt, asksRoom, asksNoFilm, ACT, simplePose } from './crowd.js';
+import { crowdFor, LINES, stopFilming, ringAt, asksRoom, asksNoFilm, ACT } from './crowd.js';
 import { vary, mannerOf } from './manner.js';
 import { incident, TAG, ORDER, start as startTag } from './mci.js';
 import { createMCI } from './mciplay.js';
@@ -169,7 +169,9 @@ const toggleKit = (k) => { S.kit.has(k) ? S.kit.delete(k) : S.kit.add(k); const 
 function openKit() {
   show('G', { title: 'What will you bring?', sub: 'More bags make you slower. Your partner carries half.', cls: 'post low', make: (b) => PANEL.post(b, KIT.map((k) => ({ ...k, on: S.kit.has(k.id), run: () => { toggleKit(k.id); openKit(); } })), { run: () => { setOff(); hidePanels(); } }) }).enter = () => { setOff(); hidePanels(); };
 }
-function setOff() { if (S.left) return; S.left = true; if (S.panel === 'G') hidePanels(); log('kit', S.kit.size ? `Took ${[...S.kit].map((k) => `the ${kitName(k)}`).join(', ')}` : 'Took no equipment'); if (partner) npcSay(partner, 'Right behind you.'); }
+function setOff() { if (S.left) return; S.left = true; if (S.panel === 'G') hidePanels(); log('kit', S.kit.size ? `Took ${[...S.kit].map((k) => `the ${kitName(k)}`).join(', ')}` : 'Took no equipment'); if (partner) { npcSay(partner, 'Right behind you.'); recall(); } }
+/** What the call was, once more, on the way there. */
+const recall = () => S.sit?.dispatch && ui.say(`“${S.sit.dispatch}”`, S.duty ? 'Radio' : 'You heard', '', 9000 + S.sit.dispatch.length * 40);
 /** Tell your partner to do something. quiet: Claude has already spoken for them. What goes together is done together. Otherwise they swap, and go back to what they were holding once a short job is done. */
 function order(id, { quiet, device, flow, region } = {}) {
   const n = partner, t = TASKS[id]; if (!n) return; if (!S.walked) return quiet || npcSay(n, 'Let’s get to them first.');
@@ -193,7 +195,7 @@ function order(id, { quiet, device, flow, region } = {}) {
 const only = (o, ks) => Object.fromEntries(ks.filter((k) => o[k] !== undefined).map((k) => [k, o[k]]));
 /** Something they can do while they keep holding what they have. */
 function alongside(n, id, o) {
-  const j = n.job; if (!TASKS[id].keep) return (j.side = [...(j.side ?? []), { task: id, at: S.t, o }]);
+  const j = n.job; if (!TASKS[id].keep) return (j.extra = [...(j.extra ?? []), { task: id, at: S.t, o }]);
   j.also = [...(j.also ?? []).filter((x) => !(/tilt|jaw/.test(id) && /tilt|jaw/.test(x))), id]; if (/tilt|jaw/.test(id)) partnerAirway(id); else log('handHead', 'Your partner kept the head still as well');
 }
 function partnerAirway(how) { if (how === 'tilt') patient.over.head = [-0.34, 0, 0]; else if (!getHold('airway')) delete patient.over.head; log('airway', `Your partner ${TASKS[how].did}`, { by: 'partner' }); }
@@ -266,7 +268,7 @@ function dragThem() {
 const wayOut = (x, z) => [0.6, 1.2, 1.8, 2.4].every((k) => world.bed(x, z - k));
 /** Getting someone off a seat, or down from standing: they end up on clear ground nearby, and the place slides so they are still at its centre. */
 function lower() {
-  const up = SEATED.includes(S.pose) || UP.includes(S.pose); if (!up || !S.sit) return; const [dx, dz] = [...(S.car ? [[1.75, -0.9], [1.9, -1.2], [2.1, -0.7], [2.3, -1.4], [2.5, 0]] : []), ...(UP.includes(S.pose) ? [[0, 0]] : []), [0, 1.3], [0.95, 0.7], [-0.95, 0.7], [1.3, 0], [-1.3, 0], [1.3, 1.2], [-1.3, 1.2], [0, 1.9], [1.9, 0.5], [-1.9, 0.5], [0, -1.7], [1.9, -0.8], [-1.9, -0.8], [0, 2.5]].filter((q) => world.bed(...q)).sort((a, b) => (world.blaze ? +wayOut(...b) - +wayOut(...a) : 0))[0] ?? [0, 1.3];
+  const up = SEATED.includes(S.pose) || UP.includes(S.pose); if (!up || !S.sit) return; const [dx, dz] = world.layDown([...(S.car ? [[1.75, -0.9], [1.9, -1.2], [2.1, -0.7], [2.3, -1.4], [2.5, 0]] : []), ...(UP.includes(S.pose) ? [[0, 0]] : []), [0, 1.3], [0.95, 0.7], [-0.95, 0.7], [1.3, 0], [-1.3, 0]], (x, z) => (world.blaze && wayOut(x, z) ? 20 : 0));
   slideAll(dx, dz); patient.pos.x = -dx; patient.pos.z = -dz; walk = null;
 }
 /* ---------- someone in a car ---------- */
@@ -1473,6 +1475,12 @@ function noFilming(n, quiet) {
   const who = n?.mood === 'film' ? n : npcs.find((x) => x.mood === 'film' && !x.job), r = who && stopFilming(who, S.crowd.stubborn); if (!r) return quiet || (n && npcSay(n, 'I’m not filming.')); log(r.ok ? 'noFilm' : 'askFilm', r.ok ? 'Asked someone to stop filming, and they did' : 'Asked someone to stop filming');
   if (!quiet || !r.ok || who !== n) setTimeout(() => npcSay(who, r.no ? LINES.filmNo : who.asked ? LINES.filmThen : rand(LINES.filmStop)), 700);
 }
+/** A marker over whoever needs help, until you're with them, and again if you go far off. */
+function findThem() {
+  const el = $('pin'), d = Math.hypot(player.x, player.z), on = S.running && S.sit && !S.ended && !S.over && !S.ems && !ui.active && $('ring').hidden && (findThem.on ? d > 2.6 && (!S.walked || d > 5) : !S.walked || d > 7); findThem.on = on; el.hidden = !on; if (!on) return; camera.updateMatrixWorld();
+  const p = mci.on() ? new V3(0, 1, 0) : patient.worldOf('chest'), v = p.setY(p.y + (UP.includes(S.pose) ? 0.75 : 0.95)).project(camera), W = innerWidth, H = innerHeight, back = v.z > 1, x = ((back ? -v.x : v.x) * 0.5 + 0.5) * W, y = (0.5 - (back ? -v.y : v.y) * 0.5) * H, w = el.offsetWidth / 2, edge = w + (tap.on ? 74 : 130), out = back || x < edge || x > W - edge, left = back ? v.x > 0 : x < W / 2;
+  el.classList.toggle('out', out); el.classList.toggle('left', out && left); el.lastChild.textContent = `${Math.max(1, Math.round(d))} m`; el.style.transform = `translate(${Math.round((out ? (left ? edge : W - edge) : x) - w)}px,${Math.round(Math.max(96, Math.min(H * 0.62, out ? H * 0.42 : y - el.offsetHeight - 10)))}px)`;
+}
 /** What people do while they wait: gather round, film, fret, and say so now and then. */
 function tickCrowd() {
   const C = S.crowd, at = S.events.find((e) => e.id === 'arrived')?.t; if (!C || at === undefined || S.ended || S.over || mci.on()) return; const t = S.t - at, g = npcs.filter((n) => n.extra);
@@ -1480,15 +1488,19 @@ function tickCrowd() {
   if (!C.filmed && t > 12 && npcs.some((n) => n.mood === 'film' && !n.job && (!n.extra || C.in))) { C.filmed = true; log('filming', 'Someone started filming'); }
   if (t > 8 && t < 420 && S.t - (S.spoke ?? 0) > 26 && S.t - C.spoke > 34 && !mic.on && !mic.busy && !ui.active && !S.holds.some((h) => /^(listen|cuff|watch|skin)$/.test(h.id)) && !getHold('hands')) { C.spoke = S.t + Math.random() * 20; const l = npcs.filter((n) => LINES[n.mood] && n.at && !n.job && (!n.extra || C.in)), n = l.length && rand(l); if (n && (n.lines ?? 0) < 2) { n.lines = (n.lines ?? 0) + 1; npcSay(n, rand(LINES[n.mood])); } }
 }
-/** What this person's body is doing, for the animations. Nothing here affects the call. */
+/** What someone's body is doing, for motion.js. Nothing here affects the call. Walking needs nothing: it comes from how they move. */
 function setAct(n, moving) {
-  const h = n.h, j = n.job, spot = (r) => regionPos(r), act = (kind, more) => { if (n.acting !== kind) { n.acting = kind; n.actAt = performance.now(); } h.act = { kind, t: (performance.now() - n.actAt) / 1000, ...more }; };
-  if (moving) return act(moving.run ? 'run' : 'walk', { speed: moving.run ? 4.4 : 1.35 }); if (j) {
-    const k = j.type === 'do' ? j.task : j.type, r = j.region ?? (k === 'head' ? 'head' : 'chest');
-    if (j.type === 'angry') return act(S.angry?.temper === 'hostile' && S.angry.heat > 2 ? 'threaten' : 'argue', { at: new V3(player.x, 1.4, player.z) }); if (j.type === 'call' || k === 'radio') return act(k === 'radio' ? 'radio' : 'phone'); if (j.type === 'traffic') return act('shoo'); if (j.type === 'carry') return act('carry');
-    if (ACT[k]) { const side = Math.sign(h.pos.x || 1) < 0 ? 'R' : 'L', at = k === 'press' && P.wound?.region === r && P.wound.pt ? patient.surfaceWorld(P.wound.pt) : k === 'pulse' ? patient.mark('radial' + (j.side === -1 ? 'R' : 'L')) : /^(tilt|jaw|bvm|seal|oxygen|opa|npa|suction)$/.test(k) ? patient.mark('mouth') : spot(r); return act(ACT[k], { at, side, ...(k === 'cpr' && { beat: patient.press ?? 0 }) }); } return void (h.act = null);
+  const h = n.h, j = n.job, rest = () => { h.act = null; n.acting = null; }, act = (kind, more) => { if (n.acting !== kind) { n.acting = kind; n.actAt = performance.now(); } h.over = {}; h.grip = null; h.act = { kind, t: (performance.now() - n.actAt) / 1000, ...more }; if (h.poseTarget === POSES.kneel) h.setPose(POSES.stand); };
+  const you = new V3(player.x, player.eye ?? 1.5, player.z), away = j && apart(j), body = away ? mci.body(j.cas) : patient, spot = (r) => body.worldOf(r), faces = { face: spot('face'), chest: spot('chest') };
+  if (j?.type === 'carry') { const g = evac.grip(n); return act('carry', { at: g.L, at2: g.R }); } if (j?.type === 'call') return act('phone', faces); if (moving) return n.mood === 'phone' && !j && !n.partner ? act('phone', faces) : rest();
+  if (j) {
+    const k = j.type === 'do' ? j.task : j.type, r = j.region ?? (k === 'head' ? 'head' : 'chest'), d = Math.sign(h.pos.x || 1), far = d > 0 ? 'R' : 'L';
+    if (k === 'angry') return act(S.angry?.temper === 'hostile' && S.angry.heat > 2 ? 'threaten' : 'argue', { at: you }); if (k === 'radio') return act('radio', faces); if (k === 'traffic') return act('shoo', { at: h.pos.clone().add(new V3(Math.sin(h.yaw) * 6, 1.4, Math.cos(h.yaw) * 6)) }); if (!ACT[k]) return rest();
+    const m = (x) => body.mark(x), at = k === 'press' && !away && P.wound?.region === r && P.wound.pt ? [body.surfaceWorld(P.wound.pt)] : k === 'pulse' ? [m('radial' + (d > 0 ? 'L' : 'R'))] : k === 'tilt' ? [m('chin'), m('forehead')] : k === 'jaw' ? [m('jawL').lerp(m('jawR'), 0.5)] : k === 'cpr' ? [m('sternum')] : /^(bvm|seal|oxygen|opa|npa|suction|naloxone)$/.test(k) ? [m('mouth')] : k === 'aedOn' ? PAD_SPOTS.slice(0, 2).map((p) => body.chartWorld(p[3])) : k === 'roll' ? [spot('shoulder' + far), body.chartWorld([-0.13 * d, 0.95, 0.06])] : k === 'binder' ? [body.chartWorld([0.16, 0.9, 0.04]), body.chartWorld([-0.16, 0.9, 0.04])] : [spot(r)];
+    return act(ACT[k], { at: at[0], at2: at[1] ?? null, side: far, ...faces, ...(k === 'cpr' && { beat: Math.min(1, (j.depth ?? 0) / 0.05) }) });
   }
-  if (S.duty ? !S.walked && n.id === 'n1' : !S.walked && n.id === 'n1') return act('wave', { at: new V3(player.x, 1.5, player.z) }); const m = n.partner || S.ended ? null : n.mood === 'calmed' && S.t - n.calmAt > 40 ? 'worry' : n.mood; if (m && m !== 'lean') return act(m, { at: spot('chest') }); if (m === 'lean' && S.crowd?.in) return act('lean', { at: spot('chest') }); h.act = null; n.acting = null;
+  if (!S.walked && n.id === 'n1') return act('wave', { at: you }); if (n.partner || S.ended) return rest();
+  const m = n.mood === 'calmed' && S.t - n.calmAt > 40 ? 'worry' : n.mood; if (!m || m === 'lean' && (!S.crowd?.in || Math.hypot(h.pos.x, h.pos.z) > 2.2)) return rest(); act(m, { at: m === 'calmed' ? you : spot('chest'), ...faces });
 }
 function npcRows(n) {
   const you = (t) => { say(t, 'You'); }, r = [];
@@ -1536,16 +1548,16 @@ function npcTarget(n) {
   if (j.type === 'carry') return evac.post(n);
   if (j.type === 'fetch') return j.phase === 'go' ? { p: goal(() => { const k = world.packs ?? world.start; return new V3(k.x - world.shift.x, 0, k.z - world.shift.z); }), run: true } : { p: n.home, run: true };
   if (j.type === 'do' && !j.region) return { p: n.home, yaw: n.homeYaw };
-  if (j.type === 'do') { const d = (j.side ??= player.x > 0 ? -1 : 1), c = regionPos(j.region.replace(/[LR]$/, d > 0 ? 'L' : 'R')), top = /head|face/.test(j.region); return top && flat() ? { p: new V3(c.x, 0, c.z - 0.6), yaw: 0, kneel: true } : { p: new V3(d * Math.max(0.6, Math.abs(c.x) + 0.42), 0, c.z - 0.1), yaw: (-Math.PI / 2) * d, kneel: !UP.includes(S.pose) }; }
+  if (j.type === 'do') { const d = (j.side ??= player.x > 0 ? -1 : 1), c = regionPos(j.region.replace(/[LR]$/, d > 0 ? 'L' : 'R')), top = /head|face/.test(j.region); return top && flat() ? { p: new V3(c.x, 0, c.z - 0.52), yaw: 0, kneel: true } : { p: new V3(d * Math.max(0.5, Math.abs(c.x) + 0.42), 0, c.z - (j.task === 'cpr' ? 0 : 0.06)), yaw: (-Math.PI / 2) * d, kneel: !UP.includes(S.pose) }; }
   if (j.type === 'angry') { const dx = h.pos.x - player.x, dz = h.pos.z - player.z, l = Math.hypot(dx, dz) || 1, r = S.angry?.heat > 2 && S.angry.temper === 'hostile' ? 0.95 : 1.9, q = l < r + 0.5 && l > r - 0.35 ? h.pos : world.resolve(player.x + (dx / l) * r, player.z + (dz / l) * r, 0.24), k = Math.min(1, 2.2 / (Math.hypot(q.x, q.z) || 1)); return { p: new V3(q.x * k, 0, q.z * k), yaw: Math.atan2(-dx, -dz) }; } // they stay by the patient, and don't chase you
   if (j.type === 'gone') return { p: goal(() => { const e = world.entryAt(); return new V3(e.x, 0, e.z); }), run: true };
   if (j.type === 'call') return { p: n.home, yaw: n.homeYaw };
   if (j.type === 'aed') return j.phase === 'go' ? { p: goal(world.aedAt), run: true } : { p: new V3(-1.05, 0, -0.75), run: true };
   if (j.type === 'traffic') return { p: goal(world.stopAt), run: true };
   if (inCar() && /^(head|press|do)$/.test(j.type)) return { p: new V3(0.95, 0, -0.78), yaw: -0.95, kneel: false }; // leaning in beside you
-  if (j.type === 'head') { const c = regionPos('head'); return { p: new V3(c.x, 0, c.z - 0.62), yaw: 0, kneel: true }; }
+  if (j.type === 'head') { const c = regionPos('head'); return { p: new V3(c.x, 0, c.z - 0.52), yaw: 0, kneel: true }; }
   if (j.type === 'roll') return { p: new V3(0.52 * j.d, 0, -0.32), yaw: (-Math.PI / 2) * j.d, kneel: true };
-  if (j.type === 'press') { const c = regionPos(j.region), d = player.x > 0 ? -1 : 1; return { p: new V3(c.x + 0.62 * d, 0, c.z - 0.1), yaw: (-Math.PI / 2) * d, kneel: true }; }
+  if (j.type === 'press') { const c = regionPos(j.region), d = player.x > 0 ? -1 : 1; return { p: new V3(c.x + 0.5 * d, 0, c.z), yaw: (-Math.PI / 2) * d, kneel: true }; }
 }
 /** For a long walk to or from the patient: the next point to head for, along a way that's clear. */
 function heading(m, h, to) {
@@ -1565,26 +1577,25 @@ function stride(m, h, to, step_, dt) {
   m.gain = (m.gain ?? 0) + dt; if (m.gain > 1.2) { if (m.last && m.last.distanceTo(h.pos) < 0.45 && dist > 0.3) m.through = 1.8; m.last = h.pos.clone(); m.gain = 0; } // hardly moved in a second
   h.pos.y = world.height(h.pos.x, h.pos.z); return Math.hypot(h.pos.x - x0, h.pos.z - z0) > 0.001 ? new V3(h.pos.x - x0, 0, h.pos.z - z0).normalize() : v;
 }
-const CARRYING = { upperArmL: [-0.35, 0, -0.1], upperArmR: [-0.35, 0, 0.1], forearmL: [-0.35, 0, 0], forearmR: [-0.35, 0, 0], fingersL: [0, 0, -1.25], fingersR: [0, 0, 1.25] };
 function tickNPC(n, dt) {
-  n.h.grip = null; const h = n.h, tg = npcTarget(n), d = tg.p.clone().sub(h.pos); d.y = 0; const dist = d.length();
+  n.h.grip = null; const h = n.h; if (!n.job && !n.partner && Math.hypot(h.pos.x - player.x, h.pos.z - player.z) < 0.75 && !(n.made > S.t)) { n.made = S.t + 2; const a = Math.atan2(h.pos.x - player.x, h.pos.z - player.z), q = world.near(h.pos.x + Math.sin(a) * 0.9, h.pos.z + Math.cos(a) * 0.9, 0.3, 1.2); n.home = q; n.homeYaw = Math.atan2(-q.x, -q.z); } // out of your way
+  const tg = npcTarget(n), d = tg.p.clone().sub(h.pos); d.y = 0; const dist = d.length();
   if (dist > 0.06) {
     if (!n.trip || n.trip.to.distanceTo(tg.p) > 1.5) n.trip = { to: tg.p.clone(), left: 9 + dist * (tg.run ? 0.75 : 1.8) }; n.trip.left -= dt; if (n.trip.left < 0 && !(n.partner && !S.walked)) { h.pos.x = tg.p.x; h.pos.z = tg.p.z; n.trip = null; return; } // never stuck for good
     const sp = (tg.run ? 4.4 : 1.35) * dt; if (h.poseTarget !== POSES.stand) h.setPose(POSES.stand);
     n.going = { run: tg.run }; const v = stride(n, h, heading(n, h, tg.p), sp, dt);
-    turn(h, Math.atan2(v.x, v.z), dt); n.walkT += dt * (tg.run ? 11 : 6.2); gait(h, n.walkT, tg.run ? 0.75 : 0.42); if (n.job?.type === 'carry') Object.assign(h.over, CARRYING); n.at = false; return;
+    turn(h, Math.atan2(v.x, v.z), dt); n.at = false; return;
   }
   n.trip = null; if (tg.yaw !== undefined) turn(h, tg.yaw, dt);
   if (!n.at) { n.at = true; if (n.job?.take) { endHold(getHold(n.job.take)); n.job.take = null; } h.over = {}; h.setPose(tg.kneel ? POSES.kneel : POSES.stand); }
-  const j = n.job; if (!j) { h.over = simplePose(h.act?.kind, h.act?.t ?? 0) ?? {}; return; } if (j.again && j.also?.length) { const a = j.also; j.also = []; for (const x of a) alongside(n, x); }
-  for (const x of j.side ?? []) if (S.t - x.at > TASKS[x.task].secs) { j.side = j.side.filter((y) => y !== x); finishJob(n, x, TASKS[x.task]); }
-  if (j.type === 'angry') { if (S.angry?.over === 'calm') { h.over = {}; return give(n, null); } h.over = simplePose(h.act?.kind ?? 'argue', h.act?.t ?? 0) ?? {}; return; }
-  if (j.type === 'roll') { h.over = { upperArmL: [-1.0, 0, -0.42], upperArmR: [-1.0, 0, 0.42], forearmL: [-0.55, 0, 0.1], forearmR: [-0.55, 0, -0.1] }; if (!j.asked) { j.asked = true; rollNow(n, j); } return; }
-  if (j.type === 'carry') { h.over = { ...CARRYING, ...evac.lean() }; h.grip = evac.grip(n); return; }
+  const j = n.job; if (!j) return; if (j.again && j.also?.length) { const a = j.also; j.also = []; for (const x of a) alongside(n, x); }
+  for (const x of j.extra ?? []) if (S.t - x.at > TASKS[x.task].secs) { j.extra = j.extra.filter((y) => y !== x); finishJob(n, x, TASKS[x.task]); }
+  if (j.type === 'angry') { if (S.angry?.over === 'calm') give(n, null); return; }
+  if (j.type === 'roll') { if (!j.asked) { j.asked = true; rollNow(n, j); } return; }
+  if (j.type === 'carry') return;
   if (j.type === 'do') return work(n, j, dt);
   if (j.type === 'fetch') { if (j.phase === 'go') { j.phase = 'back'; const p = props.find((x) => x.post === j.item); if (p) p.group.visible = false; n.at = false; } else { if (j.evac) evac.arrive(n, j.item); else { unpack(j.item); sfx.drop(); npcSay(n, `Here’s the ${kitName(j.item)}.`); } give(n, n.queue.shift() ?? null); } return; }
   if (j.type === 'call') {
-    h.over = { upperArmR: [-0.75, 0, 0.35], forearmR: [-1.9, 0, 0.35] };
     if (S.t > j.until) { if (!S.call?.sent) S.call = Object.assign(S.call ?? { told: {}, reports: [] }, { sent: S.t, by: n.id }); log('911', '911 called by a bystander'); npcSay(n, 'They’re sending an ambulance. They said to call back if anything changes.'); give(n, null); }
   }
   if (j.type === 'aed') { if (j.phase === 'go') { j.phase = 'wait'; j.until = S.t + (S.sit?.far ? 540 : 6); } else if (j.phase === 'wait' && S.t > j.until) j.phase = 'back'; else if (j.phase === 'back') { placeAED(-0.72, -0.55); npcSay(n, 'I’ve got the AED! It’s right beside you.'); give(n, null); } }
@@ -1820,9 +1831,9 @@ function tickEMS() {
 function tickMedics(dt) {
   medics.forEach((m, i) => {
     const d = m.to.clone().sub(m.h.pos), l = d.length();
-    if (l > 0.06) { const v = stride(m, m.h, heading(m, m.h, m.to), dt * 2, dt); turn(m.h, Math.atan2(v.x, v.z), dt); m.walkT += dt * 7; gait(m.h, m.walkT, 0.45); } else {
+    if (l > 0.06) { const v = stride(m, m.h, heading(m, m.h, m.to), dt * 2, dt); turn(m.h, Math.atan2(v.x, v.z), dt); } else {
       if (!m.at) { m.at = true; m.h.over = {}; if (i === 0) { say(MEDIC_HI, 'Paramedic'); m.h.talk = 1.4; S.greeted = Promise.resolve(audio.speak(MEDIC_HI, 0.9, 'medic')).catch(() => {}); { const w = world; setTimeout(() => w === world && openEnd(), 1800); } } }
-      turn(m.h, Math.atan2(-m.h.pos.x, -m.h.pos.z), dt);
+      turn(m.h, i || !S.handing ? Math.atan2(-m.h.pos.x, -m.h.pos.z) : Math.atan2(player.x - m.h.pos.x, player.z - m.h.pos.z), dt); m.t = m.h.talk > 0 ? (m.t ?? 0) + dt : 0; m.h.act = m.h.talk > 0 ? { kind: 'talk', t: m.t, at: new V3(player.x, 1.5, player.z) } : null;
     } m.h.update(dt);
   });
 }
@@ -1932,10 +1943,10 @@ async function newCall({ place, again, like } = {}) {
   sit ??= roll({ ...base, want: like ? { condition: like } : place ? { place, fixed: true } : {} }); if (!again) { S.recent.push({ condition: sit.condition, place: sit.place, spot: sit.spot }); S.recent = S.recent.slice(-12); try { localStorage.setItem('onscene.recent', JSON.stringify(S.recent)); } catch {} }
   S.whole = sit.casualties ? sit : null; status('Getting there…'); await new Promise((r) => setTimeout(r, 40));
   try { await setUp(sit, () => !done()); } catch (e) { console.error(e); if (done()) return; status('This place didn’t load. Check your connection, then try again.'); $('ready').disabled = false; $('ready').onclick = () => newCall({ place, again }); return; }
-  if (done()) return; $('wbg').style.backgroundImage = `url(assets/ui/places/${sit.place}.jpg)`; $('wbg').classList.add('on'); $('wtitle').textContent = `${sit.occasion[0].toUpperCase()}${sit.occasion.slice(1)}, ${ui.time(S.t)}`; $('wtext').textContent = `“${sit.dispatch}”`; $('wfrom').textContent = level === 'mfr' ? 'Radio' : 'Someone calls out'; $('wnote').textContent = place && !again && sit.place !== place ? `None of the calls you chose happen at ${PLACES[place].name}, so this one is somewhere else.` : ''; if (level === 'mfr') sfx.radio();
+  if (done()) return; $('wbg').style.backgroundImage = `url(assets/ui/places/${sit.place}.jpg)`; $('wbg').classList.add('on'); $('wtitle').textContent = `${sit.occasion[0].toUpperCase()}${sit.occasion.slice(1)}, ${ui.time(S.t)}`; $('wtext').textContent = `“${sit.dispatch}”`; $('wtext').className = sit.dispatch.length > 200 ? 'xlong' : sit.dispatch.length > 110 ? 'long' : ''; $('wfrom').textContent = level === 'mfr' ? 'Radio' : 'Someone calls out'; $('wnote').textContent = place && !again && sit.place !== place ? `None of the calls you chose happen at ${PLACES[place].name}, so this one is somewhere else.` : ''; if (level === 'mfr') sfx.radio();
   status(''); $('ready').disabled = false; $('ready').onclick = arrive; $('ready').focus();
 }
-function arrive() { $('wait').hidden = true; $('wfrom').textContent = ''; begin(); log('dispatch', `Call: “${S.sit.dispatch}”`); if (S.duty) { openKit(); npcSay(partner, 'What do you want to bring?'); } }
+function arrive() { $('wait').hidden = true; $('wfrom').textContent = ''; begin(); log('dispatch', `Call: “${S.sit.dispatch}”`); if (S.duty) { openKit(); npcSay(partner, 'What do you want to bring?'); } else recall(); }
 async function practise() { endSay(); const n = ++calling; S.running = false; keys.clear(); freeCursor(); S.lent = false; hidePanels(); audio.start(); V.quiet(); $('wnote').textContent = ''; $('wmenu').onclick = toHome; $('start').hidden = true; $('hud').hidden = true; $('wait').hidden = false; $('ready').disabled = true; $('wtitle').textContent = 'Practice ground'; $('wbg').classList.remove('on'); $('wfrom').textContent = ''; $('wtext').textContent = ''; $('wstat').textContent = 'Getting there…'; await setUp(null, () => n === calling); if (n !== calling) return; $('wait').hidden = true; begin(); }
 /* ================= input ================= */
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
@@ -2284,7 +2295,7 @@ function tick(dt, ms) {
     hover = T ? null : tap.on ? pinned() : drag?.moved ? null : pick(); if (tap.on) settle(dt); const by = getHold('hands'); const busy_ = by || (zoom && S.t < zoom.until) || S.feel, sp = spotUnderDot(ms), lit = sp && !busy_ && !SPOTS[sp.id].limb; const wide = lit && (S.touch === 'quick' ? WIDE_[areaOf(sp)] : HEAD_PARTS[partOfHead(sp.id)]?.glow); if (wide) patient.setSpotGlow(wide === 1 ? null : wide, wide[3] ?? 0, 0); else patient.setSpotGlow(lit ? SPOTS[sp.id].at ?? sp.rest : null, /head|face|neck/.test(sp?.region) ? 0.032 : 0.055, lit && (!SPOTS[sp.id].pair && !SPOTS[sp.id].at || free() < 2) ? (sp.side === 'L' ? 1 : -1) : 0); patient.setRegionGlow(busy_ || (lit && wide !== 1) ? null : hover?.region, !busy_ && S.sel && (T || S.panel === 'PICK') ? S.sel : null); canvas.classList.toggle('hot', !!hover && !by); canvas.classList.toggle('touch', !!by?.touch);
     const lk = looking(), over = lk || tap.on || ((S.set.look !== 'free' || refused > 1) && ($('opts').matches(':hover') || document.elementFromPoint?.(mouse.x, mouse.y) === canvas)); // with the cursor out, a click anywhere goes back to looking around, so no list may sit in its way
     $('dot').hidden = !lk || !!by?.touch || !!T || !!ui.active; $('dot').classList.toggle('on', !!hover); $('free').hidden = lk || !mouseLook() || refused > 1 || !!ui.active; tickOptions(over ? hover : null, dt);
-    guide.tick(dt); ui.watch(S.t); if (player.kneel !== drawKit.kneel || (tap.on && !!aedHere() !== !!drawKit.aed)) drawKit(); if (S.call?.live && Math.floor(S.t) !== drawCall.s) { drawCall.s = Math.floor(S.t); drawCall(); } if (S.t - sec > 0.5) { sec = S.t; tickAED(); tickEMS(); monitor(); if (S.sit) { const q = snapshot(P), x = turning(S.was, q); S.was = q; if (x) S.turns.push({ t: S.t, text: x, s: q }); giveWay(); } if (S.panel === 'K' && !S.fast && !pressing) openPractice(); }
+    guide.tick(dt); findThem(); ui.watch(S.t); if (player.kneel !== drawKit.kneel || (tap.on && !!aedHere() !== !!drawKit.aed)) drawKit(); if (S.call?.live && Math.floor(S.t) !== drawCall.s) { drawCall.s = Math.floor(S.t); drawCall(); } if (S.t - sec > 0.5) { sec = S.t; tickAED(); tickEMS(); monitor(); if (S.sit) { const q = snapshot(P), x = turning(S.was, q); S.was = q; if (x) S.turns.push({ t: S.t, text: x, s: q }); giveWay(); } if (S.panel === 'K' && !S.fast && !pressing) openPractice(); }
   }
 }
 function resize() { const was = tap.on; fit(S.set.input); if (was !== tap.on && S.running) suit(); view.resize(); camera.clearViewOffset(); shift.x = shift.y = 0; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
@@ -2368,4 +2379,4 @@ setTimeout(async () => {
   try { build(); apply(); ready_ = true; setTimeout(extras, 1500); loadText = `${tap.on ? tap.phone ? 'Turn your phone sideways for a wider view. ' : '' : 'Best on a laptop with a mouse or trackpad. '}Nothing here replaces real training.`; drawHome(); $('start').classList.remove('dim'); requestAnimationFrame(frame); }
   catch (e) { loadText = 'This browser couldn’t start 3D graphics. Try turning on hardware acceleration, or use Chrome or Edge.'; drawHome(); console.error(e); }
 }, 60);
-if (location.hash === '#test') window.__on = { tap, stickPad, liftBlanket, monitor, padRest: (n) => PAD_SPOTS.find((p) => p[0] === n)[3], padRests: () => padPlan(S.sit?.chest, { age: S.sit?.age, child: S.padKind === 'child' }).map((n) => PAD_SPOTS.find((p) => p[0] === n)[3]), suit, lookAt(f) { focus = f; pin = S.feel = null; }, posed(k) { S.pose = k; patient.setPose(poseOf(k)); }, hidePanels, placeOf: () => placeOf(pinned()), get pin() { return pin; }, get closer() { return closer; }, evac, createCar, makePerson, dragThem, technique, interact, unfocus: () => (focus = walk = null), get walking() { return !!walk; }, guide, get blood() { return blood; }, renderer, scene, apply, audio, openSettings, openPause, toHome, drawHome, nextCall, camera, listenTo, liftOff, lungsFor, heardAt, sfx, DRILLS, SIGHTS, seenFor, askCSM, pick, loadLook, voice, mic,  S, player, get P() { return P; }, get patient() { return patient; }, get npcs() { return npcs; }, info: () => ({ ...renderer.info.memory, ...renderer.info.render }), act, palpate, locate, spotName, contact, bodyRows, nextOptions, get opt() { return opt; }, ui, near, useItem, command, resetPatient, step: (s) => (S.t += s), set zoom(z) { zoom = z; }, manual(v) { manual = v; }, run(secs) { for (let t = 0; t < secs; t += 0.04) tick(0.04, (last += 40)); }, draw() { view.draw(scene, camera, world); }, view, hold: (id) => getHold(id), get medics() { return medics; }, get world() { return world; }, get props() { return props; }, get partner() { return partner; }, send, order, sendBack, openKit, toggleKit, setOff, cuff, gear, orderOxygen, openBag, take, practiceKit, putBagDown, newCall, finish, openAED, pulse, takeOver, escape, openHandover, lastly, afterCall, drawHandover, doneSaying, stage, roll, incident, mci, openTransport, finishMCI, openTags, extras, openMove, hurtBy, lower, give, guard, arrive, spots: () => Object.entries(PLACES).flatMap(([p, P]) => Object.keys(P.spots).map((q) => [p, q, Object.keys(CONDITIONS).filter((c) => homes(c).some((h) => h.place === p && h.spot === q))])) };
+if (location.hash === '#test') window.__on = { reposition, POSES, build: (sit) => createWorld(scene, renderer, sit, { quality: 'low' }), PLACES, tap, stickPad, liftBlanket, monitor, padRest: (n) => PAD_SPOTS.find((p) => p[0] === n)[3], padRests: () => padPlan(S.sit?.chest, { age: S.sit?.age, child: S.padKind === 'child' }).map((n) => PAD_SPOTS.find((p) => p[0] === n)[3]), suit, lookAt(f) { focus = f; pin = S.feel = null; }, posed(k) { S.pose = k; patient.setPose(poseOf(k)); }, hidePanels, placeOf: () => placeOf(pinned()), get pin() { return pin; }, get closer() { return closer; }, evac, createCar, makePerson, dragThem, technique, interact, unfocus: () => (focus = walk = null), get walking() { return !!walk; }, guide, get blood() { return blood; }, renderer, scene, apply, audio, openSettings, openPause, toHome, drawHome, nextCall, camera, listenTo, liftOff, lungsFor, heardAt, sfx, DRILLS, SIGHTS, seenFor, askCSM, pick, loadLook, voice, mic,  S, player, get P() { return P; }, get patient() { return patient; }, get npcs() { return npcs; }, info: () => ({ ...renderer.info.memory, ...renderer.info.render }), act, palpate, locate, spotName, contact, bodyRows, nextOptions, get opt() { return opt; }, ui, near, useItem, command, resetPatient, step: (s) => (S.t += s), set zoom(z) { zoom = z; }, manual(v) { manual = v; }, run(secs) { for (let t = 0; t < secs; t += 0.04) tick(0.04, (last += 40)); }, draw() { view.draw(scene, camera, world); }, view, hold: (id) => getHold(id), get medics() { return medics; }, get world() { return world; }, get props() { return props; }, get partner() { return partner; }, send, order, sendBack, openKit, toggleKit, setOff, cuff, gear, orderOxygen, openBag, take, practiceKit, putBagDown, newCall, finish, openAED, pulse, takeOver, escape, openHandover, lastly, afterCall, drawHandover, doneSaying, stage, roll, incident, mci, openTransport, finishMCI, openTags, extras, openMove, hurtBy, lower, give, guard, arrive, spots: () => Object.entries(PLACES).flatMap(([p, P]) => Object.keys(P.spots).map((q) => [p, q, Object.keys(CONDITIONS).filter((c) => homes(c).some((h) => h.place === p && h.spot === q))])) };

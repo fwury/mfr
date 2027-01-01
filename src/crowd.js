@@ -20,10 +20,3 @@ export const asksRoom = (t) => /\b(step|stand|move|get|stay|keep|back)\b.{0,24}\
 export const asksNoFilm = (t) => /\b(stop|quit|no|don.t|put|turn)\b.{0,24}\b(film\w*|record\w*|video\w*|phones?|camera|pictures?|photos?)\b/i.test(t) && !/911|call/i.test(t);
 /** What someone's hands are doing for each job, as the graphics name them. */
 export const ACT = { head: 'holdHead', cpr: 'cpr', bvm: 'bag', seal: 'seal', pulse: 'pulse', breathing: 'watchChest', bp: 'cuff', spo2: 'clip', pupils: 'pupils', oxygen: 'mask', opa: 'airway', npa: 'airway', suction: 'airway', naloxone: 'airway', aspirin: 'comfort', collar: 'collar', binder: 'binder', aedOn: 'pads', tilt: 'tilt', jaw: 'jaw', roll: 'roll', press: 'press', radio: 'radio' };
-/** Simple arm positions, until the full animations take over. t: seconds. */
-export function simplePose(kind, t) {
-  const s = Math.sin(t * 2.1), q = Math.sin(t * 5);
-  return { phone: { upperArmR: [-0.75, 0, 0.35], forearmR: [-1.9, 0, 0.35] }, radio: { upperArmR: [-0.75, 0, 0.35], forearmR: [-1.9, 0, 0.35] }, film: { upperArmR: [-1.0, 0, 0.1], forearmR: [-0.95, 0, 0.1], upperArmL: [-0.95, 0, -0.1], forearmL: [-1.0, 0, -0.1] }, panic: { upperArmR: [-1.7, 0, 0.35], forearmR: [-2.0, 0, 0.5], upperArmL: [-1.7, 0, -0.35], forearmL: [-2.0, 0, -0.5], head: [0.1, 0.25 * s, 0] },
-    worry: { upperArmR: [-0.7, 0, 0.1], forearmR: [-2.1, 0, 0.25], upperArmL: [-0.35, 0, -0.1], forearmL: [-1.5, 0, 0.5] }, argue: { upperArmR: [-1.0 + q * 0.14, 0, 0.25], forearmR: [-0.5 - q * 0.3, 0, 0.1], upperArmL: [-0.35, 0, -0.35 + q * 0.12], forearmL: [-0.7, 0, 0] }, threaten: { upperArmR: [-1.3, 0, 0.1], forearmR: [-0.3 - q * 0.15, 0, 0], upperArmL: [-0.2, 0, -0.35], forearmL: [-0.5, 0, 0] },
-    wave: { upperArmR: [-0.9, 0, 1.15], forearmR: [-1.15, 0, 0.35 + q * 0.4] }, shoo: { upperArmR: [-0.5, 0, 0.9], forearmR: [-0.4, 0, 0.3 + q * 0.2], upperArmL: [-0.5, 0, -0.9], forearmL: [-0.4, 0, -0.3 - q * 0.2] } }[kind] ?? null;
-}

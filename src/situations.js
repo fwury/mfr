@@ -239,7 +239,7 @@ export function roll({ seed = Math.floor(Math.random() * 2 ** 31), level = 'sfa'
   if (wound && injury && k.together) wound.region = injury.region; else if (wound && injury && wound.region === injury.region) injury.region = [k.injury[0]].flat().find((x) => x !== wound.region) ?? injury.region;
   const byTag = (o) => o && (typeof o === 'object' && !Array.isArray(o) ? o[tag] ?? Object.values(o)[0] : o), burnt = k.mark ? { region: region(k.mark[0], want.injury), kind: k.mark[1] } : k.skin ? { region: region(k.skin[0], want.injury), kind: k.skin[1], skin: true } : null; if (burnt?.skin && k.skinSite) burnt.at = pointAt(k.skinSite, burnt.region);
   const part = partOf((injury ?? wound ?? burnt)?.region ?? 'head'), word = (t) => t && (typeof t === 'object' ? t[tag] ?? t[''] ?? Object.values(t)[0] : t).replaceAll('$part', part).replaceAll('$Part', cap(part)).replace(/^my /, 'My ');
-  const said = (key, base) => (typeof want[key] === 'string' && want[key].trim() ? want[key].trim().slice(0, 160) : word(base));
+  const said = (key, base) => (typeof want[key] === 'string' && want[key].trim() ? whole(want[key]) : word(base));
   const version = event ? P.event : P.daily, title = version.find((v) => v === want.occasion) ?? pick(r, version), sex = c.sex ? c.sex : /^(female|male)$/.test(want.sex) ? want.sex : r() < 0.5 ? 'female' : 'male', young = KID[id] && (want.kid || suits(at.place, sp)) && !want.adult && (want.age < 18 || (want.kid ?? maker(seed ^ 0x6d2b)() < KID[id].p)), age = c.infant ? num(c.age, want.age < 1 ? Math.round(want.age * 12) : NaN) / 12 : num(young ? KID[id].age : c.age, want.age), kid = age < 18;
   const time = P.times.includes(want.time) ? want.time : pick(r, P.times); let weather = P.weathers.includes(want.weather) ? want.weather : pick(r, P.weathers); if (c.weather) weather = c.weather; if (c.at.includes('heat') && tag === 'heat' && weather !== 'indoor' && P.weathers.includes('clear') && time !== 'night') weather = 'clear';
   const hazards = P.hazards.filter((h) => (h === 'traffic' ? !event : h === 'fumes' ? id === 'fumes' : h === 'chlorine' ? id === 'chlorine' : h === 'electric' ? sp.tags.includes('electric') : h === 'machine' ? sp.tags.includes('machine') && id !== 'fumes' : h === 'stove' ? at.spot === 'kitchen' && (r() < 0.6 || /^(burn|smoke)$/.test(id)) : h === 'sleds' ? at.spot === 'hill' : h === 'fire' ? at.spot === 'firepit' : true));
@@ -301,12 +301,14 @@ Seat positions (${SEATED.join(', ')}) need a spot with a seat. Examples of the t
 RESPONSE: A alert, V responds to voice, P responds to pain, U unresponsive.
 ${seen.length ? `\nALREADY PLAYED, so make this one clearly different: ${seen.map((x) => `${x.condition} at ${x.place}/${x.spot}`).join('; ')}\n` : ''}
 "dispatch" here is ${level === 'mfr' ? 'a radio call to the first aid post' : 'a bystander calling out for help'}.
-Words must sound like ordinary people, one or two short sentences each, and must describe what they feel or saw, never naming the condition. "dispatch" is what the radio or caller says: short, vague, sometimes a little wrong, never a diagnosis. Keep every fact consistent with the condition, the place and each other.
+Words must sound like ordinary people, one or two short sentences each, and must describe what they feel or saw, never naming the condition. "dispatch" is what the radio or caller says: at most 25 words, vague, sometimes a little wrong, never a diagnosis. Keep every fact consistent with the condition, the place and each other.
 
 Reply with only this JSON:
 {"condition":"","place":"","spot":"","occasion":"","pose":"","response":"","sex":"female or male","age":0,"time":"","weather":"","dispatch":"","story":"","symptom":"","pain":"","score":"","when":"","allergies":"","medications":"","history":"","lastMeal":"","doing":"","saw":"what a bystander saw"}`;
 }
 /** Claude's answer as a checked situation, or null if it can't be read. */
+/** What Claude wrote, never stopped in the middle of a sentence. */
+export function whole(t, most = 320) { t = t.trim().replace(/\s+/g, ' '); if (t.length <= most) return t; const cut = t.slice(0, most), end = Math.max(...['.', '!', '?', '…'].map((c) => cut.lastIndexOf(c))); return end > 40 ? cut.slice(0, end + 1) : `${cut.slice(0, cut.lastIndexOf(' '))}…`; }
 export function readAnswer(text, o = {}) {
   const a = text.indexOf('{'), b = text.lastIndexOf('}'); if (a < 0 || b < a) return null;
   let w; try { w = JSON.parse(text.slice(a, b + 1)); } catch { return null; }

@@ -1,4 +1,5 @@
 // Puts a place together around the patient. The rest of the game expects the patient at the centre of the world, so the place is moved and turned until the chosen spot is there.
+import { makeRoom } from './room.js';
 import * as THREE from 'three';
 import { Build, loadGround, setBase, skyline, parts, CARS, CANVAS } from './kit.js';
 import * as OWN from './places.js';
@@ -114,12 +115,16 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
   setDetail(quality); await loadGround(NEEDS[sit.place]);
   const rnd = maker(sit.seed ^ 0x5f3759df), low = quality === 'low', dim = sit.time === 'night' || sit.time === 'evening', b = new Build({ low, rnd, wet: sit.weather === 'rain' });
   const v = { event: sit.event, occasion: sit.occasion, time: sit.time, weather: sit.weather, crowd: sit.crowd, dim, season: (rnd(), seasonOf(sit)), live: sit.trap?.kind === 'car' }, d = BUILD[sit.place](b, v, scene, { quality });
-  let [sx, sz, yaw, sy = 0] = d.spots[sit.spot]; const c = Math.cos(yaw), s = Math.sin(yaw);
+  let [sx, sz, yaw, sy = 0] = d.spots[sit.spot];
   if (PLACES[sit.place].spots[sit.spot]?.seat && !/^(sit|tripod|slump)/.test(sit.pose)) { // not on the seat: on clear floor beside it
+    const c = Math.cos(yaw), s = Math.sin(yaw);
     const lying = !/^(stand|choke|floor)/.test(sit.pose), seat = { x: sx, z: sz, yaw, hw: lying ? 1.25 : 0.75, hd: 0.28 }, clear = (x, z) => (lying ? [-0.85, -0.4, 0, 0.4, 0.85] : [0]).every((k) => [seat, ...b.solids].every((q) => { const X = x + k * s - q.x, Z = z + k * c - q.z, C = Math.cos(q.yaw), S = Math.sin(q.yaw); return Math.abs(X * C - Z * S) > q.hw + 0.3 || Math.abs(X * S + Z * C) > q.hd + 0.3; }));
     const at = [[0, 0.75], [0, 1.1], [1.1, 0.3], [-1.1, 0.3], [0, 1.5], [1.4, 0.4], [-1.4, 0.4], [1.8, 0], [-1.8, 0], [1.2, 1.4], [-1.2, 1.4], [0, 2.2], [0, -1.2], [1.2, -1.2], [-1.2, -1.2]].map(([x, z]) => [sx + x * c + z * s, sz - x * s + z * c]).find((p) => clear(...p)); if (at) { [sx, sz] = at; sy = floorAt(d, b, sx, sz); }
   }
-  const group = new THREE.Group(), own = [];
+  if (!v.live && !sit.chair && !(PLACES[sit.place].spots[sit.spot]?.seat && /^(sit|tripod|slump)/.test(sit.pose))) { // room to lie there, and to kneel on both sides and at the head: shift or turn them a little if something solid is in the way
+    const o = d.spots[sit.spot], at = makeRoom({ x: sx, z: sz, yaw }, [...b.solids, ...(PLACES[sit.place].spots[sit.spot]?.seat ? [{ x: o[0], z: o[1], hw: 0.7, hd: 0.3, yaw: o[2] }] : []), ...(b.softs ?? []).map((q) => ({ x: q[0], z: q[1], hw: q[2] * 0.8, hd: q[2] * 0.8, yaw: 0, low: true }))], d.bounds, (x, z) => Math.abs(floorAt(d, b, x, z) - sy) < 0.03, d.lanes); if (at) ({ x: sx, z: sz, yaw } = at);
+  }
+  const c = Math.cos(yaw), s = Math.sin(yaw), group = new THREE.Group(), own = [];
   const out = (x, z) => ({ x: (x - sx) * c - (z - sz) * s, z: (x - sx) * s + (z - sz) * c }), into = (x, z) => ({ x: x * c + z * s + sx, z: -x * s + z * c + sz });
   group.add(b.finish()); group.rotation.y = -yaw; { const o = out(0, 0); group.position.set(o.x, -sy, o.z); } scene.add(group);
   let car = null; if (v.live) { // the driver's seat is where the patient is, so the car goes round them
@@ -180,6 +185,13 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
           const lx = Math.min(v[0].x, v[1].x, v[2].x), hx = Math.max(v[0].x, v[1].x, v[2].x), lz = Math.min(v[0].z, v[1].z, v[2].z), hz = Math.max(v[0].z, v[1].z, v[2].z); far = lx > x0 + R || hx < x0 - R || lz > z0 + R || hz < z0 - R; if (far) continue; const [a, b, c] = v, D = (b.z - c.z) * (a.x - c.x) + (c.x - b.x) * (a.z - c.z); if (Math.abs(D) < 1e-9) continue;
           for (let i = Math.max(0, Math.floor((lx - x0 + R) / g)); i < n && x0 - R + i * g <= hx; i++) for (let j = Math.max(0, Math.floor((lz - z0 + R) / g)); j < n && z0 - R + j * g <= hz; j++) { const x = x0 - R + (i + 0.5) * g, z = z0 - R + (j + 0.5) * g, p = ((b.z - c.z) * (x - c.x) + (c.x - b.x) * (z - c.z)) / D, q = ((c.z - a.z) * (x - c.x) + (a.x - c.x) * (z - c.z)) / D; if (p < -0.02 || q < -0.02 || p + q > 1.02) continue; const y = p * a.y + q * b.y + (1 - p - q) * c.y - W.height(x, z); if (y < 0.45 && y > H[i * n + j]) H[i * n + j] = y; } } });
       return (x, z, r = 0) => { let m = 0; const k = Math.ceil(r / g), i = Math.floor((x - x0 + R) / g), j = Math.floor((z - z0 + R) / g); for (let a = -k; a <= k; a++) for (let b = -k; b <= k; b++) m = Math.max(m, H[(i + a) * n + j + b] ?? 0); return m; };
+    },
+    /** Where to lay someone down who was sitting or standing: clear ground close by, with room to kneel on both sides if there is any. prefer: places to try first. */
+    layDown(prefer = [], better = () => 0) {
+      const sides = (x, z) => { const n = [-1, 1].map((s) => [-0.6, -0.2, 0.3, 0.7].filter((k) => !W.free(x + 0.62 * s, z + k, 0.22)).length); return Math.min(...n) * 2 + Math.max(...n) * 0.5 + (W.free(x, z - 1.35, 0.24) ? 0 : 1); }, all = [];
+      for (const [i, [x, z]] of prefer.entries()) if (W.bed(x, z)) all.push([x, z, sides(x, z) + i * 0.05]); for (let R = 0.9; R < 3.7; R += 0.3) for (let i = 0; i < 20; i++) { const a = i * 0.314, x = Math.sin(a) * R, z = Math.cos(a) * R; if (W.bed(x, z) && Math.abs(W.height(x, z) - W.height(0, 0)) < 0.25 && linked(x - 0, z)) all.push([x, z, sides(x, z) + 0.8 + R * 0.5]); }
+      for (const q of all) q[2] -= better(q[0], q[1]); all.sort((a, b) => a[2] - b[2]); if (all.length) return all[0].slice(0, 2);
+      let best = [0, 1.3], v = 9; for (let R = 0.3; R < 4; R += 0.3) for (let i = 0; i < 20; i++) { const a = i * 0.314, x = Math.sin(a) * R, z = Math.cos(a) * R, n = [-0.85, -0.4, 0, 0.4, 0.85].filter((k) => !W.free(x, z + k, 0.2)).length + R * 0.1; if (W.free(x, z, 0.24) && n < v) { v = n; best = [x, z]; } } return best; // nowhere is clear: wherever the least is in the way
     },
     sees(x, z) { const l = Math.hypot(x, z); for (let q = 1.1; q < l; q += 0.35) if (!W.free((x / l) * q, (z / l) * q, 0.16)) return false; return true; },
     /** Moving the patient off a seat: the whole place slides, so that they stay at the centre. */

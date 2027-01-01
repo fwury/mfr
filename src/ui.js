@@ -95,7 +95,7 @@ export const ui = {
     const p = document.createElement('p'); p.className = cls;
     p.innerHTML = (who ? `<b>${esc(who)}</b> ` : '') + esc(text);
     const c = $('caps'); c.append(p); while (c.children.length > 3) c.firstChild.remove();
-    setTimeout(() => p.remove(), ms ?? 3200 + text.length * 55);
+    setTimeout(() => p.remove(), ms ?? (who ? 4200 + text.length * 65 : 3200 + text.length * 55));
   },
   /** What you're saying, as it's heard, or a box to type it in. */
   mic(m, busy, typed, wait) {

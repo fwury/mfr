@@ -72,10 +72,12 @@ export function createMCI(G) {
     if (up.some(([, i]) => i === at)) { const next = list.map((c, i) => [i, Math.hypot(c.h.pos.x - p.x, c.h.pos.z - p.z)]).filter(([i]) => !up.some((u) => u[1] === i)).sort((a, b) => a[1] - b[1])[0]; if (next) go(next[0]); }
     up.forEach(([c], k) => setTimeout(() => { if (!list.includes(c) || c === cur()) return; const q = G.world.near(p.x + 1.7 * Math.sin(k * 1.4 + p.yaw), p.z + 1.7 * Math.cos(k * 1.4 + p.yaw), 0.35, 1.5); c.goal = new V3(q.x, 0, q.z); c.t = 0; c.h.setPose(POSES.stand); }, 900 + k * 700));
   }
+  /** The body of one of the casualties. */
+  const body = (i) => list[i].h;
   /** Where a helper kneels when they're holding on to someone you've left. */
   function beside(j) {
     const h = list[j.cas].h, a = h.worldOf('pelvis'), b = h.worldOf('head'), c = h.worldOf(j.type === 'head' ? 'head' : j.region), ax = b.sub(a).setY(0).normalize(), d = j.type === 'head' ? ax.clone() : new V3(ax.z, 0, -ax.x).multiplyScalar(j.way ??= new V3(ax.z, 0, -ax.x).dot(c.clone().sub(a).setY(0)) < 0 ? -1 : 1);
-    return { p: new V3(c.x + d.x * 0.62, 0, c.z + d.z * 0.62), yaw: Math.atan2(-d.x, -d.z), kneel: true };
+    return { p: new V3(c.x + d.x * 0.5, 0, c.z + d.z * 0.5), yaw: Math.atan2(-d.x, -d.z), kneel: true };
   }
   function putTag(kind) {
     const c = cur(), again = c.tag; c.tag = kind; c.tagAt ??= S.t; c.truth = start(c.P, { walks: c.sit.walks, age: c.sit.age, bolt: c.sit.bolt }); if (again && again !== kind) c.changed = true;
@@ -100,5 +102,5 @@ export function createMCI(G) {
     return markMCI({ name: S.incident.name, arrived: S.events.find((e) => e.id === 'arrived')?.t ?? 0, end: S.t, events: S.events, first, cas: list.map((c) => { const w = c.P.wound; return { name: who(c), bolt: c.sit.bolt, cat: c.sit.cat, tag: c.tag, at: c.tagAt, truth: c.truth, child: childTriage(c.sit.age), now: start(c.P, { walks: c.sit.walks, age: c.sit.age, bolt: c.sit.bolt }), needs: { ...(c.sit.breathless && { breaths: c.saved ?? null }), ...(c.sit.tongue && { airway: c.opened ?? null }), ...(c.sit.mci === 'bleed' && { bleed: w?.held > 0.5 ? c.bled ?? null : null }) } }; }) });
   }
   function end() { if (mine) G.blood = mine; for (const c of list) { if (c.h !== G.patient) c.h.dispose(); if (c.blood && c.blood !== mine) c.blood.dispose(); if (c.blanket && c.blanket !== G.blanket) c.blanket.removeFromParent(); } list = []; at = 0; pin = null; }
-  return { begin, slid, beside, tick, go, putTag, callWalkers, hits, walkTo, numbers, sayNumbers, marks, describe, end, on, who, get list() { return list; }, get at() { return at; } };
+  return { begin, slid, beside, body, tick, go, putTag, callWalkers, hits, walkTo, numbers, sayNumbers, marks, describe, end, on, who, get list() { return list; }, get at() { return at; } };
 }

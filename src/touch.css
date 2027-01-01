@@ -82,7 +82,7 @@
 .upright .rail-list{grid-template-columns:1fr 1fr 1fr;gap:6px}.upright .rail-list :is(hr){display:none}.upright .rail-list .main{grid-column:1/-1}.upright .ritem{text-align:center;padding:6px;font-size:15px}.upright .ritem:not(.on){background:rgba(255,255,255,.09);padding:6px;font-size:15px}.upright .rail .small{display:none}
 .sideways.smallscreen .panel.menu{grid-template-columns:210px minmax(0,1fr);overflow:hidden}.sideways.smallscreen .rail{overflow:auto}.sideways.smallscreen .rail .small{display:none}.sideways.smallscreen .menu :is(.page,.rail-list){overflow:auto}.sideways.smallscreen .rail-list{overflow:visible!important}
 .keylist.plain li{display:block}.keylist.plain b{display:block;font-size:17px}.keylist.plain span{display:block;width:auto;color:var(--dim);font-size:15.5px}
-.tap #note{max-width:90vw;bottom:calc(var(--b) + 90px)}.smallscreen .radio p{font-size:26px}
+.tap #note{max-width:90vw;bottom:calc(var(--b) + 90px)}.smallscreen .radio p{font-size:26px}.smallscreen .radio #wtext.long{font-size:20px}.smallscreen .radio #wtext.xlong{font-size:17px}
 .smallscreen #hud.giving #caps{display:none}.upright .rail{min-height:max-content}
 
 /* a phone on its side: while something needs its own buttons, the card beside them keeps to what to do */
