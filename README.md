@@ -21,7 +21,7 @@ Then open http://localhost:5173. `npm test` runs the tests for the patient model
 
 ## On GitHub Pages
 
-`.github/workflows/pages.yml` builds the game and puts it online whenever `main` changes. It needs one setting, once: **Settings > Pages > Source: GitHub Actions**.
+`.github/workflows/pages.yml` builds the game and puts it online whenever `main` changes. It is at https://fwury.github.io/mfr/.
 
 That version uses no AI. Talking works with the browser’s own microphone (Chrome, Edge and Safari) or by typing, voices are the browser’s own, the game makes up every call, and the handover and debrief are marked by the game as always. What only the claude.ai version has: free conversation in any wording, calls written by Claude, and Claude’s voices.
 

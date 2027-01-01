@@ -1,5 +1,6 @@
 # Builds the game and puts it on GitHub Pages whenever main changes.
-# One-time setup: Settings > Pages > Build and deployment > Source: GitHub Actions.
+# Works with Settings > Pages > Source on either setting. With "Deploy from a branch", GitHub also puts up a plain page made from
+# the README, so this waits for that to finish and then replaces it. With "GitHub Actions" there is nothing to wait for.
 name: Pages
 on:
   push:
@@ -7,6 +8,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 concurrency:
@@ -33,5 +35,16 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Let GitHub's own page finish first
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 40); do
+            s=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$GITHUB_SHA&per_page=50" --jq '[.workflow_runs[] | select(.name == "pages build and deployment") | .status] | if length == 0 then "none" elif all(. == "completed") then "done" else "busy" end')
+            echo "$s"
+            [ "$s" = done ] && break
+            [ "$s" = none ] && [ "$i" -ge 3 ] && break
+            sleep 10
+          done
       - id: deployment
         uses: actions/deploy-pages@v4
