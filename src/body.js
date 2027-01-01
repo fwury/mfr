@@ -10,6 +10,7 @@ import { hook, ring, swell } from './smallthings.js';
 import { necklace } from './jewellery.js';
 import { girdle, posed } from './girdle.js';
 import { Motion } from './motion.js';
+import { PatientLife } from './patientlife.js';
 import { carry } from './pregnant.js';
 import { reshape, LOST_LOOK, PARTLY } from './limbs.js';
 import { LOOK, HELP, MATTED, EYE_LOOK, markNumber } from './marks.js';
@@ -48,6 +49,7 @@ NEW.chest = 'spine_03';
 
 /* ---------- shape ---------- */
 const lerp = (a, b, t) => a + (b - a) * t;
+const calmAt = (y) => { const t = Math.max(0, Math.min(1, (y - 1.518) / 0.018)); return 0.78 * t * t * (3 - 2 * t); };
 /** Morph the 19 158 reference points (metres) for one person. */
 function shape(l, sex, age) {
   const B = getBin('base'), T = getBin('targets'), P = Float32Array.from(B.pos);
@@ -57,6 +59,7 @@ function shape(l, sex, age) {
   const build = (h) => { for (const k in T) if (!k.includes('/') && k.endsWith('height') === h) { let w = 1; for (const t of k.split('-')) w *= t.endsWith('height') ? (l.tall > 0 === (t === 'maxheight') ? Math.abs(l.tall) : 0) : F[t] ?? 0; add(k, w); } };
   build(false); build(true);
   for (const [k, w] of l.face) add(k, kid ? w * (0.35 + 0.65 * G.grown) : w);
+  { const { C, wince } = chart(); for (let i = 0; i < C.length; i += 3) if (wince[i] || wince[i + 1] || wince[i + 2]) { const k = calmAt(C[i + 1]); for (let j = 0; j < 3; j++) P[i + j] -= k * wince[i + j]; } } // the modelled face scowls: let the brows and lids go. The mouth is left alone, or it goes crooked
   if (kid) growHead(P, headShare(age)); else if (l.pregnant > 0) carry(P, chart().C, l.pregnant);
   let lo = 9, hi = -9; for (let i = 0; i < 13380; i++) { const y = P[i * 3 + 1]; if (y < lo) lo = y; if (y > hi) hi = y; }
   const s = Math.max(kid ? 0.8 : 0.9, Math.min(kid ? 1.25 : 1.12, l.height / (hi - lo)));
@@ -73,6 +76,7 @@ function growHead(P, share) {
 const tallness = (P) => { let lo = 9, hi = -9; for (let i = 1; i < 13380 * 3; i += 3) { if (P[i] < lo) lo = P[i]; if (P[i] > hi) hi = P[i]; } return hi - lo; };
 /** How big this face is beside the chart's, from ear to ear and brow to chin. */
 const faceSize = (P) => { const C = chart().C, d = (Q, a, b) => Math.hypot(Q[a * 3] - Q[b * 3], Q[a * 3 + 1] - Q[b * 3 + 1], Q[a * 3 + 2] - Q[b * 3 + 2]), e = nearest([0.047, 1.547, 0.13]), f = nearest([0.016, 1.547, 0.14]), m = nearest([0, 1.6, 0.147]), n = nearest([0, 1.437, 0.143]); return (d(P, e, f) / d(C, e, f) + d(P, m, n) / d(C, m, n)) / 2; };
+const CALM_MOOD = [0.1, 0.5, 0, 0];
 const NEVER = Object.freeze({ get value() { return 0; }, set value(v) {} }); // a switch that can't be turned on
 let CH; // the chart itself, and the moving-face offsets
 function chart() {
@@ -82,7 +86,8 @@ function chart() {
   for (let i = 1; i < C.length; i += 3) C[i] -= lo;
   const unit = (k) => { const o = new Float32Array(C.length), a = T['unit/' + k], n = a.length / 4; for (let i = 0; i < n; i++) { const v = (a[i] & 0xffff) * 3; for (let j = 0; j < 3; j++) o[v + j] = a[(j + 1) * n + i] * 1e-4; } return o; };
   const reg = new Uint8Array(13380); for (let i = 0; i < 13380; i++) reg[i] = regionOf(C[i * 3], C[i * 3 + 1], C[i * 3 + 2]);
-  return (CH = { C, reg, blink: unit('blink'), jaw: unit('jaw'), wince: unit('wince') });
+  const blink = unit('blink'), wince = unit('wince'); for (let i = 0; i < C.length; i += 3) { const k = calmAt(C[i + 1]) * Math.exp(-(((Math.abs(C[i]) - 0.031) / 0.026) ** 2) - ((C[i + 1] - 1.5455) / 0.012) ** 2); if (k > 0.01) for (let j = 0; j < 3; j++) blink[i + j] += k * wince[i + j]; } // the lids open wider on a calm face, and still have to meet
+  return (CH = { C, reg, blink, jaw: unit('jaw'), wince });
 }
 const nearCache = new Map();
 /** Closest skin vertex to a chart position. */
@@ -204,7 +209,7 @@ function underHat(id, P) {
 const VERT_HEAD = `
 attribute vec3 aRest, aBlink, aJaw, aWince; attribute vec3 aCover; attribute float aPart;
 varying vec3 vRest, vCover; varying float vPart;
-uniform float uAnkle; uniform vec2 uKnee, uStill; uniform float uSize, uBreath, uPress, uMouth, uShut, uWince, uBelly; uniform vec4 uInj, uFlail; uniform vec3 uInjDir, uInjAx; uniform float uExposed[23];
+uniform vec4 uMood; uniform float uAnkle; uniform vec2 uKnee, uStill; uniform float uSize, uBreath, uPress, uMouth, uShut, uWince, uBelly; uniform vec4 uInj, uFlail; uniform vec3 uInjDir, uInjAx; uniform float uExposed[23];
 ${GLSL_REGION}
 uniform float uCutTop, uCutBottom;
 // Is this layer out of the way here? 0 shirt, 1 trousers or skirt, 2 shoes. A shirt lifts without the waistband.
@@ -219,6 +224,9 @@ const VERT_BODY = `
 vRest = aRest; vCover = aCover; vPart = aPart;
 {
   transformed += aBlink * uShut + aJaw * uMouth * 0.75 + aWince * uWince;
+  if (aRest.y > 1.42 && aRest.z > 0.06 && dot(uMood, uMood) > 0.0) { // x: inner brows up, y: corners of the mouth up (or down), z: whole brow up, w: lips drawn back to the sides
+    float ax = abs(aRest.x), sx = aRest.x < 0.0 ? -1.0 : 1.0, b = exp(-pow((ax - 0.014) / 0.014, 2.0) - pow((aRest.y - 1.572) / 0.016, 2.0)), o = exp(-pow((ax - 0.034) / 0.026, 2.0) - pow((aRest.y - 1.578) / 0.017, 2.0)), m = smoothstep(0.004, 0.026, ax) * exp(-pow(max(0.0, ax - 0.026) / 0.016, 2.0) - pow((aRest.y - 1.484) / 0.018, 2.0)), k = exp(-pow((ax - 0.042) / 0.016, 2.0) - pow((aRest.y - 1.508) / 0.016, 2.0));
+    transformed += uSize * vec3(sx * (-0.0012 * b * uMood.x + m * (0.0022 * uMood.y + 0.0035 * uMood.w)), 0.0052 * b * uMood.x + 0.0050 * o * uMood.z + 0.0038 * m * uMood.y + 0.0022 * k * max(0.0, uMood.y), 0.0026 * k * max(0.0, uMood.y) - 0.0016 * m * (abs(uMood.y) + uMood.w)); }
   #ifdef HAIR // which way the strands run, smooth from triangle to triangle
   vCover = normalMatrix * mat3(skinMatrix) * aCover;
   #endif
@@ -369,9 +377,9 @@ ${PALLOR}${SWEAT}
     if (uFrost > 0.0) { float up = inverseTransformDirection(normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0), viewMatrix).y, fine = smoothstep(0.30, 0.72, 0.6 * n3(p * 640.0) + 0.4 * n3(p * 1500.0)), drift = 0.62 + 0.38 * smoothstep(0.3, 0.7, n3(p * 16.0)); c = mix(c, vec3(0.72, 0.78, 0.84), uFrost * smoothstep(-0.35, 1.0, up) * drift * (0.26 + 0.46 * fine)); } // rime, thickest on whatever faces the sky
     diffuseColor.rgb = c;
   }`,
-  hair: `{ float k = luma(diffuseColor.rgb) / max(0.004, luma(uMeanA)); diffuseColor.rgb = mix(uHair, vec3(luma(uHair)) * 0.8 + vec3(0.27, 0.265, 0.255), clamp(uGrey * (0.6 + 0.9 * vPart), 0.0, 1.0) * (0.55 + 0.45 * n3(vRest * vec3(500.0, 60.0, 400.0)))) * clamp(k, 0.15, 2.6);
+  hair: `{ float k = luma(diffuseColor.rgb) / max(0.004, luma(uMeanA)), fair = smoothstep(0.10, 0.36, luma(uHair)); k = mix(k, 0.45 + 0.50 * k, 0.75 * fair); vec3 own = mix(uHair, vec3(luma(uHair)) * vec3(1.10, 0.98, 0.80), 0.28 * fair); diffuseColor.rgb = mix(own, vec3(luma(uHair)) * 0.8 + vec3(0.27, 0.265, 0.255), clamp(uGrey * (0.6 + 0.9 * vPart), 0.0, 1.0) * (0.55 + 0.45 * n3(vRest * vec3(500.0, 60.0, 400.0)))) * clamp(k, 0.15, 2.6);
     if (uFrost > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.70, 0.76, 0.82), uFrost * (0.34 + 0.44 * smoothstep(0.30, 0.70, 0.7 * n3(vRest * vec3(900.0, 260.0, 900.0)) + 0.3 * n3(vRest * 70.0)))); } ${MATTED}`,
-  eye: `diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.98, 0.95, 0.92), 0.35); { vec3 c = diffuseColor.rgb; float warm = smoothstep(0.22, 0.50, (c.r - c.g) / max(0.01, c.r)) * smoothstep(0.62, 0.40, c.r); diffuseColor.rgb = mix(c, vec3(0.86, 0.52, 0.30) * c.r, 0.85 * warm); /* brown, not red */ }; { vec2 e = vec2((abs(vRest.x) - 0.031) / 0.0165, (vRest.y - 1.5455) / 0.0075); diffuseColor.rgb *= mix(0.42, 1.0, smoothstep(1.25, 0.35, length(e * vec2(1.0, 0.8)))) * mix(1.0, 0.6, smoothstep(0.25, 1.0, e.y)); }${EYE_LOOK}`, // the lids shade the white of the eye
+  eye: `diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.98, 0.95, 0.92), 0.35); { float g = luma(diffuseColor.rgb), vivid = smoothstep(0.02, 0.16, max(diffuseColor.b, diffuseColor.g) - diffuseColor.r); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(g), diffuseColor.rgb, 0.52) * 0.62, vivid); } { vec3 c = diffuseColor.rgb; float warm = smoothstep(0.22, 0.50, (c.r - c.g) / max(0.01, c.r)) * smoothstep(0.62, 0.40, c.r); diffuseColor.rgb = mix(c, vec3(0.86, 0.52, 0.30) * c.r, 0.85 * warm); /* brown, not red */ }; { vec2 e = vec2((abs(vRest.x) - 0.031) / 0.0165, (vRest.y - 1.5455) / 0.0075); diffuseColor.rgb *= mix(0.42, 1.0, smoothstep(1.25, 0.35, length(e * vec2(1.0, 0.8)))) * mix(1.0, 0.6, smoothstep(0.25, 1.0, e.y)); }${EYE_LOOK}`, // the lids shade the white of the eye
   teeth: `{ vec3 c = diffuseColor.rgb; float white = smoothstep(0.62, 0.8, min(c.g, c.b) / max(0.01, c.r)), f = n3(vRest * 420.0);
     if (uMouthK.x > 0.5 && white > 0.5 && vRest.x > -0.003 && vRest.x < 0.0125 && vRest.z > 0.1 && fract(vRest.x * 110.0) + 0.5 * f > 0.42) discard;
     c = mix(c, vec3(0.3, 0.01, 0.012), uMouthK.x * 0.75 * (1.0 - smoothstep(0.012, 0.03, abs(vRest.x - 0.005))) * smoothstep(0.3, 0.55, f + 0.3 * (1.0 - white)));
@@ -408,7 +416,7 @@ const LIGHT = {
 void lightOnHair( const in IncidentLight L, const in vec3 P, const in vec3 N, const in vec3 V, const in vec3 C, const in PhysicalMaterial m, inout ReflectedLight R ) {
   float nl = dot( N, L.direction ), wrap = clamp( ( nl + 0.2 ) / 1.2, 0.0, 1.0 ); R.directDiffuse += L.color * wrap * wrap * BRDF_Lambert( m.diffuseColor ) * 0.72; vec3 H = normalize( L.direction + V );
   float a = dot( normalize( gStrand + N * ( gShift - 0.06 ) ), H ), b = dot( normalize( gStrand + N * ( gShift + 0.1 ) ), H ); float s1 = pow( sqrt( max( 0.0, 1.0 - a * a ) ), 130.0 ), s2 = pow( sqrt( max( 0.0, 1.0 - b * b ) ), 60.0 );
-  R.directSpecular += L.color * wrap * ( vec3( 0.03 ) * mix( 0.3, 1.0, smoothstep( 0.012, 0.14, luma( uHair ) ) ) * s1 + ( m.diffuseColor * 0.22 + 0.002 ) * s2 ) * gGloss; }
+  R.directSpecular += L.color * wrap * ( vec3( 0.03 ) * mix( 0.3, 1.0, smoothstep( 0.012, 0.14, luma( uHair ) ) ) * s1 + ( m.diffuseColor * mix( 0.22, 0.07, smoothstep( 0.10, 0.36, luma( uHair ) ) ) + 0.002 ) * s2 ) * gGloss; }
 #undef RE_Direct
 #define RE_Direct lightOnHair`,
 };
@@ -462,7 +470,7 @@ export const POSES = {
   // how a patient can be found (see situations.js); seats are about 0.4 m high
   prone: { q: LIE.clone().multiply(E(0, Math.PI, 0)), side: true, b: { upperArmL: [0, 0, -1.9], forearmL: [-1.2, 0, 0.2], ...pair('thigh', 0, 0, 0.12), upperArmR: [0.05, 0, 0.3], neck: [-0.05, 0.5, 0], head: [-0.1, 0.55, 0], ...pair('foot', 1.1, 0, 0) } },
   crumpled: { q: LIE, side: true, drop: [0, 1], b: { ...pair('upperArm', 0.12, 0, -0.55), forearmL: [-0.8, 0, 0], thighL: [-0.85, 0, 0.5], shinL: [1.5, 0, 0], thighR: [0, 0, -0.05], shinR: [0.05, 0, 0], ...pair('foot', 0.4, 0.3, 0), neck: [0, 0.35, 0], head: [0.05, 0.35, 0] } },
-  sit: { q: E(0, 0, 0), b: { ...pair('thigh', -1.5, 0, 0.1), ...pair('shin', 1.45, 0, 0), spine: [0.05, 0, 0], ...pair('upperArm', -0.3, 0, -0.12), ...pair('forearm', -0.85, 0, 0.15) } },
+  sit: { q: E(0, 0, 0), b: { ...pair('thigh', -1.5, 0, 0.1), ...pair('shin', 1.45, 0, 0), spine: [0.07, 0, 0], chest: [0.05, 0, 0], ...pair('upperArm', -0.42, 0, -0.10), ...pair('forearm', -0.86, 0, -0.30) } },
   sitLean: { q: E(0.12, 0, 0), b: { ...pair('thigh', -1.6, 0, 0.14), ...pair('shin', 1.4, 0, 0), spine: [0.35, 0, 0], chest: [0.22, 0, 0], neck: [0.15, 0, 0], head: [0.1, 0, 0], upperArmR: [-0.62, 0, 0.12], forearmR: [-2.05, 0, 0.75], upperArmL: [-0.55, 0, -0.2], forearmL: [-0.9, 0, 0.1] } },
   tripod: { q: E(0.15, 0, 0), b: { ...pair('thigh', -1.6, 0, 0.24), ...pair('shin', 1.42, 0, 0), spine: [0.3, 0, 0], chest: [0.12, 0, 0], neck: [-0.15, 0, 0], head: [-0.2, 0, 0], ...pair('upperArm', -0.8, 0, -0.22), ...pair('forearm', -0.35, 0, 0) } },
   slump: { q: E(-0.06, 0, 0.06), b: { ...pair('thigh', -1.42, 0, 0.16), ...pair('shin', 1.3, 0, 0), spine: [0.25, 0, 0.12], chest: [0.25, 0, 0.08], neck: [0.45, 0, 0.15], head: [0.4, 0, 0.1], ...pair('upperArm', -0.1, 0, -0.14), ...pair('forearm', -0.25, 0, 0) } },
@@ -527,7 +535,7 @@ export class Human {
     this.u = {
       uSize: { value: k }, uBreath: { value: 0 }, uPress: { value: 0 }, uSpot: { value: new THREE.Vector4(0, 0, 0, 0) }, uSpotSide: { value: 0 }, uHover: { value: -1 }, uSel: { value: -1 }, uPale: { value: 0 }, uCyan: { value: 0 }, uFlush: { value: 0 }, uWet: { value: 0 },
       uCutTop: minor ? NEVER : { value: 0 }, uCutBottom: minor ? NEVER : { value: 0 }, uBra: { value: !minor && this.person.sex === 'female' ? 1 : 0 }, uWound: { value: V3(0, 9, 0) }, uWoundR: { value: 0 }, uSoak: { value: 0 }, uBand: { value: new THREE.Vector4(0, 0, 0, 0) }, uPad: { value: new THREE.Vector4(0, 0, 0, 0) }, uBO: { value: V3(0, 0, 0) }, uBD: { value: V3(0, 1, 0) }, uBN: { value: V3(0, 0, 1) },
-      uExposed: { value: new Array(23).fill(0) }, uMouth: { value: 0 }, uShut: { value: 0 }, uWince: { value: 0 }, uBruise: { value: new THREE.Vector4(0, 0, 0, 0) }, uMark: { value: new THREE.Vector4(0, 0, 0, 0) }, uMarkK: { value: 0 }, uInj: { value: new THREE.Vector4(0, 0, 0, 0) }, uInjDir: { value: V3(0, 0, 0) }, uInjAx: { value: V3(0, 1, 0) }, uFlail: { value: new THREE.Vector4(0, 0, 0, 0) }, uBelly: { value: 0 }, uVein: { value: 0 }, uTime: { value: 0 }, uFoam: { value: 0 }, uSoiled: { value: 0 }, uMouthK: { value: V3(0, 0, 0) }, uEyeA: { value: new THREE.Vector4(0, 0, 0, 0) }, uEyeB: { value: new THREE.Vector4(0, 0, 0, 0) }, uEyeC: { value: V3(0, 0, 0) }, uKnee: { value: new THREE.Vector2() }, uStill: { value: new THREE.Vector2() }, uLost: { value: new THREE.Vector4(0, 0, 0, 0) }, uShin: { value: new THREE.Vector2() },
+      uExposed: { value: new Array(23).fill(0) }, uMouth: { value: 0 }, uShut: { value: 0 }, uWince: { value: 0 }, uMood: { value: new THREE.Vector4(0, 0, 0, 0) }, uBruise: { value: new THREE.Vector4(0, 0, 0, 0) }, uMark: { value: new THREE.Vector4(0, 0, 0, 0) }, uMarkK: { value: 0 }, uInj: { value: new THREE.Vector4(0, 0, 0, 0) }, uInjDir: { value: V3(0, 0, 0) }, uInjAx: { value: V3(0, 1, 0) }, uFlail: { value: new THREE.Vector4(0, 0, 0, 0) }, uBelly: { value: 0 }, uVein: { value: 0 }, uTime: { value: 0 }, uFoam: { value: 0 }, uSoiled: { value: 0 }, uMouthK: { value: V3(0, 0, 0) }, uEyeA: { value: new THREE.Vector4(0, 0, 0, 0) }, uEyeB: { value: new THREE.Vector4(0, 0, 0, 0) }, uEyeC: { value: V3(0, 0, 0) }, uKnee: { value: new THREE.Vector2() }, uStill: { value: new THREE.Vector2() }, uLost: { value: new THREE.Vector4(0, 0, 0, 0) }, uShin: { value: new THREE.Vector2() },
       uMk: { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }, uMt: { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }, uMe: { value: Array.from({ length: 12 }, () => V3(0, 0, 0)) },
       uHair: { value: col(l.hairColor) }, uScalp: { value: l.bald ? 0 : /short04|cornrows/.test(l.hair ?? '') ? 2 : 1 }, uGrey: { value: l.grey ?? 0 }, uPupil: { value: new THREE.Vector2(0.036, 0.036) }, uAnkle: { value: 0 }, uFrost: { value: 0 }, uGaze: { value: new THREE.Vector2() }, uLip: { value: V3(0, 0, 0) },
       uMeanA: { value: V3(0.2, 0.2, 0.2) }, uMeanB: { value: V3(0.2, 0.2, 0.2) }, uTintA: { value: V3(-1, 0, 0) }, uTintB: { value: V3(-1, 0, 0) },
@@ -717,11 +725,12 @@ export class Human {
     }
   }
   update(dt) {
-    this.time += dt; if (this.life && dt > 0) this.live(Math.min(dt, 0.3)); this.settle(1 - Math.exp(-dt * 4.2));
+    this.time += dt; if (this.life && dt > 0) this.live(Math.min(dt, 0.3)); if (this.mind && !this.life) this.mindful ??= new PatientLife(this, CALM); this.mindful?.before(); this.settle(1 - Math.exp(-dt * 4.2));
     const q = new THREE.Quaternion().setFromAxisAngle(V3(0, 1, 0), this.yaw).multiply(this.q);
     this.group.quaternion.copy(q); this.group.position.copy(this.J[0]).negate().applyQuaternion(q).add(this.pos); this.group.position.y += this.hipsY;
     if (this.life && (this.poseTarget === POSES.stand || this.poseTarget === POSES.kneel) && !this.fits) { this.standing ??= this.rest(POSES.stand); (this.motion ??= new Motion(this, CALM)).update(dt, this.poseTarget === POSES.kneel); } else if (this.motion) this.motion.on = false;
     if (this.grip) this.hold(this.grip);
+    this.mindful?.after(Math.min(dt, 0.1));
     this.timers = this.timers.filter((t) => (t.s -= dt) > 0 || (t.f(), false));
     if (this.fl) { const f = this.fl; f.s -= dt; if (f.s <= 0) this.fl = null; else for (const [b, k] of [[f.bone, 1], ['neck_01', 0.5]]) this.bone(b)?.quaternion.multiply(E(-1.5 * k * dt * f.s, 0, 1.1 * k * dt * f.s * Math.sin(this.time * 9))); }
     if (this.fits) { // stiff first, then jerking that slows down as it ends
@@ -737,7 +746,8 @@ export class Human {
     if (this.patch) this.patches();
     if (this.lite) { const d = EYE.distanceTo(this.pos), t = this.tier; this.setTier(d < (t === 0 ? 2.6 : 2.2) ? 0 : d < (t === 2 ? 7.5 : 8.5) ? 1 : 2); } else { const d = EYE.distanceTo(this.pos), t = this.tier; this.setTier(d < (t === 0 ? 4.6 : 4) ? 0 : d < (t === 2 ? 9.5 : 10.5) ? 1 : 2); } // a patient keeps every finding at any distance, and only the mesh gets simpler
     const mt = Math.max(this.mouthOpen, this.talk > 0 ? 0.16 + 0.16 * Math.sin(this.time * 13) + 0.08 * Math.sin(this.time * 29) : 0, this.fl ? 0.45 * this.fl.s : 0);
-    u.uMouth.value += (mt - u.uMouth.value) * Math.min(1, dt * 12); this.teeth.visible = u.uMouth.value > 0.015 && !(this.person.age < 0.75) && !(this.tier === 2); u.uWince.value += ((this.fl ? 1.2 * Math.min(1, this.fl.s * 2) : this.pain ?? 0) - u.uWince.value) * Math.min(1, dt * 9);
+    u.uMouth.value += (mt - u.uMouth.value) * Math.min(1, dt * 12); this.teeth.visible = u.uMouth.value > 0.015 && !(this.person.age < 0.75) && !(this.tier === 2); u.uWince.value += ((this.fl ? 1.2 * Math.min(1, this.fl.s * 2) : Math.max(this.pain ?? 0, this.mindful?.wince ?? 0)) - u.uWince.value) * Math.min(1, dt * 9);
+    { const M = u.uMood.value, w = this.look_ ?? CALM_MOOD, n = Math.min(1, dt * 5); M.x += (w[0] - M.x) * n; M.y += (w[1] - M.y) * n; M.z += (w[2] - M.z) * n; M.w += (w[3] - M.w) * n; }
     const pr = (v) => 0.018 + 0.052 * v; u.uPupil.value.set(pr(this.pupilL ?? this.pupil), pr(this.pupilR ?? this.pupil));
     const shut = Math.max(this.lidTarget, this.fl ? 0.8 : 0), awake = this.lidTarget === 0 && !this.fits && this.time > (this.nap ?? 0); if (shut > 0.5) this.nap = this.time + 15; if (this.time > this.blinkAt + 0.14) this.blinkAt = this.time + 1.8 + rand() * 4.4; const blink = shut < 0.5 && this.time > this.blinkAt ? 1 : shut;
     this.lids += (blink - this.lids) * Math.min(1, dt * 22); u.uShut.value = this.lids * 1.04;
