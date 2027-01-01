@@ -2311,6 +2311,18 @@ function simulate(gdt, dt) {
   patient.vein = veins(P.seen?.jvd, { flat: flat(), volume: P.volume }); patient.mouthOpen = S.t < (S.mouthUntil ?? 0) ? 1 : S.opa ? 0.4 : 0; patient.fits = P.fit > 0; patient.inMouth(P.block?.loose ? 'food' : null);
   jolt = Math.max(0, jolt - dt * 4); patient.pos.y = jolt * 0.03 + evac.height(dt); const slide = Math.min(1, dt * 2.6); patient.pos.x -= patient.pos.x * slide; patient.pos.z -= patient.pos.z * slide; evac.follow();
 }
+/** How they hold themselves when they're awake: who they look at, how much it hurts, and a hand on the sore place until you reach for it. Only ever what is already true of them. */
+const TENTH = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+function bearing() {
+  if (!S.sit || P.loc !== 'A' || P.arrest || P.fit > 0 || S.ended || mci.on() || S.birth || S.sit.solid || S.lash) return (patient.mind = null);
+  const m = (patient.mind ??= { look: new V3() }), said = `${S.sit.facts?.score ?? ''}`.toLowerCase(), pain = Math.max(0, TENTH.findIndex((w) => new RegExp(`\\b${w}\\b`).test(said))) / 10, hurt = P.injury ?? null, regions = [P.injury?.region, P.wound?.region, ...(P.cuts ?? []).map((w) => w.region), ...Object.keys(S.splints ?? {})].filter(Boolean);
+  const close = S.holds.length > 0 || !!S.task || !!contact(), stiff = regions.some((r) => /head|neck|back|spine|pelvis/.test(r)) || S.events.some((e) => e.id === 'dontmove'), held = !!getHold('head') || !!helperHas('head') || S.events.some((e) => e.id === 'collar') || evac.fixed() || inCar(); if (close) m.touched = S.t;
+  m.look.copy(camera.position); Object.assign(m, { awake: Math.hypot(player.x, player.z) < 7 ? 1 : 0.3, pain, still: held || close || closer > 1.2, restless: stiff || close || held ? 0 : pain * 0.6 });
+  const legs = ['L', 'R'].filter((s) => regions.some((r) => /thigh|knee|shin|foot|hip/.test(r) && r.endsWith(s)) || (P.seen?.limbs?.['foot' + s]?.weak ?? 0) > 0.2); m.keep = legs.map((s) => 'leg' + s);
+  const arm = ['L', 'R'].filter((s) => !/arm|hand|shoulder|elbow|wrist/i.test(regions.filter((r) => r.endsWith(s)).join()) && !((P.seen?.limbs?.['hand' + s]?.weak ?? 0) > 0.2)), side = hurt?.region?.endsWith('L') ? 'R' : 'L';
+  const free = hurt?.pt && !P.wound && pain >= 0.3 && !S.covered && !held && S.sel !== hurt.region && S.t - (m.touched ?? -99) > 3 && /supine|sit$|floorSit|semi|on their back|half sitting/.test(S.pose) && /chest|ribs|abdomen|arm|elbow|wrist|shoulder/i.test(hurt.region) && !regions.some((r) => r !== hurt.region) && !S.oxi; // both hands free, and the place within reach
+  m.sore = free ? hurt.pt.rest : null; m.hand = free ? arm.find((s) => s === side) ?? arm[0] ?? null : null;
+}
 let last = 0, sec = 0;
 function frame(ms) {
   requestAnimationFrame(frame); if (manual) return;
@@ -2327,7 +2339,7 @@ function tick(dt, ms) {
   if (S.running && S.over) { player.eye += (0.4 - player.eye) * Math.min(1, dt * 5); camera.position.y = player.y + player.eye; } else if (S.running) { movePlayer(dt); if (!T) for (const h of [...S.holds]) { h.t += gdt; h.update?.(h.id === 'cpr' || h.id === 'tie' || h.id === 'cap' ? dt : gdt); } } else { const a = 0.72 + 0.3 * Math.sin(ms / 24000), c = Math.cos(a), s = Math.sin(a); camera.position.set(c * 5.2, 1.45, s * 5.2); camera.lookAt(-s * 3.7, 0.9, c * 3.7); } // behind the menu: a slow drift, with everyone to the right of the words
   if (redrape > 0 && (redrape -= dt) <= 0) drape();
   if (alone) { const was = alone.over; if (S.panel !== 'ALONE') alone = null; else tickAlone(alone, dt); $('faint').hidden = !alone; if (alone) { $('faint').style.setProperty('--f', fading(alone).toFixed(3)); if (alone.over !== was) drawAlone(); } }
-  simulate(gdt, dt); mci.tick(S.running && S.walked ? gdt : 0, dt); patient.update(dt); patient.group.updateMatrixWorld(true);
+  simulate(gdt, dt); mci.tick(S.running && S.walked ? gdt : 0, dt); bearing(); patient.update(dt); patient.group.updateMatrixWorld(true);
   npcs.forEach((n) => { n.going = null; tickNPC(n, S.fast ? Math.min(0.3, dt * 6) : T ? Math.min(0.3, dt * Math.min(6, rate)) : dt); setAct(n, n.going); n.h.update(dt); }); tickMedics(dt);
   if (S.running && S.sit) { tickTrouble(gdt); tickCrowd(); } world.held = !!helperHas('traffic') || evac.shut; const live = S.running && !S.ended && !S.over && gdt > 0; world.tick(ms / 1000, live || !S.running ? dt : 0, live ? player : null, camera.position); if (live && world.lanes.length) audio.passing(world.loudest); audio.listening(!S.running || paused() ? 0.35 : duck({ steth: getHold('listen'), senses: S.holds.some((h) => /^(pulse|watch|cuff)$/.test(h.id)), speaking: mic.on || mic.busy || audio.speaking() })); flashT = Math.max(0, flashT - dt); tickFeel(dt); drawClose(dt); if (S.running) placeHands(dt);
   const lid = bagProp.group.userData.lid; lid.rotation.x += ((S.panel === 'B' ? -1.9 : 0) - lid.rotation.x) * Math.min(1, dt * 7);
