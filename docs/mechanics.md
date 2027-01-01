@@ -29,7 +29,7 @@ Target length: 5–10 minutes of play.
 ## 3. Controls
 
 ### Screen
-- Laptop only, in 3D from the rescuer's own eyes
+- In 3D from the rescuer's own eyes. What follows is the mouse and keyboard version; phones and tablets have [their own controls](#phones-and-tablets)
 - Every action has a key shown on screen, and can also be clicked
 - The cursor is hidden: moving the mouse turns your head, and a dot in the centre marks what you're pointing at. Click to act on it
 - **Options on screen:** whatever the dot is on lists its options beside it, each with a key. Techniques for that part come first, on letters; the numbers keep their meaning everywhere, and options that can't work on that part are left out. CSM is never listed
@@ -110,6 +110,20 @@ There is no button that does a survey. You run your hands over each part yoursel
 | Blocked airway | The chest barely rises with a breath |
 
 **Rapid body survey:** done only when you have felt the head, neck, chest, abdomen, pelvis, both arms and both legs. **Head-to-toe:** a separate second pass, by looking or feeling, that adds the face and shoulders.
+
+### Phones and tablets
+
+Chosen by itself on a touch screen. Settings, Controls, "Played with" switches it. The rules, the patients and the marking are the same.
+
+- **Hardly any walking.** One tap goes to the patient. After that you stay beside them: **Other side** (or **Move round them**, if they're sitting or standing), **Step back** and **Look around** are buttons. Carrying someone steers itself. Tapping a thing that's out of reach walks you to it.
+- **Tap a part of the patient to choose it.** The view centres on it and the list of what you can do there opens, with the main one in orange. Tap it again to feel it. The list doesn't depend on what's wrong, as with the mouse.
+- **Drag** to look, **pinch** to look closer. Moving goes back to the normal view.
+- **Hold** the large button for what takes time: pressing a nail, tightening a bandage, shining the penlight. Hold a finger on the chest to listen with the stethoscope.
+- What you carry is along the bottom on an upright screen and down the side on a wide one. Popups are sheets from the bottom on a phone.
+- An AED within reach has its own button.
+- **Tutorial:** each step turns you to its place once, and its button or the ring is marked in orange. A tap inside the ring means the part the ring is on, because a fingertip is wider than an ear. Without the tutorial, you get exactly what you tapped, and its name is above the list.
+
+Code: `src/touch.js` (where to stand, wording), `src/touch.css` (layout), `tapped()` and `inRing()` in `src/game.js`. Check with `TOUCH=phone`, `landscape` or `tablet` before `node tools/playtest/run.mjs`, which plays a call by tapping only what the tutorial marks.
 
 ### Talking
 **T** opens the microphone and you say it out loud. Press T again when you're done, or just pause. Claude answers as whoever you were speaking to: the person you addressed, or the one you're looking at. It also notes what your words covered (consent, allergies, "call 911" and so on), so the surveys still count and bystanders do what they agree to.
@@ -354,7 +368,7 @@ Teaching mode flags only real errors, not a different but valid order.
 4. **Extras:** shift mode, casebook, daily call, childbirth and other optional skills.
 
 ### Technical shape
-- 3D in a laptop browser. Phones and tablets aren't supported.
+- 3D in a browser, on a laptop, a tablet or a phone. Touch screens start on Medium graphics.
 - Talking uses Claude through the published page, on the player's own Claude usage. Run locally, the game uses the lists. Fuller sound may come later.
 - There is no music. Each place has its own background sound (traffic, birds, waves, a crowd indoors), with its own volume in Settings. It fades when you listen to the chest, feel a pulse, take a blood pressure or talk. A siren gets closer over the last 34 seconds before paramedics arrive. The recordings are real, by Joseph Sardin (BigSoundBank.com, CC0); the siren is made in the browser.
 - Runs entirely in the browser, with no account; progress is stored on the device.

@@ -57,6 +57,7 @@ const P = {
   side: '<circle cx="4" cy="12.500" r="2"/><path d="M7.500 13.500H15l3.500-3 3.500 5M9.500 14l3 3.500"/>',
   recovery: '<circle cx="4" cy="14" r="2"/><path d="M7.500 13.500H14l3-4 1 7.500M14 14l7.500 1M8.500 14L6 18.500h4"/>',
   semi: '<circle cx="6" cy="6" r="2"/><path d="M7.500 9.500L12 16l4-4 5.500 4M3 17.500h18"/><path d="M4 9l4 8.500"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18"/>', left: '<path d="M15 5l-7 7 7 7"/>', right: '<path d="M9 5l7 7-7 7"/>',
   mouse: '<rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 3v7H6V9a6 6 0 0 1 6-6z" fill="currentColor"/>',
 };
 export const icon = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[n] ?? P.circle}</svg>`;

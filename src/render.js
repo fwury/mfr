@@ -102,7 +102,9 @@ void main() {
 export const GRADE = { shade: [1, 1, 1], light: [1, 1, 1], sat: 1, con: 0.06, vig: 0.2, bloom: 0.5, exposure: 1 };
 
 /** What the player chose last time. Read before the settings are, because smoothing has to be decided when drawing starts. */
-export function savedQuality() { try { const q = JSON.parse(localStorage.getItem('onscene.settings') ?? '{}').quality; return PRESETS[q] ? q : 'high'; } catch { return 'high'; } }
+export function savedQuality() { try { const q = JSON.parse(localStorage.getItem('onscene.settings') ?? '{}').quality; return PRESETS[q] ? q : first(); } catch { return first(); } }
+/** Phones and tablets start on Medium; the player can still choose anything. */
+const first = () => (globalThis.matchMedia?.('(pointer: coarse)').matches ? 'medium' : 'high');
 
 export function createView(canvas, saved) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: saved === 'low', powerPreference: 'high-performance' }), smooth = renderer.getContext().getContextAttributes()?.antialias;

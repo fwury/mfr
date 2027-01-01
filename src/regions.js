@@ -53,6 +53,8 @@ export const MIDDLE = {
   cspine: [0.05, 1.42, 0], trachea: [0, 1.4, 0.06], collarbones: [0.08, 1.345, 0.09], shoulders: [0.19, 1.34, 0.03], scapulas: [0.09, 1.28, -0.12], sternum: [0, 1.22, 0.14], ribs: [0.1, 1.17, 0.12],
   ruq: [-0.055, 1.04, 0.13], luq: [0.055, 1.04, 0.13], rlq: [-0.055, 0.97, 0.13], llq: [0.055, 0.97, 0.13], pelvisDown: [0.095, 0.93, 0.1], pelvisIn: [0.175, 0.92, 0.04], spine: [0, 1.12, -0.1],
 };
+/** The same for the arms and legs, on the patient's left. */
+export const LIMB_MIDDLE = { upperArm: [0.245, 1.25, 0.03], lowerArm: [0.37, 1.1, 0.1], hand: [0.475, 1, 0.24], upperLeg: [0.13, 0.66, 0.07], lowerLeg: [0.18, 0.25, 0.05], foot: [0.2, 0.04, 0.12] };
 /** One entry per click of a full head-to-toe, each with everything that click has to reach. */
 export const CLICKS = [...Object.keys(HEAD_PARTS).map(partKeys), ...Object.entries(SPOTS).filter(([id]) => !PART[id]).flatMap(([id, s]) => (s.limb ? [[id + 'L'], [id + 'R']] : [sides(id)]))];
 /** Not always possible or right: the back needs a roll, and the pelvis is squeezed only if the first press was fine. */

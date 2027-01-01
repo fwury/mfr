@@ -2,6 +2,7 @@
 import { ui } from './ui.js';
 import { GROUPS, EXTRAS, share, wanted, possible, pool } from './calls.js';
 import { CONDITIONS } from './situations.js';
+import { tap } from './touch.js';
 const { esc, icon, kbd } = ui;
 
 /** The whole menu. title, lead: at the top of the list. first: the big button. acts, tabs, last: the rest of the list. foot: small print under it. */
@@ -35,10 +36,10 @@ export const places = (b, list, { q = '', note }) => `${head('Places', note, `<i
 
 /** How your calls have gone. list: oldest first, each { c: condition, name, l: level, s: score, p: passed, k: { area: score } }. */
 export function results(b, list, { again, clear }) {
-  if (!list.length) return `${head('Your results')}<p class="none">Nothing yet. Every call you finish is kept here, on this computer only.</p>`;
+  if (!list.length) return `${head('Your results')}<p class="none">Nothing yet. Every call you finish is kept here, on this ${tap.on ? 'device' : 'computer'} only.</p>`;
   const n = list.length, areas = {}; for (const x of list.slice(-20)) for (const [k, v] of Object.entries(x.k)) (areas[k] ??= []).push(v);
   const avg = Object.entries(areas).map(([k, v]) => [k, Math.round((v.reduce((a, c) => a + c, 0) / v.length) * 100)]), recent = list.slice(-10);
-  return `${head('Your results', 'Kept on this computer only.', b({ label: 'Clear', nokey: true, cls: 'btn small', run: clear }))}
+  return `${head('Your results', `Kept on this ${tap.on ? 'device' : 'computer'} only.`, b({ label: 'Clear', nokey: true, cls: 'btn small', run: clear }))}
     <div class="figs"><div><b>${n}</b>${n === 1 ? 'call finished' : 'calls finished'}</div><div><b>${Math.round((list.filter((x) => x.p).length / n) * 100)}%</b>passed</div><div><b>${Math.round(recent.reduce((a, x) => a + x.s, 0) / recent.length)}%</b>average, last ${recent.length}</div></div>
     <h3>By area, last ${Math.min(20, n)} ${n === 1 ? 'call' : 'calls'}</h3><div class="areas">${avg.map(([k, v]) => `<div class="grade"><span>${esc(k)}</span><b>${v}%</b><i><s style="width:${v}%"></s></i></div>`).join('')}</div>
     <h3>Latest calls</h3>${list.slice(-12).reverse().map((x) => `<div class="set past"><i class="${x.p ? 'yes' : 'no'}">${x.s}%</i><span>${esc(x.name)}<small>${x.l === 'mfr' ? 'Medical First Responder' : 'Standard First Aid'}, ${x.p ? 'passed' : 'not yet'}</small></span>${x.c ? b({ label: 'Another like it', nokey: true, cls: 'btn small', run: () => again(x) }) : ''}</div>`).join('')}`;
@@ -46,4 +47,4 @@ export function results(b, list, { again, clear }) {
 
 /** parts: [heading, rows], where a row is { name, note?, opts } or ready-made HTML. */
 export const settings = (b, parts) => `${head('Settings')}${parts.map(([t, rows]) => `<h3>${esc(t)}</h3>${rows.map((r) => (typeof r === 'string' ? r : row(b, r))).join('')}`).join('')}`;
-export const keys = (html) => `${head('Keys', 'They’re always shown beside what they do. Clicking works too.')}${html}`;
+export const keys = (html) => `${(tap.on ? head('By touch', 'Everything is a tap, and every button says what it does.') : head('Keys', 'They’re always shown beside what they do. Clicking works too.'))}${html}`;
