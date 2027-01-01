@@ -2,7 +2,7 @@
 //   RAW=1 OUT=/tmp/play node build.js
 //   NODE_PATH=$(npm root -g) node tools/playtest/run.mjs /tmp/play wrist:sfa:3 opioid:mfr:4      condition:level:seed, and :firm or :later to have them refuse from the start or partway, or :fire for a spreading fire
 // With no calls named, it plays every condition at both levels. Set PART=1/4 to share them between four runs. Needs Playwright.
-// TOUCH=phone (or landscape, or tablet) follows the tutorial on an emulated phone, tapping only what's on the screen.
+// TOUCH=phone (or landscape, small, or tablet) follows the tutorial on an emulated phone, tapping only what's on the screen.
 // GUIDE=1 follows the tutorial instead: it does only what the card says.
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
@@ -16,7 +16,8 @@ const jobs = named.length ? named : Object.keys(CONDITIONS).flatMap((c, i) => [`
 const TYPES = { '.html': 'text/html', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.png': 'image/png', '.json': 'application/json' };
 const server = createServer(async (q, res) => { const p = normalize(q.url.split('?')[0]).replace(/^(\.\.[/\\])+/, ''); try { const f = p === '/' ? 'index.html' : p, b = await readFile(join(dir, f)); res.setHeader('content-type', TYPES[extname(f)] ?? 'application/octet-stream'); res.end(b); } catch { res.statusCode = 404; res.end(); } }).listen(0);
 const facts = (await build({ entryPoints: [join(here, 'facts.js')], bundle: true, format: 'iife', write: false })).outputFiles[0].text;
-const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--use-gl=angle', '--use-angle=swiftshader'] }), touch = process.env.TOUCH && { phone: 'iPhone 13', landscape: 'iPhone 13 landscape', tablet: 'iPad (gen 7)' }[process.env.TOUCH], { defaultBrowserType, ...device } = devices[touch] ?? {}, page = await browser.newPage(touch ? { ...device, deviceScaleFactor: 1 } : { viewport: { width: 1366, height: 768 }, ignoreHTTPSErrors: true });
+if (process.env.TOUCH && !['phone', 'landscape', 'small', 'tablet'].includes(process.env.TOUCH)) throw new Error('TOUCH must be phone, landscape, small or tablet');
+const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--use-gl=angle', '--use-angle=swiftshader'] }), touch = process.env.TOUCH && { phone: 'iPhone 13', landscape: 'iPhone 13 landscape', small: 'iPhone SE', tablet: 'iPad (gen 7)' }[process.env.TOUCH], { defaultBrowserType, ...device } = devices[touch] ?? {}, page = await browser.newPage(touch ? { ...device, deviceScaleFactor: 1 } : { viewport: { width: 1366, height: 768 }, ignoreHTTPSErrors: true });
 await page.addInitScript(() => localStorage.setItem('onscene.settings', JSON.stringify({ quality: 'low' }))); // nobody is looking, so draw as little as possible
 page.on('pageerror', (e) => console.log('ERROR', e.message));
 await page.goto(`http://localhost:${server.address().port}/#test`); await page.waitForFunction(() => window.__on && !document.getElementById('go').disabled, null, { timeout: 120000 });
