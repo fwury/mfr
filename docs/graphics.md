@@ -143,3 +143,20 @@ Nothing is played back from a recording: each frame it is worked out from where 
 - **The old fixed poses still work.** If `h.act` is null and `h.over` or `h.grip` is set, they play as before.
 - Changes take about 0.4 s, getting down or up just under a second, and no arm turns faster than a real one. With reduced motion the swaying, pacing and waving are made much smaller.
 - It costs about 0.1 ms for each person each frame. `test/motion.test.js` checks jumps, reach, locked elbows, the wave's shoulder and elbow, and sliding feet.
+
+## Faces
+
+The modelled face scowls. `shape()` lets the brows and lids go for everyone, so a resting face is calm; the mouth is left alone, because changing it made it crooked and that would look like a droop. `test/patientlife.test.js` checks that both sides are level. On top of that:
+
+- `h.pain`, 0 to 1, draws the brows down, narrows the eyes and stretches the mouth.
+- `h.look_ = [inner brows up, mouth corners up, whole brow up, lips drawn back]`, or `null` for calm. Bystanders and helpers get theirs from what they are doing (`FACES` in `src/motion.js`). Leave it alone on patients: fear or a smile would say something about them.
+- Fair hair is paler and softer, and bright eyes are less vivid. No skin colour was changed.
+
+## How an awake patient moves (`src/patientlife.js`)
+
+`patient.mind = { awake, look, still, pain, sore, hand, restless, keep }`, or `null`. **It must only repeat signs that are already true of them.** With `null`, or with their eyes shut, they don't move at all.
+
+- `awake` 0 to 1: how much they follow things. `look`: a place in the scene, usually the player. The eyes go first, then the head. They glance away now and then.
+- `still: true` when the head is held, collared or strapped: only the eyes move.
+- `pain` 0 to 1: comes in waves, on the face and as a tightening of the body. `restless` 0 to 1: how much they shift about (follows pain if left out). `keep: ['legL', 'legR']`: legs that must not move, such as a splinted or broken one.
+- `sore`: a place on the chart, with `hand: 'L' | 'R'`, the arm they use to hold it. Use `null` for the hand when neither arm can (weak, injured, strapped) or when you need the place free to examine or treat.

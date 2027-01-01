@@ -69,6 +69,8 @@ export const KINDS = {
   comfort: { kneel: 1, half: 1, body(c) { c.look = c.at2 ?? c.face; c.sit = 0.5; c.nod = 0.05 * Math.sin(c.t * 2.4) * Math.max(0, Math.sin(c.t * 0.7)); c.roll = 0.07; }, arms(c) { const k = c.side0, m = k === 'L' ? 1 : -1, g = ease(0.3 + Math.sin(c.t * 1.05 + c.seed)), rub = 0.012 * Math.sin(c.t * 2.1) * c.calm; c[k] = { p: c.at.clone().add(V(0, 0.012, 0)).addScaledVector(c.right, rub), n: V(0, -1, 0), f: c.fwd.clone().addScaledVector(c.right, m * 0.2), curl: 0.25 }; const t = c.knee[other(k)].clone().lerp(c.hip[other(k)], 0.3).add(V(0, 0.09, 0)); c[other(k)] = { p: t.lerp(c.sh[other(k)].clone().add(c.dir(-0.02 * m, -0.26, 0.30).multiplyScalar(c.s)), g), n: c.dir(0.4 * m, mix(-1, 0.7, g), 0), f: c.dir(0.2 * m, 0.1 * g, 1), curl: 0.3 }; } },
   pupils: { kneel: 1, prop: 'light', body(c) { c.look = c.at; c.sit = 0.35; c.flex = 0.1; }, arms(c) { const k = c.hand, m = k === 'L' ? 1 : -1, sw = Math.sin(c.t * 1.5); c[k] = { p: c.at.clone().addScaledVector(c.right, -m * (0.07 + 0.03 * sw)).add(V(0, 0.11, 0)).addScaledVector(c.fwd, -0.05), n: V(0, -0.6, 0).addScaledVector(c.right, m), f: c.at.clone().sub(c.at.clone().addScaledVector(c.right, -m * 0.07).add(V(0, 0.11, 0))).normalize(), curl: 0.8, point: 2 }; c[other(k)] = { p: c.at.clone().addScaledVector(c.right, m * 0.03).add(V(0, 0.035, 0)), n: V(0, -1, 0), f: c.fwd.clone().addScaledVector(c.right, -m * 0.4), curl: 0.3 }; } },
 };
+/* What the face does: inner brows up, mouth corners, whole brow up, lips drawn back; then frowning, how much they talk, and mouth hanging open. */
+const FACES = { panic: [1, -0.3, 0.9, 0.7, 0, 0.3, 0.16], worry: [1, -0.4, 0.3, 0, 0, 0, 0.03], lean: [0.6, 0.3, 0.4, 0], film: [0.3, 0.5, 0.5, 0, 0, 0, 0.03], phone: [0.7, 0.2, 0.4, 0, 0, 0.6], argue: [0, -0.5, 0, 0.6, 1, 0.8], threaten: [0, -0.8, 0, 0.9, 1.2, 0.5], calmed: [0.6, 0.6, 0.2, 0], comfort: [0.7, 1.5, 0.3, 0.1, 0, 0.3], talk: [0.3, 0.9, 0.3, 0, 0, 0.5], wave: [0.6, 0.3, 0.8, 0.3, 0, 0.5, 0.05], beckon: [0.6, 0.3, 0.6, 0.2, 0, 0.4], shoo: [0, 0.1, 0.3, 0.2, 0.5, 0.5], point: [0.4, 0.4, 0.5, 0, 0, 0.3], radio: [0.1, 0.5, 0.1, 0, 0.1, 0.6], cpr: [0.1, 0.2, 0, 0.4, 0.45, 0, 0.06], press: [0.3, 0.3, 0, 0.1, 0.2], crossed: [0, 0.3, 0, 0, 0.1] };
 export const MOVES = new Set(['walk', 'run']);
 
 /* ---------- things people hold ---------- */
@@ -78,6 +80,15 @@ function thing(kind) {
   else if (kind === 'mic') { put(new RoundedBoxGeometry(0.05, 0.075, 0.026, 3, 0.008), M('#1b1d20', { roughness: 0.7 })); for (let i = 0; i < 5; i++) put(new THREE.BoxGeometry(0.032, 0.003, 0.001), M('#3a3d42'), 0, 0.022 - i * 0.008, -0.0135); }
   else { put(new THREE.CylinderGeometry(0.0055, 0.0065, 0.13, 12), M('#c9ced2', { metalness: 0.7, roughness: 0.3 })); put(new THREE.SphereGeometry(0.0055, 10, 8), M('#fff7e0', { emissive: '#fff2cc', emissiveIntensity: 2.5 }), 0, 0.066, 0); }
   return g;
+}
+
+/** Lay a palm on a place, for someone in any pose: p where, n the way the palm faces, f the way the fingers point, pole the way the elbow goes. Turns the upper arm, forearm and hand. */
+export function layHand(h, K, p, n, f, pole) {
+  const l = K.toLowerCase(), m = K === 'L' ? 1 : -1, id = h.id, s = h.scale, J = h.J, ids = ['upperarm_', 'lowerarm_', 'hand_'].map((x) => id[x + l]), b = ids.map((i) => h.bones[i]), up = J[ids[0]].distanceTo(J[ids[1]]), low = J[ids[1]].distanceTo(J[ids[2]]), a0 = V(0.36 * m, -0.93, 0).normalize(), n0 = V(-0.93 * m, -0.36, 0).normalize(), h0 = X.clone().negate();
+  f = f.clone().normalize(); n = n.clone().addScaledVector(f, -n.dot(f)).normalize(); const S = b[0].getWorldPosition(V()), to = p.clone().addScaledVector(f, -0.078 * s).addScaledVector(n, -0.022 * s).sub(S), D = clamp(to.length(), Math.abs(up - low) + 0.03, (up + low) * 0.995), u = to.normalize(); pole = pole.clone().addScaledVector(u, -pole.dot(u)).normalize();
+  const x = (up ** 2 - low ** 2 + D * D) / (2 * D), d1 = u.clone().multiplyScalar(x).addScaledVector(pole, Math.sqrt(Math.max(0, up ** 2 - x * x))), d2 = u.clone().multiplyScalar(D).sub(d1).normalize(), ax = pole.clone().cross(u), bend = f.angleTo(d2); if (bend > 1.25) f.lerp(d2, 1 - 1.25 / bend).normalize();
+  const bare = between(a0, h0, d2, ax), H = between(a0, n0, f, n), rel = bare.clone().invert().multiply(H), tw = 2 * Math.atan2(rel.x * a0.x + rel.y * a0.y + rel.z * a0.z, rel.w), R = [between(a0, h0, d1, ax), bare.multiply(new THREE.Quaternion().setFromAxisAngle(a0, clamp(wrap(tw) * 0.6, -1.5, 1.5))), H];
+  let par = b[0].parent.getWorldQuaternion(new THREE.Quaternion()); b.forEach((o, i) => { const w = R[i].clone().multiply(h.fix[ids[i]]); o.quaternion.copy(par.invert()).multiply(w); par = w.clone(); });
 }
 
 let COUNT = 0;
@@ -152,6 +163,7 @@ export class Motion {
     const G = Q(0, h.yaw, 0), W = (i) => (R[h.names[i]] ?? (h.par[i] >= 0 ? R[h.names[h.par[i]]] : R.pelvis)), inv = new THREE.Quaternion(); h.group.quaternion.copy(G); h.group.position.copy(J[0]).negate().applyQuaternion(G).add(hip); h.bones.forEach((b, i) => { const p = h.par[i]; if (p < 0) inv.copy(G).invert(); else inv.copy(W(p)).multiply(h.fix[p]).invert(); b.quaternion.copy(inv).multiply(W(i)).multiply(h.fix[i]); });
     if (this.from) { const q = this.from; q.t += dt; const u = ease(q.t / q.d); if (u >= 1) this.from = null; else { h.bones.forEach((b, i) => { if (q.all || !/thigh|calf|foot|ball|pelvis|spine/.test(h.names[i])) b.quaternion.copy(q.bones[i].clone().slerp(b.quaternion, u)); }); if (q.all) { h.group.position.lerpVectors(q.pos, h.group.position, u); h.group.quaternion.copy(q.rot.clone().slerp(h.group.quaternion, u)); } } }
     { const was = this.last, now = (this.last ??= h.bones.map((b) => b.quaternion.clone())), A = (this.arms ??= h.names.map((n) => /clavicle|upperarm|lowerarm|hand/.test(n))); h.bones.forEach((b, i) => { if (A[i] && was && !fresh && dt > 0) { const to = b.quaternion.clone(); b.quaternion.copy(now[i]).rotateTowards(to, 8.5 * dt); } now[i].copy(b.quaternion); }); } // no arm whips round, however far apart two poses are
+    { const F = FACES[act?.kind] ?? FACES[act?.mood]; h.look_ = F ?? null; h.pain = F?.[4] ?? 0; if (F?.[5] && Math.sin(c.t * 0.9 + this.seed) + 0.5 * Math.sin(c.t * 2.3) > 0.4 - F[5]) h.talk = Math.max(h.talk, 0.12); h.mouthOpen = F?.[6] ?? 0; }
     this.show(K?.prop ?? null, K && act.kind === 'radio' ? 'R' : this.hand); h.hipsY = hip.y - h.pos.y; return true;
   }
   /** Start blending from how they are this moment. all: legs and hips too. */
