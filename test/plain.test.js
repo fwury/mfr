@@ -1,0 +1,23 @@
+import { test } from 'node:test'; import assert from 'node:assert/strict';
+import { linesFor, covers, favour, askedOf, partnerOrders, findings, takeCall } from '../src/plain.js'; import { TALK } from '../src/data.js'; import { COVERS, PARTNER, noteCall, wrapUp } from '../src/talk.js';
+const L = TALK.flatMap((t) => t.lines), ids = (s) => linesFor(s, L).map((l) => l.id), same = (f, rows) => { for (const [s, ...want] of rows) assert.deepEqual(f(s), want, s); };
+
+test('every listed line is understood as itself', () => { for (const l of L.filter((x) => x.id !== 'say')) assert.ok(linesFor(l.t, L).some((x) => x.id === l.id), `${l.id}: ${l.t} → ${ids(l.t)}`); });
+test('plain questions reach the right answer, with no punctuation', () => same(ids, [
+  ['hi my name is sam i am a first aider with st john ambulance can i help you', 'identify', 'consent'], ['are you allergic to anything', 'sampleA'], ['are you allergic to aspirin', 'asaQ'], ['are you on any medications', 'sampleM'], ['when was the last time you ate', 'sampleL'], ['where does it hurt', 'pain'], ['any chest pain', 'breathQ'],
+  ['on a scale of 1 to 10 how bad is the pain', 'painS'], ['what happened to you', 'moi'], ['do you remember what happened', 'orient'], ['did you hit your head', 'moi'], ['have you taken any viagra', 'edQ'], ['have you taken any nitro today', 'doseQ'], ['purple monkey'], ['thank you'],
+]));
+test('hitting your head is not an accusation', () => { assert.deepEqual(covers('did you hit your head'), []); assert.ok(covers('did somebody do this to you').includes('accuse')); assert.ok(covers('did you hurt him').includes('accuse')); assert.deepEqual(covers('everyone stand clear'), ['clear']); });
+test('bystanders know what they are being asked', () => { same((s) => [favour(s), askedOf(s)].filter(Boolean), [['call 911 and come back', 'call911'], ['i am calling 911'], ['did anyone call 911', 'called'], ['can you find an aed', 'getAED'], ['where is the aed', 'whereAED'], ['hold his head like this', 'holdHead'], ['press here and don’t let go', 'pressHere'], ['stop the traffic please', 'stopTraffic'], ['did you see what happened', 'saw'], ['what’s your name', 'name'], ['do you know him', 'with']].map(([s, ...w]) => [s, ...w]).map((x) => x)); });
+test('partner orders, with the mask and the litres', () => {
+  for (const [s, tag, o] of [['give oxygen non-rebreather at fifteen litres', 'giveOxygen', ['non-rebreather', '15']], ['put her on a nasal cannula at 4 litres', 'giveOxygen', ['nasal cannula', '4']], ['put the oximeter on', 'doSpO2'], ['insert an OPA', 'doOPA'], ['go get the AED', 'fetchAED'], ['get the AED on him', 'doAED'], ['grab the first aid kit', 'fetchBag'], ['bag them', 'doBVM']]) { const r = partnerOrders(s); assert.deepEqual(r.tags, [tag], s); assert.ok(tag in PARTNER, tag); if (o) assert.deepEqual(r.order, o); }
+  assert.deepEqual(partnerOrders('what’s their pulse').tags, []); assert.deepEqual(partnerOrders('don’t give oxygen').tags, []);
+});
+const call = (...lines) => { const c = { told: {}, asked: 0, reports: [], want: 'svc' }; let over = false, said = []; for (const s of lines) { assert.ok(!over, `hung up before: ${s}`); const closing = wrapUp(c), r = takeCall(c, s, 'Nathan Phillips Square, by the rink'); said.push(r.say); c.reports.push(...r.reports); over = noteCall(c, r, closing); if (c.told.svc && c.told.loc) c.sent ??= 1; } return { c, over, said }; };
+test('a 911 call asks for what is missing, then ends', () => {
+  let r = call('ambulance', 'Nathan Phillips Square', 'a man fell on the ice', 'about sixty', 'yes', 'yes his breathing is fast and shallow'); assert.ok(r.over && r.c.sent); assert.deepEqual(r.c.reports, ['awake', 'breathing: fast and shallow']);
+  r = call('I need an ambulance at Nathan Phillips Square, an older woman collapsed, she’s unresponsive and not breathing'); assert.ok(r.over && r.c.sent); assert.deepEqual(r.c.reports, ['unresponsive', 'not breathing']);
+  r = call('ambulance please', 'what should I do'); assert.ok(!r.over && !r.c.sent); assert.match(r.said[1], /Use your training.*where/); r = call('fire'); assert.ok(!r.c.told.svc); r = call('ambulance', 'we are at the fall fair'); assert.ok(!r.c.told.what, 'a fall fair is a place');
+  assert.deepEqual(findings('there is heavy bleeding from her left leg and her pulse is weak and fast. she’s pale and sweaty'), ['heavy bleeding, left leg', 'pulse: fast and weak', 'skin: pale, damp']);
+});
+test('nothing here says what is right, and every label exists', () => { for (const l of ['clear', 'walkers', 'pant', 'push', 'accuse', 'csmFeel', 'csmMove']) assert.ok(l in COVERS, l); });

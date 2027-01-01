@@ -1,4 +1,5 @@
-// The microphone, Claude and the voices, where the page is allowed to use them. Each may be missing: then the game falls back to typing, or to lists.
+// The microphone, Claude and the voices, where the page is allowed to use them. Each may be missing: then the game uses the browser's own microphone
+// and voices, works out plain words by itself (plain.js), or falls back to typing.
 import { parse } from './talk.js';
 export const voice = { mic: null, ai: null, tts: null, allowed: false, listening: false };
 const KEY = 'onscene.voice';
@@ -14,33 +15,54 @@ export function browserVoice(who, list) { const c = castOf(who), en = list.filte
 try { voice.allowed = localStorage.getItem(KEY) === 'yes'; } catch {}
 const allow = () => { voice.allowed = true; try { localStorage.setItem(KEY, 'yes'); } catch {} };
 
+/** The browser's own speech recognition, made to look like Claude's. Chrome, Edge and Safari have it; Firefox doesn't. */
+export function browserMic(Rec) {
+  let r = null, asked = false, on = { partial() {}, final() {}, state() {} }; const WHY = { 'not-allowed': 'not_granted', 'service-not-allowed': 'unavailable', 'audio-capture': 'unavailable', 'language-not-supported': 'unavailable', network: 'upstream_error' };
+  return {
+    own: true, onPartial(f) { on.partial = f; }, onFinal(f) { on.final = f; }, onState(f) { on.state = f; },
+    start() {
+      r?.abort(); const me = (r = new Rec()); let why = null, begun = false; Object.assign(me, { lang: navigator.language?.startsWith('en') ? navigator.language : 'en-CA', continuous: true, interimResults: true }); asked = false;
+      return new Promise((yes, no) => {
+        me.onstart = () => { if (r !== me) return; begun = true; on.state({ state: 'starting' }); on.state({ state: 'listening' }); yes(); };
+        me.onresult = (e) => { if (r !== me) return; let live = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const t = e.results[i][0].transcript; if (e.results[i].isFinal) on.final({ text: `${t.trim()} ` }); else live += t; } if (live) on.partial({ text: live }); };
+        me.onerror = (e) => { why = e.error; };
+        me.onend = () => { if (r !== me) return; r = null; const code = WHY[why]; if (!begun || code === 'not_granted') no({ code: code ?? 'upstream_error' }); if (begun) on.state({ state: 'idle', reason: asked ? 'stopped' : code ?? 'time_limit' }); };
+        try { me.start(); } catch { r = null; no({ code: 'upstream_error' }); }
+      });
+    },
+    stop() { const me = r; asked = true; if (!me) return Promise.resolve(); return new Promise((ok) => { const end = me.onend, t = setTimeout(ok, 900); me.onend = () => { end(); clearTimeout(t); ok(); }; try { me.stop(); } catch { ok(); } }); },
+  };
+}
+
 let heard = '', guess = '', timer = 0, cur = null;
 export function init(changed) {
+  const Rec = window.SpeechRecognition ?? window.webkitSpeechRecognition; if (!window.claude?.use && Rec) listenWith(browserMic(Rec));
   const use = (n, f) => window.claude?.use?.(n).then((x) => { if (x) { f(x); changed(); } }, () => {});
   use('sample', (x) => (voice.ai = x)); use('tts', (x) => (voice.tts = x));
-  use('dictation', (d) => {
-    voice.mic = d;
-    d.onPartial(({ text }) => { if (!cur?.began) return; guess = text; if (text) wait(cur.pause ?? 9000); cur.update(heard + guess); });
-    d.onFinal(({ text }) => { if (!cur?.began) return; heard += text; guess = ''; cur.update(heard); wait(cur.pause ?? 1500); });
-    d.onState(({ state, reason }) => {
-      if (!cur) return; if (state === 'starting' || state === 'listening') cur.began = true; if (!cur.began) return; // still closing the last one
-      if (state === 'listening') { allow(); cur.ready?.(); wait(cur.patience ?? 9000); }
-      if (state === 'idle' && !cur.ending && reason !== 'stopped') reason === 'viewer_stopped' || reason === 'time_limit' ? finish() : drop(reason);
-    });
+  use('dictation', listenWith);
+}
+function listenWith(d) {
+  voice.mic = d;
+  d.onPartial(({ text }) => { if (!cur?.began) return; guess = text; if (text) wait(cur.pause ?? 9000); cur.update(heard + guess); });
+  d.onFinal(({ text }) => { if (!cur?.began) return; heard += text; guess = ''; cur.update(heard); wait(cur.pause ?? 1500); });
+  d.onState(({ state, reason }) => {
+    if (!cur) return; if (state === 'starting' || state === 'listening') cur.began = true; if (!cur.began) return; // still closing the last one
+    if (state === 'listening') { allow(); cur.ready?.(); wait(cur.patience ?? 9000); }
+    if (state === 'idle' && !cur.ending && reason !== 'stopped') reason === 'viewer_stopped' || reason === 'time_limit' ? finish() : drop(reason);
   });
 }
 const wait = (ms) => { clearTimeout(timer); timer = setTimeout(finish, ms); };
 function drop(reason) { clearTimeout(timer); const c = cur; cur = null; voice.listening = false; c?.fail(reason); }
 /** Start listening. Must be called straight from a key press or click. on: {ready, update(text), done(text), fail(reason), patience: ms to wait for the first word, pause: ms of silence that ends it} */
 export function listen(on) {
-  heard = guess = ''; cur = on; voice.listening = true; quiet();
+  heard = guess = ''; cur = on; voice.listening = true; quiet(); if (voice.mic.own) try { speechSynthesis.cancel(); } catch {} // or it would hear the game talking
   voice.mic.start({ language: 'en' }).catch((e) => { if (cur === on) { if (/not_granted|unavailable/.test(e?.code)) voice.mic = null; drop(e?.code ?? 'upstream_error'); } });
 }
 /** Stop listening and hand over the words. Talking stops by itself after a pause. */
 export async function finish() {
   const c = cur; if (!c || c.ending) return; c.ending = true; clearTimeout(timer);
   try { await voice.mic?.stop(); } catch {}
-  if (cur !== c) return; cur = null; voice.listening = false; c.done((heard || guess).trim());
+  if (cur !== c) return; cur = null; voice.listening = false; c.done((heard + guess).trim());
 }
 export function cancel() { const c = cur; cur = null; voice.listening = false; clearTimeout(timer); if (c) voice.mic?.stop().catch(() => {}); }
 
@@ -72,5 +94,5 @@ export const quiet = () => { if (voice.tts) voice.tts.stop().catch(() => {}); };
 export async function permit() {
   const mic = voice.mic?.start({ language: 'en' }).then(() => voice.mic.stop());
   await mic?.catch((e) => { if (/not_granted|unavailable/.test(e?.code)) voice.mic = null; });
-  await voice.ai('Reply with only the word: ready').then(allow, (e) => { if (/not_granted|disabled|not_declared|removed/.test(e?.code)) voice.ai = null; else throw e; });
+  if (voice.ai) await voice.ai('Reply with only the word: ready').then(allow, (e) => { if (/not_granted|disabled|not_declared|removed/.test(e?.code)) voice.ai = null; else throw e; });
 }

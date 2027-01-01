@@ -40,6 +40,7 @@ import * as PANEL from './panels.js';
 import { mark, gradeHandover, handoverPrompt, readHandover, snapshot, turning, MECHANISMS, PARTS as BODY, GIVEN, SKIN, RESPONSE, wholeBody } from './debrief.js';
 import * as audio from './audio.js';
 import * as V from './voice.js';
+import * as PLAIN from './plain.js';
 import { scenePrompt, heardOrders, callPrompt, COVERS, noteCall, wrapUp, asksBack } from './talk.js';
 import { createWorld, shootCrowd, HURT, seasonOf } from './world.js';
 import { createView, savedQuality, PRESETS } from './render.js';
@@ -1341,7 +1342,7 @@ function speakLine(l) {
 
 /* ================= speaking out loud ================= */
 /** voice, type or list: what the player chose, as far as this page allows it. */
-const talkMode = () => (!voice.ai || S.set.talk === 'list' ? 'list' : S.set.talk === 'voice' && voice.mic ? 'voice' : 'type');
+const talkMode = () => (S.set.talk === 'list' ? 'list' : S.set.talk === 'voice' && voice.mic ? 'voice' : 'type');
 const mic = { on: null, busy: 0, wait: null, turns: 0 };
 /** kind: 'people' or '911'. auto: the question this answers, when the microphone opens by itself. */
 function talk(kind, auto) {
@@ -1386,7 +1387,7 @@ const sawWhat = (n) => (S.sit ? saw(S.sit, n?.parent, S.events.filter((e) => e.i
 async function send(m, said) {
   const now = P, c = S.call, chat = S.chat.slice(-14), quote = `Said: “${said}”`, call = m.kind === '911', turns = mic.turns, turn = (mic.turn = {}), closing = call && wrapUp(c);
   say(said, call ? 'You, to 911' : 'You'); mic.busy++; drawMic();
-  { const a = S.angry, n = a && !a.over && a.n; if (n && !call && (m.look === n.id || Math.hypot(n.h.pos.x - player.x, n.h.pos.z - player.z) < 3.2 && m.look !== 'patient' && !npcs.some((x) => x.id === m.look && x !== n))) { const how = tone(said); if (how.length) { m.soothed = true; if (how[0] !== 'sting') log('calm', `Said: “${said}”`); const was = a.heat; settleDown(n, true, how.length === 1 ? how[0] : how); a.stung = a.heat > was; } } }
+  { const a = S.angry, n = a && !a.over && a.n; if (n && !call && (m.look === n.id || Math.hypot(n.h.pos.x - player.x, n.h.pos.z - player.z) < 3.2 && m.look !== 'patient' && !npcs.some((x) => x.id === m.look && x !== n))) { const how = tone(said); if (how.length) { m.soothed = true; if (how[0] !== 'sting') log('calm', `Said: “${said}”`); const was = a.heat; settleDown(n, !!voice.ai, how.length === 1 ? how[0] : how); a.stung = a.heat > was; } } }
   if (partner && !call && !/\?/.test(said) && said.split(/\s+/).length <= 10 && !(m.look && m.look !== 'patient' && m.look !== partner.id)) { // a plain order: they just do it, with no wait
     const k = heardOrders(said, { partner: true }).filter((x) => x !== 'stop' || partner.job); if (k.length && k.every((x) => LABELS[x] || x === 'stop')) { mic.busy--; drawMic(); partnerDoes({ tags: k, say: '' }); if (S.lent && !ui.active && !mic.on) lookFreely(); return; }
   }
@@ -1404,14 +1405,50 @@ async function send(m, said) {
   };
   try {
     if (!call && P.loc === 'V' && !P.arrest) patient.lidHold = S.t + 2.4;
-    const r = await V.ask(prompt, hear); if (P === now && (!call || S.call === c)) {
+    const r = voice.ai ? await V.ask(prompt, hear).catch((e) => { if (voice.ai) throw e; return plainly(m, said, hear); }) : await plainly(m, said, hear); if (P === now && (!call || S.call === c)) {
       if (call) return heardBy911(r, m, closing, heard);
       carryOut(r, m, quote); const n = npcs.find((x) => x.id === who);
       if (heard && turns < 2 && asksBack(r.say) && mic.turn === turn && !mic.on) { mic.turns = turns + 1; awaitAnswer('people', who, n ? nName(n) : 'the patient', r.say, heard); }
     }
   } catch (e) {
-    if (!voice.ai) { no('Claude isn’t available, so pick from a list instead.'); (call ? openPhone : openTalk)(); } else no(e?.code === 'rate_limited' ? (e.reason === 'usage_limit' ? 'You’ve reached your Claude usage limit for now. Choose “Pick from a list” in Settings to keep going.' : 'That was a lot of talking at once. Wait a moment, then try again.') : 'They didn’t catch that. Say it again.');
+    no(e?.code === 'rate_limited' ? (e.reason === 'usage_limit' ? 'You’ve reached your Claude usage limit for now. Choose “Pick from a list” in Settings to keep going.' : 'That was a lot of talking at once. Wait a moment, then try again.') : 'They didn’t catch that. Say it again.');
   } finally { mic.busy--; drawMic(); if (S.lent && !ui.active && !mic.on) lookFreely(); }
+}
+/** With no Claude on the page: your words are matched to what people here can be asked, and they answer with what's true of them. */
+async function plainly(m, said, hear) {
+  const now = P; await new Promise((r) => setTimeout(r, 450)); if (P !== now) return { who: null, say: '', tags: [], reports: [] };
+  if (m.kind === '911') { const c = S.call; c.want ??= c.update || c.told.svc ? null : 'svc'; const r = PLAIN.takeCall(c, said, S.sit?.where ?? 'the park, on the plaza by the community hall'); hear(r); return r; }
+  const r = { who: null, say: '', tags: PLAIN.covers(said), reports: [], plain: true }, tag = (...x) => r.tags.push(...x), done = (who, say) => { r.who = who; r.say = say ?? ''; r.tags = [...new Set(r.tags)]; if (r.say) hear(r); return r; };
+  const at = npcs.find((n) => n.id === m.look), around = npcs.filter((n) => !n.partner && !/angry|gone/.test(n.job?.type)), want = PLAIN.favour(said), lines = PLAIN.linesFor(said, TALK.filter((t) => shown(t)).flatMap((t) => t.lines));
+  if (m.soothed) return done(null); if (asksRoom(said) || asksNoFilm(said)) return at && !at.partner && asksRoom(said) && !npcs.some((x) => x.extra) ? done(at.id, 'Sure. Sorry.') : done(null); // the crowd, or whoever is filming, answers in carryOut
+  if (partner && (m.look === partner.id || !at)) { // orders, and questions for your partner
+    const o = PLAIN.partnerOrders(said), mine = m.look === partner.id || new RegExp(`\\b(${partner.real.split(' ')[0]}|partner)\\b`, 'i').test(said); if (o.tags.length && (mine || !lines.length)) { tag(...o.tags); if (o.order) r.order = o.order; r.who = partner.id; return r; }
+    if (m.look === partner.id) { const last = S.chat.findLast((c) => c[0] === nName(partner) && /\d|pupil|lung|feel/i.test(c[1])); return done(partner.id, PLAIN.askedOf(said) === 'name' ? `${partner.real.split(' ')[0]}. Same as it was this morning.` : /\?|^(what|how|did|is|are)\b/i.test(said) ? last?.[1] ?? 'I haven’t checked yet.' : 'Sorry, say that again?'); }
+  }
+  const n = at ?? (want && want !== 'stop' ? around.filter((x) => !x.job).sort((a, b) => a.h.pos.distanceTo(player) - b.h.pos.distanceTo(player))[0] ?? around[0] : null);
+  if (n && !n.partner) return done(n.id, toBystander(n, said, want, lines, tag));
+  for (const l of lines) tag(l.id === 'csm' ? 'csmMove' : l.id); if (/repeat|say (that|it) back|own words/i.test(said) && lines.some((l) => l.id === 'risks')) tag('repeatBack'); r.who = 'patient';
+  if (P.loc === 'V') { const l = lines[0]; return done('patient', l?.key === 'name' ? `${firstName().slice(0, 2)}… ${firstName()}.` : l?.v && Math.random() < 0.5 ? l.v : rand(['Mmh…', 'Wha…?', 'Mm… tired…', 'I… no…', 'Huh…?'])); }
+  if (P.loc !== 'A' || P.arrest) return done(null);
+  if (r.tags.includes('csmFeel')) { const t = m.touch; return done('patient', !t ? 'Feel what? I don’t think you’re touching me.' : /^their /.test(t) ? `${ui.cap(t.replace('their', 'my'))}.` : /shoe/.test(t) ? 'Your hand’s on my shoe.' : 'Something… it tingles. I can’t tell what.'); }
+  const says = [...new Set(lines.slice(0, 3).map((l) => (l.move ? 'Okay.' : reply(l, (S.said[l.t] = (S.said[l.t] ?? -1) + 1)))).filter(Boolean))].filter((t, i, a) => a.length < 2 || !/^okay\.?$/i.test(t)).slice(-2); if (says.length) return done('patient', says.join(' '));
+  if (r.tags.length || !/\?|^(what|how|where|when|who|why|do|did|does|are|is|have|has|can|could|any)\b/i.test(said)) return done('patient', /\b(thanks?|thank you|okay|ok|good|great|perfect|alright)\b/i.test(said) || r.tags.length ? '' : rand(['Okay.', 'All right.', 'Mm-hm.']));
+  if (!S.missed) { S.missed = true; no('They didn’t follow that. Short, plain questions work best, one at a time.'); } return done('patient', rand(['Sorry, what do you mean?', 'I’m not sure what you’re asking.', 'Sorry, can you say that another way?']));
+}
+/** What a bystander says back, in the same words as when you pick from the list. */
+function toBystander(n, said, want, lines, tag) {
+  const q = PLAIN.askedOf(said), has = (id) => lines.some((l) => l.id === id), knows = { sampleA: 'allergies', sampleM: 'medications', sampleP: 'history', sampleL: 'lastMeal' };
+  if (/^(call911|getAED|stopTraffic|witness|holdHead|pressHere)$/.test(want) && n.job?.type === 'call') return 'I’m on the phone with them now.';
+  if (want === 'called') return S.call?.sent ? 'Yes. They’re on their way.' : npcs.some((x) => x.job?.type === 'call') ? 'They’re on the phone now.' : 'No. Nobody has yet.';
+  if (want === 'whereAED') return S.aed ? 'It’s right there, beside them.' : `${ui.cap(S.sit?.aed ?? 'there is one on the wall in the community hall')}.`;
+  if (want === 'call911') { if (S.call?.sent) return 'They’re already coming.'; tag('call911'); return rand(['Okay, calling now.', 'Yes. I’m calling them.', 'On it. I’ll tell you what they say.']); }
+  if (want === 'getAED') { if (S.aed || npcs.some((x) => x.job?.type === 'aed')) return 'I think there’s already one coming.'; tag('getAED'); return S.sit?.aedSay ?? 'There’s one at the hall. I’ll run.'; }
+  if (want === 'holdHead') { tag('holdHead'); if (/like this|watch (me|my)|show|same as/i.test(said)) tag('shown'); return getHold('head') ? 'Okay. Like that? I’ve got it.' : 'Like this? I think I’ve got it.'; }
+  if (want === 'pressHere') { if (!getHold('pressure')) return 'Press where? Show me first.'; tag('pressHere'); return 'Okay. I’ve got it.'; } if (want === 'stopTraffic') { tag('stopTraffic'); return 'Okay. I’ll keep them back.'; } if (want === 'witness') { tag('witness'); return ''; } if (want === 'stop' && n.job) { tag('stop'); return 'Okay. Letting go.'; }
+  if (q === 'name') return `I’m ${n.real}.`; if (q === 'with') return n.parent ? 'Yes. I’m their parent.' : rand(['No, I was just going by.', 'No. I don’t know them.']); if (q === 'saw' || has('moi')) { tag('moi'); return sawWhat(n); }
+  if (child()) { if (has('consent')) { if (!n.parent) return S.sit?.parent ? 'They’re not mine. That’s their parent, right there.' : 'They’re not mine. I haven’t seen their parents.'; tag('consent'); return 'Yes. Yes, please, do something.'; } for (const [id, key] of Object.entries(knows)) if (has(id)) { if (!n.parent) return 'I don’t know. I’m not with them.'; tag(id); return S.sit.says[key]; } if (/(did|has) (some|any|you|he|she|they)\w* (hurt|hit|do|done|shake)/i.test(said)) return n.parent ? 'What? What are you saying?' : 'I… I wouldn’t know.'; }
+  if (tone(said).some((k) => k === 'ack' || k === 'room')) { tag('calm'); return 'Okay. Thank you.'; } if (Object.keys(knows).some(has) || has('when') || has('sampleE')) return 'I don’t know. I’m not with them.'; if (has('identify')) return rand(['Oh, good.', 'Thank goodness. Tell me what you need.']);
+  return /\b(thanks?|thank you|okay|ok|good)\b/i.test(said) ? '' : rand(['Sorry, I didn’t catch that.', 'I’m not sure what you mean.']);
 }
 function carryOut(r, m, quote) {
   const heardAs = heardOrders(quote, { partner: !!partner }), helper = npcs.find((x) => x.id === r.who) ?? (heardAs.length ? npcs.find((x) => x.id === m.look) ?? (heardAs.includes('stop') ? (partner?.job ? partner : npcs.find((x) => x.job && !/angry|gone|call/.test(x.job.type))) : partner) : null);
@@ -1422,7 +1459,7 @@ function carryOut(r, m, quote) {
   if (has('csmMove')) logCSM(/toe|foot|feet|push/i.test(quote) ? 'foot' : 'hand', quote, t);
   if (has('csmFeel')) { const c = m.contact; log(c && /hand|foot/.test(c.part) ? 'csm' : 'say', quote, { t, region: c?.region, what: 'feel' }); }
   if (has('clear')) { if (S.aed) S.aed.clear = S.t; log('clear', 'Called everyone clear', { t }); }
-  if ((has('crowd') || asksRoom(quote)) && !(S.angry && !S.angry.over)) clearCrowd(); if (has('noFilm') || asksNoFilm(quote)) noFilming(npcs.find((x) => x.id === r.who), true);
+  if ((has('crowd') || asksRoom(quote)) && !(S.angry && !S.angry.over)) clearCrowd(); if (has('noFilm') || asksNoFilm(quote)) noFilming(npcs.find((x) => x.id === (r.plain ? m.look : r.who)), !r.plain);
   if (r.who === 'patient' && alert()) {
     const g = ['squeeze', 'pushFeet', 'wiggleFingers', 'wiggleToes'].find(has); if (g) moves(g); if (has('openMouth')) S.mouthUntil = S.t + 5;
   }
@@ -1453,7 +1490,7 @@ function heardBy911(r, m, closing, heard) {
   else if (asks && c.live && !mic.on) awaitAnswer('911', null, 'the dispatcher', r.say, heard);
 }
 function dial() {
-  const c = S.call ?? {}; sfx.dial(); const call = (S.call = { ...c, live: true, told: c.told ?? {}, reports: c.reports ?? [], update: !!c.sent, asked: 0, at: S.t }); log('dial', 'Dialled 911'); drawKit();
+  hush(); const c = S.call ?? {}; sfx.dial(); const call = (S.call = { ...c, live: true, told: c.told ?? {}, reports: c.reports ?? [], update: !!c.sent, asked: 0, want: null, at: S.t }); log('dial', 'Dialled 911'); drawKit();
   const q = c.sent ? '911. Do you have an update?' : '911. Do you need police, fire or ambulance?';
   setTimeout(() => { if (S.call !== call || !call.live) return; const heard = disp(q); if (talkMode() !== 'list' && !mic.on) awaitAnswer('911', null, 'the dispatcher', q, heard); }, 1100);
 }
@@ -1711,7 +1748,7 @@ function menuPages(redraw) {
     L: (b) => MENU.places(b, [{ id: '', name: 'Anywhere' }, ...Object.entries(PLACES).map(([id, p]) => ({ id, name: p.name }))].map((p) => ({ ...p, on: (S.set.place || '') === p.id, run: () => { S.set.place = p.id; apply(); redraw(); } })), { note: S.set.place ? `Your next call is at ${PLACES[S.set.place]?.name}.` : 'Your next call can be anywhere.' }),
     O: (b) => MENU.settings(b, [
       ['Sound', [MENU.slide('sv', 'Everything', '', S.set.vol), MENU.slide('sa', 'Background', 'Traffic, birds, crowds. It fades by itself when you listen, feel a pulse or talk.', S.set.around), pick_('People’s voices', '', 'speakers', [[false, 'Off'], [true, 'On']]), ...(S.set.speakers ? [{ name: 'Men’s and women’s voices', note: 'If a woman sounds like a man, swap them.', opts: [...[['male', 'Hear a man'], ['female', 'Hear a woman']].map(([sex, label]) => ({ label, on: false, run: () => { V.quiet(); V.cast('try', { sex, age: 40 }); audio.speak(sex === 'male' ? 'Hi. This is how the men sound.' : 'Hi. This is how the women sound.', 1, 'try'); } })), { label: 'Swap', on: !!S.set.swapped, run: () => { S.set.swapped = !S.set.swapped; apply(); redraw(); } }] }] : []), ...(level === 'mfr' ? [pick_('Lung sounds', words('Real recordings, best with headphones. Take out the stethoscope, then hold a click on the chest or back.'), 'lungs', [[false, 'Off'], [true, 'On']])] : [])]],
-      ['Talking', [pick_('How you talk', voice.ai ? 'To your patient, to 911, and when you hand over to paramedics.' : 'Talking to people needs Claude, which isn’t available on this page right now, so you’ll get the lists. Your handover to paramedics can still be typed.', 'talk', [['voice', 'Out loud'], ['type', 'Typed'], ['list', 'From a list']]), pick_('New calls', '', 'calls', [['claude', 'Written by Claude'], ['game', 'Made up by the game']])]],
+      ['Talking', [pick_('How you talk', voice.ai ? 'To your patient, to 911, and when you hand over to paramedics.' : `To your patient, to 911, and when you hand over to paramedics. This page works without AI, so short, plain sentences are understood best. ${voice.mic ? 'Your browser turns your speech into text, and may send the sound to its maker (Google, Apple or Microsoft) to do it.' : 'This browser can’t listen here, so you type instead. Chrome, Edge and Safari can.'}`, 'talk', [['voice', 'Out loud'], ['type', 'Typed'], ['list', 'From a list']]), ...(voice.ai ? [pick_('New calls', '', 'calls', [['claude', 'Written by Claude'], ['game', 'Made up by the game']])] : [])]],
       ['Picture', [pick_('Graphics', PRESETS[S.set.quality]?.note ? ui.cap(PRESETS[S.set.quality].note) + '.' : '', 'quality', Object.entries(PRESETS).map(([k, q]) => [k, q.name])), pick_('Blood', '', 'blood', [['full', 'Realistic'], ['less', 'Reduced, no spray']])]],
       ['Controls', [pick_('Played with', 'Automatic picks touch on a phone or tablet.', 'input', [['auto', 'Automatic'], ['touch', 'Touch'], ['keys', 'Mouse and keyboard']]), ...(tap.on ? [] : [pick_('Looking around', '', 'look', [['free', 'Move the mouse'], ['drag', 'Hold and drag']])]), `<label class="set" for="ss"><span>Turning speed</span><input type="range" id="ss" min=".4" max="2" step=".1" value="${S.set.sens}"></label>`]]]),
     R: (b) => MENU.results(b, S.past, { again: (x) => newCall({ like: x.c }), clear: () => { S.past = []; keepPast(); redraw(); } }),
@@ -1733,14 +1770,14 @@ function wire(el) {
 }
 /** Before a call. */
 function drawHome(tab = drawHome.tab ?? 'S') {
-  const el = $('sheet'), same = tab === drawHome.tab, tops = same ? [...el.querySelectorAll('.scroll')].map((e) => e.scrollTop) : []; drawHome.tab = tab; const redraw = (t) => drawHome(t ?? tab), pages = menuPages(redraw), offer = voice.ai && !(voice.allowed && voice.mic);
+  const el = $('sheet'), same = tab === drawHome.tab, tops = same ? [...el.querySelectorAll('.scroll')].map((e) => e.scrollTop) : []; drawHome.tab = tab; const redraw = (t) => drawHome(t ?? tab), pages = menuPages(redraw), offer = (voice.ai || voice.mic) && !(voice.allowed && voice.mic);
   const p = ui.open(el, { bare: true, title: 'home', cls: 'menu home', close: () => {}, make: (b) => MENU.menu(b, {
     title: 'On Scene', lead: 'Someone needs first aid. Find out what’s wrong, and treat it with your own hands.', first: { label: ready_ ? 'Take a call' : 'Getting ready…', key: 'Enter', id: 'go', dis: !ready_, run: nextCall }, acts: [{ label: 'Practice ground', id: 'ground', dis: !ready_, run: toPractice }],
     tabs: TABS.map(([id, label]) => ({ label, on: id === tab, run: () => drawHome(id) })), last: [{ label: 'Credits', run: openCredits }], page: pages[tab], wide: tab === 'L',
-    foot: `<div class="small">${offer ? b({ label: voice.mic ? 'Turn on the microphone' : 'Turn on spoken replies', nokey: true, id: 'von', cls: 'btn small', run: allowVoice }) : ''}${voice.ai ? `<p id="vtext">${ui.esc(vtext)}</p>` : ''}<p id="load">${ui.esc(loadText)}</p></div>` }) });
+    foot: `<div class="small">${offer ? b({ label: voice.mic ? 'Turn on the microphone' : 'Turn on spoken replies', nokey: true, id: 'von', cls: 'btn small', run: allowVoice }) : ''}${voice.ai || voice.mic ? `<p id="vtext">${ui.esc(vtext || (voice.ai ? 'Claude answers for the patient, the bystanders and 911, using your own Claude usage.' : 'Talk to the patient, the bystanders and 911 out loud, or type. No AI is used on this page.'))}</p>` : ''}<p>Practice only, and unofficial: not made or approved by St. John Ambulance, and no substitute for a course or for calling 911.</p><p id="load">${ui.esc(loadText)}</p></div>` }) });
   p.outside = () => {}; wire(el); if (same) [...el.querySelectorAll('.scroll')].forEach((e, i) => (e.scrollTop = tops[i] ?? 0));
 }
-let ready_ = false, loadText = 'Building the park…', vtext = 'Claude answers for the patient, the bystanders and 911, using your own Claude usage.';
+let ready_ = false, loadText = 'Building the park…', vtext = '';
 /** During one. It opens over anything, even the handover or the results, and goes back to it. */
 function openPause(tab = 'S') {
   V.quiet(); mic.wait = null; drawMic(); const go = (t) => () => openPause(t), pages = menuPages((t) => openPause(t ?? tab)), done = S.ended || S.handing;
@@ -1811,7 +1848,7 @@ if (o.arrest) { P.arrest = true; P.loc = 'U'; P.o2 = 90; }
   P.seen = o.seen ? structuredClone(o.seen) : o.condition ? seenFor(o, { skin: o.mark?.skin && (o.mark.at ? { rest: o.mark.at } : patient.surface(o.mark.region)), injury: P.injury, wound: P.wound, volume: P.volume, rest: [...P.cuts, ...P.breaks].map((x) => ({ wound: !!x.rate, pt: x.pt })) }) : { marks: [] }; if (o.open) P.seen.marks.push({ kind: 'bone', at: P.injury.pt.rest, r: 0.026, k: 1 });
   P.seen.flail = P.tissue.ribsL?.flail ? 'L' : P.tissue.ribsR?.flail ? 'R' : null; if (P.seen.eyes?.slight) P.seen.eyes = { [P.seen.eyes.slight]: 0.47 }; if (/long|bob|braid|bangs/.test(patient.look_.hair ?? '')) for (const m of P.seen.marks) if (m.to && Math.abs(m.at[0]) > 0.06) Object.assign(m, noseRun(m)); // under long hair, nobody could see it
   P.lungs = lungsFor(o, { seen: P.seen, tissue: P.tissue }); patient.setSeen(P.seen, MARKS); S.fluidKind = o.fluid;
-  if (S.sit && o.condition) fitOut(o); puddle && (puddle.visible = false); S.mouthUntil = 0; S.agreed = S.saidNo = false; S.told = -99; S.began = S.signed = S.angry = S.lash = S.late = S.lateOff = null;
+  if (S.sit && o.condition) fitOut(o); puddle && (puddle.visible = false); S.mouthUntil = 0; S.agreed = S.saidNo = S.missed = false; S.told = -99; S.began = S.signed = S.angry = S.lash = S.late = S.lateOff = null;
   S.pose = o.pose ?? 'supine'; S.bag = supply(S.level); gear.reset(o);
   for (const p of props) if (['jacket', 'boards', 'bottle'].includes(p.id)) { p.group.visible = true; }
   S.load = S.sit?.load ? theLoad(S.sit.load) : null; if (S.aed) { S.aed.state = 'idle'; } drawHolds();
@@ -2366,7 +2403,7 @@ function begin() { document.body.classList.add('down'); setTimeout(() => S.over 
 function offerVoice() { drawKit(); if (atHome()) drawHome(); }
 async function allowVoice() {
   vtext = 'Answer the questions your browser asks…'; drawHome();
-  try { await V.permit(); vtext = !voice.ai ? 'Claude wasn’t allowed, so you’ll pick what to say from lists.' : voice.mic ? 'Ready. In the scene, press T and speak.' : 'No microphone here, so you’ll type what you say. Press T in the scene.'; } catch { vtext = 'That didn’t work just now. Try again, or carry on without it.'; }
+  try { await V.permit(); vtext = voice.mic ? 'Ready. In the scene, press T and speak.' : 'No microphone here, so you’ll type what you say. Press T in the scene.'; } catch { vtext = 'That didn’t work just now. Try again, or carry on without it.'; }
   if (atHome()) drawHome();
 }
 V.init(offerVoice);

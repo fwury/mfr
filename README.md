@@ -19,6 +19,12 @@ npm run dev
 
 Then open http://localhost:5173. `npm test` runs the tests for the patient model, the examination and the conversation.
 
+## On GitHub Pages
+
+`.github/workflows/pages.yml` builds the game and puts it online whenever `main` changes. It needs one setting, once: **Settings > Pages > Source: GitHub Actions**.
+
+That version uses no AI. Talking works with the browser’s own microphone (Chrome, Edge and Safari) or by typing, voices are the browser’s own, the game makes up every call, and the handover and debrief are marked by the game as always. What only the claude.ai version has: free conversation in any wording, calls written by Claude, and Claude’s voices.
+
 ## Where things are
 
 - `src/sim.js`: the patient model and the checks for each survey, with no graphics
@@ -35,7 +41,8 @@ Then open http://localhost:5173. `npm test` runs the tests for the patient model
 - `src/visible.js`: what can be seen and heard on a patient, for each kind of call
 - `src/findings.js`: what a palpating hand finds for each injury, and the practice patients
 - `src/chart.js`, `src/regions.js`, `src/closeup.js`: the map of the body, the 30 regions you palpate, and the drawing of what your fingers feel
-- `src/talk.js`, `src/voice.js`: talking out loud: what Claude is told and how its answers are read, then the microphone and voices (only on the published page; the lists are used elsewhere)
+- `src/talk.js`, `src/voice.js`: talking out loud: what Claude is told and how its answers are read, then the microphone and voices (Claude only answers inside claude.ai)
+- `src/plain.js`: conversation on any other page, with no AI: matches plain words to what people can be asked, and plays the 911 call-taker
 - `src/body.js`, `src/people.js`, `src/assets.js`: the 3D bodies, who they are, and loading
 - `src/situations.js`: the places, conditions and positions, the random call generator, and what Claude is asked for
 - `src/debrief.js`: what each condition needs, the marking sheet, critical errors and handover marking
