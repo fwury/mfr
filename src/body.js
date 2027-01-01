@@ -9,6 +9,7 @@ import { Headwear, HEADWEAR, HIDES_HAIR, nextStep, visorMaterial } from './headw
 import { hook, ring, swell } from './smallthings.js';
 import { necklace } from './jewellery.js';
 import { girdle, posed } from './girdle.js';
+import { Motion } from './motion.js';
 import { carry } from './pregnant.js';
 import { reshape, LOST_LOOK, PARTLY } from './limbs.js';
 import { LOOK, HELP, MATTED, EYE_LOOK, markNumber } from './marks.js';
@@ -719,6 +720,7 @@ export class Human {
     this.time += dt; if (this.life && dt > 0) this.live(Math.min(dt, 0.3)); this.settle(1 - Math.exp(-dt * 4.2));
     const q = new THREE.Quaternion().setFromAxisAngle(V3(0, 1, 0), this.yaw).multiply(this.q);
     this.group.quaternion.copy(q); this.group.position.copy(this.J[0]).negate().applyQuaternion(q).add(this.pos); this.group.position.y += this.hipsY;
+    if (this.life && (this.poseTarget === POSES.stand || this.poseTarget === POSES.kneel) && !this.fits) { this.standing ??= this.rest(POSES.stand); (this.motion ??= new Motion(this, CALM)).update(dt, this.poseTarget === POSES.kneel); } else if (this.motion) this.motion.on = false;
     if (this.grip) this.hold(this.grip);
     this.timers = this.timers.filter((t) => (t.s -= dt) > 0 || (t.f(), false));
     if (this.fl) { const f = this.fl; f.s -= dt; if (f.s <= 0) this.fl = null; else for (const [b, k] of [[f.bone, 1], ['neck_01', 0.5]]) this.bone(b)?.quaternion.multiply(E(-1.5 * k * dt * f.s, 0, 1.1 * k * dt * f.s * Math.sin(this.time * 9))); }
