@@ -135,13 +135,12 @@ Only what is listed under "Agreed" is settled. `docs/mechanics.md` describes wha
 
 **How the log roll was built:** M, “Log roll, to look at the back”, at MFR only, or ask the partner out loud. A free partner, or else a bystander, kneels on the far side, rolls the patient towards themselves and holds them there, so the back faces the player and both hands are free. Laying them flat, or telling the helper to stop, ends it. Nothing in the game mentions the head; the debrief marks it if it wasn’t held. At SFA, rolling someone alert with a possible spinal injury onto their side loses marks.
 
-**How lung sounds were built:** `src/lungs.js` decides what each side sounds like, from the condition and the signs already shown. Recordings and credits are in `assets/sounds/`. In the handover, lung sounds only count if the extra is on and the player mentions them.
+**How lung sounds were built:** `src/lungs.js` decides what each side sounds like, from the condition and the signs already shown. Recordings and credits are in `assets/sounds/`. They were chosen by their labels and the shape of the sound; the player then listened and said they sound right. In the handover, lung sounds only count if the extra is on and the player mentions them.
 
 **To confirm:** `docs/scope.md` allows a log roll into the recovery position at both levels. The assumption is that this stays, and only log rolling to examine the back is MFR only.
 
 ## Still open
 
 - **Check against the St. John manuals:** the NPA rule and pressing the pelvis. If the manual says never to press the pelvis, that wins, and it becomes look-and-ask only.
-- **Lung recordings:** chosen by their labels and the shape of the sound, not by ear. Someone trained should listen to all five kinds.
 
 Every topic has been discussed. The player asked for step 1 to be built; each later step starts once they've tried the one before.
