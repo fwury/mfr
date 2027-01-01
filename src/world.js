@@ -252,7 +252,7 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
 
   /* fixed hazards, each with a way to make it safe */
   for (const h of d.hazards ?? []) {
-    const kind = h.kind, on = sit.hazards.some((q) => HAZARD[q] === kind) && (kind !== 'fire' || h.flame || PLACES[sit.place].cold); if (!on || kind === 'water' || !h.r) continue;
+    const kind = h.kind, on = sit.hazards.some((q) => HAZARD[q] === kind) && (kind !== 'fire' || h.flame || PLACES[sit.place].cold); if (!on || kind === 'water' || !h.r) continue; { const p = out(h.x, h.z); if (Math.hypot(p.x, p.z) > h.r + 11) continue; } // too far off to threaten anyone here
     const look = hazardLook(kind, h, group), z = { kind, x: h.x, z: h.z, r: h.r, slow: h.slow ?? 0.5, alarm: h.alarm, on: true, in: 0, look }; W.hazards.push(z);
     if (h.off) { const o = new THREE.Group(), red = new THREE.MeshStandardMaterial({ color: '#c4261d', roughness: 0.4 }), plate = new THREE.MeshStandardMaterial({ color: '#d9b63a', roughness: 0.6 }); if (/knob/.test(h.off[3])) o.add(new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.05, 14).rotateX(PI / 2), red)); else if (h.off[3] === 'Window') o.add(new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.06, 0.06), new THREE.MeshStandardMaterial({ color: '#d8d8d2' }))); else o.add(new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.26, 0.05), plate), new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.16, 0.12), red)); const p = out(h.off[0], h.off[1]); o.position.set(p.x, h.off[2] - sy, p.z); o.rotation.y = -yaw; z.control = h.off[3]; W.controls.push({ name: h.off[3], group: o, off() { if (!z.on) return false; z.on = false; if (kind === 'machine') look.userData.tick = null; else look.visible = false; return true; } }); }
   }

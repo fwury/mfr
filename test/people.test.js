@@ -26,3 +26,10 @@ test('crowds and filming: how often, and what clears them', () => {
   const n = { mood: 'film' }; assert.ok(stopFilming(n, true).no); assert.ok(stopFilming(n, true).ok); assert.equal(stopFilming(n), null); const [x, z] = ringAt(1, 3, 1, { x: 1, z: 1 }); assert.ok(Math.hypot(x, z) > 4);
 });
 test('voices match the person', () => { cast('p', { sex: 'male', age: 30 }); cast('q', { sex: 'female', age: 30 }); const L = ['Microsoft Zira - English', 'Microsoft David - English', 'Google UK English Female', 'Google UK English Male', 'Samantha', 'Daniel'].map((name) => ({ name, lang: 'en-US' })); assert.match(browserVoice('p', L).voice.name, /David|English Male|Daniel/); assert.match(browserVoice('q', L).voice.name, /Zira|Female|Samantha/); assert.ok(browserVoice('p', []).pitch < 0.7 && browserVoice('q', []).pitch > 1.2); assert.equal(castOf('p').sex, 'male'); });
+test('how you handled a crowd, filming and an aggressive person is marked', async () => {
+  const { mark, snapshot } = await import('../src/debrief.js'), { createPatient, step } = await import('../src/sim.js'), sit = roll({ seed: 4, level: 'sfa', want: { condition: 'ankle', trouble: null } }), p = createPatient({ base: sit.base }); step(p, 1);
+  const s = snapshot(p, {}), ev = (id, t) => ({ id, t, text: id, s }), base = [ev('arrived', 0), ev('gathered', 20), ev('filming', 25)], run = (more, turns = []) => mark({ sit, events: [...base, ...more].sort((a, b) => a.t - b.t), turns, end: 900, start: 0, notes: '' }).items, at = (l, re) => l.find((x) => re.test(x.label));
+  let l = run([]); assert.equal(at(l, /crowd step back/).state, 'missed'); assert.equal(at(l, /stop filming/).state, 'missed');
+  l = run([ev('crowd', 400), ev('noFilm', 500)]); assert.equal(at(l, /crowd step back/).state, 'done'); assert.equal(at(l, /stop filming/).state, 'done');
+  const T = [{ kind: 'hostile', t: 60, text: '', s }]; assert.equal(at(run([], T), /talked them down/).state, 'missed'); l = run([ev('talkedDown', 120)], T); assert.equal(at(l, /talked them down/).state, 'done'); assert.ok(l.filter((x) => /aggressive|distance/i.test(x.label)).every((x) => x.state === 'done'));
+});

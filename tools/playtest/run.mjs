@@ -22,7 +22,7 @@ await page.addInitScript(() => localStorage.setItem('onscene.settings', JSON.str
 page.on('pageerror', (e) => console.log('ERROR', e.message));
 await page.goto(`http://localhost:${server.address().port}/#test`); await page.waitForFunction(() => window.__on && !document.getElementById('go').disabled, null, { timeout: 120000 });
 await page.evaluate(() => { window.__on.manual(true); window.__on.S.set.look = 'drag'; const later = window.setTimeout.bind(window); window.__st = later; window.setTimeout = (f, t, ...a) => later(f, (t || 0) / 12, ...a); });
-await page.click('#ground'); await page.addScriptTag({ content: facts }); for (const f of ['rescuer.js', 'follow.js', 'touch.js']) await page.addScriptTag({ path: join(here, f) });
+if (process.env.DUMP) await page.evaluate(() => { window.DUMP = 1; }); await page.click('#ground'); await page.addScriptTag({ content: facts }); for (const f of ['rescuer.js', 'follow.js', 'touch.js']) await page.addScriptTag({ path: join(here, f) });
 let failed = 0;
 for (const j of jobs) {
   const [cond, level, seed, firm] = j.split(':'); let r; try { r = await Promise.race([page.evaluate((o) => (o.touch ? window.playTouch(o) : o.guide ? window.playGuide(o) : window.playCall(o)), { cond, level, seed: +(seed ?? 5), firm, diff: process.env.DIFF, guide: !!process.env.GUIDE, touch: !!process.env.TOUCH }), new Promise((_, no) => setTimeout(() => no(new Error('took too long')), +(process.env.LIMIT ?? 120) * 1000))]); } catch (e) { r = { cond, level, seed, dead: (e.stack ?? e.message).slice(0, 700) }; }
