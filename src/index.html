@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>On Scene sandbox</title>
+<meta name="claude:search" content="A first-person 3D first aid simulator with random calls in more than sixty places, many in Toronto, such as a street, beach, fair, concert, arena, pool and trail, plus a practice ground in a park. Claude can make up the call. You walk up to a realistic patient, examine them with your own hands, spot what is wrong yourself, count a pulse against a watch, open a first aid bag, bandage, do CPR, use an AED, call 911 and direct bystanders by speaking out loud, with Claude answering in character. Also known as a first responder training game or medical simulation.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap">
+<style>/*CSS*/</style>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="3D view of the scene"></canvas>
+<div id="hud" hidden>
+  <div id="dot" hidden></div>
+  <div id="dock"><div id="opts" data-k="" hidden></div><div id="holds" hidden></div><div id="hands"></div><nav id="belt" aria-label="What you carry"></nav></div>
+  <div id="close" hidden><canvas id="closeup" aria-label="What your fingers feel"></canvas></div>
+  <div id="inset" hidden><svg viewBox="0 0 120 150" aria-hidden="true"><path d="M18 150V62a42 44 0 0 1 84 0v88z" id="fing"/><path d="M32 92V62a28 30 0 0 1 56 0v30q-28 12-56 0z" id="nail"/></svg></div>
+  <div id="free" hidden>Click the scene to look around again</div>
+  <section id="guide" aria-label="Tutorial" hidden></section><div id="ring" hidden></div>
+  <div id="faint" hidden></div>
+  <div id="fast" hidden>Time is passing quickly</div>
+  <div id="watch" title="Your watch"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" class="wf"/><g id="ticks"></g><line id="wh" x1="50" y1="50" x2="50" y2="27"/><line id="wm" x1="50" y1="50" x2="50" y2="16"/><line id="ws" x1="50" y1="58" x2="50" y2="10"/><circle cx="50" cy="50" r="2.6" class="pin"/></svg><b id="clock"></b></div>
+  <div id="sat" aria-label="O₂ monitor" hidden><div><small>SpO₂ %</small><b id="satO">--</b></div><div><small>Pulse</small><b id="satH">--</b></div><svg viewBox="0 0 120 26" aria-hidden="true"><path d="M0 22q6-20 12-18t8 10q3 6 10 8M30 22q6-20 12-18t8 10q3 6 10 8M60 22q6-20 12-18t8 10q3 6 10 8M90 22q6-20 12-18t8 10q3 6 10 8"/></svg></div>
+  <div id="call" hidden></div>
+  <section id="pop" data-id="" hidden></section>
+  <section id="paper" hidden></section>
+  <section id="say" aria-label="Handing over to paramedics" hidden></section>
+  <div id="task" hidden><b></b><i><s></s></i><span></span></div>
+  <div id="top"><div id="caps" aria-live="polite"></div><div id="mic" hidden></div></div>
+</div>
+<main id="start" class="dim"><section id="sheet"></section></main>
+<section id="wait" hidden>
+  <div class="bg" id="wbg"></div>
+  <div class="radio"><small id="wtitle"></small><b id="wfrom"></b><p id="wtext" aria-live="polite"></p><p id="wnote"></p><div class="foot"><button id="ready" class="btn main">Go <kbd>Enter</kbd></button><button id="wmenu" class="btn">Main menu <kbd>Esc</kbd></button><span id="wstat" role="status"></span></div></div>
+</section>
+<div id="note" role="status" hidden></div>
+<script>/*JS*/</script>
+</body>
+</html>

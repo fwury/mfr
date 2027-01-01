@@ -1,0 +1,145 @@
+# Graphics
+
+The rules every graphics change has to keep, and what the user has asked for. The work itself is run from the "Graphics" chat.
+
+## What the user asked for
+- "The graphics should be more realistic, so you can really spot small abnormal findings." "Great variety in the physical appearance and clothing and names of the patients."
+- "Settings for better graphics and more realistic models because the graphics right now are kinda crappy." "It's kind of ugly right now."
+- "High-quality actual Toronto or Toronto-inspired environments. They should be varied: outdoors, indoors, different types of facilities and locations. Make sure to optimize the graphics though and include settings to change graphics so it doesn't cause a huge amount of lag." In the long term, real Toronto locations.
+- "If the patient is bleeding, really render the blood oozing, spurting (for arterial), etc."
+- "Really emphasize the paleness if showing signs of shock."
+- It should feel "like an indie game you'd actually buy on Steam".
+
+## Rules
+- Findings are only ever rendered, never told in text. A graphics change must not hide a finding, or invent one: skin colour, sweat, pupils, breathing, bruises, bleeding, vein filling and deformity all mean something.
+- Pallor, blueness and flushing have to read on every skin tone. On dark skin, pallor is ashen or grey, clearest at the lips, gums, palms and nail beds.
+- Adults keep underwear on, and children always stay fully clothed.
+- It runs in a browser on a laptop, from its own files only. Every effect needs a setting it can be turned down with, and automatic step-down stays on.
+- Reduced motion is respected. On-screen text is never under 13px.
+- There is no music and no steady background noise.
+- Outside art must be CC0 or CC BY, recorded with its source.
+
+## Clothes for the day
+`await setScene({ place, season, cold, weather, swim })` in `src/people.js` sets what everyone made afterwards dresses for, and gets new people ready. Call it before `nextPerson` or `makePerson` for a call.
+
+Patients never wear hats, scarves, gloves, head coverings or tall boots, and their coats have a low collar. The game treats the head, neck and hands as always in view, and a rolled trouser leg as showing the shin. To put these on patients, the game first needs a way to take them off.
+
+After changing any mesh in `assets/people/`, run `node tools/light-bodies.mjs`, and `python3 tools/people-credits.py` for the CC BY list.
+
+## Hair and head coverings
+- No hairstyle may cover an eye, because pupils have to be seen. A test checks every style on a child and a grown-up.
+- Hair pictures hold only light and dark strands. The colour comes from `look.hairColor`, so new styles go through `tools/build_people.py`.
+- `person.job` says what someone at work does: construction worker (site), transit worker (subway) or lifeguard (pool).
+- Hijab, turban and kippah are worn by bystanders and never by patients, for the reason above.
+
+## Things worn on the head
+Patients wear nothing on the head unless asked: `setScene({ …, headwear: true })` lets them wear hats, hijabs and turbans, and `makePerson({ helmet })` takes `bike`, `hockey`, `openFace` or `fullFace` (both motorcycle), or any of them with `Cracked` added, such as `hockeyCracked`. A full-face visor lifted with `takeOff('face')` shows the face and lets breathing be checked, but the chin bar still blocks a mask or suction: `takeOff('mouth')` takes the helmet off.
+
+- `h.takeOff(part)`, with `head`, `face`, `mouth` (the airway) or `neck`, moves it only as far as that part needs. It answers `{ id, what, how, shows, prop }`, or `null` if nothing is in the way. `prop` is the piece to put down beside them.
+- `how` is `off`, `visor` (lifted), `loosened` (a hijab opened at the neck) or `back` (a hijab eased onto the shoulders).
+- A hijab always stays with the person, and hair stays covered unless the head itself has to be reached. Ask for the part you need, not `head` by habit. Put it back with `h.putBack()` once care allows.
+- `h.bare('head')` and the rest answer `false` while something covers them, so ask it before showing or allowing a finding there.
+
+**Caught in the skin:** `seen.stuck: [{ kind: 'hook', at }, { kind: 'ring', side: 'L', finger: 'ring', swollen: 0 to 1 }]`. Add a `fresh` mark for the colour of a swollen finger.
+
+## Seated people
+- **In the distance:** in a place's `crowd`, `{ x, z, w, d, n, face: 'z-', kind: 'sit', seats: 0.55, rows: [z, z, …] }` fills seats that far apart along x, in those rows, one person to a seat. Seats should be about 0.4 m high; `rise` works as it does for a standing crowd. `face` can also be an angle in radians, for seats turned sideways: 0 is z+, and half of π is x+.
+- **Close by:** `new Human({ person, pose: 'seated' })` (hands in the lap) or `'seatedKnees'` (leaning forward), with `makePerson({ role: 'bystander', seated: true })`, which leaves out skirts. Bystanders breathe and look at the patient. Children sit at the same height with their feet off the ground.
+
+## Children
+Anyone under 18, and anyone whose age isn't known, stays fully clothed. The rule is in `src/minors.js`, applied in `src/body.js`, and tested in `test/minors.test.js`.
+
+- **Parts that may be shown:** forearm, hand, lower leg and foot, on either side, always with the rest of the clothes on. A sleeve is rolled to the elbow, a trouser leg to the knee, and a glove or shoe comes off. The face, neck and head are never covered.
+- **Everything else stays covered.** `setExposed` answers `false` and does nothing. `cut` never cuts anything on a child and returns `{ what, regions: [], refused: true }`. `garment` lists no regions for the shirt or trousers. The game has to read these answers, not assume that it worked.
+- **There is nothing underneath.** A child's body is built without any skin on the trunk, shoulders or thighs, so hiding the clothes by mistake can't show it.
+- **Clothes come from a short list** that is checked against the meshes: tops with sleeves, long trousers, and no skirts, shorts or tank tops. Building a child in anything else stops with an error. Add a garment to the list in `src/minors.js` only when the coverage test passes.
+- **Findings on the trunk** have to be shown over the clothes: chest rise, a hand on the belly, blood soaking through. Dressings, bands and AED pads go on top of the clothes.
+- **Lighter bodies too.** Bystanders swap to shorter triangle lists further away, and shadows use another. `lighten` passes each list through the same filter (`userData.trim`). Any new list must go through it.
+- **Infants** are `makePerson({ age: 0.25 to 0.99 })`, in a one-piece sleeper with bare feet. Poses: `infant` (on the back) and `infantBlows` (face down for back blows). Compressions, back blows and AED pads all go over the sleeper.
+- Never build, show or photograph a child without clothes, including in tests.
+
+## What the simulation provides
+| Value | Meaning |
+|---|---|
+| `P.wound.vessel` | `artery` (spurts bright red with each heartbeat), `vein` (dark, steady flow) or `capillary` (oozes) |
+| `P.wound.flow` | Blood leaving now, in ml a minute, after pressure, dressings and tourniquets |
+| `P.wound.held` | How much is being held back, 0 to 1 |
+| `P.wound.pooled`, `spread` | Blood lost to the ground, and how far the stain has spread |
+| `P.beat` | Goes up by 1 with every heartbeat, and stops in cardiac arrest |
+| `P.shockLevel` | 0 to 1. `signs(P)` turns it into `pale`, `wet`, `cyan`, `flush`, `cool` |
+
+## Drawing several people at once
+Everyone gets a simpler mesh further off: patients beyond about 4 m and again beyond 10 m, bystanders beyond about 2.5 m and 8 m. A patient's findings are drawn at every distance. This happens by itself in `Human.update`, as long as the world's `tick` is given the camera.
+
+## Pregnancy, a birth and a newborn
+For the optional childbirth pack. Nobody is ever undressed, nothing is modelled under the sheet, and the newborn has no body to unwrap.
+- **Pregnant adult:** `makePerson({ look: { pregnant: 0 to 1 } })`, about 0.35 at 20 weeks and 1 at full term (`src/pregnant.js`). Clothes, `surface('abdomen')`, `mark('umbilicus')` and bandages follow the shape. It does nothing for anyone under 18.
+- **Pose:** `birth`, lying back with head and shoulders raised, knees bent, hands folded on the belly.
+- **Sheet:** `const sheet = drapeSheet(patient, { color, low }); scene.add(sheet.mesh)` from `src/birthlook.js` covers them from the ribs to the floor past the feet, under the arms. After they move, dispose of it and drape again.
+- **Newborn:** from `src/birthlook.js` too, `const baby = await createNewborn({ kin, blanket, stripe, cap }); scene.add(baby.group)`. `baby.blue` goes from 1 (blue face and lips) to 0 (pink), `baby.crying` opens and closes the mouth, and `baby.tick(dt)` has to be called every frame. The face points along +z and the crown along +y; the origin is the middle of the bundle. The eyes stay closed.
+
+## What caused an incident
+In calls with several casualties, `src/wreck.js` draws what hurt them: a stand folded down like a fan, a striped tent blown flat, or the car that drove into the crowd. `createWorld` adds it when `sit.mciId` is `stand`, `tent` or `crash`, in the nearest clear space that isn't on the patient or across the way in, and makes it smaller if room is tight. It blocks walking, and `W.wreck` says where it is, or is missing if there was no room. Nobody is ever drawn under it.
+
+## Frost
+`P.seen.frost`, 0 to 1, puts rime on hair, brows and lashes, on the sides of clothes that face the sky, and thinly round the nose and mouth. `seenFor` sets it for anyone frozen solid. It is kept sparse on skin so paleness and other findings still show.
+
+## Straps and the KED
+`src/girdle.js` makes stiff bands that are fitted to the pose someone is in and pulled straight across hollows, so they don't cling like cloth.
+- `patient.addStrap(key, y, { color, off, wide, at })`: a strap with a buckle round the trunk, at height `y` on the chart. It lies over a KED if they have one on.
+- `patient.addKED()`: the vest, open down the front. `patient.addBrowStrap(key, { extra })`: round the forehead, and over any meshes in `extra`.
+They follow the body afterwards. Remove each with `patient.remove(key)`. A KED with three straps takes about a quarter of a second in software drawing, so put them on during a task.
+
+## Skin in poor light
+Paleness and flushing must read at any hour. The evening sun is a soft orange, not a deep one, because deep orange hid paleness. At night outdoors the player carries a small white light (`W.torch` in `src/world.js`) that reaches about 3 m, so skin can be read up close. It costs up to about 4% of a frame in software drawing. Dark skin has its own look for both signs: ashen grey when pale, a deeper warm red when flushed.
+
+## Necklace and wheelchair
+- **Necklace** (`src/jewellery.js`): `patient.addNecklace({ metal: 'gold' | 'silver' })` hangs a chain and plain round pendant over the breastbone, under any clothes. `patient.moveNecklace('aside' | 'on' | 'off')` lays it over the shoulder, puts it back or takes it away, and answers whether there was one to move. `patient.jewel?.inTheWay` says if it is still where a pad or hands would go. Nobody under 18 gets one. Say nothing about it to the player.
+- **Wheelchair** (`src/wheelchair.js`): `createWheelchair({ color, low })` fits an adult in the `sit` or `slump` pose with the same position and `around(yaw)`. `brake` and `plates` (`'up'`, `'down'`) can be set. `solids` is what it blocks, and `behind` is how far the back sticks out, for a rescuer reaching round the chest. About 15,000 triangles, fewer with `low`.
+
+## Marks, eyes and limbs
+Everything here goes in `P.seen` and is drawn by `patient.setSeen(P.seen, MARKS)`. Nothing is ever named to the player.
+
+**Marks**, `{ kind, at, r, k, to? }`: `at` is a place on the chart, `r` a size in metres, `k` a strength from 0 to 1. They work on any part. Besides those in `src/visible.js`, `src/marks.js` adds these, with a sensible `r` for each in `SIZE`:
+
+| Kind | Shows |
+|---|---|
+| `deep` | Deep bruise: swollen, dark in the middle, red at the edge |
+| `laceration` | Ragged tear, deep and wet |
+| `flap` | Skin torn and folded back, as on the scalp. Hair over a `flap`, `laceration`, `blast`, `cut` or the main wound is matted with blood |
+| `blast` | Many small wounds |
+| `bite` | Two arcs of tooth marks |
+| `sunburn`, `blisters` | Red skin; red skin with clear blisters |
+| `corrosive` | Pale and brown dead skin, as around the mouth |
+| `frostnip`, `frostbite` | Pale patch; white, waxy and hard with a dusky edge |
+| `trench` | Pale, wrinkled, blotched wet foot |
+| `sting`, `stinger` | Welt; the same with the stinger still in |
+| `tick`, `leech` | The animal, attached |
+| `snakebite` | Two punctures with swelling and bruising |
+| `fern` | Branching red lines from lightning |
+| `splinter` | Dark sliver under the skin, one end showing |
+| `nail` | Blood under a fingernail. The left index nail is at `[0.459, 0.980, 0.313]`; swap the sign of the first number for the right |
+| `whip`, `ivy` | Jellyfish lines; a blistered streak. Both run from `at` to `to` |
+
+**Eyes**, `seen.eyeMarks: { L: { red, blood, pool, speck, cut }, R: … }`, each 0 to 1: bloodshot, blood in the white, blood lying in the front of the eye, a speck, a cut. For watering, add a `clear` mark from the eye down the cheek.
+
+**Limbs**, from `src/limbs.js`: `seen.joints: ['shoulderL', 'elbowR', 'fingerL', 'kneecapR']` for dislocations, `seen.lost: ['handL', 'footR', 'shinL']` for a hand, foot or lower leg that is gone, `seen.partly: ['handR', 'footL']` for one partly severed, `seen.eyeOut: 'L'` for an eye out of its socket, `seen.cramp` from 0 to 1 for cramped hands (wrists and knuckles bent, fingers straight). These are never drawn on anyone under 18. A bleeding wound at the end of a limb is still `P.wound`.
+
+**Chest and ankles**, both allowed at any age: `seen.still: 'L'` for a side of the chest that hardly rises, `seen.ankles` from 0 to 1 for swelling on both sides.
+
+**Face:** `seen.face: ['jawL', 'cheekR', 'noseL']` breaks bones of the face: an uneven outline with a step and swelling. Add a `fresh` or `deep` mark for the colour, and `mouth: { broken: 1 }` with a jaw. Never drawn on anyone under 18.
+
+## Who owns what
+- **Graphics chat:** `src/body.js`, `src/models.js`, `src/world.js`, `src/places.js`, `src/toronto/`, `src/render.js`, the viewers and `assets/`.
+- **Main chat:** everything else, including `src/sim.js`, `src/game.js`, the marking, the tutorial and the live link.
+
+## How helpers and bystanders move (`src/motion.js`)
+
+Nothing is played back from a recording: each frame it is worked out from where the feet stand and what the hands are on. Feet plant and step, the hips carry the weight, the back bends only as far as the hands need, the arms reach with natural elbows, and the head and eyes go to what they are looking at. It is used for bystanders, partners and paramedics, never the patient.
+
+- **Ask for an action** with `h.act = { kind, at, at2, side, mood, t }` every frame, or `null` for ordinary idle life (weight shifting, arms changing, glances). `at` and `at2` are places in the scene; `t` is seconds since it began. An unknown kind is treated as `null`. Optional extras: `beat` (0 to 1, how far a compression or a bag squeeze has gone), `face` and `chest` (where to look now and then).
+- **Standing:** wave, beckon, phone, film, panic, worry, lean, argue, threaten, calmed, shoo, point, carry, radio, crossed, talk. **Kneeling:** holdHead, press, cpr, bag, seal, pulse, watchChest, cuff, clip, pupils, mask, airway, collar, binder, pads, dress, jaw, tilt, roll, comfort. A kneeling kind is done standing if `at` is higher than about 0.7 m.
+- **Walking and running need no action.** They come from how `h.pos` moves, so a planted foot does not slide. `walk` and `run` are accepted and mean the same as `null`. Phone, film, radio, panic, argue and carry go on with the arms while walking.
+- **The old fixed poses still work.** If `h.act` is null and `h.over` or `h.grip` is set, they play as before.
+- Changes take about 0.4 s, getting down or up just under a second, and no arm turns faster than a real one. With reduced motion the swaying, pacing and waving are made much smaller.
+- It costs about 0.1 ms for each person each frame. `test/motion.test.js` checks jumps, reach, locked elbows, the wave's shoulder and elbow, and sliding feet.

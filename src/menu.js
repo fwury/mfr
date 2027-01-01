@@ -1,0 +1,58 @@
+// The menu: the same one before a call and in the middle of it. These are its pages, as HTML. b makes a button; what the buttons do comes from game.js.
+import { ui } from './ui.js';
+import { GROUPS, EXTRAS, share, wanted, possible, pool } from './calls.js';
+import { CONDITIONS } from './situations.js';
+import { KINDS, MASTER, mastered } from './caselog.js';
+import { tap } from './touch.js';
+const { esc, icon, kbd } = ui;
+
+/** The whole menu. title, lead: at the top of the list. first: the big button. acts, tabs, last: the rest of the list. foot: small print under it. */
+export const menu = (b, { title, lead, first, acts = [], tabs, last = [], foot = '', page, wide }) => `<nav class="rail" aria-label="Menu"><div class="brand"><h1>${esc(title)}</h1>${lead ? `<p>${esc(lead)}</p>` : ''}</div>
+  <div class="rail-list scroll">${b({ ...first, nokey: true, cls: 'btn main', html: `<span>${esc(first.label)}</span>${kbd(first.key)}` })}${acts.map((r) => b({ ...r, nokey: true, cls: 'ritem' })).join('')}<hr>${tabs.map((r) => b({ ...r, nokey: true, cls: 'ritem tabbed' })).join('')}${last.length ? '<hr>' : ''}${last.map((r) => b({ ...r, nokey: true, cls: 'ritem' })).join('')}</div>${foot}</nav>
+  <section class="page scroll ${wide ? 'wide' : ''}">${page(b)}</section>`;
+
+const seg = (b, r) => `<div class="seg" role="group" aria-label="${esc(r.name)}">${r.opts.map((o) => b({ ...o, nokey: true, cls: 'opt' })).join('')}</div>`;
+export const row = (b, r) => `<div class="set"><span>${esc(r.name)}${r.note ? `<small>${esc(r.note)}</small>` : ''}</span>${seg(b, r)}</div>`;
+export const slide = (id, name, note, v, max = 1) => `<label class="set" for="${id}"><span>${esc(name)}${note ? `<small>${esc(note)}</small>` : ''}</span><input type="range" id="${id}" min="0" max="${max}" step=".05" value="${v}"></label>`;
+const head = (t, s = '', more = '') => `<header class="phead"><div><h2>${esc(t)}</h2>${s ? `<p>${esc(s)}</p>` : ''}</div>${more}</header>`;
+
+/** Your next call: the level as two big choices, then everything else that shapes it. */
+export const setup = (b, { levels, rows, where, kinds }) => `${head('Your next call')}<div class="levels">${levels.map((l) => b({ ...l, nokey: true, cls: 'level', html: `<b>${esc(l.label)}</b><span>${esc(l.note)}</span>` })).join('')}</div>${rows.map((r) => row(b, r)).join('')}
+  <div class="picks">${b({ run: where.run, nokey: true, cls: 'pickrow', html: `${where.img ? `<img src="assets/ui/places/${where.img}.jpg" alt="">` : `<i>${icon('pin')}</i>`}<span><small>Where</small>${esc(where.label)}</span><em>Change</em>` })}${b({ run: kinds.run, nokey: true, cls: 'pickrow', html: `<i>${icon('pulse')}</i><span><small>Kinds of call</small>${esc(kinds.label)}</span><em>Change</em>` })}</div>`;
+
+/** Which calls come up. open: the group being looked at. */
+export function calls(b, { set, level, open, on, flip, only, all, more, extra, note }) {
+  const n = pool(set, level).length, sw = (state, run, label) => b({ run, nokey: true, cls: `sw ${state}`, html: `<i></i><span class="vh">${esc(label)}</span>` });
+  const card = (g) => {
+    const s = share(g, set, level), can = g.list.filter((c) => possible(c, level)), k = can.filter((c) => wanted(c, set, level)).length, shown = open === g.id;
+    return `<div class="group ${s} ${shown ? 'open' : ''}">${sw(s, () => flip(g, s !== 'all'), `${g.name}: ${s === 'none' ? 'off' : 'on'}`)}${b({ run: () => more(shown ? null : g.id), nokey: true, cls: 'gname', html: `<b>${esc(g.name)}</b><small>${s === 'none' ? 'Off' : s === 'all' ? `All ${k}` : `${k} of ${can.length}`}</small>` })}${b({ run: () => only(g), nokey: true, cls: 'only', label: 'Only this' })}
+      ${shown ? `<div class="conds">${g.pack ? `<p>${esc(note[g.pack])}</p>` : ''}${g.list.map((c) => b({ label: CONDITIONS[c].name, nokey: true, off: !possible(c, level), on: wanted(c, set, level), cls: 'cond', tip: possible(c, level) ? '' : 'Medical First Responder only', run: () => possible(c, level) && on(c, !wanted(c, set, level)) })).join('')}</div>` : ''}</div>`;
+  };
+  return `${head('Kinds of call', `${n} ${n === 1 ? 'kind' : 'kinds'} can come up. Open a group to choose one by one.`, b({ label: 'Turn everything on', nokey: true, cls: 'btn small', run: all }))}
+    <div class="groups">${GROUPS.filter((g) => !g.pack).map(card).join('')}</div><h3>Optional</h3><div class="groups">${GROUPS.filter((g) => g.pack).map(card).join('')}</div>
+    <h3>In any call</h3>${EXTRAS.map(([id, name, t]) => { const y = !set.without?.includes(id); return `<div class="set"><span>${esc(name)}<small>${esc(t)}</small></span>${sw(y ? 'all' : 'none', () => extra(id, !y), `${name}: ${y ? 'on' : 'off'}`)}</div>`; }).join('')}`;
+}
+
+export const places = (b, list, { q = '', note }) => `${head('Places', note, `<input id="find" type="search" placeholder="Find a place" aria-label="Find a place" autocomplete="off" value="${esc(q)}">`)}<p id="none" hidden>No place has that name.</p><div id="where" class="cards">${list.map((p) => b({ cls: 'place', nokey: true, on: p.on, run: p.run, html: `${p.id ? `<img src="assets/ui/places/${p.id}.jpg" alt="" loading="lazy" draggable="false">` : `<i class="any">${icon('pin')}</i>`}<span>${esc(p.name)}</span>` })).join('')}</div>`;
+
+/** How your calls have gone. list: oldest first, each { c: condition, name, l: level, s: score, p: passed, k: { area: score } }. */
+export function results(b, list, { again, clear }) {
+  if (!list.length) return `${head('Your results')}<p class="none">Nothing yet. Every call you finish is kept here, on this ${tap.on ? 'device' : 'computer'} only.</p>`;
+  const n = list.length, areas = {}; for (const x of list.slice(-20)) for (const [k, v] of Object.entries(x.k)) (areas[k] ??= []).push(v);
+  const avg = Object.entries(areas).map(([k, v]) => [k, Math.round((v.reduce((a, c) => a + c, 0) / v.length) * 100)]), recent = list.slice(-10);
+  return `${head('Your results', `Kept on this ${tap.on ? 'device' : 'computer'} only.`, b({ label: 'Clear', nokey: true, cls: 'btn small', run: clear }))}
+    <div class="figs"><div><b>${n}</b>${n === 1 ? 'call finished' : 'calls finished'}</div><div><b>${Math.round((list.filter((x) => x.p).length / n) * 100)}%</b>passed</div><div><b>${Math.round(recent.reduce((a, x) => a + x.s, 0) / recent.length)}%</b>average, last ${recent.length}</div></div>
+    <h3>By area, last ${Math.min(20, n)} ${n === 1 ? 'call' : 'calls'}</h3><div class="areas">${avg.map(([k, v]) => `<div class="grade"><span>${esc(k)}</span><b>${v}%</b><i><s style="width:${v}%"></s></i></div>`).join('')}</div>
+    <h3>Latest calls</h3>${list.slice(-12).reverse().map((x) => `<div class="set past"><i class="${x.p ? 'yes' : 'no'}">${x.s}%</i><span>${esc(x.name)}<small>${x.l === 'mfr' ? 'Medical First Responder' : 'Standard First Aid'}, ${x.p ? 'passed' : 'not yet'}</small></span>${x.c ? b({ label: 'Another like it', nokey: true, cls: 'btn small', run: () => again(x) }) : ''}</div>`).join('')}`;
+}
+
+/** What you've passed, by injury and illness. set: the optional packs stay out of it until they're on, or you've passed one. */
+export function caseLog(log, set) {
+  const groups = KINDS.filter((g) => !g.pack || set[g.pack] || g.list.some((c) => log[c]?.length)), all = groups.flatMap((g) => g.list), done = (l) => l.filter((c) => mastered(log, c)).length;
+  const one = (c) => { const n = Math.min(MASTER, log[c]?.length ?? 0), m = n === MASTER; return `<li class="${m ? 'mastered' : n ? 'some' : ''}"><span>${esc(CONDITIONS[c].name)}</span><em>${m ? 'Mastered' : `<span class="vh">${n} of ${MASTER}</span>${[...Array(MASTER)].map((_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}`}</em></li>`; };
+  return `${head('Case log', `Pass ${MASTER} different calls of a kind to master it. ${done(all)} of ${all.length} mastered.`)}${groups.map((g) => `<h3>${esc(g.name)} <small>${done(g.list)} of ${g.list.length}</small></h3><ul class="cases">${g.list.map(one).join('')}</ul>`).join('')}`;
+}
+
+/** parts: [heading, rows], where a row is { name, note?, opts } or ready-made HTML. */
+export const settings = (b, parts) => `${head('Settings')}${parts.map(([t, rows]) => `<h3>${esc(t)}</h3>${rows.map((r) => (typeof r === 'string' ? r : row(b, r))).join('')}`).join('')}`;
+export const keys = (html) => `${(tap.on ? head('By touch', 'Everything is a tap, and every button says what it does.') : head('Keys', 'They’re always shown beside what they do. Clicking works too.'))}${html}`;

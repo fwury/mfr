@@ -1,0 +1,11 @@
+// Test page for the people only (not shipped): build with VIEW=1.
+import * as THREE from 'three';
+import * as body from './body.js'; import * as people from './people.js'; import { loadPark } from './park.js'; import { createView } from './render.js'; import { surround } from './world.js';
+const c = document.querySelector('canvas'), view = createView(c, 'high'), r = view.renderer, scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(35, 1, 0.04, 260), W = { fixed: () => [], bake: true, grade: {} };
+window.V = { THREE, ...body, ...people, scene, cam, r, view, W, hs: [], async init(light = 'room') { await body.loadLibrary('assets/people/'); await loadPark('assets/park/', r); scene.background = new THREE.Color('#6d7276'); this.light(light); const f = new THREE.Mesh(new THREE.PlaneGeometry(12, 12).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#8b8377', roughness: 0.9 })); f.receiveShadow = true; scene.add(f); },
+  light(k) { scene.environment = surround(r, null, 0).texture; scene.environmentIntensity = k === 'sun' ? 0.55 : 0.8; for (const n of ['sun', 'still']) { W[n]?.removeFromParent(); const l = (W[n] = new THREE.DirectionalLight(n === 'sun' ? (k === 'sun' ? '#fff1de' : '#ffffff') : '#000', k === 'sun' ? 4 : 1.8)); l.position.set(...(k === 'sun' ? [14, 15, 12] : [5, 24, 6])); Object.assign(l.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 60 }); l.shadow.bias = -0.0004; l.shadow.normalBias = 0.025; if (n === 'still') l.shadow.camera.layers.set(1); scene.add(l); } },
+  clear() { this.hs.forEach((h) => h.dispose()); this.hs = []; },
+  async add(o, pose, pos, yaw = 0) { const p = o.look?.clothes && o.name && o.look.skin ? o : people.makePerson(o); await body.loadLook(p.look); const h = new body.Human({ person: p, pos, yaw, pose }); scene.add(h.group); this.hs.push(h); return h; },
+  run(secs) { for (let t = 0; t < secs; t += 0.05) this.hs.forEach((h) => h.update(0.05)); },
+  shot(w, h, at, look, fov = 35) { cam.aspect = w / h; cam.fov = fov; cam.updateProjectionMatrix(); cam.position.set(...at); cam.lookAt(...look); for (const x of this.hs) { x.update(0.001); x.group.updateMatrixWorld(true); } view.resize(); view.draw(scene, cam, W); } };
+window.ready = 1;

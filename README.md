@@ -1,1 +1,49 @@
-# mfr
+# On Scene
+
+A first aid simulation game for the browser. Right now you can take random calls in eleven places, or use the practice ground. Each call ends with a handover and a marked debrief.
+
+- `docs/scope.md`: what each level may do, and what counts as correct
+- `docs/mechanics.md`: how the game plays
+- `docs/environments.md`: the places, how calls are made up, and what is left to do
+- `docs/examination.md`: the agreed design for the hands-on examination, and how much of it is built
+
+## Run it
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+Then open http://localhost:5173. `npm test` runs the tests for the patient model, the examination and the conversation.
+
+## Where things are
+
+- `src/sim.js`: the patient model and the checks for each survey, with no graphics
+- `src/game.js`, `src/ui.js`, `src/data.js`: the game, its panels, and its words and equipment
+- `src/ui.js`, `src/panels.js`, `src/icons.js`: prompts and popups on the screen, what each popup looks like, and the icons
+- `src/viewer-items.js`, `tools/pictures.mjs`: make the item pictures in `assets/ui/items` (`VIEW=items OUT=/tmp/items node build.js`, then `node tools/pictures.mjs /tmp/items`)
+- `src/exam.js`: the actions and techniques offered on each body part
+- `src/kids.js`: what is different about children and infants: vital signs, consent, pads and CPR
+- `src/birth.js`, `src/mind.js`: the two optional packs, childbirth and mental health
+- `src/tutorial.js`, `src/guide.js`: tutorial mode: the next step in the right order, and the card that shows it
+- `src/treat.js`: blocked airways, the patient’s own medicines, sugar and cooling
+- `src/course.js`: how patients change during a call
+- `src/objects.js`: things that belong to a call, such as a medicine or a stuck object
+- `src/visible.js`: what can be seen and heard on a patient, for each kind of call
+- `src/findings.js`: what a palpating hand finds for each injury, and the practice patients
+- `src/chart.js`, `src/regions.js`, `src/closeup.js`: the map of the body, the 30 regions you palpate, and the drawing of what your fingers feel
+- `src/talk.js`, `src/voice.js`: talking out loud: what Claude is told and how its answers are read, then the microphone and voices (only on the published page; the lists are used elsewhere)
+- `src/body.js`, `src/people.js`, `src/assets.js`: the 3D bodies, who they are, and loading
+- `src/situations.js`: the places, conditions and positions, the random call generator, and what Claude is asked for
+- `src/debrief.js`: what each condition needs, the marking sheet, critical errors and handover marking
+- `src/gear.js`, `src/kitwork.js`, `src/models.js`: the MFR equipment: its rules, using it by hand, and how it looks on the patient
+- `src/partner.js`: the MFR kits, and what your partner can do and say
+- `src/world.js`: puts a place together around the patient: light, weather, crowds, traffic, hazards and collisions
+- `src/places.js`, `src/kit.js`: the eleven places and the parts they share. `src/park.js`: the park and the props
+- `tools/playtest/`: an automatic rescuer that plays every condition in a browser. `TOUCH=phone`, `landscape` or `tablet` plays by touch instead
+- `src/touch.js`, `src/touch.css`: the phone and tablet version
+- `tools/`: scripts that made the files in `assets/` (credits in each folder's `CREDITS.md`)
+- `VIEW=places node build.js` builds a test page for the places on their own

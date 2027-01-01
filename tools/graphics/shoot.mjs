@@ -1,0 +1,19 @@
+// node shoot.mjs <dist> <out> [names...]
+import { game } from './lib.mjs'; import { mkdirSync } from 'node:fs';
+const [dir, out, ...only] = process.argv.slice(2); mkdirSync(out, { recursive: true });
+const JOBS = [['street', 'sidewalk', 'bleed', 'day', 'clear', 6], ['concert', 'field', 'opioid', 'night', 'clear', 5], ['arena', 'ice', 'hip', 'indoor', 'indoor', 4], ['home', 'living', 'stroke', 'day', 'clear', 3], ['pool', 'deck', 'faint', 'indoor', 'indoor', 7], ['fair', 'food', 'anaphylaxis', 'evening', 'clear', 9], ['winter', 'hill', 'leg', 'day', 'cloudy', 8], ['park', 'plaza', 'heatstroke', 'day', 'clear', 2], ['trail', 'path', 'ankle', 'day', 'clear', 12], ['hall', 'dance', 'faint', 'evening', 'clear', 13], ['waterfront', 'sand', 'heatstroke', 'morning', 'clear', 14], ['street', 'road', 'struck', 'evening', 'rain', 15], ['home', 'sofa', 'mi', 'evening', 'clear', 16]];
+const list = JOBS.filter((j, i) => !only.length || only.includes(j[0]) || only.includes(j[0] + '-' + j[1]) || only.includes(String(i)));
+const g = await game(dir, { quality: process.env.Q ?? 'high', w: +(process.env.PX ?? 1366), h: Math.round((process.env.PX ?? 1366) * 0.5622), crowd: process.env.CROWD !== '0' }), { page } = g;
+for (const [place, spot, cond, time, weather, seed] of list) {
+  const t0 = Date.now();
+  const inf = await page.evaluate(async ([place, spot, cond, time, weather, seed]) => { const O = __on, S = O.S; __seed(seed); S.set.level = 'sfa'; const sit = O.roll({ seed, level: 'sfa', want: { condition: cond, place, spot, fixed: true } }); Object.assign(sit, { time, weather, hazards: sit.hazards.filter((h) => !/traffic/.test(h)) }); __seed(seed); await O.stage(sit); S.running = true; O.run(1.5); O.draw(); return { spot: sit.spot, pose: sit.pose, sex: sit.sex, age: sit.age, ...O.info() }; }, [place, spot, cond, time, weather, seed]);
+  const name = `${place}-${spot}-${time}`; console.log(name, JSON.stringify(inf));
+  await page.evaluate(() => { for (const id of ['hud']) document.getElementById(id).style.visibility = 'hidden'; });
+  const cam = async (tag, at, look, fov = 62) => { if (process.env.TAGS && !process.env.TAGS.split(',').includes(tag)) return; await page.evaluate(([at, look, fov]) => { const O = __on, c = O.camera; if (at === 'player') { c.position.set(O.player.x, O.player.y + O.player.eye, O.player.z); c.lookAt(0, 0.3, 0); } else if (at === 'face') { O.patient.group.updateMatrixWorld(true); const m = O.patient.mark('mouth'), e = O.patient.mark('eyes'), f = O.patient.mark('forehead'); const V = m.constructor, ch = O.patient.mark('chin'), hd = new V(); O.patient.bone('head').getWorldPosition(hd); const n = m.clone().add(e).multiplyScalar(0.5).sub(hd).normalize(); const p = e.clone().addScaledVector(n, 0.42); p.y = Math.max(p.y, e.y + 0.12); p.x += 0.12; c.position.copy(p); c.lookAt(e.clone().lerp(m, 0.4)); } else if (at === 'hand') { const h = O.patient.worldOf('handR'); c.position.set(h.x + 0.22, h.y + 0.38, h.z + 0.25); c.lookAt(h); } else if (at === 'npc') { const n = O.npcs[look], q = n.h.mark('eyes'), y = n.h.yaw; c.position.set(q.x + Math.sin(y + 0.35) * 0.75, q.y + 0.02, q.z + Math.cos(y + 0.35) * 0.75); c.lookAt(q.x, q.y - 0.06, q.z); } else { c.position.set(...at); c.lookAt(...look); } const f0 = c.fov; c.fov = fov; c.updateProjectionMatrix(); c.updateMatrixWorld(); O.draw(); c.fov = f0; }, [at, look, fov]); await page.screenshot({ path: `${out}/${name}-${tag}.jpg`, type: 'jpeg', quality: 88 }); };
+  await cam('view', 'player', null);
+  await cam('low', [1.9, 0.95, 1.9], [0, 0.25, 0.1], 55);
+  if (process.env.CLOSE !== '0') { await cam('face', 'face', null, 40); await cam('npc', 'npc', 0, 40); }
+  if (process.env.WIDE !== '0') await cam('wide', [-3.4, 1.65, 3.2], [2, 1.1, -3], 62);
+  console.log('  ', Date.now() - t0, 'ms');
+}
+await g.close();
