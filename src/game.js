@@ -1546,7 +1546,7 @@ function give(n, job) {
 function npcTarget(n) {
   const j = n.job, h = n.h, goal = (f) => (j.goal ??= world.reach(f()));
   if (n.partner && !S.walked) { if (!S.left) return { p: n.home, yaw: n.homeYaw }; const sy = Math.sin(player.yaw), cy = Math.cos(player.yaw), q = world.resolve(player.x + sy * 1.1 + cy * 0.75, player.z + cy * 1.1 - sy * 0.75, 0.24), far = Math.hypot(h.pos.x - player.x, h.pos.z - player.z); return far < 1.7 ? { p: h.pos.clone(), yaw: player.yaw + Math.PI } : { p: new V3(q.x, 0, q.z), run: far > 2.6 }; }
-  if (!j) return { p: n.home, yaw: n.homeYaw, run: n.partner && h.pos.distanceTo(n.home) > 4, wave: S.duty && !S.walked && n.id === 'n1' };
+  if (!j) return { p: n.home, yaw: !S.walked && n.id === 'n1' ? Math.atan2(player.x - h.pos.x, player.z - h.pos.z) : n.homeYaw, run: n.partner && h.pos.distanceTo(n.home) > 4, wave: S.duty && !S.walked && n.id === 'n1' };
   if (mci.on() && j.cas !== undefined && j.cas !== mci.at && (/^(press|head)$/.test(j.type) || j.task === 'cpr')) return mci.beside(j);
   if (j.type === 'carry') return evac.post(n);
   if (j.type === 'fetch') return j.phase === 'go' ? { p: goal(() => { const k = world.packs ?? world.start; return new V3(k.x - world.shift.x, 0, k.z - world.shift.z); }), run: true } : { p: n.home, run: true };
