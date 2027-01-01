@@ -33,6 +33,11 @@ export class PatientLife {
   place(K, sore, a) {
     const h = this.h, A = this.at[K]; h.group.updateMatrixWorld(true); const v = h.vert(sore), g = h.skin.geometry.attributes, p = h.skinned(h.skin, v); let b = 0; for (let j = 1; j < 4; j++) if (g.skinWeight.getComponent(v, j) > g.skinWeight.getComponent(v, b)) b = j;
     const q = h.bones[g.skinIndex.getComponent(v, b)].getWorldQuaternion(new THREE.Quaternion()), n = V(g.normal.getX(v), g.normal.getY(v), g.normal.getZ(v)).applyQuaternion(q).negate().normalize(), body = h.bone('spine_02').getWorldQuaternion(new THREE.Quaternion()); this.across = V(1, 0, 0).applyQuaternion(body);
+    if (!(this.t < this.thickAt) || this.thickFor !== sore.join()) { this.thickFor = sore.join(); this.thickAt = this.t + 1; this.thick = this.over(sore, p, n); } p.addScaledVector(n, -this.thick);
     const limb = Math.abs(sore[0]) > 0.2 && sore[1] > 0.9, f = this.across.clone().multiplyScalar(K === 'L' ? -1 : 1).addScaledVector(V(0, 1, 0).applyQuaternion(body), sore[1] < 0.8 ? -1.6 : limb ? -0.2 : sore[1] > 1.15 ? 0.45 : -0.25); f.addScaledVector(n, -f.dot(n)).normalize(); if (a >= 1) Object.assign(A, { p, n, f }); else { A.p.lerp(p, a); A.n.lerp(n, a).normalize(); A.f.lerp(f, a).normalize(); }
+  }
+  /** How far the clothes stand off the skin under the palm, in metres, so that the hand lies on them and not in them. */
+  over(sore, p, inward) {
+    const q = V(); let most = 0; for (const c of this.h.cloth) { if (!c.visible) continue; const r = c.geometry.attributes.aRest; for (let i = 0; i < r.count; i++) { if (Math.abs(r.getX(i) - sore[0]) > 0.06 || Math.abs(r.getY(i) - sore[1]) > 0.06 || Math.abs(r.getZ(i) - sore[2]) > 0.09) continue; this.h.skinned(c, i, q); q.sub(p); const out = -q.dot(inward); if (q.addScaledVector(inward, out).length() < 0.055) most = Math.max(most, out); } } return Math.min(most, 0.08);
   }
 }

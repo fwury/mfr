@@ -19,3 +19,8 @@ test('pain shows on the face in waves, and a resting face is level', async () =>
   const h = await build(); let lo = 9, hi = 0; h.mind = { awake: 1, pain: 1 }; run(h, 3); run(h, 12, () => { const w = h.u.uWince.value; lo = Math.min(lo, w); hi = Math.max(hi, w); }); assert.ok(hi > 0.8 && lo < 0.45, `${lo} ${hi}`);
   for (const age of [34, 8, 71]) { const k = await build('stand', age), g = k.skin.geometry.attributes; for (const [x, y, z] of [[0.0255, 1.4835, 0.135], [0.03, 1.575, 0.14], [0.031, 1.55, 0.14]]) { const a = k.vert([x, y, z]), b = k.vert([-x, y, z]); assert.ok(Math.abs(g.position.getY(a) - g.position.getY(b)) < 0.0012, `age ${age}: one side of the face hangs at ${y}`); } k.dispose(); } h.dispose();
 });
+test('a hand on a thigh or hip lies on loose clothes, not in them', async () => {
+  const seen = []; for (let i = 0; i < 10; i++) { const h = await build(), sore = i % 2 ? [0.13, 0.66, 0.11] : [0.08, 0.9, 0.125]; h.mind = { awake: 1, pain: 0.5, sore, hand: 'L' }; run(h, 4); h.group.updateMatrixWorld(true); const A = h.mindful.at.L, r = V(); let out = 0;
+    for (const c of h.cloth) if (c.visible) { const g = c.geometry.attributes.aRest; for (let v = 0; v < g.count; v++) if (Math.hypot(g.getX(v) - sore[0], g.getY(v) - sore[1]) < 0.03 && Math.abs(g.getZ(v) - sore[2]) < 0.08) { h.skinned(c, v, r).sub(A.p); out = Math.max(out, -r.dot(A.n)); } } seen.push(h.mindful.thick); assert.ok(out < 0.012, `${h.person.look.clothes.map((c) => c.id)}: clothes stand ${out.toFixed(3)} m over the palm`); h.dispose(); }
+  assert.ok(Math.max(...seen) > 0.004, 'the clothes were measured');
+});
