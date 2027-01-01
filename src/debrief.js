@@ -401,10 +401,11 @@ export function mark(c) {
   }
   /* second and third injuries, which nobody may have mentioned */
   if (!l.refused && !dead) for (const x of l.sit.also ?? []) {
-    const g = (x.wound ?? x.injury).region, where = partOf(g).toLowerCase(), k = g.replace(/[LR]$/, ''), arm = /shoulder|upperArm|forearm|hand/.test(k), here = (e) => e.region === g;
+    const g = (x.wound ?? x.injury).region, where = partOf(g).toLowerCase(), k = g.replace(/[LR]$/, ''), n = items.length, arm = /shoulder|upperArm|forearm|hand/.test(k), here = (e) => e.region === g;
     if (x.wound) { if (x.wound.rate >= 60) add('primary', `Found and pressed on the other bleeding wound (${where})`, 'The first injury you see isn’t always the only one.', 8, l.first(['pressure', 'dressing', 'tourniquetOn'], here), 300, 4); add('treatment', `Dressed the other wound (${where})`, 'It keeps it clean and holds back the bleeding.', 9, l.first(['bandage', 'dressing'], here), 1200, 2); }
     else if (/chest|pelvis|abdomen/.test(k) || x.injury.kind === 'bruise') add('secondary', `Found the other injury (${where})`, 'Checking the whole body turns up what the pain elsewhere hides.', 5, l.first(['feel', 'look'], here), 900, 3);
     else add('treatment', `Supported the other injury (${where})`, 'Movement causes pain and more damage.', 11, l.first(['splint', 'pad'], here) ?? (arm ? l.first('sling', (e) => !e.side || e.side === g.at(-1)) : null), 1200, 3);
+    for (const it of items.slice(n)) it.site = g; // for the case log
   }
   /* what the patient did during the call, and how quickly it was dealt with */
   for (const v of l.turn('vomit').filter((t) => t.choking).slice(0, 1)) if (l.end - v.t > 45) add('primary', 'Cleared the airway when they vomited', 'Turned on their side, or swept or suctioned out, before it reached the lungs.', 7, l.after(v.t).find((e) => (e.id === 'move' && /side|recovery|Log rolled/.test(e.text)) || /^(sweep|suction)$/.test(e.id)), 30, 5, v.t);

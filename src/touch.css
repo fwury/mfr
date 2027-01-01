@@ -102,3 +102,4 @@
 .upright .debrief .res,.smallscreen .debrief .res{grid-template-columns:minmax(0,1fr)}.debrief .res .side{width:auto;max-height:none}
 /* a short phone held upright: the card keeps to what to do while there are buttons below it. Tap it for the rest. */
 @media (max-height:620px){.upright.smallscreen #hud:has(#opts:not([hidden])) #guide:not(.more) :is(ol,s,.why){display:none}.upright.smallscreen #hud:has(#opts:not([hidden])) #guide:not(.more) h2{font-size:15px;margin-bottom:3px}}
+.smallscreen .cases{grid-template-columns:1fr}

@@ -4,6 +4,7 @@ import { Human, POSES, sidePose, handGeometry } from './body.js';
 import { loadPeople, nextPerson, makePerson, setScene } from './people.js';
 import { openCredits } from './credits.js';
 import * as MENU from './menu.js';
+import { kindsOf, enter, fromPast } from './caselog.js';
 import { choice, turn as turnCalls, extra as turnExtra, summary } from './calls.js';
 import { soundscape, sirenAt, duck, SIREN } from './soundscape.js';
 import { createCar } from './car.js';
@@ -68,7 +69,7 @@ const S = {
   gloves: false, maskOn: false, exposed: {}, splints: {}, slings: {}, pads: [], aed: null, call: null, ems: null, holds: [], chat: [], task: null, fast: false,
   blood: [0, 0], report: null, sel: null, panel: null, talkTo: 'patient', topic: null, headHeld: 0, pose: 'supine', ended: false,
   set: { look: 'free', ems: 'timed', eta: 8, sens: 1, vol: 0.7, around: 0.6, place: '', off: [], without: [], talk: 'voice', speakers: true, quality: savedQuality(), input: 'auto', level: 'sfa', calls: 'claude', lungs: false, guide: false, birth: false, mind: false, diff: 'standard', blood: globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'less' : 'full' }, truth: false,
-  sit: null, recent: [], past: [], over: false, kit: new Set(), left: true, // kit: bags you brought. left: you've set off from the first aid post
+  sit: null, recent: [], past: [], cases: {}, over: false, kit: new Set(), left: true, // kit: bags you brought. left: you've set off from the first aid post
   // sit: the call being played, or null on the practice ground
 };
 let blood = createBlood(scene, renderer); const moreBlood = []; // one for each wound after the first
@@ -1627,13 +1628,16 @@ function menuPages(redraw) {
       ['Picture', [pick_('Graphics', PRESETS[S.set.quality]?.note ? ui.cap(PRESETS[S.set.quality].note) + '.' : '', 'quality', Object.entries(PRESETS).map(([k, q]) => [k, q.name])), pick_('Blood', '', 'blood', [['full', 'Realistic'], ['less', 'Reduced, no spray']])]],
       ['Controls', [pick_('Played with', 'Automatic picks touch on a phone or tablet.', 'input', [['auto', 'Automatic'], ['touch', 'Touch'], ['keys', 'Mouse and keyboard']]), ...(tap.on ? [] : [pick_('Looking around', '', 'look', [['free', 'Move the mouse'], ['drag', 'Hold and drag']])]), `<label class="set" for="ss"><span>Turning speed</span><input type="range" id="ss" min=".4" max="2" step=".1" value="${S.set.sens}"></label>`]]]),
     R: (b) => MENU.results(b, S.past, { again: (x) => newCall({ like: x.c }), clear: () => { S.past = []; keepPast(); redraw(); } }),
+    G: () => MENU.caseLog(S.cases, S.set),
     K: () => MENU.keys(tap.on ? `<ul class="keylist plain">${GESTURES.map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join('')}</ul>` : PANEL.keys(HELP)),
   };
 }
-const TABS = [['S', 'Your next call'], ['C', 'Kinds of call'], ['L', 'Places'], ['R', 'Your results'], ['O', 'Settings'], ['K', 'Controls']];
+const TABS = [['S', 'Your next call'], ['C', 'Kinds of call'], ['L', 'Places'], ['G', 'Case log'], ['R', 'Your results'], ['O', 'Settings'], ['K', 'Controls']];
 const keepPast = () => { try { localStorage.setItem('onscene.past', JSON.stringify(S.past)); } catch {} };
 /** Remember how a call went. Each call counts once, however often its results are opened. */
 function remember(m, c, name) { if (S.kept) return; S.kept = true; S.past = [...S.past, { c, name, l: S.sit?.level ?? S.level, d: S.set.diff, s: m.total, p: !!m.pass, k: Object.fromEntries(Object.values(m.cats).map((x) => [x.name, +x.score.toFixed(3)])) }].slice(-200); keepPast(); }
+/** A call you pass goes in the case log, under each injury or illness it was. */
+function logCase(m, sit) { if (!m.pass) return null; const { log: l, now } = enter(S.cases, kindsOf(sit, m.items), `${sit.seed}/${sit.condition}`); S.cases = l; try { localStorage.setItem('onscene.cases', JSON.stringify(l)); } catch {} return now; }
 const tell = (t) => { const e = $('note'); e.textContent = t; e.hidden = false; clearTimeout(tell.t); tell.t = setTimeout(() => (e.hidden = true), 3200); };
 /** What the pages need once they're on screen: sliders, and the search box. */
 function wire(el) {
@@ -1825,11 +1829,11 @@ function lastly() {
 function afterCall(id) { const [, , text, then] = AFTER.find((x) => x[0] === id); if (S.events.some((e) => e.id === id && e.after)) return; log(id, text, { after: true }); say(then, null, '', 4000); }
 function finish(why) {
   if (mci.on()) return finishMCI([]); endSay();
-  const h = S.handing, c = markFor(); if (h?.f) c.handover = { ...gradeHandover(h.f, c, snapshot(P)), words: h.words, by: h.by }; S.ended = true; S.handing = h ?? { over: true }; S.debrief = { m: mark(c), c, tab: 'result' }; remember(S.debrief.m, S.sit.condition, S.debrief.m.name); drawDebrief();
+  const h = S.handing, c = markFor(); if (h?.f) c.handover = { ...gradeHandover(h.f, c, snapshot(P)), words: h.words, by: h.by }; S.ended = true; S.handing = h ?? { over: true }; { const m = mark(c); S.debrief = { m, c, tab: 'result', logged: S.kept ? S.debrief?.logged : logCase(m, S.sit) }; } remember(S.debrief.m, S.sit.condition, S.debrief.m.name); drawDebrief();
 }
 function drawDebrief() {
   const d = S.debrief, { m, c } = d, go = (tab) => () => { d.tab = tab; drawDebrief(); }, tabs = [['result', 'Result'], ['sheet', 'Marking sheet'], ['time', 'Timeline'], ...(c.handover ? [['hand', 'Handover']] : [])], again = S.sit;
-  const p = show('END', { title: 'Debrief', sub: `${PLACES[again.place].name}, ${again.level === 'mfr' ? 'Medical First Responder' : 'Standard First Aid'}`, cls: 'debrief full', close: menuOver(drawDebrief), make: (b) => PANEL.debrief(b, { tabs: tabs.map(([id, label]) => ({ label, on: id === d.tab, run: go(id) })), tab: d.tab, m, handover: c.handover, time: ui.timeS, start: c.events.find((e) => e.id === 'arrived')?.t,
+  const p = show('END', { title: 'Debrief', sub: `${PLACES[again.place].name}, ${again.level === 'mfr' ? 'Medical First Responder' : 'Standard First Aid'}`, cls: 'debrief full', close: menuOver(drawDebrief), make: (b) => PANEL.debrief(b, { tabs: tabs.map(([id, label]) => ({ label, on: id === d.tab, run: go(id) })), tab: d.tab, m, logged: d.logged, handover: c.handover, time: ui.timeS, start: c.events.find((e) => e.id === 'arrived')?.t,
     rows: [...c.events.filter((e) => e.text && !/^(answered|hangup|dial)$/.test(e.id)), ...c.turns.filter((t) => t.text).map((t) => ({ ...t, turn: true }))].sort((a, b) => a.t - b.t), foot: [{ label: 'Next call', run: nextCall }, { label: 'Similar call', run: () => newCall({ like: again.condition }) }, { label: 'Same call again', run: () => newCall({ again }) }, { label: 'Main menu', run: toHome }] }) });
   p.outside = () => {}; p.tab = go(tabs[(tabs.findIndex((t) => t[0] === d.tab) + 1) % tabs.length][0]); menuButton();
 }
@@ -2283,7 +2287,7 @@ async function extras() {
   try { const cast = [], seen = new Set(); for (let i = 0; cast.length < 12 && i < 200; i++) { const p = makePerson({ role: 'bystander', sex: cast.length % 2 ? 'female' : 'male' }), id = p.look.clothes[0].id; if (seen.has(id) && i < 120) continue; seen.add(id); await loadLook(p.look); cast.push(p); } await shootCrowd(renderer, cast); } catch (e) { console.warn('No crowd', e); }
 }
 ui.init();
-try { Object.assign(S.set, JSON.parse(localStorage.getItem('onscene.settings') ?? '{}')); S.recent = JSON.parse(localStorage.getItem('onscene.recent') ?? '[]'); S.past = JSON.parse(localStorage.getItem('onscene.past') ?? '[]'); } catch {}
+try { Object.assign(S.set, JSON.parse(localStorage.getItem('onscene.settings') ?? '{}')); S.recent = JSON.parse(localStorage.getItem('onscene.recent') ?? '[]'); S.past = JSON.parse(localStorage.getItem('onscene.past') ?? '[]'); S.cases = JSON.parse(localStorage.getItem('onscene.cases') ?? 'null') ?? fromPast(S.past); } catch {}
 fit(S.set.input); addEventListener('click', () => tap.on && audio.start(), true); ui.onpress = () => sfx.tap(); addEventListener('pointerdown', () => { if (!S.running) { audio.start(); apply.q && apply(); } }, { once: true }); drawHome('S');
 setTimeout(async () => {
   try { await load(); } catch (e) { loadText = 'The people or the park didn’t load. Check your connection, then refresh the page.'; drawHome(); return console.error(e); }

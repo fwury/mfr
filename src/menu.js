@@ -2,6 +2,7 @@
 import { ui } from './ui.js';
 import { GROUPS, EXTRAS, share, wanted, possible, pool } from './calls.js';
 import { CONDITIONS } from './situations.js';
+import { KINDS, MASTER, mastered } from './caselog.js';
 import { tap } from './touch.js';
 const { esc, icon, kbd } = ui;
 
@@ -43,6 +44,13 @@ export function results(b, list, { again, clear }) {
     <div class="figs"><div><b>${n}</b>${n === 1 ? 'call finished' : 'calls finished'}</div><div><b>${Math.round((list.filter((x) => x.p).length / n) * 100)}%</b>passed</div><div><b>${Math.round(recent.reduce((a, x) => a + x.s, 0) / recent.length)}%</b>average, last ${recent.length}</div></div>
     <h3>By area, last ${Math.min(20, n)} ${n === 1 ? 'call' : 'calls'}</h3><div class="areas">${avg.map(([k, v]) => `<div class="grade"><span>${esc(k)}</span><b>${v}%</b><i><s style="width:${v}%"></s></i></div>`).join('')}</div>
     <h3>Latest calls</h3>${list.slice(-12).reverse().map((x) => `<div class="set past"><i class="${x.p ? 'yes' : 'no'}">${x.s}%</i><span>${esc(x.name)}<small>${x.l === 'mfr' ? 'Medical First Responder' : 'Standard First Aid'}, ${x.p ? 'passed' : 'not yet'}</small></span>${x.c ? b({ label: 'Another like it', nokey: true, cls: 'btn small', run: () => again(x) }) : ''}</div>`).join('')}`;
+}
+
+/** What you've passed, by injury and illness. set: the optional packs stay out of it until they're on, or you've passed one. */
+export function caseLog(log, set) {
+  const groups = KINDS.filter((g) => !g.pack || set[g.pack] || g.list.some((c) => log[c]?.length)), all = groups.flatMap((g) => g.list), done = (l) => l.filter((c) => mastered(log, c)).length;
+  const one = (c) => { const n = Math.min(MASTER, log[c]?.length ?? 0), m = n === MASTER; return `<li class="${m ? 'mastered' : n ? 'some' : ''}"><span>${esc(CONDITIONS[c].name)}</span><em>${m ? 'Mastered' : `<span class="vh">${n} of ${MASTER}</span>${[...Array(MASTER)].map((_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}`}</em></li>`; };
+  return `${head('Case log', `Pass ${MASTER} different calls of a kind to master it. ${done(all)} of ${all.length} mastered.`)}${groups.map((g) => `<h3>${esc(g.name)} <small>${done(g.list)} of ${g.list.length}</small></h3><ul class="cases">${g.list.map(one).join('')}</ul>`).join('')}`;
 }
 
 /** parts: [heading, rows], where a row is { name, note?, opts } or ready-made HTML. */
