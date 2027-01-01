@@ -987,7 +987,7 @@ export class Human {
     this.put(key, this.shell(over ? [this.skin, ...this.cloth.filter((c) => c.visible)] : this.layers(r), (p, n, reg) => (trunk ? !/upperArm|forearm|hand/.test(reg) : sameBit(reg, r)) && ((t) => t > a - 0.03 && t < b + 0.03)(dot3([p[0] - s.o[0], p[1] - s.o[1], p[2] - s.o[2]], s.d)), off, { band: { seg: s, a, b }, color, kind: 'plain', roughness: 0.8 }));
   }
   addAedPad(key, spot) {
-    const { C } = chart(), v = nearest(AED_SPOTS[spot]) * 3, c = [C[v], C[v + 1], C[v + 2]];
+    const { C } = chart(), v = nearest(Array.isArray(spot) ? spot : AED_SPOTS[spot]) * 3, c = [C[v], C[v + 1], C[v + 2]];
     this.put(key, this.shell(this.minor ? this.cloth : [this.skin], (p) => Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]) < 0.1, 0.008, { pad: [...c, 0.052], color: '#f2f0e6', kind: 'plain', roughness: 0.5 }));
   }
 }

@@ -24,6 +24,8 @@ export const TASKS = {
   head: { group: 'Hold', label: 'Hold their head still.', keep: true, busy: 'I’ve got the head' },
   roll: { group: 'Hold', label: 'Help me log roll them, to look at the back.', keep: true, busy: 'I’m holding them on their side' },
   press: { group: 'Hold', label: 'Take over the pressure here.', keep: true, busy: 'I’m holding pressure' },
+  tilt: { group: 'Hold', label: 'Tilt their head and lift the chin.', back: 'Head’s tilted, chin’s up.', keep: true, flat: true, region: 'face', busy: 'I’m holding the airway open', did: 'opened the airway with a head tilt' },
+  jaw: { group: 'Hold', label: 'Do a jaw thrust.', back: 'Lifting the jaw.', keep: true, flat: true, region: 'face', busy: 'I’m holding the jaw forward', did: 'opened the airway with a jaw thrust' },
   seal: { group: 'Hold', label: 'Hold the mask on while I squeeze the bag.', back: 'I’ve got the seal.', keep: true, flat: true, needs: 'oxygen', region: 'face', busy: 'I’m holding the mask', did: 'held the mask seal' },
   cpr: { group: 'Treat', label: 'Start compressions.', back: 'Starting compressions.', keep: true, flat: true, region: 'chest', busy: 'I’m on compressions', did: 'started compressions' },
   bvm: { group: 'Treat', label: 'Breathe for them with the bag-valve-mask.', back: 'Bagging them now.', keep: true, flat: true, needs: 'oxygen', region: 'face', busy: 'I’m bagging', did: 'started bag-valve-mask breaths' },
@@ -46,9 +48,17 @@ export function oxygenOrder(device, flow) {
 }
 /** Arms tire: good for about two minutes, then steadily worse. secs is how long they've been going. */
 export const pushing = (secs) => Math.max(0.35, 0.95 - Math.max(0, secs - 120) / 260);
-/** Can they do it right now? Returns what they'd say if not. ctx: { kit: Set, flat, job } */
-export function obstacle(id, { kit, flat, job }) {
-  const t = TASKS[id], now = job && TASKS[job]; if (now?.keep) return `${now.busy}. Do you want me to let go?`;
+/** What can be done without letting go of what they're holding: same hands, or only eyes and a voice. */
+const TOGETHER = { head: ['jaw', 'breathing'], tilt: ['breathing', 'pulse', 'radio'], jaw: ['head', 'breathing'], seal: ['tilt', 'jaw', 'head', 'breathing'], bvm: ['tilt', 'jaw', 'breathing'], press: ['breathing', 'pulse', 'radio'], roll: ['breathing'], cpr: [] };
+const DROPPING = { head: 'Letting go of the head.', tilt: 'Letting go of the airway.', jaw: 'Letting go of the jaw.', seal: 'Mask’s coming off.', bvm: 'Putting the bag down.', press: 'Coming off the wound.', roll: 'Laying them flat.', cpr: 'Stopping compressions.' };
+/** A new order while they're holding something: 'with' it, or 'swap' to it. They never make you tell them to let go first. */
+export const fits = (job, id, device) => (TOGETHER[job]?.includes(id) || (job === 'bvm' && id === 'oxygen' && device === 'bvm') ? 'with' : 'swap');
+export const dropping = (job) => DROPPING[job] ?? '';
+/** Orders that can't wait for what they're in the middle of. */
+export const NOW = /^(cpr|bvm|seal|press|head|tilt|jaw|roll|aedOn|suction)$/;
+/** Can they do it right now? Returns what they'd say if not. ctx: { kit: Set, flat } */
+export function obstacle(id, { kit, flat }) {
+  const t = TASKS[id];
   const need = [t.needs ?? []].flat(); if (need.length && !need.some((k) => kit.has(k))) return `We didn’t bring the ${kitName(need[0])}. Should I go back for it?`;
   if (t.flat && !flat) return 'I can’t do that until they’re flat on their back.'; return null;
 }

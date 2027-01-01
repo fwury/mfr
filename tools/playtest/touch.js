@@ -15,7 +15,7 @@ window.playTouch = async ({ cond, level, seed, firm, diff }) => {
     if (!O.ui.active && k === 'F') return fast(4);
     const c = O.hold('cpr'); if (c && k === 'Space' && !O.ui.active) { const b = q('#holds .main'); for (let i = 0; i < 30; i++) press(b); c.gaps = Array(12).fill(0.545); c.rate = 110; c.q = 1; R(3); return 'push'; }
     const step = k === 'N' && $('paper').hidden ? q('#belt [data-k=N]') : null; if (step) { press(step); R(0.3); }
-    if (!$('paper').hidden) { const [t, x] = [$('nt'), $('nx')]; t.value = '14:1' + S.notes.length; x.value = s.id === 'medNote' ? ['aspirin', 'nitro', 'epi', 'inhaler', 'naloxone'].filter((m) => S.events.some((e) => e.id === m)).join(', ') : 'vitals'; press(q('#paper .add')); R(0.2); const shut = q('#paper .x'); shut && press(shut); return 'note'; }
+    if (!$('paper').hidden) { const x = $('nx'); x.value += '\n' + (s.id === 'medNote' ? ['aspirin', 'nitro', 'epi', 'inhaler', 'naloxone'].filter((m) => S.events.some((e) => e.id === m)).join(', ') : 'vitals 120/80 at 14:12'); x.dispatchEvent(new Event('input')); R(0.2); const shut = q('#paper .x'); shut && press(shut); return 'note'; }
     if (s.id === 'kit' && !O.ui.active) { O.openKit(); R(0.4); }
     const b = q('.guided'); if (b) { const t = name(b); if (b.closest('#holds') && /^(Space|W|S)$/.test(b.dataset.k)) press(b, 1.2); else if (!press(b)) { await sleep(250); return 'covered'; } await sleep(170); R(0.3); await sleep(20); if (b.dataset.k === 'Turn') R(7); free(); return t; }
     if (O.ui.active) { const x = q('#pop .x'); if (x) press(x); else O.ui.active.close?.(); R(0.3); return 'closed a list with nothing marked in it: ' + S.panel; }

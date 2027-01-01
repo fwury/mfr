@@ -44,7 +44,7 @@ test('calls differ: the same condition sometimes changes and sometimes doesn’t
 test('every call stays survivable for eight minutes with the right care, and nothing turns into nonsense', () => {
   for (const id in CONDITIONS) for (let s = 0; s < 25; s++) { const p = patient(call(id, s * 17)); live(p, 600); for (const k of ['hr', 'rr', 'o2', 'volume', 'depth']) assert.ok(Number.isFinite(p[k]), `${id} ${k}`); assert.ok(p.o2 >= 30 && p.o2 <= 99); }
 });
-test('belongings never give the answer away: other people carry medicines too', () => { const n = { epi: 0, inhaler: 0, pills: 0 }; for (let s = 0; s < 500; s++) { const b = belongings('ankle', maker(s)); for (const k in n) n[k] += k in b; assert.ok(b.juice); } assert.ok(n.inhaler > 10 && n.pills > 100); });
+test('belongings never give the answer away: other people carry medicines too', () => { const n = { epi: 0, inhaler: 0, pills: 0, juice: 0 }; for (let s = 0; s < 500; s++) { const b = belongings('ankle', maker(s)); for (const k in n) n[k] += k in b; if (s < 50) assert.ok(belongings('sugar', maker(s)).juice); } assert.ok(n.inhaler > 10 && n.pills > 100); assert.ok(n.juice > 80 && n.juice < 220, 'some bags have juice, most don’t: ' + n.juice); });
 
 /* Every condition named in docs/scope.md, and the calls it can come up in. */
 export const COVERAGE = {

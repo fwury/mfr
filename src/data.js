@@ -1,18 +1,5 @@
 // Content lists. The same items and lines appear in every call, in the same order.
 import { LISTENING } from './mind.js';
-export const ITEMS = [
-  { id: 'gloves', name: 'Gloves', qty: 4, unit: 'pair' },
-  { id: 'mask', name: 'CPR mask', qty: 1 },
-  { id: 'gauzeS', name: 'Small gauze pad', qty: 10 },
-  { id: 'gauzeL', name: 'Large gauze pad', qty: 4 },
-  { id: 'dressing', name: 'Large dressing', qty: 2 },
-  { id: 'wipe', name: 'Antiseptic wipe', qty: 10 },
-  { id: 'roller', name: 'Roller bandage', qty: 4 },
-  { id: 'triangular', name: 'Triangular bandage', qty: 7 },
-  { id: 'sam', name: 'SAM splint', qty: 1 },
-  { id: 'shears', name: 'Trauma shears', qty: 1, reusable: true },
-  { id: 'blanket', name: 'Thermal blanket', qty: 1 },
-];
 /** The MFR kits, exactly as carried. The penlight in the oxygen kit is a second one. tool: opens or works by itself instead of being held. */
 export const KITS = {
   bag: [
@@ -30,6 +17,9 @@ export const KITS = {
   ],
   aed: [{ id: 'aspirin', name: 'Aspirin', qty: 1, reusable: true }],
 };
+/** What an off-duty first aider carries: the MFR first aid kit without what's outside their scope (the tourniquet and the penlight), plus a CPR mask and shears, which MFRs carry elsewhere. */
+const NOT_SFA = /^(tourniquet|penlight)$/;
+export const ITEMS = [KITS.bag[0], { id: 'mask', name: 'CPR mask', qty: 1 }, ...KITS.bag.slice(1).filter((i) => !NOT_SFA.test(i.id)), { id: 'shears', name: 'Trauma shears', qty: 1, reusable: true }];
 export const SUPPLY = { sfa: ITEMS, mfr: Object.values(KITS).flat() };
 export const supply = (level) => Object.fromEntries((SUPPLY[level] ?? ITEMS).map((i) => [i.id, i.qty]));
 const ANY = Object.fromEntries([...SUPPLY.mfr, ...ITEMS].map((i) => [i.id, i]));

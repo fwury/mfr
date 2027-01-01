@@ -12,7 +12,7 @@ window.playGuide = async ({ cond, level, seed, firm, diff, sit: given }) => {
   const press = (k, d) => { const h = S.holds.findLast((h) => h.key && h.keys?.some((x) => x[0] === k)); if (!h) return false; h.key(d, k); return true; };
   const LIMB = { upperArm: 'upperArm', lowerArm: 'forearm', hand: 'hand', upperLeg: 'thigh', lowerLeg: 'shin', foot: 'foot' };
   /** Which clickable part of the body the ring is on. */
-  const region = (s) => { const [w, id] = (s.at ?? '').split(':'); if (w === 'eyes') return 'face'; if (w === 'artery') return 'neck'; if (w === 'mark') return id === 'umbilicus' ? 'abdomen' : (/toe/.test(id) ? 'foot' : /brachial/.test(id) ? 'upperArm' : 'hand') + id.at(-1); if (w !== 'spot' && w !== 'area') return O.S.exposed && /^(head|face|neck|chest|abdomen|pelvis|back)$|[LR]$/.test(w) ? w : w + (T.x >= 0 ? 'L' : 'R'); return id; };
+  const region = (s) => { const [w, id] = (s.at ?? '').split(':'); if (w === 'eyes') return 'face'; if (w === 'artery') return 'neck'; if (w === 'pad') return /side/.test(id) ? 'abdomen' : 'chest'; if (w === 'mark') return id === 'umbilicus' ? 'abdomen' : (/toe/.test(id) ? 'foot' : /brachial/.test(id) ? 'upperArm' : 'hand') + id.at(-1); if (w !== 'spot' && w !== 'area') return O.S.exposed && /^(head|face|neck|chest|abdomen|pelvis|back)$|[LR]$/.test(w) ? w : w + (T.x >= 0 ? 'L' : 'R'); return id; };
   let popup = 0;
   const act = async (s) => {
     const h = s.timer && O.hold(s.timer[0]); if (h) { if (h.secs >= s.timer[1]) { esc(); R(0.3); return 'let go'; } F(Math.min(12, s.timer[1] - h.secs + 0.5)); return 'count'; }
@@ -41,7 +41,7 @@ window.playGuide = async ({ cond, level, seed, firm, diff, sit: given }) => {
       if (k === 'W A S D') { T.x = T.x < 0 && s.id !== 'leftSide' ? -0.95 : 0.95; T.z = 0.3; R(1.5); if (!S.walked) { T.x *= -1; R(1.5); } T.kneel = true; R(0.3); return 'walk'; }
       if (k === 'R' && s.id === 'cuffOn') { F(15); return 'fall'; } if (k === 'F') { await sleep(30); F(12); return 'wait'; } if (k === 'Esc') { esc(); R(0.4); return 'esc'; } if (k === 'Tab') { O.command('Tab'); return 'tab'; }
       if (/^[TBMPN]$/.test(k)) {
-        if (k === 'N') { S.notes.push({ time: '14:1' + S.notes.length, text: s.id === 'medNote' ? ['aspirin', 'nitro', 'epi', 'inhaler', 'naloxone'].filter((k) => S.events.some((e) => e.id === k)).join(', ') : 'vitals' }); return 'note'; } if (hands && /[BM]/.test(k)) { esc(); R(0.3); }
+        if (k === 'N') { S.notes += '\n' + (s.id === 'medNote' ? ['aspirin', 'nitro', 'epi', 'inhaler', 'naloxone'].filter((k) => S.events.some((e) => e.id === k)).join(', ') : 'vitals 120/80 at 14:12'); return 'note'; } if (hands && /[BM]/.test(k)) { esc(); R(0.3); }
         if (k === 'T') S.talkTo = s.at === 'partner' ? O.partner?.id : s.at?.startsWith('who:') ? s.at.slice(4) : s.at === 'bystander' ? O.npcs.find((n) => !n.partner)?.id : 'patient'; O.command(k); R(0.1); if (k === 'P') { await sleep(150); R(0.2); } return 'open ' + k;
       }
       if (k === 'R' && O.hold('newborn')) { press('R', true); R(0.8); return 'puff'; }
@@ -49,7 +49,7 @@ window.playGuide = async ({ cond, level, seed, firm, diff, sit: given }) => {
       if (k === 'R' && !re && O.hold('cpr')) { press('R', true); R(0.8); return 'breath'; }
       if (re) { let r = region(s); const near_ = /^mark:radial/.test(s.at ?? '') ? 0.07 : /^mark:/.test(s.at ?? '') ? 0.045 : 0, o = find(rowsAt(r), re); if (o) { await at(r, () => {}, 1.2); if (act.tries) { T.x = (act.tries % 2 ? 1 : -1) * Math.sign(T.x || 1) * (act.tries > 4 ? 0.95 : 0.6); T.z = [0, 0.4, -0.4][act.tries % 3]; } O.S.sel = r; let p = G.place(s.at); const sd = Math.sign(T.x || 1); // if something is in the way, move around them until it's in plain view
         let on = p && sight(r, p, near_); if (p && !on) for (const [x, z] of [[-0.95 * sd, 0], [0.8 * sd, 0.7], [-0.8 * sd, 0.7], [0.8 * sd, -0.5], [-0.8 * sd, -0.5]]) { T.x = x; T.z = p.z + z * 0.8; R(0.3); p = G.place(s.at); if ((on = sight(r, p, near_))) break; } if (on) { r = on; O.S.sel = r; } R(0.1); find(rowsAt(r), re)?.[1](); R(1.2); free(); return `${o[4]} ${o[0]} on ${r}`; } continue; }
-      if (k === '5' && S.item) { const r = region(s); await at(r, () => O.useItem(S.item, r)); return 'use on ' + r; }
+      if (k === '5' && S.item) { const r = region(s); await at(r, () => (/^pad:/.test(s.at) ? O.stickPad(O.padRest(s.at.slice(4))) : O.useItem(S.item, r))); return 'use on ' + r; }
       if (k === 'Click') {
         const [w, id] = (s.at ?? '').split(':'); let p = G.place(s.at);
         if (w === 'control' || w === 'prop') { const q = O.props.find((x) => (w === 'prop' ? x.id === id : x.id === 'control' && x.name === id) && x.group.visible); if (!q) { notes.push(`${s.id}: no ${s.at} here`); return 'missing'; } O.interact({ type: 'prop', prop: q }); let n = 0; do O.run(0.2); while ((n += 0.2) < 8 && !O.ui.active && !S.task && !S.item); free(); return 'click ' + s.at; }

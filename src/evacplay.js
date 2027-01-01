@@ -40,8 +40,8 @@ export function createEvac(G) {
   function cot() { const e = E.map.end, w = G.world, x = e.x - w.shift.x, z = e.z - w.shift.z; E.cot = prop('cot', 'Stretcher', stretcher(), x, z, 0, w.height(x, z)); E.cot.use = () => no(E.on ? 'Carry them over to it.' : 'It has to stay here.'); }
   /** Your partner goes back to the post for it. */
   function send(id, quiet) {
-    const n = G.partner; if (!n) return; if (E?.got[id] || E?.coming === id) return npcSay(n, 'We’ve got that here already.'); if (n.job?.keep) return npcSay(n, `${G.busyWith(n.job.task)}. Do you want me to let go?`);
-    log('evacFetch', `Sent your partner for the ${GEAR[id].name.replace('Long', 'long').replace('Stair', 'stair')}`, { item: id }); const job = { type: 'fetch', item: id, phase: 'go', evac: true }; if (!quiet) npcSay(n, n.job ? 'Okay, after this.' : 'On my way.'); if (E) E.coming = id; if (n.job) n.queue.push(job); else G.give(n, job);
+    const n = G.partner; if (!n) return; if (E?.got[id] || E?.coming === id) return npcSay(n, 'We’ve got that here already.');
+    log('evacFetch', `Sent your partner for the ${GEAR[id].name.replace('Long', 'long').replace('Stair', 'stair')}`, { item: id }); const job = { type: 'fetch', item: id, phase: 'go', evac: true }; const wait = n.job && !n.job.keep && /^(do|fetch|carry)$/.test(n.job.type); if (!quiet) npcSay(n, wait ? 'Okay, after this.' : `${n.job?.keep ? G.letGo(n.job.task) : ''} On my way.`.trim()); if (E) E.coming = id; if (wait) n.queue.push(job); else { n.queue = []; G.give(n, job); }
   }
   function arrive(n, id) {
     E ??= S.evac = { way: null, told: false, on: null, straps: [], got: {}, ked: false, done: false, map: { end: null, at: () => null } }; E.got[id] = true; if (E.coming === id) E.coming = null; const s = Math.sign(player.x) || 1, car = !!S.car && !S.out, w = G.world, q = car ? w.near(id === 'ked' ? 1.5 : 2.4, id === 'ked' ? -1 : -1.9, 0.3, 1.5) : w.near(-1.15 * s, id === 'chair' ? 0.9 : 0.15, 0.3, 0.95);

@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createPatient, step, bloodPressure, oximeter, temperature } from '../src/sim.js';
-import { TASKS, KIT, obstacle, oxygenOrder, pushing, pace } from '../src/partner.js';
+import { heardOrders } from '../src/talk.js';
+import { TASKS, KIT, fits, dropping, obstacle, oxygenOrder, pushing, pace } from '../src/partner.js';
 import { CONDITIONS, roll } from '../src/situations.js';
 
 const run = (p, secs, env = {}) => { for (let i = 0; i < secs; i++) step(p, 1, env); return p; };
@@ -21,9 +22,10 @@ test('the partner reports measurements, never a diagnosis or advice', () => {
     for (const t of Object.values(TASKS)) if (t.report) { const r = t.report(p); assert.ok(r && !/undefined|NaN|null/.test(r), r); assert.doesNotMatch(r, /should|need to|normal|\blow\b|high|shock|overdose|stroke|attack/i); }
     assert.ok(temperature(p) >= 29 && temperature(p) < 42.5); }
 });
-test('no bag, no task; holding something, no second job; sitting up, no compressions', () => {
+test('no bag, no task; sitting up, no compressions; what goes together is done together', () => {
   assert.match(obstacle('bp', { kit: new Set(['bag']), flat: true }), /didn’t bring the oxygen kit/); assert.equal(obstacle('bp', { kit: all, flat: false }), null);
-  assert.match(obstacle('pulse', { kit: all, flat: true, job: 'head' }), /got the head/); assert.match(obstacle('cpr', { kit: all, flat: false }), /flat/); assert.equal(obstacle('pulse', { kit: all, flat: true, job: 'bp' }), null);
+  for (const [a, b] of [['head', 'jaw'], ['bvm', 'tilt'], ['bvm', 'jaw'], ['seal', 'jaw'], ['press', 'pulse'], ['head', 'breathing']]) assert.equal(fits(a, b), 'with', a + b); assert.equal(fits('bvm', 'oxygen', 'bvm'), 'with'); assert.equal(fits('cpr', 'bp'), 'swap'); for (const [k, t] of Object.entries(TASKS)) if (t.keep) assert.ok(dropping(k), k);
+  assert.match(obstacle('cpr', { kit: all, flat: false }), /flat/);
 });
 test('unclear oxygen orders get a question, clear ones are read back exactly, right or wrong', () => {
   assert.deepEqual(oxygenOrder('non-rebreather', '15'), { device: 'nrb', flow: 15, back: 'Non-rebreather at 15 litres.' }); assert.equal(oxygenOrder('nasal cannula', 12).flow, 12);
@@ -31,3 +33,11 @@ test('unclear oxygen orders get a question, clear ones are read back exactly, ri
 });
 test('compressions fade after about two minutes, and bags slow you down', () => { assert.ok(pushing(60) > 0.9); assert.ok(pushing(240) < 0.55); assert.ok(pace(4) < pace(1)); });
 test('every condition has sensible blood pressure and temperature', () => { for (const c of Object.values(CONDITIONS)) { assert.ok(c.bp[0] >= 80 && c.bp[1] <= 210); assert.ok((c.solid || c.temp[0] >= 30) && c.temp[1] <= 42); } });
+
+test('plain orders are understood however they’re put', () => {
+  const p = { partner: true }, is = (s, ...k) => assert.deepEqual(heardOrders(s, p), k, s);
+  for (const s of ['Let go', 'let go.', 'Okay, let go of the bag', 'You can let go now', 'Stop', 'Stop what you’re doing', 'Alex, stop', 'Stop bagging', 'that’s enough', 'hands off please']) is(s, 'stop');
+  for (const s of ['Don’t let go', 'press here and don’t let go', 'stop the bleeding', 'hold it until I tell you to let go', 'did you let the dog out', 'stop the traffic']) is(s);
+  is('Do a head-tilt chin-lift', 'doTilt'); is('can you tilt her head back', 'doTilt'); is('Do a jaw thrust', 'doJaw'); is('Start the BVM', 'doBVM'); is('start CPR', 'doCPR'); is('hold the c-spine', 'holdHead'); is('Let go and start compressions', 'stop', 'doCPR'); is('I’m going to do a jaw thrust'); is('Check his pulse', 'doPulse');
+  assert.deepEqual(heardOrders('Start compressions'), []);
+});

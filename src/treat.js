@@ -45,7 +45,7 @@ export const MEDS = {
 const BP = ['mi', 'stroke', 'tia'];
 /** What's in the bag this time. Always the same kinds of thing, so having it says nothing. */
 export function belongings(id, r) {
-  const own = { anaphylaxis: 'epi', asthma: 'inhaler', copd: 'inhaler', angina: 'nitro' }[id], has = { juice: 1 };
+  const own = { anaphylaxis: 'epi', asthma: 'inhaler', copd: 'inhaler', angina: 'nitro' }[id], has = r() < (/sugar/i.test(id) ? 1 : 0.28) ? { juice: 1 } : {};
   if (own && r() < 0.88) has[own] = 1; if (id === 'allergy' && r() < 0.4) has.epi = 1; if (id === 'mi' && r() < 0.3) has.nitro = 1; if (id === 'chlorine' && r() < 0.2) has.inhaler = 1; if (!own && r() < 0.07) has.inhaler = 1;
   if (BP.includes(id) || r() < 0.4) has.pills = r() < 0.5 ? 'RAMIPRIL 5 mg. One tablet every morning.' : 'ATORVASTATIN 20 mg. One tablet at bedtime.';
   return has;

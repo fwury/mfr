@@ -6,7 +6,7 @@ import { start, childTriage, TAG, ORDER, markMCI } from './mci.js';
 import { box, std, mesh, canvasTex } from './park.js';
 
 const V3 = THREE.Vector3, COLOR = { green: '#1f8a3f', yellow: '#e2b21c', red: '#c8261c', black: '#17191b' };
-const KEEP = ['pose', 'exposed', 'splints', 'slings', 'maskOn', 'covered', 'pads', 'prep', 'rolled', 'opa', 'npa', 'collar', 'binderAt', 'bandTimes', 'face', 'fluidKind', 'mouthUntil', 'touch', 'touchSet'];
+const KEEP = ['pose', 'exposed', 'splints', 'slings', 'maskOn', 'covered', 'pads', 'padAt', 'lifted', 'oxi', 'prep', 'rolled', 'opa', 'npa', 'collar', 'binderAt', 'bandTimes', 'face', 'fluidKind', 'mouthUntil', 'touch', 'touchSet'];
 /** A card on a loop of string. */
 function card(tag) {
   const t = canvasTex(128, 192, (g, w, h) => { g.fillStyle = '#f4f1e6'; g.fillRect(0, 0, w, h); g.fillStyle = COLOR[tag]; g.fillRect(0, h * 0.42, w, h * 0.58); g.fillStyle = tag === 'yellow' ? '#1b1b1b' : '#fff'; g.font = '700 25px Arial'; g.textAlign = 'center'; g.fillText(TAG[tag][0].toUpperCase().slice(0, 9), w / 2, h * 0.76); g.fillStyle = '#17191b'; g.font = '700 26px Arial'; g.fillText('TRIAGE', w / 2, h * 0.27); });
@@ -52,7 +52,7 @@ export function createMCI(G) {
   }
   /** One casualty nobody is looking at. */
   function idle(c, i, gdt, dt) {
-    const P = c.P, held = G.npcs.some((n) => n.job?.type === 'press' && n.job.cas === i && n.at) ? 0.85 : 0; push = G.npcs.find((n) => n.job?.task === 'cpr' && n.job.cas === i && n.at)?.job; tongue(c, i, gdt);
+    const P = c.P, held = G.npcs.some((n) => n.job?.type === 'press' && n.job.cas === i && n.at) ? 0.85 : 0, push = G.npcs.find((n) => n.job?.task === 'cpr' && n.job.cas === i && n.at)?.job; tongue(c, i, gdt);
     for (let left = gdt; left > 0; left -= 1) step(P, Math.min(1, left), { pressure: held, cpr: push?.q ?? 0 }); const s = signs(P); c.h.setSigns({ pale: s.pale, cyan: s.cyan, wet: s.wet, flush: s.flush });
     c.beat += (Math.max(0, P.rr) / 60) * gdt; const k = c.beat % 1; c.h.breath = P.rr > 0.5 ? Math.sin(Math.PI * Math.min(1, k / 0.8)) ** 1.3 * P.depth : 0; c.h.lidTarget = P.loc === 'A' && !P.arrest ? 0 : P.loc === 'V' ? 0.8 : 1; c.h.mouthOpen = 0; c.h.press = push?.depth ?? 0; c.h.woundR = P.wound ? 0.018 + 0.036 * P.wound.spread : 0;
     if (c.goal) stroll(c, dt); c.h.update(dt); c.blood?.update(P, c.h, G.world, { gdt, dt });

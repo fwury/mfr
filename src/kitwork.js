@@ -97,7 +97,7 @@ export function createGear(G) {
   function partnerBag() { if (S.face === 'bvm') return; const fed = T.tube === 'bvm'; clearFace(); bagOn(fed); }
   function bagOn(fed) { S.face = 'bvm'; S.maskOn = 'bvm'; G.patient.addToHead('mask', bagValveMask(), 'mouth', [0, 0.002, -0.017]); T.on = fed; sync(); if (fed && R.delivered(T)) log('oxygen', `Oxygen on: bag-valve-mask, ${T.flow} litres`, state()); }
   /** How good each breath is right now. partner: they're the one squeezing. */
-  const breathWorth = (partner) => R.breathIn({ mask: S.maskOn, open: !!(partner || getHold('airway') || getHold('cpr') || getHold('mask') || getHold('bvm')), aid: !!(S.opa || S.npa), helper: partner ? !!(getHold('airway') || getHold('head')) : helper() });
+  const breathWorth = (partner) => R.breathIn({ mask: S.maskOn, open: !!(partner || getHold('airway') || G.airwayHeld() || getHold('cpr') || getHold('mask') || getHold('bvm')), aid: !!(S.opa || S.npa), helper: partner ? !!(getHold('airway') || getHold('head')) : helper() });
 
   /* ---------- airways and suction ---------- */
   function gag(what) { const p = G.patient; p.flinch('neck'); S.mouthUntil = S.t + 1.2; sfx.gag(); if (loc() === 'A') setTimeout(() => G.patientSays(what === 'npa' ? 'Ow! No, get that out!' : 'Hhk! What are you doing?'), 500); }
@@ -151,19 +151,19 @@ export function createGear(G) {
       end() { if (!this.locked_) b.tight = Math.min(b.tight, 0.15); } });
   }
   const tagTime = (r) => choose('The strap has a tag', [['Write the time on it', 'item:tourniquet', () => task('Writing the time', 1, 4, 1, () => { S.bandTimes[r] = ui.time(S.t); sfx.write(); log('tourniquetTime', `Wrote ${ui.time(S.t)} on the tourniquet`, { region: r }); })], ['Leave it blank', 'item:tourniquet', () => {}]]);
-  function pressure(r) {
+  function pressure(r, p) {
     if (kind(r) === 'neck' || kind(r) === 'face') return no('It has to wrap all the way around, and it can’t here.');
-    G.tension('Pressure dressing', r, (t) => { const d = G.D(r), n = (d.layers = (d.layers ?? 0) + 1); d.pad = 'pressure'; d.wrap = 'pressure'; d.tension = t; spend('pressure'); sfx.tape(); G.patient.addPad('pad' + r + n, G.padPoint(r), { radius: 0.05, layer: n }); G.patient.addWrap('wrap' + r, r, { color: '#d9c7a0', layer: n }); log('dressing', `Placed a pressure dressing on the ${name(r)}`, { region: r }); log('bandage', `Wrapped the pressure dressing on the ${name(r)}`, { region: r, tight: G.ownChoke(r) }); if (t > 0.85 && G.alert()) setTimeout(() => G.patientSays('That’s really tight.'), 900); });
+    G.tension('Pressure dressing', r, (t) => { const d = G.D(r), n = (d.layers = (d.layers ?? 0) + 1); d.pad = 'pressure'; d.wrap = 'pressure'; d.tension = t; spend('pressure'); sfx.tape(); G.patient.addPad('pad' + r + n, G.padPoint(r, p), { radius: 0.05, layer: n }); G.patient.addWrap('wrap' + r, r, { color: '#d9c7a0', layer: n }); log('dressing', `Placed a pressure dressing on the ${name(r)}`, { region: r }); log('bandage', `Wrapped the pressure dressing on the ${name(r)}`, { region: r, tight: G.ownChoke(r) }); if (t > 0.85 && G.alert()) setTimeout(() => G.patientSays('That’s really tight.'), 900); });
   }
-  const PAD = { gauze4: [0.045, '#f7f5ee'], abdominal: [0.075, '#f3f1ea'], bandaid: [0.019, '#d9a679'] };
-  function pad(id, r) {
+  const PAD = { gauze4: [0.045, '#f7f5ee'], abdominal: [0.075, '#f3f1ea'], bandaid: [0.019, '#d9a679'], eyepad: [0.035, '#f4f1e8'] };
+  function pad(id, r, p) {
     task(id === 'bandaid' ? 'Sticking on a bandaid' : 'Placing the dressing', 1.1, 5, 1, () => {
       const d = G.D(r), small = id === 'bandaid'; if (small && !G.bare(r)) return no('There’s clothing in the way.'); const n = (d.layers = (d.layers ?? 0) + 1), wd = G.wounded(r); if (small && !(wd && G.P.wound.rate > 40)) { d.pad = 'bandaid'; d.wrap = 'bandaid'; d.tension = 0.5; } else if (!small || !d.pad) d.pad = id; if (small && wd && G.P.wound.rate > 40) no('It’s soaked straight away and slides off.');
-      if (!(small && wd && G.P.wound.rate > 40)) G.patient.addPad('pad' + r + n, G.padPoint(r), { radius: PAD[id][0], layer: n, color: PAD[id][1] }); spend(id); if (small) S.item = null; sfx.cloth(); log('dressing', `Placed ${{ bandaid: 'a bandaid', abdominal: 'an abdominal pad', gauze4: 'a 4 × 4 gauze' }[id]} on the ${name(r)}`, { region: r }); if (small && !wd) d.wrap = null;
+      if (!(small && wd && G.P.wound.rate > 40)) G.patient.addPad('pad' + r + n, G.padPoint(r, p), { radius: PAD[id][0], layer: n, color: PAD[id][1] }); spend(id); if (small) S.item = null; sfx.cloth(); log('dressing', `Placed ${{ bandaid: 'a bandaid', abdominal: 'an abdominal pad', gauze4: 'a 4 × 4 gauze', eyepad: 'an eye pad' }[id]} on the ${name(r)}`, { region: r }); if (small && !wd) d.wrap = null;
     });
   }
-  function eyepad(r) {
-    if (!FACE(r) && kind(r) !== 'head') return pad('gauze4', r); const near_ = G.player.x >= 0 ? 'left' : 'right';
+  function eyepad(r, p) {
+    if (!FACE(r) && kind(r) !== 'head') return pad('eyepad', r, p); const near_ = G.player.x >= 0 ? 'left' : 'right';
     const go = (sides) => () => task('Covering the eye', 1.2, 6, 1, () => { if (sides.length > count('eyepad')) return no('There’s only one left.'); for (const s of sides) { spend('eyepad'); const m = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12), new THREE.MeshStandardMaterial({ color: '#f4f1e8', roughness: 1 })); m.scale.set(0.026, 0.02, 0.007); m.rotation.y = s === 'left' ? 0.5 : -0.5; G.patient.addToHead('eye' + s, m, 'eyes', [s === 'left' ? 0.033 : -0.033, 0.002, -0.004]); } log('eyepad', `Covered ${sides.length > 1 ? 'both eyes' : `the ${sides[0]} eye`}`); });
     choose('Eye pad', [['Cover the near eye', 'item:eyepad', go([near_])], ['Cover the far eye', 'item:eyepad', go([near_ === 'left' ? 'right' : 'left'])], ['Cover both eyes', 'item:eyepad', go(['left', 'right'])]]);
   }
@@ -205,7 +205,18 @@ export function createGear(G) {
   function setAspirin(tablets, chewed, who) { S.item = null; log('aspirin', `${who ? `${who} gave` : 'Gave'} aspirin: ${tablets} × 80 mg, ${chewed ? 'chewed' : 'swallowed whole'}`, { tablets, chewed, right: R.aspirinRight({ tablets, chewed }), s: { ...G.snap() } }); if (loc() === 'A') G.patientSays(R.allergicTo(G.facts(), 'aspirin') ? 'Is that aspirin? I can’t have that!' : rand(['Okay. Yuck.', 'Mm. Tastes like orange.'])); else { sfx.gag(); if (loc() === 'V') { G.patient.lidHold = S.t + 1.5; say('Mmhh…', 'Patient'); } } }
 
   /* ---------- measuring ---------- */
-  function oxi(r) { if (kind(r) !== 'hand') return no('It clips onto a finger.'); S.item = null; task('Waiting for the reading', 2.4, 12, 1, () => { const o = oximeter(G.P); log('spo2', 'Used the oximeter'); say(o === null ? '-- %' : `${o} %   ♥ ${Math.round(G.P.hr)}`, 'O₂ monitor', '', 7000); }); }
+  /** Clipped on once, it stays on, and its reading stays on screen. */
+  function oxi(r) { if (kind(r) !== 'hand') return no('It clips onto a finger.'); S.item = null; task('Waiting for the reading', 2.4, 12, 1, () => { clip(r); log('spo2', 'Put the O₂ monitor on'); }); }
+  function clip(r) {
+    if (S.oxi) G.patient.remove('oxi'); S.oxi = r; const s = r.at(-1).toLowerCase(), b = G.patient.bone('index_03_' + s), g = new THREE.Group(), shell = new THREE.MeshStandardMaterial({ color: '#e9eef1', roughness: 0.4 }), blue = new THREE.MeshStandardMaterial({ color: '#2f6fb0', roughness: 0.5 });
+    const top = new THREE.Mesh(new THREE.CapsuleGeometry(0.0105, 0.026, 6, 14), shell), low = new THREE.Mesh(new THREE.CapsuleGeometry(0.0102, 0.024, 6, 14), blue); top.scale.z = low.scale.z = 0.62; top.position.z = 0.0062; low.position.z = -0.0062; const lcd = new THREE.Mesh(new THREE.PlaneGeometry(0.011, 0.016), new THREE.MeshBasicMaterial({ color: '#7ff0c8' })); lcd.position.z = 0.0131; g.add(top, low, lcd); for (const m of [top, low]) m.castShadow = true;
+    if (b) {
+      G.patient.group.updateMatrixWorld(true); const tip = G.patient.mark('nail' + r.at(-1)), y = tip.clone().sub(b.getWorldPosition(new V3())).normalize(), z = new V3(0, 1, 0).addScaledVector(y, -y.y).normalize(), x = y.clone().cross(z);
+      const held = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial()); held.frustumCulled = false; held.add(g); held.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)); held.position.copy(tip).addScaledVector(y, -0.008); G.scene.add(held); b.attach(held); G.patient.put('oxi', held);
+    }
+    G.monitor();
+  }
+  function oxiOff() { S.oxi = null; G.patient.remove('oxi'); S.item = 'oximeter'; log('spo2Off', 'Took the O₂ monitor off'); G.monitor(); }
   function cuff(r) { if (!/upperArm|forearm/.test(r)) return no('It wraps around the upper arm.'); S.item = null; choose('How will you take it?', [['Listen at the elbow with the stethoscope', 'item:stethoscope', () => near('upperArm' + r.at(-1), () => G.cuff('listen', r.at(-1)))], ['Feel the pulse at the wrist', 'item:cuff', () => near('upperArm' + r.at(-1), () => G.cuff('feel', r.at(-1)))]]); }
   function stethoscope(r, p) {
     if (!/chest|back/.test(r)) return no(/upperArm|forearm/.test(r) ? 'There’s no cuff on this arm yet.' : 'You can’t hear anything useful there.'); S.item = null; const at = p?.clone?.();
@@ -213,7 +224,7 @@ export function createGear(G) {
   }
 
   /* ---------- the way in ---------- */
-  const USE = { maskAdult: (r) => mask('maskAdult', r), maskChild: (r) => mask('maskChild', r), maskInfant: (r) => mask('maskInfant', r), bvm: (r) => (FACE(r) ? bvm() : no('It’s made to fit over the mouth and nose.')), opa, npa, suction, penlight, tourniquet, pressure, eyepad, collar, binder, cold: (r) => pack('cold', r), heat: (r) => pack('heat', r), naloxone, aspirin, oximeter: oxi, cuff, stethoscope, gauze4: (r) => pad('gauze4', r), abdominal: (r) => pad('abdominal', r), bandaid: (r) => pad('bandaid', r) };
+  const USE = { maskAdult: (r) => mask('maskAdult', r), maskChild: (r) => mask('maskChild', r), maskInfant: (r) => mask('maskInfant', r), bvm: (r) => (FACE(r) ? bvm() : no('It’s made to fit over the mouth and nose.')), opa, npa, suction, penlight, tourniquet, pressure, eyepad, collar, binder, cold: (r) => pack('cold', r), heat: (r) => pack('heat', r), naloxone, aspirin, oximeter: oxi, cuff, stethoscope, gauze4: (r, p) => pad('gauze4', r, p), abdominal: (r, p) => pad('abdominal', r, p), bandaid: (r, p) => pad('bandaid', r, p) };
   /** true if this item is one of these. */
   function use(id, r, p) { if (!USE[id]) return false; USE[id](r, p); return true; }
   /** The tank and what plugs into it are worked where they stand. */
@@ -250,5 +261,5 @@ export function createGear(G) {
     if (S.opa && loc() !== 'U') { pullOut('opa'); gag('opa'); } if (S.npa && loc() === 'A') { pullOut('npa'); gag('npa'); }
   }
   reset();
-  return { use, take, rows, reset, tick, openTank, breathWorth, partnerDid, bvm, partnerBag, get tank() { return T; }, clearFace, wear, sync };
+  return { clip, oxiOff, use, take, rows, reset, tick, openTank, breathWorth, partnerDid, bvm, partnerBag, get tank() { return T; }, clearFace, wear, sync };
 }

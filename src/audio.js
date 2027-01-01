@@ -139,7 +139,7 @@ export const sfx = {
   gag: () => { hiss(0.22, 0.16, 640, 2.2); tone(150, 85, 0.18, 0.09, 'sawtooth', 0.05); }, slurp: () => { for (let i = 0; i < 5; i++) hiss(0.05, 0.13, 500 + Math.random() * 700, 3, i * 0.05); }, suck: () => hiss(0.2, 0.05, 1500, 1.2), spray: () => hiss(0.14, 0.2, 5200, 1),
   horn: () => { for (const f of [392, 494]) tone(f, f, 0.7, 0.13, 'sawtooth'); }, crash: () => { hiss(0.5, 0.3, 2600, 1.5); hiss(0.25, 0.7, 260, 0.6, 0.45, 'lowpass'); tone(80, 30, 0.3, 0.7, 'triangle', 0.45); }, radio: () => { hiss(0.14, 0.12, 2300, 1.2); tone(1150, 1150, 0.06, 0.05, 'square', 0.15); }, drop: () => { hiss(0.16, 0.16, 300, 0.7, 0, 'lowpass'); hiss(0.1, 0.05, 2200, 1, 0.03); },
 };
-import { speak as claudeVoice, quiet } from './voice.js';
+import { speak as claudeVoice, quiet, browserVoice } from './voice.js';
 let voiceOn = false;
 export const setVoice = (v) => { voiceOn = v; if (!v) { quiet(); try { speechSynthesis.cancel(); } catch {} } };
 /** Claude's voices where the page has them, the browser's own otherwise. Resolves when the line has been heard, or could have been read. */
@@ -148,5 +148,5 @@ function aloud(text, pitch, who) {
   const read = () => new Promise((r) => setTimeout(r, Math.min(4500, 600 + text.length * 45))); // silent: allow time to read it
   if (!voiceOn) return read();
   const c = claudeVoice(text, who); if (c) return c.catch(read);
-  try { const u = new SpeechSynthesisUtterance(text.replace(/\(.*?\)/g, '')); u.pitch = pitch; u.rate = 1.04; u.volume = vol; speechSynthesis.speak(u); return Promise.race([new Promise((r) => { u.onend = u.onerror = r; }), new Promise((r) => setTimeout(r, 1500 + text.length * 90))]); } catch { return read(); }
+  try { const u = new SpeechSynthesisUtterance(text.replace(/\(.*?\)/g, '')); const b = who ? browserVoice(who, speechSynthesis.getVoices()) : { pitch, rate: 1.04 }; if (b.voice) u.voice = b.voice; u.pitch = b.pitch; u.rate = b.rate; u.volume = vol; speechSynthesis.speak(u); return Promise.race([new Promise((r) => { u.onend = u.onerror = r; }), new Promise((r) => setTimeout(r, 1500 + text.length * 90))]); } catch { return read(); }
 }

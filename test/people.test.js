@@ -1,0 +1,28 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { roll, maker } from '../src/situations.js';
+import { vary, dayOf, mannerOf } from '../src/manner.js';
+import { crowdFor, stopFilming, ringAt, asksRoom, asksNoFilm } from '../src/crowd.js';
+import { angryNow, seethe, soothe, tone, plan } from '../src/trouble.js';
+import { cast, castOf, browserVoice } from '../src/voice.js';
+
+const DAY = 'Do you know what day it is?';
+test('people answer differently, and the day they give is always the day it is', () => {
+  const heard = new Set(), days = new Set(); for (let s = 0; s < 400; s++) { const sit = { seed: s * 7 + 1, age: 40, condition: 'ankle' }, d = dayOf(sit, 'summer'), t = vary(sit, DAY, 'x', { base: false, season: 'summer' }); assert.ok(t.includes(d.day), `${t} should say ${d.day}`); assert.ok(/June|July|August/.test(d.month)); heard.add(t); days.add(d.day); } assert.ok(heard.size > 80, `${heard.size} different answers`); assert.equal(days.size, 7);
+  assert.equal(dayOf({ seed: 3, occasion: 'a rainy Saturday at the museum' }).day, 'Saturday');
+});
+test('asked twice, they notice, and the facts stay the same', () => { const sit = { seed: 12, age: 50, condition: 'mi' }, q = 'Do you have any allergies?', a = 'Penicillin. It gives me a rash.'; for (let i = 0; i < 40; i++) { sit.seed = i; assert.ok(vary(sit, q, a).includes('enicillin. It gives me a rash.')); const again = vary(sit, q, a, { said: 1 }); assert.ok(again.includes('enicillin') && again.length > a.length, again); } });
+test('a person keeps one manner for the whole call', () => { for (let s = 0; s < 50; s++) assert.equal(mannerOf({ seed: s }).kind, mannerOf({ seed: s }).kind); });
+test('the right words bring most aggressive people down, and the wrong ones make it worse', () => {
+  const a = angryNow('hostile', 0); seethe(a, 3, { gap: 2 }); const h = a.heat; soothe(a, 'sting'); assert.ok(a.heat > h);
+  const b = angryNow('hostile', 0); for (const t of ['I’m a first aider with St. John Ambulance, and I’m here to help them.', 'I can see you’re really upset. I would be too.', 'I’m just checking them over, and the ambulance is on its way.', 'Could you please stand over there where you can see them?']) { const k = tone(t); assert.ok(k.length && k[0] !== 'sting', t); soothe(b, k); } assert.equal(b.over, 'calm');
+  const c = angryNow('hostile', 0, true); for (const k of ['who', 'ack', 'why', 'room', 'ask']) soothe(c, k); assert.equal(c.over, null);
+  let n = 0, deaf = 0; for (let s = 0; s < 6000; s++) { const sit = roll({ seed: s * 3 + 1, difficulty: 'hard' }), g = sit.trouble?.angry; if (g?.temper === 'hostile') { n++; deaf += !!g.deaf; } } assert.ok(n > 40 && deaf / n > 0.06 && deaf / n < 0.32, `${deaf} of ${n}`);
+  for (const t of ['Calm down!', 'Back off or I’m calling the cops', 'Shut up', 'What’s your problem?']) assert.deepEqual(tone(t), ['sting'], t); assert.deepEqual(tone('Okay.'), []);
+});
+test('crowds and filming: how often, and what clears them', () => {
+  let g = 0, f = 0, k = 0; for (let s = 0; s < 3000; s++) { const sit = roll({ seed: s * 11 + 5, level: 'mfr' }), c = crowdFor(sit, maker(s), 2); g += c.gather > 0; f += c.moods.includes('film'); k++; if (sit.place === 'home') assert.ok(!c.gather && !c.moods.includes('film')); } assert.ok(g / k > 0.08 && g / k < 0.45, `gather ${g / k}`); assert.ok(f / k > 0.1 && f / k < 0.6, `film ${f / k}`);
+  for (const t of ['Everybody, step back please', 'Give us some room', 'Guys can you move back', 'Keep them back']) assert.ok(asksRoom(t), t); assert.ok(!asksRoom('I’m going to look at your back')); for (const t of ['Please stop filming', 'Put your phone away', 'No filming please', 'Don’t record this']) assert.ok(asksNoFilm(t), t); assert.ok(!asksNoFilm('Use your phone to call 911'));
+  const n = { mood: 'film' }; assert.ok(stopFilming(n, true).no); assert.ok(stopFilming(n, true).ok); assert.equal(stopFilming(n), null); const [x, z] = ringAt(1, 3, 1, { x: 1, z: 1 }); assert.ok(Math.hypot(x, z) > 4);
+});
+test('voices match the person', () => { cast('p', { sex: 'male', age: 30 }); cast('q', { sex: 'female', age: 30 }); const L = ['Microsoft Zira - English', 'Microsoft David - English', 'Google UK English Female', 'Google UK English Male', 'Samantha', 'Daniel'].map((name) => ({ name, lang: 'en-US' })); assert.match(browserVoice('p', L).voice.name, /David|English Male|Daniel/); assert.match(browserVoice('q', L).voice.name, /Zira|Female|Samantha/); assert.ok(browserVoice('p', []).pitch < 0.7 && browserVoice('q', []).pitch > 1.2); assert.equal(castOf('p').sex, 'male'); });

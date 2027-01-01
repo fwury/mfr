@@ -35,6 +35,8 @@ export const REASON = {
 };
 
 const MED = { aspirin: ['the aspirin', /aspirin|\basa\b/i], nitro: ['the nitroglycerin', /nitro/i], epi: ['the epinephrine', /epi/i], inhaler: ['the inhaler', /inhaler|puff|salbutamol|ventolin/i], naloxone: ['the naloxone', /naloxone|narcan/i] };
+/** Everything in the notebook, as one text. */
+export const noteText = (notes) => (typeof notes === 'string' ? notes : (notes ?? []).map((n) => [n.time, n.text].filter(Boolean).join(' ')).join('\n'));
 /**
  * The six rights for one medicine: person, medication, amount, route, time, documentation. Returns what was missed, or null if it wasn't given.
  * l: { first, all }, notes: the notebook. Amount and route come from how it was given.
@@ -48,7 +50,7 @@ export function sixRights(l, med, notes = []) {
     amount: med === 'aspirin' ? e.tablets === undefined || e.tablets === 2 : med === 'nitro' ? l.all('nitro').every((x, i, a) => !i || x.t - a[i - 1].t >= 285) : true,
     route: med === 'aspirin' ? e.chewed !== false : med === 'epi' ? e.good !== false : med === 'naloxone' ? e.ok !== false : true,
     time: !able || !/aspirin|nitro/.test(med) || by('doseQ'),
-    documentation: notes.some((n) => /\d/.test(n.time) && MED[med][1].test(n.text)),
+    documentation: MED[med][1].test(noteText(notes)),
   };
   return { name: MED[med][0], at: e.t, missing: Object.keys(R).filter((k) => !R[k]), of: 6 };
 }

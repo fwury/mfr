@@ -2,7 +2,7 @@
 // What the next step is comes from tutorial.js.
 import { pulsing, bleeding } from './birth.js';
 import { decides, smallChest } from './kids.js';
-import { inTheWay, padPlan } from './chest.js';
+import { inTheWay, padPlan, PAD_SPOTS } from './chest.js';
 import * as THREE from 'three';
 import { nextStep, PHASES } from './tutorial.js';
 import { aspirinOut, nitroOut } from './rights.js';
@@ -32,11 +32,11 @@ export function createGuide(G) {
       names: { partner: partner && G.nName(partner), bystander: free && G.nName(free), parent: others.find((n) => n.parent) && G.nName(others.find((n) => n.parent)) }, kid: sit.age < 18 ? { baby: sit.age < 1, young: !decides(sit.age), small: smallChest(sit.age), pads: S.pads.length ? S.padKind : smallChest(sit.age) && (S.level === 'mfr' || sit.childPads) ? 'child' : 'adult' } : null, helper: !!free && !free.job, coming: G.npcs.some((n) => /^(head|press)$/.test(n.job?.type) && !n.at), cuff: hold('cuff') && { mm: hold('cuff').mm, up: (hold('cuff').top = Math.max(hold('cuff').top ?? 0, hold('cuff').mm)) }, partner: partner?.at ? job?.task : null, partnerJob: job?.task ?? null, partnerGuard: job?.type === 'traffic', partnerHolds: /^(head|press)$/.test(job?.type), partnerBusy: !partner || !!job,
       loc: P.arrest ? 'U' : P.loc, lay: P.arrest || /[PU]/.test(P.loc), arrest: P.arrest, arrestAt: S.events.find((e) => e.s?.arrest)?.t, fit: P.fit > 0, block: P.block, large: isLarge(G.patient.person.look), rr: P.arrest ? 0 : P.rr, fluid: P.fluid ?? 0,
       wound: w && { rate: w.rate, region: w.region, object: w.object, at: w.at, pad: !!d?.pad, wrap: !!d?.wrap, found: G.bare(w.region) || felt(w.region) }, site, injury: sit.injury?.region ?? site, bareSite: !!site && G.bare(site), mute: !!sit.mute, bareChest: sit.age < 18 || G.bare('chest'),
-      splint: splint && { region: splint[0], ties: splint[1].ties }, splinted: !!splint, bag: S.bag, item: S.item, panel: S.panel, maskOn: !!S.maskOn,
+      splint: splint && { region: splint[0], ties: splint[1].ties }, splinted: !!splint, bag: S.bag, item: S.item, oxi: !!S.oxi, pressed: !!S.crowd?.in, filmer: (() => { const n = S.crowd?.filmed && G.npcs.find((x) => x.mood === 'film' && !x.job); return n && { id: n.id, name: G.nName(n) }; })(), panel: S.panel, maskOn: !!S.maskOn,
       onLeft: G.player.x >= 0, duty: S.duty, left: S.left, walked: S.walked, flat: G.flat(), tucked: S.pose === 'crumpled', onSide: /side|curled|recovery|prone|crumpled/.test(S.pose), hazards: G.world.hazards.filter((h) => h.on && h.kind !== 'blaze' && (h.kind !== 'fire' || h.control)), lanes: G.world.lanes.length > 0,
       call: S.call, calling: G.npcs.some((n) => n.job?.type === 'call' || n.job?.task === 'radio' || n.queue?.some((j) => j.task === 'radio')), aed: a && { on: a.on, state: a.state, pads: S.pads.length, prep: inTheWay(sit.chest, S.prep), plan: padPlan(sit.chest, { age: sit.age, child: (S.pads.length ? S.padKind : smallChest(sit.age) && (S.level === 'mfr' || sit.childPads) && 'child') === 'child' }) },
       head: !!hold('head'), looking: /head|face/.test(hold('look')?.region ?? '') || hold('look')?.what === 'mouth', lookingAt: hold('look')?.region, mouthView: hold('look')?.what === 'mouth', mask: !!hold('mask'), cpr: hold('cpr') && { n: hold('cpr').total }, blow: hold('blow') && { how: hold('blow').tech === 'blows' ? 'back' : hold('blow').tech, n: hold('blow').n }, bagging: !!(hold('mask') || hold('bvm')),
-      angry: S.angry && !S.angry.over && { id: S.angry.n.id, name: G.nName(S.angry.n), hostile: S.angry.temper === 'hostile', backed: S.angry.backed, police: S.angry.police }, lash: S.lash && !S.lash.done && { calm: S.lash.calm, hands: S.holds.some((h) => h.hands) },
+      angry: S.angry && !S.angry.over && { id: S.angry.n.id, name: G.nName(S.angry.n), hostile: S.angry.temper === 'hostile', heat: S.angry.heat, heard: S.angry.heard, backed: S.angry.backed, police: S.angry.police }, lash: S.lash && !S.lash.done && { calm: S.lash.calm, hands: S.holds.some((h) => h.hands) },
       trauma: isTrauma(sit), gone: gone(sit), look: lookAt(sit), oriented: oriented(S.events), out: { aspirin: aspirinOut(sit), nitro: nitroOut(sit) }, standing: S.pose === 'stand', lungs: G.lungsOn?.() && S.level === 'mfr', sized: S.sized === 'opa', capped: !!hold('cap')?.pressed && !hold('cap').down,
       wrist: G.inCar() ? 'L' : ['L', 'R'].sort((a, b) => hurt(a) - hurt(b) || (G.player.x >= 0 ? 1 : -1) * (a === 'L' ? -1 : 1))[0], nitroWait: sit.before?.n && !did('nitro') ? 300 - sit.before.ago * 60 - (S.t - (S.events.find((e) => e.id === 'arrived')?.t ?? S.t)) : 0,
       puffer: hold('puffer') && { steps: hold('puffer').steps, pressed: !!hold('puffer').pressed, n: hold('puffer').n }, also: (sit.also ?? []).map((x) => { const r = (x.wound ?? x.injury).region, D = P.dressings[r]; return { wound: x.wound && { rate: x.wound.rate }, kind: x.injury?.kind, region: r, pad: !!D?.pad, wrap: !!D?.wrap, found: G.bare(r) || felt(r), pressed: S.events.some((e) => /^(pressure|dressing)$/.test(e.id) && e.region === r), held: !!(S.splints[r] || S.slings[r.at(-1)] || S.events.some((e) => e.id === 'pad' && e.region === r)) }; }),
@@ -52,6 +52,7 @@ export function createGuide(G) {
     if (what === 'partner') return head(G.partner); if (what === 'parent') { const n = G.npcs.find((x) => x.parent); if (n) return head(n); } if (what === 'bystander') return head(G.npcs.find((n) => !n.partner && !n.job) ?? G.npcs.find((n) => !n.partner)); if (what === 'patient') return G.regionPos('chest').clone();
     const props = (f) => near(G.props.filter((p) => f(p) && p.group.visible).map((p) => p.group.getWorldPosition(new V3()).add(new V3(0, 0.12, 0)))); if (what === 'bag') return S.walked && !S.item ? props((p) => p.id === step?.kit) ?? props((p) => p.id === 'bag') : null;
     if (what === 'prop') return props((p) => p.id === id); if (what === 'control') return props((p) => p.id === 'control' && p.name === id);
+    if (what === 'pad') return G.patient.chartWorld(PAD_SPOTS.find(([n]) => n === id)[3]);
     if (what === 'spot' || what === 'area') {
       const key = what === 'area' ? areaKeys(id)[0] : id, [, k, s] = SPOTS[key] ? [0, key] : /^(.*)([LR])$/.exec(key) ?? [0, key], m = MIDDLE[k]; if (m) return G.patient.chartWorld([m[0] * (s === 'R' ? -1 : 1), m[1], m[2]]);
       return SPOTS[k] ? G.regionPos(LIMBS[k] + s) : null;
@@ -79,7 +80,7 @@ export function createGuide(G) {
   function keys(s) {
     const opts = ui.active ? [] : ui.keyed(G.opt?.rows ?? []), h = s.timer && G.getHold(s.timer[0]);
     if (h) { const n = Math.min(s.timer[1], Math.floor(h.secs)); return n >= s.timer[1] ? [['Esc', 'That’s long enough: let go', true]] : [[null, `${n} of ${s.timer[1]} seconds`, true], ['F', 'Hold to speed up time']]; }
-    const on = onIt(s); return s.how.map(([k, t, re]) => { if (k === 'Click' && felt(s)) return ['Click', `Tap “${S.touch === 'quick' ? 'Feel quickly' : 'Feel carefully'}”`, true, null, false, true]; const o = re && on && opts.find((r) => re.test(r[0])); return [o ? o[4] : k, t, !!o, o, re && !on]; });
+    const on = onIt(s); return s.how.map(([k, t, re]) => { if (k === 'Click' && felt(s)) return ['Click', `Tap “${S.touch === 'quick' ? 'Feel quickly' : 'Feel carefully'}”`, true, null, false, true]; const o = re && on && opts.find((r) => re.test(r[0])); return [k === '5' && S.item && !tap.on ? 'Click' : o ? o[4] : k, t, !!o, o, re && !on]; });
   }
   function draw() {
     const el = $('guide'); if (!step) { el.hidden = true; shown = ''; document.body.classList.remove('guiding'); return; } document.body.classList.toggle('guiding', !ui.active);
