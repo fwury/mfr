@@ -132,3 +132,14 @@ Everything here goes in `P.seen` and is drawn by `patient.setSeen(P.seen, MARKS)
 ## Who owns what
 - **Graphics chat:** `src/body.js`, `src/models.js`, `src/world.js`, `src/places.js`, `src/toronto/`, `src/render.js`, the viewers and `assets/`.
 - **Main chat:** everything else, including `src/sim.js`, `src/game.js`, the marking, the tutorial and the live link.
+
+## How helpers and bystanders move (`src/motion.js`)
+
+Nothing is played back from a recording: each frame it is worked out from where the feet stand and what the hands are on. Feet plant and step, the hips carry the weight, the back bends only as far as the hands need, the arms reach with natural elbows, and the head and eyes go to what they are looking at. It is used for bystanders, partners and paramedics, never the patient.
+
+- **Ask for an action** with `h.act = { kind, at, at2, side, mood, t }` every frame, or `null` for ordinary idle life (weight shifting, arms changing, glances). `at` and `at2` are places in the scene; `t` is seconds since it began. An unknown kind is treated as `null`. Optional extras: `beat` (0 to 1, how far a compression or a bag squeeze has gone), `face` and `chest` (where to look now and then).
+- **Standing:** wave, beckon, phone, film, panic, worry, lean, argue, threaten, calmed, shoo, point, carry, radio, crossed, talk. **Kneeling:** holdHead, press, cpr, bag, seal, pulse, watchChest, cuff, clip, pupils, mask, airway, collar, binder, pads, dress, jaw, tilt, roll, comfort. A kneeling kind is done standing if `at` is higher than about 0.7 m.
+- **Walking and running need no action.** They come from how `h.pos` moves, so a planted foot does not slide. `walk` and `run` are accepted and mean the same as `null`. Phone, film, radio, panic, argue and carry go on with the arms while walking.
+- **The old fixed poses still work.** If `h.act` is null and `h.over` or `h.grip` is set, they play as before.
+- Changes take about 0.4 s, getting down or up just under a second, and no arm turns faster than a real one. With reduced motion the swaying, pacing and waving are made much smaller.
+- It costs about 0.1 ms for each person each frame. `test/motion.test.js` checks jumps, reach, locked elbows, the wave's shoulder and elbow, and sliding feet.
