@@ -531,9 +531,17 @@ def vest():
         S_ = np.zeros_like(V); np.add.at(S_, E[:, 0], V[E[:, 1]]); Q = V * .4 + S_ / W * .6; Q[rim] = V[rim]; V = Q + N * np.maximum(0, .023 - ((Q - O) * N).sum(1))[:, None]
     a = np.arctan2(V[:, 0], V[:, 2] - .03) / (2 * np.pi) + .5
     return V, np.column_stack([np.clip(V[:, 0] / .5 + .5, 0, 1) * .5 + np.where(N[:, 2] > 0, 0, .5), (V[:, 1] - .9) / .55]), T
+PADS = [(.085, 1.285, .11), (.135, 1.14, .07)]  # where defibrillator pads go (PAD_SPOTS in src/chest.js): bare skin
+def bra_body(x, y, z):
+    """How far inside a soft full bra, without its straps, a place on the trunk is, in metres: a full front, and a narrow band under the arms and across the back that passes above the lower pad. The backing painted on the skin follows the same numbers."""
+    x = np.abs(x); front = np.clip((z - .060) / .05, 0, 1); front = front * front * (3 - 2 * front); deep = np.clip((z - .098) / .030, 0, 1); deep = deep * deep * (3 - 2 * deep)
+    top = 1.262 - .024 * front; low = np.maximum(1.203 - .104 * deep, 1.099 + .034 * np.clip((x - .055) / .040, 0, 2) ** 2); h = np.minimum(np.minimum(top - y, y - low), .178 - x)
+    for q in PADS[1:]:
+        at = canon[((canon[:NB] - q) ** 2).sum(1).argmin()]; d = np.sqrt((x - at[0]) ** 2 + (y - at[1]) ** 2 + (z - at[2]) ** 2) - .060; k = .012; f = np.clip(.5 - .5 * (h - d) / k, 0, 1); h = d * (1 - f) + h * f - k * f * (1 - f)
+    return h
 def bra_edge(x, y, z):
-    """How far inside a soft full bra a place on the trunk is, in metres: a wide band, higher in the middle of each side, and a strap over each shoulder. The same numbers hold the backing painted on the skin."""
-    x = np.abs(x); line = 1.262 + .020 * np.exp(-((x - .078) / .030) ** 2) - .012 * np.exp(-(x / .030) ** 2) * (z > 0); body = np.minimum(np.minimum(line - y, y - 1.099), .178 - x); strap = np.minimum(.0125 - np.abs(x - .076), np.minimum(y - 1.2, 1.47 - y)); k = .010; h = np.clip(.5 + .5 * (body - strap) / k, 0, 1); return strap * (1 - h) + body * h + k * h * (1 - h)
+    """The same with a strap over each shoulder."""
+    body = bra_body(x, y, z); strap = np.minimum(.0125 - np.abs(np.abs(x) - .076), np.minimum(y - 1.2, 1.47 - y)); k = .010; h = np.clip(.5 + .5 * (body - strap) / k, 0, 1); return strap * (1 - h) + body * h + k * h * (1 - h)
 def brief_edge(leg):
     return lambda x, y, z: np.minimum(np.minimum(.962 - y, y - leg), .235 - np.abs(x))
 WEAR = {'f': [('soft_bra', bra_edge), ('briefs', brief_edge(.775))], 'm': [('boxers', brief_edge(.715))]}
@@ -620,7 +628,7 @@ def skin(args):
     side = st(.050, .062, np.nan_to_num(x)) * st(.005, .03, Z); w = np.maximum(st(-.045, -.012, Y - line), side * st(1.505, 1.535, Y)) * (1 - st(.105, .122, Z) * (Y < 1.60)) * (1 - ((x > .080) & (Y < 1.585) & (Z < .045) & (Z > -.01))) * (Y > 1.42); w = np.asarray(Image.fromarray((np.nan_to_num(w) * 255).astype('uint8')).filter(ImageFilter.GaussianBlur(10))).astype(float)[..., None] / 255
     brow = (Y > 1.585) & (Y < 1.612) & (Z > .125) & (x < .035); tone = np.median(a[brow], 0); low = np.asarray(Image.fromarray(np.clip(a, 0, 255).astype('uint8')).filter(ImageFilter.GaussianBlur(14))).astype(float); a = a * (1 - w) + w * tone * (1 + .3 * np.clip(a / np.maximum(low, 8) - 1, -.5, .5))
     u = np.zeros(x.shape, bool)  # a backing in the garment's own colour, well inside the real underwear (WEAR): nobody is ever bare, even if it failed to load
-    for _, edge in WEAR[sex]: u |= np.nan_to_num(edge(np.nan_to_num(cn[..., 0]), y, z), nan=-1) > .006
+    for id_, edge in WEAR[sex]: edge = bra_body if id_ == 'soft_bra' else edge; u |= np.nan_to_num(edge(np.nan_to_num(cn[..., 0]), y, z), nan=-1) > .006
     col = {'f': [[34, 36, 42], [30, 52, 58], [38, 48, 78]], 'm': [[34, 38, 46], [44, 48, 54], [34, 48, 72]]}[sex][sum(map(ord, id)) % 3]
     n = np.random.default_rng(3).normal(0, 3.5, (2048, 2048, 1))
     a[u] = (np.array(col) + n)[u]
