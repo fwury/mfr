@@ -24,6 +24,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - uses: actions/cache@v4 # the people's voices, which are too big to keep in the repository
+        with:
+          path: .cache/voices
+          key: voices-${{ hashFiles('tools/voices.json') }}
       - run: node build.js
       - uses: actions/upload-pages-artifact@v3
         with:

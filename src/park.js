@@ -1,6 +1,7 @@
 // The park: photographed sky and light, scanned paving, grass, trees and street furniture, plus the props.
 // Drop-in for world.js, except that loadPark() must finish before buildWorld() is called.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
@@ -224,6 +225,14 @@ function zip(pts, closed, m = std('#1b1d1c', { roughness: 0.6 })) {
 }
 const crossTex = (bg) => canvasTex(128, 128, (g, s) => { g.fillStyle = bg; g.fillRect(0, 0, s, s); g.fillStyle = '#f6f5ef'; g.beginPath(); g.roundRect(48, 18, 32, 92, 3); g.roundRect(18, 48, 92, 32, 3); g.fill(); g.setLineDash([4, 3]); g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 1.5; g.strokeRect(5, 5, s - 10, s - 10); });
 
+/** Join the still parts of something carried by what they're made of, so that it's a handful of things to draw, and let only its bigger parts throw a shadow. keep: parts that move or light up, left as they are. */
+function tidy(g, keep = []) {
+  const bins = new Map(), inv = new THREE.Matrix4(); g.updateMatrixWorld(true); inv.copy(g.matrixWorld).invert(); const skip = new Set(); keep.forEach((k) => k.traverse((o) => skip.add(o)));
+  g.traverse((o) => { if (!o.isMesh || skip.has(o)) return; if (o.isInstancedMesh) { o.castShadow = false; return; } const a = o.geometry.attributes, key = o.material.uuid + !!a.uv; if (!bins.has(key)) bins.set(key, []); bins.get(key).push(o); });
+  for (const list of bins.values()) { const big = list.some((o) => { o.geometry.computeBoundingSphere(); return o.geometry.boundingSphere.radius > 0.07; }); if (list.length < 2) { list[0].castShadow = big; continue; }
+    const q = list.map((o) => { const x = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); for (const k of Object.keys(x.attributes)) if (!/^(position|normal|uv)$/.test(k)) x.deleteAttribute(k); return x.applyMatrix4(o.matrixWorld).applyMatrix4(inv); }), m = new THREE.Mesh(mergeGeometries(q), list[0].material); m.castShadow = big; m.receiveShadow = true; q.forEach((x) => x.dispose()); list.forEach((o) => { o.geometry.dispose(); o.removeFromParent(); }); g.add(m); }
+  for (const k of keep) if (k.children.length > 2) tidy(k); return g;
+}
 export function firstAidBag() {
   const g = new THREE.Group(), nylon = cloth('#17633a'), web = cloth('#1c211f', { roughness: 0.75 }), pipe = std('#10241a', { roughness: 0.7 }), shine = std('#d9ddd6', { roughness: 0.28, metalness: 0.35 }), buckle = plastic('#161918');
   g.add(mesh(shell(0.42, 0.194, 0.25, 0.04, 0.01), nylon, 0, 0.099, 0));
@@ -246,7 +255,7 @@ export function firstAidBag() {
   for (const x of [-0.165, 0.165]) lid.add(fabricBox(0.032, 0.052, 0.257, 0.008, web, x, 0.0275, 0.125));
   lid.add(tube([new V3(-0.075, 0.05, 0.175), new V3(-0.06, 0.066, 0.182), new V3(0, 0.074, 0.187), new V3(0.06, 0.066, 0.182), new V3(0.075, 0.05, 0.175)], 0.0085, web, false, 30));
   const mz = new THREE.Mesh(new THREE.PlaneGeometry(0.35, 0.18).rotateX(Math.PI / 2), cloth('#263a31', { side: THREE.DoubleSide })); mz.position.set(0, -0.0005, 0.125); lid.add(mz);
-  g.add(lid); g.userData.lid = lid; return g;
+  g.add(lid); g.userData.lid = lid; return tidy(g, [lid]);
 }
 
 export function aedUnit() {
@@ -264,7 +273,7 @@ export function aedUnit() {
   const lab = canvasTex(256, 96, (c, w, h) => { c.fillStyle = '#f3f3ee'; c.fillRect(0, 0, w, h); c.fillStyle = '#0d7a43'; c.fillRect(0, 0, 84, h); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(42, 78); c.bezierCurveTo(-4, 46, 12, 10, 42, 32); c.bezierCurveTo(72, 10, 88, 46, 42, 78); c.fill(); c.fillStyle = '#16211c'; c.font = '700 64px Arial, sans-serif'; c.textBaseline = 'middle'; c.fillText('AED', 104, 52); });
   g.add(mesh(new THREE.PlaneGeometry(0.105, 0.039), std('#ffffff', { map: lab, roughness: 0.45 }), 0, 0.053, 0.1115));
   g.add(tube([new V3(-0.062, 0.062, -0.106), new V3(-0.058, 0.07, -0.142), new V3(0, 0.073, -0.153), new V3(0.058, 0.07, -0.142), new V3(0.062, 0.062, -0.106)], 0.0095, rubber, false, 40));
-  g.userData = { screen, btn }; return g;
+  g.userData = { screen, btn }; return tidy(g, [screen, btn]);
 }
 
 export function jacket() {
@@ -310,7 +319,7 @@ export function kitBag(k) {
   g.add(mesh(new THREE.PlaneGeometry(0.17, 0.0425), std('#ffffff', { map: st, roughness: 0.6 }), 0, h * 0.56, d / 2 + 0.0095));
   if (ox) { const y = 0.105, m = std('#c3c9cb', { metalness: 0.85, roughness: 0.32 }), brass = std('#b98f3a', { metalness: 0.9, roughness: 0.3 }); // the neck of the cylinder sticks out of one end; white shoulders mean oxygen in Canada
     const r = (o, x) => { o.rotation.z = -Math.PI / 2; o.position.set(x, y, 0); g.add(o); }; r(mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.06, 32), m), w / 2 + 0.012); r(mesh(new THREE.SphereGeometry(0.052, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), plastic('#f4f4f0')), w / 2 + 0.041); r(mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.05, 20), brass), w / 2 + 0.105); g.add(mesh(new THREE.CylinderGeometry(0.021, 0.021, 0.016, 24), std('#22272a', { roughness: 0.5 }), w / 2 + 0.115, y + 0.026, 0)); }
-  return g;
+  return tidy(g);
 }
 export function trolleyBag() {
   const g = new THREE.Group(), red = cloth('#a3231b'), web = cloth('#1a1c1d'), shine = std('#dfe3dc', { roughness: 0.25, metalness: 0.4 });
