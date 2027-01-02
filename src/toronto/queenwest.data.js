@@ -1,7 +1,7 @@
-// A block of Queen Street West: streetcar tracks, brick storefronts, and the painted lane behind them. The shops are made up.
+// A block of Queen Street West: streetcar tracks, brick storefronts, and the painted lane behind them. The shops: see stores.js.
 const s = (d, tags, act, seat) => ({ d, tags: tags.split(' '), act, seat });
 export const place = {
-  name: 'Queen Street West', lanes: { hazard: 'traffic', spots: ['road'] }, event: ['a street festival with the road closed'], daily: ['an ordinary day on Queen West'], where: 'on Queen Street West, outside Magpie Books, by the streetcar stop', aed: 'there is one in the pharmacy, just past the shelter', aedSay: 'The pharmacy has one. I’ll run.',
+  name: 'Queen Street West', lanes: { hazard: 'traffic', spots: ['road'] }, event: ['a street festival with the road closed'], daily: ['an ordinary day on Queen West'], where: 'on Queen Street West, outside the bookshop, by the streetcar stop', aed: 'there is one in the pharmacy, just past the shelter', aedSay: 'The pharmacy has one. I’ll run.',
   times: ['morning', 'day', 'evening', 'night'], weathers: ['clear', 'cloudy', 'rain'], hazards: ['traffic'], spots: {
     road: s('lying or sitting on the road beside the streetcar tracks, in front of a stopped streetcar', 'road', 'I was crossing to the streetcar.'),
     sidewalk: s('on the sidewalk outside the bookshop', 'walk fall heat dog', 'I was looking in the shop windows.'),

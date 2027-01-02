@@ -1,4 +1,4 @@
-// The Village: a main street of bars, cafés and small shops with rainbow crosswalks, on parade day and on ordinary evenings. The shops are made up.
+// The Village: a main street of bars, cafés and small shops with rainbow crosswalks, on parade day and on ordinary evenings. The shops: see stores.js.
 const s = (d, tags, act, seat) => ({ d, tags: tags.split(' '), act, seat });
 export const place = {
   name: 'The Village', event: ['the Pride parade', 'a Pride weekend street fair'], daily: ['an ordinary evening in the Village', 'a quiet weekend in the Village'], where: 'in the Village, on Church Street, by the rainbow crosswalks', aed: 'there is one beside the door of the community centre, across the little park', aedSay: 'The community centre has one. I’ll run.',

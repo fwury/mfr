@@ -1,4 +1,4 @@
-// BIG on Bloor: a west-end arts festival, with the street closed to cars, painted from curb to curb and hung with umbrellas. The shops and the art are made up.
+// BIG on Bloor: a west-end arts festival, with the street closed to cars, painted from curb to curb and hung with umbrellas. The shops: see stores.js. The art is made up.
 const s = (d, tags, act, seat) => ({ d, tags: tags.split(' '), act, seat });
 export const place = {
   name: 'Bloor Street West', season: 'summer', lanes: { hazard: 'traffic', spots: ['mural'] }, event: ['the BIG on Bloor festival'], daily: ['an ordinary day on Bloor Street West'], where: 'on Bloor Street West near Dufferin, by the big mural of the heron', aed: 'there is one in the community space beside the mural', aedSay: 'The community space has one. I’ll run.',

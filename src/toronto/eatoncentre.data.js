@@ -1,4 +1,4 @@
-// The Eaton Centre: a street of shops under a long arched glass roof, with galleries up both sides, a fountain, and a flock of geese hanging in the air. The shops, brands and signs are all made up, and the geese are our own design.
+// The Eaton Centre: a street of shops under a long arched glass roof, with galleries up both sides, a fountain, and a flock of geese hanging in the air. The shops are real names in plain lettering, without logos, and the geese are our own design.
 const s = (d, tags, act, seat) => ({ d, tags: tags.split(' '), act, seat });
 export const place = {
   name: 'Eaton Centre', event: ['the holiday season at the Eaton Centre', 'Boxing Day at the Eaton Centre'], daily: ['a day of shopping at the Eaton Centre', 'a rainy Saturday at the Eaton Centre'], where: 'at the Eaton Centre, on the ground level of the galleria', aed: 'there is one on the wall by the street doors', aedSay: 'There’s one by the street doors. I’ll run.',

@@ -17,7 +17,7 @@ Optional fields of `place`:
 | `helpers: 1` | Room for only one bystander near the patient (default 2) |
 | `group: 'Toronto'` | Set for you: the heading it's listed under |
 
-Real shops, brands, team names and transit logos are left out or made up. Buildings and public squares are recognizable by their shape.
+The shops on the streets are mostly real ones, by name only, with signs after photographs where we had any: `stores.js`. No logos. Brands, team names and transit logos are left out or made up. Buildings and public squares are recognizable by their shape.
 
 `build` can also return:
 
@@ -45,6 +45,8 @@ Real shops, brands, team names and transit logos are left out or made up. Buildi
 | `../fittings.js` | indoor things, as `P.…` from kit.js: `counter`, `plank`, `bleachers`, `prep`, `stove`, `fridge`, `hood`, `clock`, `exit`, `extinguisher`, `radiator`, `duct`, `pipe`, `notices`, `poster`, `trophies`, `hooks`, `kickboards`, `startBlock`, `skates`, `kitbag`, `resurfacer`, `iceMap`, `generator`, `hay` (round), `bale` (square), `tractor` |
 | `../market.js` | `tent`, `stall`, `table`, `curtain`, `festoon`, `feather`, `snowman` |
 | `parts-downtown.js` | `Dress` (materials, painted signs, soft shadows, `many` for repeats), `street` furniture, `streetTrees`, `block` (towers), `cnTower`, `litter`, `stain` |
+| `signs.js` | `shopSign`, `lookFor`, `line`, `loadLetters`: lettering and where a sign hangs |
+| `stores.js` | `STORES`, `dressed`: real shops and how their signs look. After adding Chinese, Greek, Hindi or Tamil text, run `tools/build-fonts.py` again |
 | `parts-street.js` | `shopfront`, `shopWindow`, `streetcar`, `foodTruck`, `mural`, `bill`, `parasol` |
 | `parts-halls.js` | `Shell` (indoor surfaces, lamps, signs, posters), `F` (station furniture), `moulding`, `chamfer` |
 
