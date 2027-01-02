@@ -9,7 +9,7 @@ Everything here is made by `tools/build_people.py` from MakeHuman community work
 - Extra garments, hair, beards and glasses, as named in their files: MRT, MakeHuman team, Rehman Polanski
 - Threads and leather seen close up (`weave_a.jpg`, `weave_b.jpg`, made by `tools/weaves.py`): scans from Poly Haven, CC0. Cotton jersey, denim, terlenka and knitted fleece by colormass and Rico Cilliers, brown leather by Rob Tuytel: https://polyhaven.com/a/cotton_jersey https://polyhaven.com/a/denim_fabric_04 https://polyhaven.com/a/terlenka https://polyhaven.com/a/knitted_fleece https://polyhaven.com/a/brown_leather
 - The relief of the skin in `weave_b.jpg`: made by the same tool, CC0
-- Headscarf, turban, kippah, hard hat, scarf and the repeating cloth pictures: modelled here by the build tool, CC0
+- Underwear, headscarf, turban, kippah, hard hat, scarf and the repeating cloth pictures: modelled here by the build tool, CC0
 
 Changed here: underwear is painted onto every skin, logos and the red cross emblem are removed from clothes, and textures are resized.
 

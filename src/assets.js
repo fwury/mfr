@@ -29,7 +29,7 @@ const loadTex = (f, color = true) => once(tex, f, () => loader.loadAsync(base + 
 export async function loadLibrary(url, onProgress = () => {}) {
   base = url; let n = 0; const step = (p) => p.then((v) => (onProgress(++n / 7), v));
   man = await step((await fetch(base + 'people.json')).json());
-  await Promise.all([step(loadBin('base', man.base.dir)), step(loadBin('targets', man.targets.dir)), ...['weave_a.jpg', 'weave_b.jpg'].map((f) => loadTex(f, false)), ...['eyes', 'teeth', 'eyelashes'].map((i) => step(loadItem(i)))]);
+  await Promise.all([step(loadBin('base', man.base.dir)), step(loadBin('targets', man.targets.dir)), ...['weave_a.jpg', 'weave_b.jpg'].map((f) => loadTex(f, false)), ...['soft_bra', 'briefs', 'boxers'].map(loadItem), ...['eyes', 'teeth', 'eyelashes'].map((i) => step(loadItem(i)))]);
   await loadLight(); onProgress(1);
 }
 let light = null;
