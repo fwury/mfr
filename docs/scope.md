@@ -173,8 +173,8 @@ Why oxygen is here and blood pressure comes later: the [Ontario BLS standards](h
 - Embedded object in the eye, and extruded eyeball: no pressure on the eye, moist dressing for an extruded eye
 - Evisceration: moist dressing, loosely bandaged with two broad bandages; never push organs back
 - Thermal burn: cool with water, remove jewellery, loose non-adherent dressing, watch for hypothermia
-- Chemical, electrical and inhalation burns **(MFR)**
-- Nosebleed, knocked-out tooth, ear bleeding **(MFR)**
+- Chemical, electrical and inhalation burns (the guide’s simple care at SFA too: user’s ruling, January 2027)
+- Nosebleed, knocked-out tooth, ear bleeding (the guide’s simple care at SFA too: user’s ruling, January 2027)
 - Amputation and care of the part **(MFR)**
 - Crush injury **(MFR)**
 
@@ -217,9 +217,9 @@ General: support, check CSM, immobilize in the position found, recheck CSM. Rest
 - Hypothermia: passive **and** active warming, gentle handling
 - Frostbite: passive warming, remove restrictive items, dry dressings; don't thaw if it may refreeze
 - Heat illness: passive and active cooling, fluids only if conscious and not vomiting
-- Poisoning: swallowed, inhaled, absorbed, injected **(MFR)**
+- Poisoning: swallowed, inhaled, absorbed, injected (the guide’s simple care at SFA too: user’s ruling, January 2027)
 - Fainting **(MFR)**
-- Bites and stings **(MFR)**
+- Bites and stings (the guide’s simple care at SFA too: user’s ruling, January 2027)
 - Abdominal pain **(MFR)**
 - Pediatric illness, including febrile seizure and croup **(MFR)**
 - Panic attack, after considering a cardiac cause **(MFR)**

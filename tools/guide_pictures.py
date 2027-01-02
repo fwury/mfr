@@ -2,7 +2,7 @@
 import base64, glob, io, json, os, re, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
-pdf, out = sys.argv[1:3]; want = json.load(open(out + 'want.json')); tmp = tempfile.mkdtemp()
+pdf, out, to = sys.argv[1:4]; want = json.load(open(out + 'want.json')); tmp = tempfile.mkdtemp()
 
 def page(n):
     rows = [l.split() for l in subprocess.run(['pdfimages', '-list', '-f', n, '-l', n, pdf], capture_output=True, text=True).stdout.split('\n')[2:] if l.strip()]
@@ -18,11 +18,11 @@ def whole(n): f = f'{tmp}/r{n}'; subprocess.run(['pdftoppm', '-r', '220', '-f', 
 
 names = sorted({n for v in want.values() for n in v}); nums = lambda k: sorted({re.match(r'[pr](\d+)', n)[1] for n in names if n[0] == k})
 with ThreadPoolExecutor(3) as ex: P = dict(ex.map(page, nums('p'))); R = dict(ex.map(whole, nums('r')))
-os.makedirs(out + 'packs', exist_ok=True)
-for f in glob.glob(out + 'packs/*.json'): os.remove(f)
+os.makedirs(to, exist_ok=True)
+for f in glob.glob(to + '*.json'): os.remove(f)
 def one(n):
     m = re.match(r'([pr])(\d+)(?:-(\d+))?(?:@(.+))?$', n); im = P[m[2]][int(m[3]) - 1] if m[1] == 'p' else R[m[2]]
     if m[4]: l, t, r, b = map(float, m[4].split(',')); w, h = im.size; im = im.crop((round(l * w), round(t * h), round(r * w), round(b * h)))
     im = im.copy(); im.thumbnail((1000, 1000)); s = io.BytesIO(); im.save(s, 'WEBP', quality=86); return 'data:image/webp;base64,' + base64.b64encode(s.getvalue()).decode()
 for k, v in want.items():
-    d = {n: one(n) for n in v}; json.dump(d, open(f'{out}packs/{k}.json', 'w')); print(k, len(d), 'pictures', round(sum(map(len, d.values())) / 1e6, 2), 'MB')
+    d = {n: one(n) for n in v}; json.dump(d, open(f'{to}{k}.json', 'w')); print(k, len(d), 'pictures', round(sum(map(len, d.values())) / 1e6, 2), 'MB')

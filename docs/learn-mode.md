@@ -1,10 +1,10 @@
 # Learn mode
 
-Lessons beside the case log, one for each topic, each with a Standard First Aid and a Medical First Responder version.
+Lessons in the Learn tab, one for each topic, each with a Standard First Aid and a Medical First Responder version.
 
 ## How it works
 
-- The case log splits each group into topics. Each topic has a **Learn** button and lists the calls it covers.
+- The Learn tab (once called the case log) splits each group into topics. Each topic has a **Learn** button and lists the calls it covers.
 - The lesson opens at the scope set in the settings, or the one last used for it. Changing the scope changes the pages, the quizzes, the kit and the practice calls. Progress is kept for each scope.
 - A topic has one to five parts. A part is two to four short pages, then five questions. Four right passes it.
 - Every answer is explained, with its source. Parts and quizzes can be opened and redone in any order, at any time.
@@ -20,7 +20,12 @@ Lessons beside the case log, one for each topic, each with a Standard First Aid 
 
 ## Pictures
 
-They come from the guide only, and belong to St. John Ambulance, so they aren't in this repository or on the public site: the lessons there are text only. `node tools/guide-pictures.mjs` cuts them out of the official PDF into `.cache/guide/packs`, and `node build.js` includes them if they're there (`NOGUIDE=1` leaves them out).
+They come from the guide only. Two things stay wherever they're shown:
+
+- the credit, in exactly these words: "Lesson pictures © St. John Ambulance (https://sja.ca)."
+- the "Practice only, and unofficial" notice.
+
+`node tools/guide-pictures.mjs` cuts them out of the official PDF into `assets/guide`, one pack for each lesson file. Run it again after changing a picture in a lesson. Without that folder the lessons are text only.
 
 ## In the code
 
