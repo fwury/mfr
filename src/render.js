@@ -6,10 +6,10 @@ import { LIT } from './light.js';
    pixels: the most that are drawn, whatever the screen. msaa: edge samples. ao: [directions, steps, steps towards the light] of contact shading and small shadows, at half size.
    still: the shadow map for the place, drawn once. live: the one for people and cars, redrawn every `every` frames. mirror: steps for reflections of what's on screen. */
 export const PRESETS = {
-  low: { name: 'Low', note: 'for older laptops', ratio: 0.8, msaa: 4, still: 0, live: 0, every: 1, ao: null, bloom: 0, post: false },
-  medium: { name: 'Medium', pixels: 1.3e6, ratio: 1, msaa: 2, still: 2048, live: 1024, every: 2, ao: [1, 4, 6], bloom: 0, post: true },
-  high: { name: 'High', pixels: 2.1e6, ratio: 1.5, msaa: 4, still: 4096, live: 2048, every: 1, ao: [2, 4, 9], bloom: 4, post: true, mirror: 20 },
-  ultra: { name: 'Ultra', note: 'for a gaming computer', pixels: 5e6, ratio: 2, msaa: 4, still: 4096, live: 4096, every: 1, ao: [3, 6, 14], bloom: 5, post: true, mirror: 36 },
+  low: { name: 'Low', note: 'The smoothest, for everyday laptops. No shadows.', pixels: 1.1e6, ratio: 0.8, msaa: 2, still: 0, live: 0, every: 1, ao: null, bloom: 0, post: false },
+  medium: { name: 'Medium', note: 'For newer laptops.', pixels: 1.3e6, ratio: 1, msaa: 2, still: 2048, live: 1024, every: 2, ao: [1, 4, 6], bloom: 0, post: true },
+  high: { name: 'High', note: 'Best with a separate graphics card.', pixels: 2.1e6, ratio: 1.5, msaa: 4, still: 4096, live: 2048, every: 1, ao: [2, 4, 9], bloom: 4, post: true, mirror: 20 },
+  ultra: { name: 'Ultra', note: 'For a gaming computer.', pixels: 5e6, ratio: 2, msaa: 4, still: 4096, live: 4096, every: 1, ao: [3, 6, 14], bloom: 5, post: true, mirror: 36 },
 };
 const DOWN = { ultra: 'high', high: 'medium', medium: 'low' };
 export const REACH = { live: 12, still: 34 }; // metres each shadow map covers, each way from the patient
@@ -116,15 +116,25 @@ void main() {
 /** How a place is graded. Kept gentle: skin colour has to stay readable. */
 export const GRADE = { shade: [1, 1, 1], light: [1, 1, 1], sat: 1, con: 0.11, vig: 0.2, bloom: 0.5, exposure: 1, contact: 0.85 };
 
-/** What the player chose last time. Read before the settings are, because smoothing has to be decided when drawing starts. */
-export function savedQuality() { try { const q = JSON.parse(localStorage.getItem('onscene.settings') ?? '{}').quality; return PRESETS[q] ? q : first(); } catch { return first(); } }
-/** Phones and tablets start on Medium; the player can still choose anything. */
-const first = () => (globalThis.matchMedia?.('(pointer: coarse)').matches ? 'medium' : 'high');
+/** What the player chose last time, or 'auto'. s: the saved settings. Before there was an Automatic, the usual preset was saved as if it had been chosen. */
+export const choiceOf = (s, touch = coarse()) => (!PRESETS[s?.quality] || (!s.byHand && s.quality === (touch ? 'medium' : 'high')) ? 'auto' : s.quality);
+/** The preset to start with. Read before the settings are, because smoothing has to be decided when drawing starts. */
+export function savedQuality() { let s = null; try { s = JSON.parse(localStorage.getItem('onscene.settings') ?? '{}'); } catch {} const q = choiceOf(s); return q === 'auto' ? automatic() : q; }
+const coarse = () => !!globalThis.matchMedia?.('(pointer: coarse)').matches, KEPT = 'onscene.graphics';
+/** Where Automatic starts for a graphics chip, by the name the browser gives it. It's only a start: if drawing turns out slow, pace() goes lower and that's remembered. */
+export function startFor(chip = '', { touch = false, cores = 8, memory = 8 } = {}) {
+  if (/swiftshader|llvmpipe|softpipe|basic render|software/i.test(chip) || cores <= 2 || memory <= 2) return 'low'; if (touch) return 'medium';
+  if (/intel/i.test(chip) && !/\barc\b.*\b[ab]\d{3}/i.test(chip)) return /iris|arc|xe\b/i.test(chip) ? 'medium' : 'low';
+  if (/radeon/i.test(chip) && !/\b(rx|pro)\b/i.test(chip)) return 'medium'; if (/geforce (mx\d*|\d{3}m)\b|adreno|mali|microsoft/i.test(chip)) return 'medium'; return 'high';
+}
+/** The chip's name, asked of a small canvas that's thrown away. */
+function chipName() { try { const g = document.createElement('canvas').getContext('webgl2', { powerPreference: 'high-performance' }), x = g.getExtension('WEBGL_debug_renderer_info'), n = String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER)); g.getExtension('WEBGL_lose_context')?.loseContext(); return n; } catch { return ''; } }
+const automatic = () => { try { const q = localStorage.getItem(KEPT); if (PRESETS[q]) return q; } catch {} return startFor(chipName(), { touch: coarse(), cores: navigator.hardwareConcurrency, memory: navigator.deviceMemory }); };
 
 export function createView(canvas, saved) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: saved === 'low', powerPreference: 'high-performance' }), smooth = renderer.getContext().getContextAttributes()?.antialias;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.info.autoReset = false;
-  let name = PRESETS[saved] ? saved : 'high', P = PRESETS[name], chosen = false, sharp = 1, slow = 0, frame = 0, main = null, ao = [], mips = [], world = null, read = 0, copy = null, seen = null; const meter = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
+  let name = PRESETS[saved] ? saved : 'high', P = PRESETS[name], chosen = true, warm = 0, sharp = 1, slow = 0, frame = 0, main = null, ao = [], mips = [], world = null, read = 0, copy = null, seen = null; const meter = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), room = new THREE.Scene(); quad.frustumCulled = false; room.add(quad); room.matrixWorldAutoUpdate = false;
   const pass = (fragmentShader, uniforms, o = {}) => new THREE.ShaderMaterial({ vertexShader: QUAD_V, fragmentShader, uniforms: Object.fromEntries(Object.entries(uniforms).map(([k, v]) => [k, { value: v }])), depthTest: false, depthWrite: false, toneMapped: false, ...o });
   const V2 = () => new THREE.Vector2(), view = new THREE.Vector4(), M = {
@@ -146,7 +156,7 @@ export function createView(canvas, saved) {
   }
   let was = ''; const sunAt = new THREE.Vector3(), sunTo = new THREE.Vector3();
   function resize() {
-    const w = innerWidth, h = innerHeight, key = [w, h, devicePixelRatio, name, sharp].join(); if (key === was) return; was = key; const r = name === 'low' ? P.ratio : Math.min(devicePixelRatio, P.ratio, Math.sqrt(P.pixels / Math.max(1, w * h)));
+    const w = innerWidth, h = innerHeight, key = [w, h, devicePixelRatio, name, sharp].join(); if (key === was) return; was = key; const r = Math.min(name === 'low' ? P.ratio : Math.min(devicePixelRatio, P.ratio), Math.sqrt(P.pixels / Math.max(1, w * h)));
     renderer.setPixelRatio(r * sharp); renderer.setSize(w, h, false); build();
   }
   /** Fit the shadows of a place to the preset. */
@@ -181,13 +191,16 @@ export function createView(canvas, saved) {
   }
   return {
     renderer, draw, resize, get name() { return name; }, get preset() { return P; },
-    /** Choose a preset. byHand: the player picked it, so it's never changed for them. */
-    set(q, byHand) { name = PRESETS[q] ? q : 'high'; P = PRESETS[name]; chosen ||= !!byHand; sharp = 1; slow = 0; if (world) shadows(world); resize(); },
-    /** Quietly draw less if the computer can't keep up for several seconds: first softer, then the next preset down. */
+    /** Choose a preset, which is then never changed for the player, or 'auto'. again: forget what was learned about this computer and start over. */
+    set(q, again) { chosen = q !== 'auto'; if (!chosen && again) try { localStorage.removeItem(KEPT); } catch {} name = chosen ? (PRESETS[q] ? q : 'high') : again ? automatic() : name; P = PRESETS[name]; sharp = 1; slow = warm = 0; if (world) shadows(world); resize(); },
+    /** Automatic only: draw less if the computer can't keep up. d: seconds since the last frame. Returns the new preset when it goes down one. Far too slow goes straight to Low. */
     pace(d) {
-      if (chosen || document.hidden || d > 0.5) return; slow = Math.max(0, slow + (d > 0.034 ? d : -d)); if (slow < 4) return; slow = 0;
-      if (name === 'low') { if (sharp > 0.86) { sharp = 0.86; resize(); } return; } if (sharp > 0.85) { sharp = 0.8; return resize(); }
-      name = DOWN[name]; P = PRESETS[name]; sharp = 1; if (world) shadows(world); resize();
+      if (chosen || document.hidden || d > 1) return null; if ((warm += d) < 3) return null; // the first moments in a place are always uneven
+      slow = Math.max(0, slow + (d > 0.038 ? d : -d * 2)); if (slow < (d > 0.1 ? 1.5 : 3)) return null; slow = 0;
+      if (name === 'low') { if (sharp > 0.75) { sharp -= 0.13; resize(); } return null; }
+      name = d > 0.075 ? 'low' : DOWN[name]; P = PRESETS[name]; sharp = 1; warm = 1; if (world) shadows(world); resize(); try { localStorage.setItem(KEPT, name); } catch {} return name;
     },
+    /** A new place was just built, so its first moments don't count. */
+    settle() { slow = warm = 0; },
   };
 }

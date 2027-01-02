@@ -49,6 +49,8 @@ By itself that version uses no AI: talking works with the browser’s own microp
 - `src/body.js`, `src/people.js`, `src/assets.js`: the 3D bodies, who they are, and loading
 - `src/situations.js`: the places, conditions and positions, the random call generator, and what Claude is asked for
 - `src/debrief.js`: what each condition needs, the marking sheet, critical errors and handover marking
+- `src/scans.js`, `tools/build-models.mjs`, `tools/models.json`: the scanned vehicles and street objects, and how they're made small enough to download
+- `src/render.js`: how the picture is drawn, and the Low to Ultra presets. Automatic starts from the graphics chip's name and goes lower if drawing is slow
 - `src/gear.js`, `src/kitwork.js`, `src/models.js`: the MFR equipment: its rules, using it by hand, and how it looks on the patient
 - `src/partner.js`: the MFR kits, and what your partner can do and say
 - `src/world.js`: puts a place together around the patient: light, weather, crowds, traffic, hazards and collisions
