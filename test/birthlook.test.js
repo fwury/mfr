@@ -11,7 +11,7 @@ test('pregnancy rounds the abdomen and carries marks and clothes with it, and ne
 });
 test('the sheet covers everything from the ribs down but the arms, whichever way they lie', async () => {
   for (const [yaw, low] of [[0, false], [2.1, true]]) { const h = await build({ pregnant: 1 }, 30, 'birth', yaw); h.update(0.001); const s = drapeSheet(h, { low }), p = new THREE.Vector3(), rc = new THREE.Raycaster(), up = new THREE.Vector3(0, 1, 0); s.mesh.updateMatrixWorld(true); let seen = 0, n = 0;
-    for (const m of [h.skin, ...h.cloth]) { const r = m.geometry.attributes.aRest; for (let i = 0; i < r.count; i += 13) { if (r.getY(i) > 1.07 || (Math.abs(r.getX(i)) > 0.2 && r.getY(i) > 0.7)) continue; h.skinned(m, i, p); n++; rc.set(p, up); if (!rc.intersectObject(s.mesh).length) seen++; } }
+    for (const m of [h.skin, ...h.cloth]) { const r = m.geometry.attributes.aRest; for (let i = 0; i < r.count; i += 7) { if (r.getY(i) > 1.07 || (Math.abs(r.getX(i)) > 0.2 && r.getY(i) > 0.7)) continue; h.skinned(m, i, p); n++; rc.set(p, up); if (!rc.intersectObject(s.mesh).length) seen++; } }
     assert.ok(n > 500); assert.equal(seen, 0, `${seen} of ${n} points show, turned ${yaw}`); s.dispose(); h.dispose(); }
 });
 test('a newborn is a face in a closed bundle: there is no body in it', async () => {
