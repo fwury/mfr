@@ -22,10 +22,15 @@ Before it: black, "Press any key" (browsers allow no sound before that). Skip is
 - Voices are recorded ahead from the game's own open-source voices (tools/opening/voices), in one small file. They can't be told how to say a line, so each was picked from many takes. If a place looks weak, cut it rather than keep it.
 
 ## Progress
-- [ ] Player, body movement, skip, hand-over
-- [ ] Voices and sound
-- [ ] Each place
-- [ ] In the game: settings, button, credits
+- [x] Player, body movement, skip, hand-over
+- [x] Voices and sound
+- [x] Each place
+- [x] In the game: settings, button, credits (take in the newest claude/tender-archimedes-l2fy8l again before the last test)
 - [ ] Tested on Low, Medium and High, laptop and phone, skip at any moment
 - [ ] One round of revisions
 - [ ] Then pass after pass to make it more cinematic (asked for by the user): it must never feel like a screen recording of a game. First aider counts compressions out loud, as loud as the camera is near; depth of field, motion, light, sound, small details
+
+## How it's made
+- `src/opening-script.js` the shared timeline; `src/opening-film.js` the places, people and camera; `src/opening.js` the player and how people move; `src/opening-lens.js` focus, motion blur and grain (not on Low); `src/opening-start.js` the start screen and the soundtrack's clock; `src/opening-loud.js` written by the sound mixer.
+- Time standing still is nearly without colour. The first compression brings the colour back.
+- After changing a line or a time: `node tools/opening/voices.mjs <takes>`, then `node tools/opening/sound.mjs <takes> <recordings> assets/opening/sound.mp3`. The chosen takes are in `tools/opening/picked.json`.
