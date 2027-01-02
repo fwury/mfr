@@ -23,7 +23,7 @@ export function createHaul(G) {
   const mine = () => S.haul, at = (id) => G.props.find((p) => p.post === id), here = (id) => S.kit.has(id) || S.gear.has(id) || !!S.evac?.got[id] || (id === 'aed' && !!S.aed);
   const gone = (id) => here(id) || mine().includes(id), coming = (id) => G.partner?.job?.item === id || !!G.partner?.queue.some((j) => j.item === id);
   const post = () => { const w = G.world, p = S.duty && w?.packs; return p && { x: p.x - w.shift.x, z: p.z - w.shift.z, sx: w.start.x - w.shift.x, sz: w.start.z - w.shift.z }; }, wall = () => G.props.find((p) => p.wall);
-  const away = () => Math.hypot(player.x, player.z) > 4.5, near = () => { const p = post(); return !!p && away() && Math.min(Math.hypot(player.x - p.x, player.z - p.z), Math.hypot(player.x - p.sx, player.z - p.sz)) < 2.6; };
+  const near = () => { const p = post(), d = p ? Math.min(Math.hypot(player.x - p.x, player.z - p.z), Math.hypot(player.x - p.sx, player.z - p.sz)) : 9; return d < 2.6 && d < Math.hypot(player.x, player.z) - 1; }; // in a small flat the post is only a few steps from them
 
   /** A new call: nothing in your hands, and everything back in its place. */
   function reset() { clear(); S.haul = []; S.gear = new Set(); box = null; }

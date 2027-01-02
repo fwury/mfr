@@ -57,10 +57,10 @@ let DOT; const dot = () => (DOT ??= (() => { const c = document.createElement('c
 
 /* ---------- people in the distance: pictures taken of real bodies ---------- */
 export const CAST = ['stand', 'watch', 'stand', 'cheer', 'walk', 'walk', 'run', 'run', 'watch', 'stand', 'walk', 'cheer', 'sit', 'sit', 'sit', 'sit', 'sit', 'sit'], N = 18, CW = 192, CH = 384, WIDE = 1.15, TALL = 2.3;
-let atlas = null;
+let atlas = null, shot = null;
 /** How high the ground is at a point of a place: the land itself, or whatever is built on it. */
 const floorAt = (d, b, x, z) => { let y = d.ground ? d.ground(x, z) : 0; for (const h of b.heights) { const dx = x - h.x, dz = z - h.z, X = dx * Math.cos(h.yaw) - dz * Math.sin(h.yaw), Z = dx * Math.sin(h.yaw) + dz * Math.cos(h.yaw); if (Math.abs(X) > h.hw || Math.abs(Z) > h.hd) continue; y = Math.max(y, Array.isArray(h.h) ? h.h[0] + (h.h[1] - h.h[0]) * (h.along === 'x' ? (X / h.hw + 1) / 2 : (Z / h.hd + 1) / 2) : h.h); } return y; };
-/** Photograph a dozen people from three sides. Done once, in the background; the crowd appears when it's ready. */
+/** Photograph a dozen people from three sides, in the background; the crowd appears when it's ready. */
 export async function shootCrowd(renderer, people) {
   const sc = new THREE.Scene(), cam = new THREE.OrthographicCamera(-WIDE / 2, WIDE / 2, TALL, 0, 0.1, 20), rt = new THREE.WebGLRenderTarget(CW * N, CH * 3, { type: THREE.HalfFloatType, samples: 4 }); sc.environment = surround(renderer, null, 0).texture; sc.environmentIntensity = 0.8; const l = new THREE.DirectionalLight('#fff', 1.6); l.position.set(1, 3, 3); sc.add(l);
   rt.texture.generateMipmaps = true; rt.texture.minFilter = THREE.LinearMipmapLinearFilter; const clear = renderer.getClearColor(new THREE.Color()), alpha = renderer.getClearAlpha(), auto = renderer.autoClear;
@@ -74,8 +74,10 @@ export async function shootCrowd(renderer, people) {
     [0.25, PI / 2, PI].forEach((a, r) => { cam.position.set(Math.sin(a) * 6, 0, Math.cos(a) * 6); cam.lookAt(0, 0, 0); rt.viewport.set(i * CW, r * CH, CW, CH); rt.scissor.set(i * CW, r * CH, CW, CH); rt.scissorTest = true; renderer.setRenderTarget(rt); renderer.setClearColor(0x808080, 0); renderer.autoClear = true; renderer.render(sc, cam); });
     renderer.setRenderTarget(null); h.dispose(); await new Promise((r) => setTimeout(r, 30));
   }
-  renderer.setClearColor(clear, alpha); renderer.autoClear = auto; atlas = rt.texture; return atlas;
+  renderer.setClearColor(clear, alpha); renderer.autoClear = auto; shot?.dispose(); shot = rt; atlas = rt.texture; return atlas;
 }
+/** Nobody in the distance until there are new pictures. */
+export const noCrowd = () => { atlas = null; };
 class Crowd {
   constructor(group, list, tint) {
     const n = list.length; this.list = list; this.uv = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); const g = new THREE.PlaneGeometry(WIDE, TALL).translate(0, TALL / 2, 0); g.setAttribute('aUv', this.uv); g.setAttribute('aDye', new THREE.InstancedBufferAttribute(Float32Array.from(list, (p) => ((p.ph * 0.61803 * 7) % 1) * 2 * PI), 1));

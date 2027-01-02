@@ -408,7 +408,7 @@ Off by default. Turn it on from the start screen: **Tutorial: show me each step*
 
 ## Carrying someone out to the paramedics
 On some responder calls the ambulance can't reach you (`src/evac.js` for the rules, `src/evacplay.js` for the doing, `src/evacgear.js` for the models). After the 911 call your partner passes on the message, and the stretcher waits 9 to 19 metres back the way you came.
-- **Fetching:** the KED, the long board and the stair chair are at the first aid post. They aren't in the kit you carry. Tell your partner which one to get: choosing is part of the test
+- **Fetching:** the KED, the long board and the stair chair are at the first aid post. They aren't in the kit you carry. Get one yourself or send your partner: choosing is part of the test
 - **Long board**, for a possible spinal injury: collar on with the head held, circulation and movement checked, log roll, click the board to slide it in, straps in any order you like, then check again. The body is strapped before the head (Canadian Red Cross skills checklist)
 - **KED**, for someone in a car seat: middle, bottom, legs, head, top (the maker's manual). Then out onto the long board, because a KED isn't for carrying
 - **Stair chair**, for someone alert who shouldn't walk and has no spinal injury: heart attack, angina, asthma, COPD, broken lower leg
