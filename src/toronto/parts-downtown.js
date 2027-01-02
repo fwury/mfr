@@ -77,7 +77,7 @@ export class Dress {
       return m;
     }
     if (PLAIN[k]) { const m = new THREE.MeshStandardMaterial({ vertexColors: true, ...PLAIN[k] }); return this.real && !this.low && /^(matte|gloss|metal)$/.test(k) ? worn(m, k === 'matte' ? 0.45 : 0.3) : m; }
-    if (k === 'room') return roomGlass({ glow: this.night ? 1.5 : this.dusk ? 1 : 0.42 });
+    if (k === 'room') return roomGlass({ glow: this.night ? 0.85 : this.dusk ? 0.7 : 0.42 });
     if (k === 'glow') return new THREE.MeshBasicMaterial({ vertexColors: true });
     if (k === 'signs') return new THREE.MeshStandardMaterial({ map: this.signs.t, vertexColors: true, roughness: 0.55, alphaTest: 0.5, side: THREE.DoubleSide, ...(glow && { emissive: '#ffffff', emissiveMap: this.signs.t, emissiveIntensity: glow * 0.32 }) });
     if (k === 'shops') return new THREE.MeshStandardMaterial({ map: this.shops.t, vertexColors: true, roughness: 0.09, metalness: 0.12, ...(glow ? { emissive: '#ffffff', emissiveMap: this.shops.t, emissiveIntensity: glow * 1.1 } : { emissive: '#ffffff', emissiveMap: this.shops.t, emissiveIntensity: 0.12 }) });
