@@ -1,13 +1,13 @@
 // A big city zoo in summer. x runs along the main path. North of it (z-) are the polar bears, behind glass and a pool, and the giraffes and zebras, across a dry moat; south are the snack hut, a climbing area and the flamingos.
 import * as THREE from 'three';
-import { parts as P, water, CANVAS } from '../kit.js';
+import { parts as P, water, CANVAS, real } from '../kit.js';
 import { canvasTex } from '../park.js';
-import { conifers, tallGrass, stones, terrain, farHills, scatter, soften } from '../nature.js';
+import { conifers, tallGrass, stones, terrain, farHills, scatter, soften, wild, bushy } from '../nature.js';
 import { dice } from './parts-downtown.js';
 import { ss, mix, levelled, drawn, ribbon, joined, bushes, leafy, board } from './highpark.js';
 
 const PI = Math.PI, V3 = THREE.Vector3, { sin, cos, abs, min, max, hypot, floor, exp, sqrt } = Math;
-export const needs = ['concrete', 'gravel', 'plaster', 'sand'];
+export const needs = wild(['plaster'], ['lawn', 'path', 'gravel:1k', 'sand:1k', 'timber:1k']);
 const kept = new Map(), once = (k, f) => { if (!kept.has(k)) kept.set(k, f()); return kept.get(k); };
 
 /* ---------- animals: limbs and bodies melted together into one smooth skin ---------- */
@@ -61,7 +61,7 @@ const SPOTS = { path: [4.6, -2.5, 1.4], glass: [-17.2, -4.4, 0.3], net: [-14.6, 
 function ledges(b, list, H) { for (const [x, z, w, h, d, a, c = '#b9b2a6'] of list) { const g = new THREE.BoxGeometry(1, 1, 1, 7, 5, 7), p = g.attributes.position, v = new V3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).multiplyScalar(2); const m = max(abs(v.x), abs(v.y), abs(v.z)), l = v.length() || 1, k = mix(1, (m / l) * 1.25, 0.5), n = 1 + 0.05 * sin(v.x * 2.6 + x * 3) * cos(v.z * 3 + z) + 0.035 * sin(v.y * 4 + v.x * 2 + x); p.setXYZ(i, v.x * k * n * w / 2, v.y * k * (v.y > 0 ? 1 : n) * h / 2 + 0.05 * sin(v.x * 9) * h * 0.1, v.z * k * n * d / 2); } b.put(soften(g.toNonIndexed()), c, x, H(x, z) + h / 2 - 0.25, z, { ry: a, tex: 'concrete', k: 0.3 }); } }
 const panel = (key, title, lines, draw) => (c, w, h) => { c.fillStyle = '#f4efe0'; c.fillRect(0, 0, w, h); c.fillStyle = '#2f5a4a'; c.fillRect(0, 0, w, h * 0.24); c.fillStyle = '#f8eccb'; c.font = `800 ${h * 0.15}px Archivo, Arial`; c.textBaseline = 'middle'; c.fillText(title, w * 0.05, h * 0.13); c.fillStyle = '#d9a02f'; c.fillRect(0, h * 0.24, w, h * 0.03); draw(c, w, h); c.fillStyle = '#4a4a44'; for (let i = 0; i < lines; i++) c.fillRect(w * 0.56, h * (0.38 + i * 0.085), w * (0.36 - (i % 3) * 0.05), h * 0.03); };
 
-export function build(b, v) {
+export function build(b, v) { real(b, 'grass', 'gravel', 'concrete', 'sand', 'wood');
   const r = b.rnd, low = b.low, H = drawn(b, land, W, D, NX, NZ), on = (x, z, a, f) => b.at(x, z, a, f, H(x, z)), pick = (a) => a[floor(r() * a.length)], dim = v.dim, clock = { value: 0 }, box = (x0, x1, z0, z1) => b.solid(x1 - x0, z1 - z0, (x0 + x1) / 2, (z0 + z1) / 2);
   terrain(b, 'grass', W, D, land, { nx: NX, nz: NZ, color: '#dde2b4' });
   /* paths and squares */

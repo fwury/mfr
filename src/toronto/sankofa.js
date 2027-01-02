@@ -2,14 +2,14 @@
 // The square is a raised granite floor with steps to the west and south and a slope up from Dundas. Sizes are drawn in a little so that the screens fit the view. Every advert and film is made up.
 import * as THREE from 'three';
 import { parts as P } from '../kit.js';
-import { Dress, needs as fetches, street, streetTrees, litter, stain, block, cnTower, join, fit, dice, canvas } from './parts-downtown.js';
+import { Dress, needs as fetches, STREET, STREET_SURFACES, street, streetTrees, litter, stain, block, cnTower, join, fit, dice, canvas } from './parts-downtown.js';
 import { shopfront, streetcar, foodTruck } from './parts-street.js';
 import { fence, booth, cable } from './village.js';
 import { base } from './nuitblanche.js';
 
 const PI = Math.PI, Y = 0.14, H = 0.62, YC = -32, DC = -26.4, R = 6; // sidewalk height, the square's height, the middle of Yonge and of Dundas, half a street
 const X0 = -21, X1 = 31, Z0 = -14, Z1 = 17, WF = -43.4, NF = -37.6, SF = 30.4, EF = 37; // the square's edges, then the building fronts to the west, north, south and east
-export const needs = fetches([], ['walk', 'road', 'formed', 'slabs', 'brick', 'stone']);
+export const needs = fetches([], ['slabs'], [...STREET_SURFACES, 'limestone'], ['willow'], ['aircon']);
 
 /** Road, sidewalk, steps, slope or square: how high the floor is. */
 function ground(x, z) {
@@ -75,7 +75,7 @@ function stage(D, show, film) {
 }
 
 export function build(b, v, scene, { quality } = {}) {
-  const D = new Dress(b, v, { quality }), r = b.rnd, dim = D.night || D.dusk, show = v.event, film = /film/.test(v.occasion ?? ''), uT = { value: 0 }, moving = []; D.own = {}; D.material = (k) => { const m = Dress.prototype.material.call(D, k); if (k === 'formed') m.color.multiplyScalar(1.25); return m; };
+  const D = new Dress(b, v, { quality, real: STREET }), r = b.rnd, dim = D.night || D.dusk, show = v.event, film = /film/.test(v.occasion ?? ''), uT = { value: 0 }, moving = []; D.own = {}; D.material = (k) => { const m = Dress.prototype.material.call(D, k); if (k === 'formed') m.color.multiplyScalar(1.25); return m; };
   // streets with tracks along Dundas, sidewalks, the big crossing
   D.floor('road', 240, R * 2, 0, DC, { y: 0 }); for (const [a, c] of [[-150, DC - R], [DC + R, 150]]) D.floor('road', R * 2, c - a, YC, (a + c) / 2, { y: 0 }); D.floor('road', 74, 6, 5, 24, { y: 0 }); for (const z of [-165, 165]) D.floor('road', 700, 260, 0, z, { y: -0.12, k: 0.05, bright: 1.3 }); const walk = (x0, x1, z0, z1, c = '#ebe7dd') => { D.floor('walk', x1 - x0, z1 - z0, (x0 + x1) / 2, (z0 + z1) / 2, { y: Y, color: c }); for (const [w, d, x, z] of [[x1 - x0, 0.2, (x0 + x1) / 2, z0 + 0.1], [x1 - x0, 0.2, (x0 + x1) / 2, z1 - 0.1], [0.2, z1 - z0, x0 + 0.1, (z0 + z1) / 2], [0.2, z1 - z0, x1 - 0.1, (z0 + z1) / 2]]) D.box('formed', w, Y + 0.02, d, '#c9c6bd', x, -0.012, z); }; walk(YC + R, 110, DC + R, 21); walk(-110, YC - R, NF - 2, DC - R); walk(YC + R, 110, NF - 2, DC - R); walk(-60, YC - R, DC + R, 110); walk(YC + R, 110, 27, SF + 2);
   for (const s of [-1, 1]) { const z = DC + s * 1.65; D.floor('walk', 240, 2.5, 0, z, { y: 0.004, color: '#c4c0b8' }); for (const q of [-1, 1]) { D.box('metal', 240, 0.014, 0.07, '#a9adb0', 0, 0.002, z + q * 0.7475); D.box('matte', 240, 0.006, 0.05, '#17181a', 0, 0.004, z + q * 0.69); } } const stripe = (x, z, w, d, a = 0) => D.box('matte', w, 0.006, d, '#ece9e0', x, 0.011, z, { ry: a }); for (const s of [-1, 1]) { for (let i = 0; i < 12; i++) { stripe(YC - R + 0.6 + i * 0.98, DC + s * (R - 0.1 + 1.6), 0.5, 3); stripe(YC + s * (R - 0.1 + 1.6), DC - R + 0.6 + i * 0.98, 3, 0.5); } const a = s * PI / 4; for (let i = -7; i <= 7; i++) { const t = i * 0.98; if (s < 0 && Math.abs(t) < 1.8) continue; stripe(YC + Math.sin(a) * t, DC + Math.cos(a) * t, 3, 0.5, a); } } for (let z = 0; z < 80; z += 7) stripe(YC, z, 0.12, 2.8); for (let x = -16; x < 70; x += 7) for (const s of [-1, 1]) stripe(x, DC + s * 3.5, 2.6, 0.1);

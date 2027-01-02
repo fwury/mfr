@@ -15,6 +15,12 @@ All scans are by [Poly Haven](https://polyhaven.com), licence CC0. Prepared by `
 | lawn | leafy_grass |
 | cherry | sakura_bark |
 | willow | bark_willow_02 |
+| leaves | forest_leaves_02 |
+| snow | snow_02 |
+| sand | playground_sand |
+| timber | wood_planks_grey |
+| boards | wood_floor |
+| plaster | painted_plaster_wall |
 | canvas | rough_linen |
 | gravel | gravel_floor_02 |
 

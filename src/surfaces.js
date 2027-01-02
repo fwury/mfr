@@ -11,18 +11,18 @@ import * as THREE from 'three';
 import { openPack, loadTexture } from './textures.js';
 import { savedQuality } from './render.js';
 
-const SET = { asphalt: 'street', sidewalk: 'street', brick: 'street', paintedbrick: 'street', concrete: 'street', grunge: 'street', deck: 'street', blocks: 'hall', limestone: 'hall', floor: 'hall', lawn: 'nature', path: 'nature', cherry: 'bark', willow: 'bark', canvas: 'camp', gravel: 'camp' };
+const SET = { asphalt: 'street', sidewalk: 'street', brick: 'street', paintedbrick: 'street', concrete: 'street', grunge: 'street', deck: 'street', blocks: 'hall', limestone: 'hall', floor: 'hall', lawn: 'nature', path: 'nature', cherry: 'bark', willow: 'bark', leaves: 'earth', snow: 'earth', sand: 'earth', timber: 'earth', boards: 'hall', plaster: 'hall', canvas: 'camp', gravel: 'camp' };
 /** How each is laid unless told otherwise. mix: patches of the second layer (not for things with a pattern to keep). */
-const LAID = { asphalt: { mix: 1, dirt: 0.5 }, sidewalk: { dirt: 0.55 }, brick: { dirt: 0.5, tint: '#d3a08a' }, paintedbrick: { dirt: 0.35 }, concrete: { mix: 1, dirt: 0.6, tint: '#c9c6bd' }, grunge: { mix: 1 }, deck: { dirt: 0.3, tint: '#c9a27a' }, blocks: { dirt: 0.3 }, limestone: { mix: 1, dirt: 0.25 }, floor: { dirt: 0.3 }, lawn: { mix: 1, dirt: 0.5 }, path: { mix: 1, dirt: 0.55 }, gravel: { mix: 1, dirt: 0.4 } };
-const GROUND = /^(asphalt|lawn|path|gravel)$/; // only these are laid twice: walls are seen in pieces
+const LAID = { asphalt: { mix: 1, dirt: 0.5 }, sidewalk: { dirt: 0.55 }, brick: { dirt: 0.5, tint: '#d3a08a' }, paintedbrick: { dirt: 0.35 }, concrete: { mix: 1, dirt: 0.6, tint: '#c9c6bd' }, grunge: { mix: 1 }, deck: { dirt: 0.3, tint: '#c9a27a' }, blocks: { dirt: 0.3 }, limestone: { mix: 1, dirt: 0.25 }, floor: { dirt: 0.3 }, lawn: { mix: 1, dirt: 0.5 }, path: { mix: 1, dirt: 0.55 }, gravel: { mix: 1, dirt: 0.4 }, leaves: { mix: 1, dirt: 0.35 }, snow: { mix: 1, dirt: 0.12 }, sand: { mix: 1, dirt: 0.3 }, timber: { dirt: 0.3 }, boards: { dirt: 0.25 }, plaster: { dirt: 0.2 } };
+const GROUND = /^(asphalt|lawn|path|gravel|leaves|snow|sand)$/; // only these are laid twice: walls are seen in pieces
 const made = new Map();
 /** The setting to load for. Tests and viewers can set globalThis.surfaceQuality. */
 export const detail = () => globalThis.surfaceQuality ?? savedQuality();
-/** Fetches surfaces by name. Safe to call again: each is fetched once for each level of detail. */
+/** Fetches surfaces by name. 'lawn:1k' takes the smaller picture even on High, to save fetching a second large pack for something seen only in passing. Safe to call again: each is fetched once for each level of detail. */
 export async function loadSurfaces(names) {
-  const q = detail(), big = q === 'high' || q === 'ultra', low = q === 'low'; await Promise.all(names.map(async (n) => {
-    const set = SET[n]; if (!set) throw new Error(`No surface called ${n}`); const had = made.get(n); if (had && had.big >= big) return; const one = await openPack(`assets/surfaces/${set}${big && set !== 'bark' ? '2k' : ''}.bin`), i = one.json(n), get = (k, o) => one.texture(`${n}.${k}`, { aniso: 4, ...(low && { max: 512 }), ...o });
-    const [map, normal, arm] = await Promise.all([get('color', { kind: 'color' }), low ? null : get('normal', { kind: 'normal', aniso: 2 }), low ? null : get('arm', { kind: 'data', aniso: 1 })]); made.set(n, { map, normal, arm, big, ...i }); })); }
+  const q = detail(), big = q === 'high' || q === 'ultra', low = q === 'low'; await Promise.all(names.map(async (n) => { const light = n.endsWith(':1k'); n = n.replace(':1k', '');
+    const set = SET[n]; if (!set) throw new Error(`No surface called ${n}`); const had = made.get(n); if (had && (light || had.big >= big)) return; const one = await openPack(`assets/surfaces/${set}${big && !light && set !== 'bark' ? '2k' : ''}.bin`), i = one.json(n), get = (k, o) => one.texture(`${n}.${k}`, { aniso: 4, ...(low && { max: 512 }), ...o });
+    const [map, normal, arm] = await Promise.all([get('color', { kind: 'color' }), low ? null : get('normal', { kind: 'normal', aniso: 2 }), low ? null : get('arm', { kind: 'data', aniso: 1 })]); made.set(n, { map, normal, arm, big: big && !light, ...i }); })); }
 export const has = (n) => made.has(n);
 /** The pictures themselves, and { size (metres), mean (linear colour), rough }. */
 export const scan = (n) => made.get(n);

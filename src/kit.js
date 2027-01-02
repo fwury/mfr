@@ -1,4 +1,5 @@
 // Shared parts for every place: ground, buildings, stalls, furniture, vehicles. Everything still is merged by material, so a whole place draws in a few dozen calls.
+import { drawBeds, plantSeason } from './plants.js';
 import { drawProps } from './props.js';
 import { surface, has } from './surfaces.js';
 import { firstAidTent } from './post.js';
@@ -39,6 +40,11 @@ const DRAWN = {
 const pair = (n) => { if (DRAWN[n]) return drawn(n); const p = PARK[n]; return p ? p.map((x) => (x ? art().T[x] : null)) : [tex.get(n + '_color'), tex.get(n + '_normal')]; };
 /** Texture repeats per metre, roughness, and a tint that evens out how bright the photographs are. */
 const TEX = { grass: [0.42, 1, '#d9d2b0'], paving: [0.5, 0.95, '#ffffff'], brick: [0.55, 0.93, '#ffffff'], wood: [0.6, 0.6, '#ffffff'], asphalt: [0.22, 0.95, '#ffffff'], concrete: [0.35, 0.92, '#ffffff'], snow: [0.3, 0.8, '#ffffff'], sand: [0.6, 1, '#ffffff'], leaves: [0.4, 1, '#ffffff'], boards: [0.55, 0.5, '#ffffff'], tiles: [0.5, 0.35, '#ffffff'], gravel: [0.35, 1, '#ffffff'], plaster: [0.4, 0.95, '#ffffff'], ceiling: [1 / 1.2, 0.95, '#ffffff'], block: [1 / 1.6, 0.6, '#ffffff'], mosaic: [1 / 1.2, 0.3, '#ffffff'], rubber: [0.8, 0.8, '#ffffff'], ribs: [1 / 2, 0.5, '#ffffff'], carpet: [0.9, 1, '#ffffff'], straw: [1.1, 1, '#ffffff'] };
+/** Scanned surfaces to stand in for these, once a place has fetched them: b.real = scanned('grass', 'concrete'). */
+const SCANS = { grass: ['lawn', { tint: '#dfe6bd', bump: 1.2 }], concrete: ['path', { tint: '#c6c2b8' }], asphalt: ['asphalt', {}], gravel: ['gravel', { tint: '#c6b99f' }], brick: ['brick', { tint: '#ffffff' }], cloth: ['canvas', {}], leaves: ['leaves', { tint: '#d0b090' }], snow: ['snow', {}], sand: ['sand', { tint: '#dbc7a0' }], wood: ['timber', { paint: 1 }], boards: ['boards', {}], plaster: ['plaster', { paint: 0.8 }] };
+export const scanned = (...names) => Object.fromEntries(names.map((n) => [n, SCANS[n]]));
+/** Turns a place over to scanned surfaces and grown plants. */
+export const real = (b, ...names) => { b.real = scanned(...names); b.planted = true; };
 const LIFT = { grass: 1.15, brick: 1.1, paving: 1.6 };
 const PLAIN = { matte: { roughness: 0.88 }, gloss: { roughness: 0.32, metalness: 0.05 }, metal: { roughness: 0.42, metalness: 0.75 }, cloth: { roughness: 0.95, side: THREE.DoubleSide, woven: true }, glass: { roughness: 0.05, metalness: 0.3, transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false }, dark: { roughness: 0.08, metalness: 0.7, envMapIntensity: 1.3 }, water: { roughness: 0.1, metalness: 0.1 } };
 
@@ -63,6 +69,7 @@ function byArea(list) {
 export class Build {
   constructor({ low = false, wet = 0, rnd }) { Object.assign(this, { low, wet, rnd, parts: new Map(), solids: [], extras: new THREE.Group(), heights: [], m: new THREE.Matrix4(), yaw: 0 }); }
   // real: which of TEX to make from scanned surfaces instead, as { grass: ['lawn', { tint }] }. A place sets it, after loadSurfaces().
+  // planted: this place has loadPlants() among its needs, so trees and beds are grown by plants.js.
   /** Build something somewhere else: everything placed inside fn is moved and turned with it. */
   at(x, z, yaw, fn, y = 0) { const m = this.m.clone(), a = this.yaw; this.m.multiply(new THREE.Matrix4().makeRotationY(yaw).setPosition(x, y, z)); this.yaw += yaw; fn(this); this.m = m; this.yaw = a; return this; }
   put(g, color, x = 0, y = 0, z = 0, o = {}) {
@@ -107,9 +114,9 @@ export class Build {
   }
   glow(w, h, d, color, x, y, z, k = 1.6) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k) })); return this.add(m, x, y, z); }
   /** Trees people walk round. */
-  grove(list, season) { for (const [x, z, k] of list) this.solid(k * 3, k * 3, x, z); return this.extras.add(trees(list, season)); }
+  grove(list, season) { for (const [x, z, k] of list) this.solid(k * 3, k * 3, x, z); if (this.planted) return plantSeason(this, list, season, { solid: false }); return this.extras.add(trees(list, season)); }
   finish() {
-    drawProps(this); const g = new THREE.Group(); g.add(this.extras);
+    drawProps(this); drawBeds(this); const g = new THREE.Group(); g.add(this.extras);
     for (const [key, list] of this.parts) {
       const [k, n] = key.split('|'), [t] = k.split(':'), tx = TEX[t] && pair(t), wet = this.wet && /asphalt|paving|concrete|boards|wood|gravel/.test(t);
       const m = k === 'surface' ? surfaces() : k === 'shade' ? new THREE.MeshBasicMaterial({ color: '#000', alphaMap: shadeTex(), transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }) : tx && this.real?.[t] && has(this.real[t][0]) ? surface(this.real[t][0], { per: Number(k.split(':')[1]), wet, ...this.real[t][1] }) : tx ? vary(new THREE.MeshStandardMaterial({ map: tx[0], normalMap: this.low ? null : tx[1], roughness: wet ? 0.28 : TEX[t][1], vertexColors: true }), t) : k === 'cloth' && this.real?.cloth && !this.low ? surface('canvas', { per: 1, paint: 0.9, ...this.real.cloth[1], more: { side: THREE.DoubleSide } }) : plain(k, this.low); if (wet && !this.real?.[t]) m.color.setScalar(0.62); if (/^(ceiling|ribs)$/.test(t) && tx) Object.assign(m, { emissive: new THREE.Color('#fff6e8'), emissiveMap: tx[0], emissiveIntensity: t === 'ribs' ? 0.16 : 0.42 }); // a ceiling is lit by what bounces off the floor

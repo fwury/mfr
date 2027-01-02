@@ -1,4 +1,5 @@
 // What makes a downtown Toronto street: brick shopfronts, streetcars, food trucks, and the painted walls behind them.
+import { roomsReady } from '../rooms.js';
 import { placeProps } from '../props.js';
 import * as THREE from 'three';
 import { bust, crew, galley } from '../faces.js';
@@ -22,6 +23,7 @@ const GOODS = {
 const PAL = ['#b8392e', '#2f5f8a', '#d9a02f', '#3f7f5b', '#e6ddcb', '#6d4a86', '#23272b', '#c96f8a', '#5f8f98', '#8a5a34', '#dfe4e2', '#a3482a'];
 /** What you see through a shop window, with a little of the street reflected in it. */
 export function shopWindow(D, kind, i, W, H) {
+  if (D.real && roomsReady()) return Object.assign([0, 0, 1, 1], { room: { kind: /cafe|coffee|food|bakery|bar/.test(kind) ? 'cafe' : 'shop', seed: Math.abs(i) * 3 + kind.length, height: 3.2, depth: 7, light: 1 } });
   i = ((i % 3) + 3) % 3; return D.shops.cell(`${kind}${i}`, 300, 205, (g, w, h) => {
     const r = dice(i * 131 + kind.length * 17 + 3), P = (n) => PAL[(n + i * 5) % PAL.length]; shade(g, w, h, ['#c9a878', '#b8b2a4', '#d1b58e'][i % 3], ['#5b4431', '#4b4a48', '#6a4c33'][i % 3]); g.fillStyle = 'rgba(40,28,20,.55)'; g.fillRect(0, h * 0.9, w, h * 0.1);
     for (let k = 0; k < 4; k++) { const x = w * (0.12 + k * 0.25), q = g.createRadialGradient(x, h * 0.03, 2, x, h * 0.03, h * 0.4); q.addColorStop(0, 'rgba(255,240,205,.85)'); q.addColorStop(1, 'rgba(255,240,205,0)'); g.fillStyle = q; g.fillRect(0, 0, w, h * 0.5); }
@@ -31,6 +33,7 @@ export function shopWindow(D, kind, i, W, H) {
 }
 /** Windows upstairs: curtains, blinds, plants on the sill. lit ones glow after dark. */
 export function homeWindow(D, i, lit) {
+  if (D.real && roomsReady()) return Object.assign([0, 0, 1, 1], { room: { kind: 'home', seed: i * 5 + 1, x: ((i % 3) - 1) * 0.8, height: 2.9, depth: 5, light: lit ? 1 : D.night || D.dusk ? 0 : 0.5, dress: [1, 2, 3, 1, 2, 0][i % 6] } });
   return D.shops.cell(`home${i}${lit}`, 100, 170, (g, w, h) => { const r = dice(i * 71 + 5); if (lit) shade(g, w, h, '#ffdc9a', '#c98f4e'); else shade(g, w, h, '#33424d', '#161d23'); const c = ['#e9e2d0', '#a9423a', '#5d7f8f', '#d9b97a', '#8f9a86'][i % 5]; g.globalAlpha = lit ? 0.75 : 0.62; if (i % 3 === 0) { g.fillStyle = c; for (const s of [0, 1]) for (let k = 0; k < 4; k++) { g.globalAlpha = 0.45 + (k % 2) * 0.25; g.fillRect(s ? w - 8 - k * 8 : k * 8, 0, 8, h); } } else if (i % 3 === 1) { g.fillStyle = '#e4ddcc'; const n = Math.round(h * (0.25 + r() * 0.5)); for (let y = 0; y < n; y += 6) g.fillRect(0, y, w, 4.5); } else { g.fillStyle = '#e8e0cc'; g.fillRect(0, 0, w, h * (0.2 + r() * 0.4)); } g.globalAlpha = 1; if (i % 4 === 1) { g.fillStyle = '#4c7a42'; for (let k = 0; k < 9; k++) { g.beginPath(); g.ellipse(18 + k * 8, h - 16 - r() * 12, 7, 11, r() * 3, 0, 7); g.fill(); } g.fillStyle = '#9d5a3a'; g.fillRect(24, h - 14, 46, 14); } if (!lit) { const q = g.createLinearGradient(0, 0, w, h); q.addColorStop(0, 'rgba(190,212,226,.62)'); q.addColorStop(0.5, 'rgba(190,212,226,.12)'); q.addColorStop(1, 'rgba(190,212,226,.02)'); g.fillStyle = q; g.fillRect(0, 0, w, h); } });
 }
 /** Brick courses showing through paint, drips, and tags along the bottom. */
@@ -55,8 +58,8 @@ export const bill = (D, i) => D.signs.cell(`bill${i}`, 78, 110, (g, w, h) => { c
 
 /** A café umbrella: eight cloth gores that sag between their ribs, with a valance. */
 export function parasol(D, x, y, z, color, { R = 1.35, h = 2.5 } = {}) {
-  const p = [], c = [], A = new THREE.Color(color), n = 8, m = D.at(1) ? 6 : 2, q = 5, at = (i, j) => { const a = ((i / m) * 2 * PI) / n, t = j / q, e = Math.sin((PI * (i % m)) / m), k = R * t * (Math.cos(PI / n) / Math.cos(a % ((2 * PI) / n) - PI / n)); return [Math.cos(a) * k, h - 0.05 + 0.5 * (1 - t) ** 0.92 - e * 0.07 * t, Math.sin(a) * k]; }, tri = (...v) => { for (const [w, l] of v) { p.push(...w); c.push(A.r * l, A.g * l, A.b * l); } };
-  for (let i = 0; i < n * m; i++) { for (let j = 0; j < q; j++) { const [a, b, d, e] = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)]; if (j) tri([a, 1], [b, 1], [d, 1]); tri([a, 1], [d, 1], [e, 1]); } const a = at(i, q), b = at(i + 1, q), low = (v, k) => [v[0], v[1] - 0.17 - 0.025 * Math.sin(PI * k), v[2]], f = (i % m) / m; tri([a, 1], [b, 1], [low(b, f + 1 / m), 0.92]); tri([a, 1], [low(b, f + 1 / m), 0.92], [low(a, f), 0.92]); }
+  const p = [], c = [], of = [].concat(color).map((v) => new THREE.Color(v)), n = 8, m = D.at(1) ? 6 : 2, q = 5, at = (i, j) => { const a = ((i / m) * 2 * PI) / n, t = j / q, e = Math.sin((PI * (i % m)) / m), k = R * t * (Math.cos(PI / n) / Math.cos(a % ((2 * PI) / n) - PI / n)); return [Math.cos(a) * k, h - 0.05 + 0.5 * (1 - t) ** 0.92 - e * 0.07 * t, Math.sin(a) * k]; }, tri = (...v) => { for (const [w, l] of v) { p.push(...w); c.push(A.r * l, A.g * l, A.b * l); } };
+  let A; for (let i = 0; i < n * m; i++) { A = of[Math.floor(i / m) % of.length]; for (let j = 0; j < q; j++) { const [a, b, d, e] = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)]; if (j) tri([a, 1], [b, 1], [d, 1]); tri([a, 1], [d, 1], [e, 1]); } const a = at(i, q), b = at(i + 1, q), low = (v, k) => [v[0], v[1] - 0.17 - 0.025 * Math.sin(PI * k), v[2]], f = (i % m) / m; tri([a, 1], [b, 1], [low(b, f + 1 / m), 0.92]); tri([a, 1], [low(b, f + 1 / m), 0.92], [low(a, f), 0.92]); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((p.length / 3) * 2), 2)); g.computeVertexNormals(); D.put('cloth', g, '#fff', x, y, z, { painted: true, shadow: true }); D.cyl('metal', 0.021, h + 0.5, '#d9d6cc', x, y, z, { n: 10 }); D.cyl('metal', 0.035, 0.07, '#8c9294', x, y + h + 0.45, z, { n: 10, top: 0.012 }); D.cyl('matte', 0.24, 0.07, '#3a3d3f', x, y, z, { n: 18, top: 0.22 });
   if (D.at(1)) for (let i = 0; i < n; i++) { const a = (i * 2 * PI) / n, c1 = Math.cos(a), s1 = Math.sin(a); D.bar([x + c1 * 0.03, y + h + 0.42, z + s1 * 0.03], [x + c1 * (R - 0.03), y + h - 0.07, z + s1 * (R - 0.03)], 0.006, '#b9b5aa'); D.bar([x + c1 * 0.03, y + h - 0.1, z + s1 * 0.03], [x + c1 * R * 0.5, y + h + 0.17, z + s1 * R * 0.5], 0.005, '#b9b5aa'); }
 }
@@ -101,9 +104,9 @@ export function shopfront(D, W, o) {
 
 /* ---------- the streetcar ---------- */
 /** People and seats behind a streetcar's window: soft shapes, and by day mostly the street reflected in the glass. */
-const cabin = (D, i, lit) => D.shops.cell(`cabin${i}${lit}`, 150, 136, (g, w, h) => {
+const cabin = (D, i, lit) => D.shops.cell(`cabin${i}${lit}${!!D.real}`, 150, 136, (g, w, h) => {
   const r = dice(i * 41 + 7); shade(g, w, h, lit ? '#ffe9c0' : '#46545b', lit ? '#c69a62' : '#20282c'); g.fillStyle = lit ? '#fff6dd' : '#6d7b80'; g.fillRect(0, h * 0.06, w, h * 0.05); g.strokeStyle = '#d9b23c'; g.lineWidth = 3; for (const x of [0.3, 0.86]) { g.beginPath(); g.moveTo(w * x, 0); g.lineTo(w * x, h); g.stroke(); }
-  for (let k = 0; k < 3; k++) { const x = w * (0.18 + k * 0.33); g.fillStyle = '#8f2a28'; g.beginPath(); g.roundRect(x - 21, h * 0.62, 42, h * 0.5, 8); g.fill(); if (r() < 0.3) continue; bust(g, x, h * (0.4 + r() * 0.08), 14, Math.floor(r() * 120), { look: r() * 2 - 1, cut: 7 }); }
+  for (let k = 0; k < 3; k++) { const x = w * (0.18 + k * 0.33); g.fillStyle = '#8f2a28'; g.beginPath(); g.roundRect(x - 21, h * 0.62, 42, h * 0.5, 8); g.fill(); if (D.real || r() < 0.3) continue; bust(g, x, h * (0.4 + r() * 0.08), 14, Math.floor(r() * 120), { look: r() * 2 - 1, cut: 7 }); }
   const q = g.createLinearGradient(0, 0, w, h); q.addColorStop(0, `rgba(200,216,226,${lit ? 0.12 : 0.6})`); q.addColorStop(0.45, `rgba(200,216,226,${lit ? 0.02 : 0.22})`); q.addColorStop(0.5, `rgba(200,216,226,${lit ? 0.1 : 0.4})`); q.addColorStop(1, 'rgba(12,16,20,.35)'); g.fillStyle = q; g.fillRect(0, 0, w, h);
 });
 /** A long, low, five-section streetcar in red and white, nose towards +x, middle at the origin. Drawn into a Dress. */

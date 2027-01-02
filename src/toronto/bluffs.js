@@ -1,10 +1,10 @@
 // The Scarborough Bluffs, after Bluffer's Park: x runs along the shore. The lake is towards z-, then sand, grass, a path, and the cliffs behind, which swing round into the water at the west end.
 import * as THREE from 'three';
-import { parts as P, trees, shrubs, water, foam, CANVAS } from '../kit.js';
+import { parts as P, trees, shrubs, water, foam, CANVAS, real } from '../kit.js';
 import { Dress, needs as fetches, dropFar, litter } from './parts-downtown.js';
 
 const PI = Math.PI, SHORE = -7;
-export const needs = fetches(['sand', 'gravel', 'concrete'], ['formed', 'stone']);
+export const needs = fetches([], ['formed', 'stone'], ['sand', 'path:1k', 'gravel:1k', 'lawn:1k', 'timber'], ['willow'], ['rock1', 'rock2', 'rock3', 'rock4', 'rock5', 'rock6']);
 const fr = (x) => x - Math.floor(x), h1 = (n) => fr(Math.sin(n * 127.1) * 43758.5453), n1 = (x) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return h1(i) * (1 - u) + h1(i + 1) * u; }, h2 = (a, b) => fr(Math.sin(a * 127.1 + b * 311.7) * 43758.5453), n2 = (x, y) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return (h2(i, j) * (1 - u) + h2(i + 1, j) * u) * (1 - v) + (h2(i, j + 1) * (1 - u) + h2(i + 1, j + 1) * u) * v; };
 const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** The land people walk on. */
@@ -25,7 +25,7 @@ function cliff(D, w, h, seed, { nx = 120, ny = 26, lean = 13 } = {}) {
 /** Great blocks of stone piled along the water. */
 function boulders(b, list) { for (const [x, z, w, h, d, a, y = 0] of list) { const g = new THREE.BoxGeometry(w, h, d, 2, 2, 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const X = p.getX(i), Y = p.getY(i), Z = p.getZ(i), k = 0.86 + 0.2 * h2(Math.round((X + x) * 9), Math.round((Y * 3 + Z + z) * 9)); p.setXYZ(i, X * k, Y * (0.94 + 0.08 * k), Z * k); } g.computeVertexNormals(); b.put(g, ['#a9a297', '#98928a', '#b5ad9f'][Math.abs(Math.round(x * 7 + z)) % 3], x, y + h / 2 - 0.12, z, { ry: a, tex: 'concrete', k: 0.5 }); if (y < 0.3) b.solid(w * 0.95, d * 0.95, x, z, a); } }
 
-export function build(b, v, scene, { quality } = {}) {
+export function build(b, v, scene, { quality } = {}) { real(b, 'sand', 'concrete', 'gravel', 'grass', 'wood');
   const D = new Dress(b, v, { quality }), r = b.rnd, clear = v.weather === 'clear';
   { const g = new THREE.PlaneGeometry(240, 13.4, 160, 22).rotateX(-PI / 2).translate(0, 0, -1.3), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, land(p.getX(i), p.getZ(i)) + (0.05 * (n2(p.getX(i) * 0.9, p.getZ(i) * 0.9) - 0.5)) * ss(-6.4, -4, p.getZ(i))); g.computeVertexNormals(); b.put(g, '#efe4cf', 0, 0, 0, { tex: 'sand', noShadow: true }); }
   { const g = new THREE.PlaneGeometry(240, 1.1).rotateX(-PI / 2); b.put(g, '#dbc7a0', 0, -0.082, -6.52, { tex: 'sand', noShadow: true, rx: -0.1 }); } // wet sand

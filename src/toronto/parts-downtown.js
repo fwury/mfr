@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { loadSurfaces, surface, worn, has } from '../surfaces.js';
 import { loadProps } from '../props.js';
-import { loadPlants, plantsReady, plantTrees } from '../plants.js';
+import { loadPlants, plantsReady, plantTrees, plantBox } from '../plants.js';
 import { loadRooms, roomsReady, roomPane, roomGlass } from '../rooms.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { art, foliage, metres } from '../park.js';
@@ -21,7 +21,12 @@ function load(n) {
 /** What a place has to fetch: kit textures by name, and scans from assets/toronto/. loadGround() waits for whatever its list's flatMap returns, so ours go along with it. */
 export const needs = (kit, scans, surfaces, barks, props) => Object.assign([...kit], { flatMap: (f) => [...kit].flatMap(f).concat(scans.map(load), surfaces ? [loadSurfaces(surfaces), ...(surfaces.includes('brick') ? [loadRooms()] : [])] : [], barks ? [loadPlants(barks)] : [], props ? [loadProps(props)] : []) });
 /** What the street materials are made of in places that use the scanned surfaces: new Dress(b, v, { quality, real: STREET }). Their names are in surfaces.js. */
-export const STREET = { brick: 'brick', paint: 'paintedbrick', road: 'asphalt', walk: 'sidewalk', formed: 'concrete' }, STREET_SURFACES = ['brick', 'paintedbrick', 'asphalt', 'sidewalk', 'concrete', 'grunge'];
+export const STREET = { brick: 'brick', paint: 'paintedbrick', road: 'asphalt', walk: 'sidewalk', formed: 'concrete', stone: 'limestone' }, STREET_SURFACES = ['brick', 'paintedbrick', 'asphalt', 'sidewalk', 'concrete', 'grunge'];
+
+/** Stands in for a cell of drawn windows: give it to D.card() and a photographed room appears there. room: as for rooms.js. */
+export const roomRect = (D, room, draw) => (D.real && roomsReady() ? Object.assign([0, 0, 1, 1], { room }) : draw());
+/** What a street of shops fetches: scans it still draws the older way (slabs), more surfaces, more things. */
+export const streetNeeds = (scans = [], surfaces = [], props = []) => needs([], scans, [...STREET_SURFACES, ...surfaces], ['willow'], ['aircon', 'table', 'chair', 'croissant', ...props]);
 
 /* ---------- drawing on canvases ---------- */
 export const dice = (s) => () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
@@ -62,7 +67,7 @@ const blobTex = () => canvas('blob', 64, 64, (g, n) => { const r = g.createRadia
 /** Collects what a place is built from. Uses the same frame as the Build it belongs to, so it works inside b.at(). */
 export class Dress {
   constructor(b, v, { quality = 'high', real = null } = {}) {
-    const q = b.quality ?? quality; this.lod = { low: 0, medium: 1, high: 2, ultra: 3 }[q] ?? 2; Object.assign(this, { b, v, low: b.low || q === 'low', parts: new Map(), sets: new Map(), zone: '', night: v.time === 'night', dusk: v.time === 'evening', wet: v.weather === 'rain', real });
+    const q = b.quality ?? quality; this.lod = { low: 0, medium: 1, high: 2, ultra: 3 }[q] ?? 2; Object.assign(this, { b, v, low: b.low || q === 'low', parts: new Map(), sets: new Map(), zone: '', night: v.time === 'night', dusk: v.time === 'evening', wet: v.weather === 'rain', real }); if (real) b.planted = true;
     const k = this.low ? 0.5 : 1; this.signs = atlas('signs', 2048, k); this.shops = atlas('shops', 2048, k); this.art = atlas('art', 2048, k);
   }
   /** Skip clutter on slower machines: 1 = medium and up, 2 = high and up. */
@@ -103,7 +108,7 @@ export class Dress {
   slab(mat, pts, d, color, x = 0, y = 0, z = 0, o = {}) { const s = pts instanceof THREE.Shape ? pts : new THREE.Shape(pts.map((p) => new THREE.Vector2(...p))); return this.put(mat, new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: !!o.bevel, bevelSize: o.bevel ?? 0, bevelThickness: o.bevel ?? 0, bevelSegments: 1, curveSegments: o.seg ?? 6 }).translate(0, 0, -d / 2), color, x, y, z, o); }
   floor(mat, w, d, x = 0, z = 0, o = {}) { return this.put(mat, new THREE.PlaneGeometry(w, d).rotateX(-PI / 2), o.color ?? '#ffffff', x, o.y ?? 0, z, o); }
   /** A picture from an atlas on a flat card facing +z. */
-  card(mat, rect, w, h, x, y, z, o = {}) { const g = new THREE.PlaneGeometry(w, h), u = g.attributes.uv; if (o.flat) g.rotateX(-PI / 2); for (let i = 0; i < u.count; i++) u.setXY(i, rect[0] + (rect[2] - rect[0]) * u.getX(i), rect[1] + (rect[3] - rect[1]) * u.getY(i)); return this.put(mat, g, o.color ?? '#ffffff', x, y, z, o); }
+  card(mat, rect, w, h, x, y, z, o = {}) { if (rect.room && this.room(w, h, x, y, z, { width: Math.max(w + 2.4, 4.4), y: 0.6 + h / 2, ...rect.room }, { ry: o.ry })) return this; const g = new THREE.PlaneGeometry(w, h), u = g.attributes.uv; if (o.flat) g.rotateX(-PI / 2); for (let i = 0; i < u.count; i++) u.setXY(i, rect[0] + (rect[2] - rect[0]) * u.getX(i), rect[1] + (rect[3] - rect[1]) * u.getY(i)); return this.put(mat, g, o.color ?? '#ffffff', x, y, z, o); }
   /** A window with a photographed room behind it, in places with scanned surfaces; see rooms.js for o.room. False if there are no rooms to show. */
   room(w, h, x, y, z, room, o = {}) { if (!this.real || !roomsReady()) return false; this.put('room', roomPane(w, h, room), o.color ?? '#ffffff', x, y, z, o); return true; }
   /** Painted sign. draw(g, w, h) fills it, or give text with colours. px: pixels per metre. */
@@ -205,7 +210,7 @@ export const street = {
   patchwork(D, x, z, y) { D.cyl('metal', 0.33, 0.012, '#4a4e50', x, y, z, { n: 20 }); D.cyl('metal', 0.27, 0.014, '#393c3e', x, y, z, { n: 16 }); },
 };
 /** A bed of leaves and small flowers, as crossed cards. */
-export function flowers(D, w, d, y, color = null) {
+export function flowers(D, w, d, y, color = null) { if (D.real) { D.box('matte', w * 0.94, 0.1, d * 0.94, '#33291f', 0, y - 0.04, 0); return plantBox(D.b, w, d, y + 0.04, { tall: 0.4 }); }
   if (!D.at(1)) return D.box('matte', w, 0.16, d, '#5d7a45', 0, y, 0); const r = D.b.rnd, n = Math.round(w * d * (D.lod > 1 ? 11 : 6)); D.box('matte', w * 0.94, 0.1, d * 0.94, '#43592f', 0, y, 0);
   for (let i = 0; i < n; i++) { const x = (r() - 0.5) * w * 0.9, z = (r() - 0.5) * d * 0.9, h = 0.14 + r() * 0.2, c = color ?? ['#d8465a', '#e9b53c', '#f3eee6', '#8c5fb5', '#e2733c'][Math.floor(r() * 5)]; D.put('matte', new THREE.ConeGeometry(0.11, h, 5).rotateX(PI), ['#57793f', '#6b8a48', '#48692f'][i % 3], x, y + h / 2 + 0.02, z); if (i % 2) D.put('matte', new THREE.IcosahedronGeometry(0.05 + r() * 0.03, 0), c, x + 0.03, y + h + 0.03, z); }
 }
