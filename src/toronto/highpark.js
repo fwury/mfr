@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { parts as P, water, trees, CANVAS } from '../kit.js';
 import { art, canvasTex, foliage } from '../park.js';
 import { conifers, tallGrass, stones, terrain, farHills, scatter } from '../nature.js';
-import { thinLeaves, dice } from './parts-downtown.js';
+import { thinLeaves, dice, leaves } from './parts-downtown.js';
 
 const PI = Math.PI, V3 = THREE.Vector3, { sin, cos, abs, min, max, hypot, floor, exp } = Math;
 export const needs = ['concrete', 'plaster'];
@@ -51,7 +51,7 @@ export const thinner = (n, k, up = 0) => once(`thin${n},${up}`, () => { const g 
 export const farTrunk = () => once('farTrunk', () => mergeGeometries([[[0, 0, 0], [0.2, 4.2, 0.1], 0.5, 0.34], [[0.2, 4, 0.1], [2.6, 8.4, 0.8], 0.26, 0.08], [[0.2, 4, 0.1], [-2.2, 8.8, 1], 0.26, 0.08], [[0.2, 3.6, 0.1], [0.4, 9, -2.2], 0.24, 0.08]].map(([a, c, r0, r1]) => { const A = new V3(...a), B = new V3(...c); return new THREE.CylinderGeometry(r1, r0, A.distanceTo(B), 6, 1, true).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new V3(0, 1, 0), B.clone().sub(A).normalize())).translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2); })));
 /** list: [x, z, size, y]. far: a third of the blossom, for trees across the water. */
 function cherries(b, list, o = {}) {
-  const { T, GEO } = art(), L = list.map(([x, z, s, y = 0]) => [x, z, [s * 1.04, s * 1.0, s * 1.04], y - 0.06]), leaf = foliage(spray(), { color: new THREE.Color(1.06, 0.98, 0.99), alphaTest: 0.36, emissive: '#e8b9c6', emissiveMap: spray(), emissiveIntensity: o.glow ?? 0.1 }, 0.1);
+  const { T, GEO } = art(), L = list.map(([x, z, s, y = 0]) => [x, z, [s * 1.04, s * 1.0, s * 1.04], y - 0.06]), leaf = leaves(spray(), { color: new THREE.Color(1.06, 0.98, 0.99), alphaTest: 0.36, emissive: '#e8b9c6', emissiveMap: spray(), emissiveIntensity: o.glow ?? 0.1 }, 0.1);
   joined(scatter(b, o.far ? farTrunk() : GEO.tree.trunk, new THREE.MeshStandardMaterial({ map: T.bark_color, normalMap: b.low ? null : T.bark_normal, roughness: 0.9, color: '#a08a84' }), L, { cell: 44 })); scatter(b, o.far ? thinner(5, 2.1) : thinner(b.low ? 3 : 2, b.low ? 1.7 : 1.42, 6.7), leaf, L, { cell: 44, shadow: !o.far });
   if (!o.far) for (const [x, z, s, y = 0] of list) { b.solid(0.55, 0.55, x, z); b.shade(s * 5, s * 5, x, z, { y: y + 0.03 }); }
 }
@@ -60,7 +60,7 @@ export function leafy(b, list, season, o = {}) { const G = trees(list, season, {
 /** A weeping willow in its first yellow-green leaf: curtains of fine twigs hung from a dome. */
 const curtain = () => once('curtain', () => canvasTex(256, 512, (c, w, h) => { const r = dice(9); c.clearRect(0, 0, w, h); for (let i = 0; i < 26; i++) { const x = 8 + (i / 25) * (w - 16), l = h * (0.62 + r() * 0.36), s = (r() - 0.5) * 26; c.strokeStyle = '#8a7a3e'; c.lineWidth = 1.8; c.beginPath(); c.moveTo(x, 0); c.quadraticCurveTo(x + s, l * 0.5, x + s * 0.6, l); c.stroke(); for (let y = 6; y < l; y += 7) { const t = y / l, X = x + 2 * (1 - t) * t * s + t * t * s * 0.6; for (const e of [-1, 1]) { c.fillStyle = ['#a9b651', '#bcc765', '#96a645', '#c9cf78'][floor(r() * 4)]; c.beginPath(); c.ellipse(X + e * 5, y + r() * 4, 2.2, 7.5, -e * 0.5, 0, 7); c.fill(); } } } }));
 const willowShape = () => once('willow', () => { const p = [], u = [], n = [], r = dice(23); for (let k = 0; k < 74; k++) { const ring = k % 3, a = k * 2.399, R = [2.7, 1.75, 0.8][ring] * (0.9 + r() * 0.25), y = [4.3, 5.1, 5.7][ring] + r() * 0.4, l = [3.5, 3.0, 2.4][ring] * (0.8 + r() * 0.3), w = 1.0, t = a + PI / 2 + (r() - 0.5) * 0.7, C = [cos(a) * R, sin(a) * R], q = (e, v) => [C[0] + cos(t) * e * w + cos(a) * v * 0.45, y - v * l - e * e * 0.15, C[1] + sin(t) * e * w + sin(a) * v * 0.45]; for (let i = 0; i < 2; i++) for (const [e, v] of [[-1, i / 2], [1, i / 2], [1, (i + 1) / 2], [-1, i / 2], [1, (i + 1) / 2], [-1, (i + 1) / 2]]) { p.push(...q(e, v)); u.push((e + 1) / 2, 1 - v); n.push(cos(a) * 0.55, 0.8, sin(a) * 0.55); } } const g = new THREE.BufferGeometry(); for (const [k, a, s] of [['position', p, 3], ['uv', u, 2], ['normal', n, 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, s)); return g; });
-export function willows(b, list, color = '#ffffff') { const { T, GEO } = art(), L = list.map(([x, z, k, y]) => [x, z, k, y]); scatter(b, willowShape(), foliage(curtain(), { alphaTest: 0.3, color: new THREE.Color(color) }, 0.02), L, { cell: 60 }); scatter(b, GEO.tree.trunk, new THREE.MeshStandardMaterial({ map: T.bark_color, roughness: 0.95 }), L.map(([x, z, k, y]) => [x, z, [k * 0.5, k * 0.44, k * 0.5], y - 0.05]), { cell: 60 }); for (const [x, z] of list) b.solid(0.7, 0.7, x, z); }
+export function willows(b, list, color = '#ffffff') { const { T, GEO } = art(), L = list.map(([x, z, k, y]) => [x, z, k, y]); scatter(b, willowShape(), leaves(curtain(), { alphaTest: 0.3, color: new THREE.Color(color) }, 0.02), L, { cell: 60 }); scatter(b, GEO.tree.trunk, new THREE.MeshStandardMaterial({ map: T.bark_color, roughness: 0.95 }), L.map(([x, z, k, y]) => [x, z, [k * 0.5, k * 0.44, k * 0.5], y - 0.05]), { cell: 60 }); for (const [x, z] of list) b.solid(0.7, 0.7, x, z); }
 
 /* ---------- the land ---------- */
 const W = 190, D = 160, NX = 98, NZ = 84;

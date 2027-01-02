@@ -2,9 +2,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { parts as P, CANVAS } from '../kit.js';
-import { canvasTex, foliage } from '../park.js';
+import { canvasTex } from '../park.js';
 import { tallGrass, terrain, farHills, scatter } from '../nature.js';
-import { dice } from './parts-downtown.js';
+import { dice, leaves } from './parts-downtown.js';
 import { ss, mix, levelled, drawn, ribbon, joined, bushes, leafy, board } from './highpark.js';
 import { barn, silo } from './ruralroad.js';
 
@@ -56,7 +56,7 @@ export function build(b, v) {
 
   /* the rows */
   const near = [], far = [], T = [], G = []; for (let k = 0; k < 9; k++) { const z0 = FIRST - k * ROW; for (let i = 0; i < 27; i++) { const x = -57 + i * STEP + (r() - 0.5) * 0.4, z = z0 + (r() - 0.5) * 0.3; if (abs(x + 16) < 2.6 || r() < 0.03) continue; const s = 0.92 + r() * 0.2, y = H(x, z), close = k < 4 && abs(x) < 27; (close ? near : far).push([x, z, s, y, r() * 6.3]); T.push([x, z, s, y, r() * 6.3]); if (k < 7) b.solid(0.45, 0.45, x, z); if (close) { for (let q = 0; q < (low ? 5 : 10); q++) { const a = r() * 6.3, e = r() * 1.5 - 0.45, c = Math.sqrt(max(0, 1 - e * e * 0.7)) * 1.62 * s; apples.push([x + cos(a) * c, z + sin(a) * c, 1.05, y + (2.2 + e * 1.0) * s, a, pick(['#b8281f', '#c8402c', '#a3201d', '#d0603a'])]); } for (let q = 0; q < (low ? 1 : 5); q++) { const a = r() * 6.3, c = 0.5 + r() * 1.6, X = x + cos(a) * c, Z = z + sin(a) * c; G.push([X, Z, 1, H(X, Z) + 0.03, a, pick(['#a3201d', '#b8281f', '#8d5a2c', '#c9a04a'])]); } } } }
-  const leaf = (o) => foliage(boughs(), { alphaTest: 0.36, ...o }, 0.02); scatter(b, crown(low ? 56 : 80), leaf(), near, { cell: 22 }); joined(scatter(b, crown(26), leaf({ color: new THREE.Color('#e6ead8') }), far, { cell: 60, shadow: false })); joined(scatter(b, trunk(), new THREE.MeshStandardMaterial({ color: '#6f5d4d', roughness: 1 }), T, { cell: 400 }));
+  const leaf = (o) => leaves(boughs(), { alphaTest: 0.36, ...o }, 0.02); scatter(b, crown(low ? 56 : 80), leaf(), near, { cell: 22 }); joined(scatter(b, crown(26), leaf({ color: new THREE.Color('#e6ead8') }), far, { cell: 60, shadow: false })); joined(scatter(b, trunk(), new THREE.MeshStandardMaterial({ color: '#6f5d4d', roughness: 1 }), T, { cell: 400 }));
   for (let k = 0; k < 5; k++) { const z = FIRST - k * ROW + 1.9; if (k < 3) on(-13.2, z, 0.1, () => { b.box(0.08, 1.3, 0.08, '#7a6248', 0, -0.1, 0, { tex: 'wood' }); board(b, `ROW ${k + 1}\n${['GALA', 'McINTOSH', 'HONEYCRISP'][k]}`, 0.8, 0.42, 0, 1.12, 0.05, { bg: '#3f5f49', fg: '#f8eccb' }); }); }
   { const L = [], M = [], ok = (x, z) => !Object.values(SPOTS).some(([X, Z]) => hypot(x - X, z - Z) < 1.7); for (let i = 0; i < (low ? 200 : 850); i++) { const k = floor(r() * 5), x = -34 + r() * 68, z = FIRST - k * ROW + (r() - 0.5) * 2.4; if (abs(x + 16) < 2 || !ok(x, z)) continue; (i % 4 ? L : M).push([x, z, 0.14 + r() * 0.24, H(x, z)]); } for (let i = 0; i < (low ? 60 : 260); i++) { const x = -36 + r() * 74, z = r() < 0.4 ? -4.6 + r() * 2 : 10 + r() * 14; if (!ok(x, z) || hypot(x - SHOP[0], z - SHOP[1]) < 8 || abs(x + 16) < 3) continue; L.push([x, z, 0.12 + r() * 0.16, H(x, z)]); } joined(tallGrass(b, L, 'grass')); joined(tallGrass(b, M, 'dry')); }
 

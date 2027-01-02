@@ -137,17 +137,19 @@ export function thinCards(g, every, grow) {
   for (let i = 0; i < take.length; i++) { c.set(0, 0, 0); for (let j = 0; j < 6; j++) c.add(v.fromBufferAttribute(out.position, i * 6 + j)); c.multiplyScalar(1 / 6); for (let j = 0; j < 6; j++) { v.fromBufferAttribute(out.position, i * 6 + j).sub(c).multiplyScalar(grow).add(c); out.position.setXYZ(i * 6 + j, v.x, v.y, v.z); } }
   // Each card's own shade: dim in the heart and under the crown, sunlit and a little yellower outside and on top.
   out.position.needsUpdate = true; const B = new THREE.Box3().setFromBufferAttribute(out.position), m = B.getCenter(new V3()), h = B.getSize(new V3()).multiplyScalar(0.5), col = new Float32Array(take.length * 18);
-  for (let i = 0; i < take.length; i++) { c.set(0, 0, 0); for (let j = 0; j < 6; j++) c.add(v.fromBufferAttribute(out.position, i * 6 + j)); c.multiplyScalar(1 / 6).sub(m).divide(h); const r = Math.min(1, c.length()), u = Math.sin(i * 91.7) * 43758.5, w = u - Math.floor(u), L = (0.66 + 0.34 * r * r + 0.2 * c.y) * (0.86 + 0.28 * w), y = 0.06 * (w - 0.5) + 0.05 * Math.max(0, c.y); for (let j = 0; j < 6; j++) { col[i * 18 + j * 3] = L * (1 + 2 * y); col[i * 18 + j * 3 + 1] = L * (1 + y); col[i * 18 + j * 3 + 2] = L * (1 - 2 * y); } }
+  for (let i = 0; i < take.length; i++) { c.set(0, 0, 0); for (let j = 0; j < 6; j++) c.add(v.fromBufferAttribute(out.position, i * 6 + j)); c.multiplyScalar(1 / 6).sub(m).divide(h); const r = Math.min(1, c.length()), u = Math.sin(i * 91.7) * 43758.5, w = u - Math.floor(u), L = Math.min(1.02, (0.62 + 0.3 * r * r + 0.16 * c.y) * (0.86 + 0.28 * w)), y = 0.07 * (w - 0.5) + 0.07 * Math.max(0, c.y); for (let j = 0; j < 6; j++) { col[i * 18 + j * 3] = L * (1 + 2 * y); col[i * 18 + j * 3 + 1] = L * (1 + y); col[i * 18 + j * 3 + 2] = L * (1 - 4 * Math.max(0, y)); } }
   out.color = new THREE.BufferAttribute(col, 3);
   const t = new THREE.BufferGeometry(); for (const k in out) t.setAttribute(k, out[k]); thinned.set(key, t); return t;
 }
 /** The park's tree with a third of its leaves; far: with a tenth. */
 export const thinLeaves = (far) => (far ? thinCards(art().GEO.tree.leaf, 11, 3.1) : thinCards(art().GEO.tree.leaf, 3, 1.75));
-const LEAF = { summer: [0.84, 0.95, 0.56], autumn: [1.7, 0.95, 0.3] };
+/** Leaves without the pale sheen that whole-crown normals give a tree seen from some way off. */
+export function leaves(map, o, sway) { const m = foliage(map, o, sway), f = m.onBeforeCompile, k = m.customProgramCacheKey; m.onBeforeCompile = (q, r) => { f(q, r); q.fragmentShader = q.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor *= 0.3; material.specularF90 = 0.04;'); }; m.customProgramCacheKey = () => k() + 'dull'; return m; }
+const LEAF = { summer: [0.6, 0.78, 0.34], autumn: [1.7, 0.95, 0.3] };
 /** Street trees. list: [x, z, size, y]. Winter trees keep only their branches. */
 export function streetTrees(D, list, season) {
   const { T, GEO } = art(), M = new THREE.Matrix4(), q = new THREE.Quaternion(), S = [['trunk', GEO.tree.trunk, new THREE.MeshStandardMaterial({ map: T.bark_color, normalMap: D.low ? null : T.bark_normal, roughness: 0.95 })]];
-  if (season === 'winter') S.push(['branch', GEO.tree.branch, new THREE.MeshStandardMaterial({ color: '#6d6152', roughness: 1 })]); else S.push(['leaf', thinLeaves(), foliage(T.leaf, { color: new THREE.Color(...LEAF[season]), vertexColors: true }, 0.12)]);
+  if (season === 'winter') S.push(['branch', GEO.tree.branch, new THREE.MeshStandardMaterial({ color: '#6d6152', roughness: 1 })]); else S.push(['leaf', thinLeaves(), leaves(T.leaf, { color: new THREE.Color(...LEAF[season]), vertexColors: true }, 0.12)]);
   for (const [, g, m] of S) { const im = new THREE.InstancedMesh(g, m, list.length); list.forEach(([x, z, s, y = 0], i) => { const p = new V3(x, y - 0.04, z).applyMatrix4(D.b.m); im.setMatrixAt(i, M.compose(p, q.setFromAxisAngle(UP, x * 3.7 + z), new V3(s, s, s))); }); im.castShadow = im.receiveShadow = true; D.b.extras.add(im); }
   for (const [x, z, , y = 0] of list) { D.b.solid(0.5, 0.5, x, z); D.blob(4.6, 4.6, x, z, { y: y + 0.014 }); }
 }
