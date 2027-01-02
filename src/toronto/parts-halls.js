@@ -88,7 +88,7 @@ export function quads(list, to) {
 export const sheet = (f, nu, nv, to) => quads(line(nu * nv, (n) => { const i = n % nu, j = Math.floor(n / nu); return [f(i / nu, j / nv), f((i + 1) / nu, j / nv), f((i + 1) / nu, (j + 1) / nv), f(i / nu, (j + 1) / nv)]; }), to);
 
 /** Scanned stone for halls: new Shell(b, { ...o, real: HALL }), after loadSurfaces(HALL_SURFACES). */
-export const HALL = { ashlar: ['blocks'], stone: ['limestone'], marble: ['floor'], slab: ['floor'] }, HALL_SURFACES = ['blocks', 'limestone', 'floor', 'grunge'];
+export const HALL = { ashlar: ['blocks'], stone: ['limestone'], marble: ['floor', { more: { roughness: 0.4 } }], slab: ['floor', { more: { roughness: 0.55 } }] }, HALL_SURFACES = ['blocks', 'limestone', 'floor', 'grunge'];
 export class Shell {
   constructor(b, o) { this.b = b; this.real = o?.real ?? null; this.g = grade(b, o); this.parts = new Map(); this.shelf = null; this.lamps = []; }
   /** Any shape, in the builder's present frame. o: rx ry rz, s (scale), uv: 'keep' | 'own' (metres in its own frame) | metres in the room, k, rot, lit: extra brightness, cast */
