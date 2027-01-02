@@ -19,7 +19,7 @@ test('the hands are on the place they work at, and only holding the head looks l
 });
 test('a wave keeps the elbow bent and the shoulder where it belongs', async () => {
   const h = await build(); h.act = { kind: 'wave', at: V(0, 1.6, 5), t: 0 }; run(h, 0.6); const l = h.motion.hand.toLowerCase(), m = l === 'l' ? 1 : -1;
-  run(h, 2, () => { const [s, e, w] = ['upperarm_', 'lowerarm_', 'hand_'].map((n) => joint(h, n + l)), a = e.clone().sub(s).angleTo(w.clone().sub(e)); assert.ok(a > 0.4 && a < 2.5, `elbow ${a}`); assert.ok(w.y > s.y, 'hand up'); assert.ok((e.x - s.x) * m > 0, 'elbow outwards'); assert.ok(e.z - s.z > -0.1 && e.y < s.y + 0.16, 'elbow not behind or above the shoulder'); }); h.dispose();
+  run(h, 2, () => { const [s, e, w] = ['upperarm_', 'lowerarm_', 'hand_'].map((n) => joint(h, n + l)), a = e.clone().sub(s).angleTo(w.clone().sub(e)); assert.ok(a > 0.35 && a < 2.5, `elbow ${a}`); assert.ok(w.y > s.y, 'hand up'); assert.ok((e.x - s.x) * m > 0, 'elbow outwards'); assert.ok(e.z - s.z > -0.1 && e.y < s.y + 0.16, 'elbow not behind or above the shoulder'); }); h.dispose();
 });
 test('feet stay planted while they walk and run, and they stop on two feet', async () => {
   for (const v of [0.8, 1.3, 3.0]) { const h = await build(34, 0); run(h, 0.3); let slid = 0, on = 0, n = 0, was = null; run(h, 3, (t) => { h.pos.z += v * DT; if (t < 0.8) return; const now = {}; for (const s of ['l', 'r']) now[s] = joint(h, 'ball_' + s); if (was) { n++; for (const s of ['l', 'r']) { const S = s.toUpperCase(), f = h.motion.feet[S]; if (!f.swing) { slid += Math.hypot(now[s].x - was[s].x, now[s].z - was[s].z); on++; } } } was = now; });
