@@ -15,6 +15,7 @@ import * as fittings from './fittings.js';
 import { blaze } from './fire.js';
 import { vehicle, surfaces, FINISH, SIZE } from './vehicles.js';
 import { models, MODELS } from './scans.js';
+import { roomPane, roomGlass, roomsReady } from './rooms.js';
 
 const PI2 = Math.PI / 2, V3 = THREE.Vector3, UP = new V3(0, 1, 0), tex = new Map();
 /** Kept for world.js: pictures now come from one pack, see picture() in textures.js. */
@@ -70,6 +71,8 @@ function byArea(list) {
   const out = []; for (const some of near.values()) (some.reduce((t, g) => t + faces(g), 0) > 4000 ? out : rest).push(some); if (rest.length) out.push(rest.flat()); return out;
 }
 
+/** Thin glass as one sheet instead of a box: seen through, every face is drawn in full, and glass is the dearest thing there is to draw. */
+export function pane(w, h, d) { const t = Math.min(w, h, d); if (t > 0.05) return new THREE.BoxGeometry(w, h, d); return t === d ? new THREE.PlaneGeometry(w, h) : t === w ? new THREE.PlaneGeometry(d, h).rotateY(Math.PI / 2) : new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2); }
 export class Build {
   constructor({ low = false, wet = 0, rnd }) { Object.assign(this, { low, wet, rnd, parts: new Map(), solids: [], extras: new THREE.Group(), heights: [], m: new THREE.Matrix4(), yaw: 0 }); }
   // real: which of TEX to make from scanned surfaces instead, as { grass: ['lawn', { tint }] }. A place sets it, after loadSurfaces().
@@ -96,6 +99,8 @@ export class Build {
   }
   /** A number from 0 to 1 that belongs to this spot, for choosing among shapes without changing anything else that is left to chance. */
   dice(n = 0) { const e = this.m.elements, v = Math.sin(e[12] * 12.9 + e[14] * 78.2 + n * 37.7 + 1.3) * 43758.5; return v - Math.floor(v); }
+  /** A window with a photographed room behind it, facing +z, its middle at x, y, z. room: as for roomPane() in rooms.js. Answers false, having done nothing, if a place hasn't fetched the rooms. b.roomGlow: how bright they look from outside. */
+  room(w, h, x, y, z, room, ry = 0) { if (!roomsReady()) return false; const g = roomPane(w, h, room).applyMatrix4(new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z)).applyMatrix4(this.m), key = 'room|n'; g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3)); if (!this.parts.has(key)) this.parts.set(key, []); this.parts.get(key).push(g); return true; }
   /** A box with rounded edges, for cushions, appliances and anything handled. */
   round(w, h, d, r, color, x = 0, y = 0, z = 0, o = {}) { if (o.solid) this.solid(w, d, x, z, o.ry); return this.put(this.low ? new THREE.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, o.n ?? 2, Math.min(r, w / 2.01, h / 2.01, d / 2.01)), color, x, y + h / 2, z, o); }
   /** Something flat with a picture on it. The picture is drawn once and kept: key names it. draw(c, w, h). glow: lit from behind. */
@@ -103,7 +108,7 @@ export class Build {
   /** A soft dark patch where something stands. */
   shade(w, d, x = 0, z = 0, o = {}) { return this.low ? this : this.put(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), '#ffffff', x, o.y ?? 0.006, z, { mat: 'shade', noShadow: true, ry: o.ry, own: true }); }
   /** A box standing on y. solid: people walk round it. */
-  box(w, h, d, color, x = 0, y = 0, z = 0, o = {}) { if (o.solid) this.solid(w, d, x, z, o.ry); return this.put(new THREE.BoxGeometry(w, h, d), color, x, y + h / 2, z, o); }
+  box(w, h, d, color, x = 0, y = 0, z = 0, o = {}) { if (o.solid) this.solid(w, d, x, z, o.ry); return this.put(o.mat === 'glass' ? pane(w, h, d) : new THREE.BoxGeometry(w, h, d), color, x, y + h / 2, z, o); }
   cyl(r, h, color, x = 0, y = 0, z = 0, o = {}) { if (o.solid) this.solid(r * 1.8, r * 1.8, x, z); return this.put(new THREE.CylinderGeometry(o.top ?? r, r, h, o.n ?? 14, 1, !!o.open), color, x, y + h / 2, z, o); }
   /** A bar between two points. */
   bar(a, b, r, color, o = {}) { const A = new V3(...a), B = new V3(...b), g = new THREE.CylinderGeometry(r, r, A.distanceTo(B), o.n ?? 8); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, B.clone().sub(A).normalize())); return this.put(g, color, ...A.add(B).multiplyScalar(0.5).toArray(), { mat: 'metal', ...o }); }
@@ -125,12 +130,12 @@ export class Build {
   }
   glow(w, h, d, color, x, y, z, k = 1.6) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k) })); return this.add(m, x, y, z); }
   /** Trees people walk round. */
-  grove(list, season) { for (const [x, z, k] of list) this.solid(k * 3, k * 3, x, z); if (this.planted) return plantSeason(this, list, season, { solid: false }); return this.extras.add(trees(list, season)); }
+  grove(list, season, o = {}) { for (const [x, z, k] of list) this.solid(k * 3, k * 3, x, z); if (this.planted) return plantSeason(this, list, season, { solid: false, ...o }); return this.extras.add(trees(list, season)); }
   finish() {
     drawProps(this); drawBeds(this); const g = new THREE.Group(); g.add(this.extras); if (this.models) g.add(models(this.models, this.low));
     for (const [key, list] of this.parts) {
       const [k, n] = key.split('|'), [t] = k.split(':'), tx = TEX[t] && pair(t), wet = this.wet && /asphalt|paving|concrete|boards|wood|gravel/.test(t);
-      const m = k === 'surface' ? surfaces() : k === 'shade' ? new THREE.MeshBasicMaterial({ color: '#000', alphaMap: shadeTex(), transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }) : tx && this.real?.[t] && has(this.real[t][0]) ? surface(this.real[t][0], { per: Number(k.split(':')[1]), wet, ...this.real[t][1] }) : tx ? vary(new THREE.MeshStandardMaterial({ map: tx[0], normalMap: this.low ? null : tx[1], roughness: wet ? 0.28 : TEX[t][1], vertexColors: true }), t) : k === 'cloth' && this.real?.cloth && !this.low ? surface('canvas', { per: 1, paint: 0.9, ...this.real.cloth[1], more: { side: THREE.DoubleSide } }) : plain(k, this.low); if (wet && !this.real?.[t]) m.color.setScalar(0.62); if (/^(ceiling|ribs)$/.test(t) && tx) Object.assign(m, { emissive: new THREE.Color('#fff6e8'), emissiveMap: tx[0], emissiveIntensity: t === 'ribs' ? 0.16 : 0.42 }); // a ceiling is lit by what bounces off the floor
+      const m = k === 'surface' ? surfaces() : k === 'room' ? roomGlass({ glow: this.roomGlow ?? 0.42 }) : k === 'shade' ? new THREE.MeshBasicMaterial({ color: '#000', alphaMap: shadeTex(), transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }) : tx && this.real?.[t] && has(this.real[t][0]) ? surface(this.real[t][0], { per: Number(k.split(':')[1]), wet, ...this.real[t][1] }) : tx ? vary(new THREE.MeshStandardMaterial({ map: tx[0], normalMap: this.low ? null : tx[1], roughness: wet ? 0.28 : TEX[t][1], vertexColors: true }), t) : k === 'cloth' && this.real?.cloth && !this.low ? surface('canvas', { per: 1, paint: 0.9, ...this.real.cloth[1], more: { side: THREE.DoubleSide } }) : plain(k, this.low); if (wet && !this.real?.[t]) m.color.setScalar(0.62); if (/^(ceiling|ribs)$/.test(t) && tx) Object.assign(m, { emissive: new THREE.Color('#fff6e8'), emissiveMap: tx[0], emissiveIntensity: t === 'ribs' ? 0.16 : 0.42 }); // a ceiling is lit by what bounces off the floor
       for (const some of byArea(list)) { const o = new THREE.Mesh(mergeGeometries(some), m); some.forEach((x) => x.dispose()); o.castShadow = !n && k !== 'glass'; o.receiveShadow = true; if (k === 'glass') o.renderOrder = 3; if (k === 'shade') { o.renderOrder = 1; o.receiveShadow = false; } g.add(o); }
     }
     // Things drawn many times all carry a colour each, needed or not: with and without are two shaders, and two more for their shadows.
