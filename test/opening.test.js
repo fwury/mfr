@@ -59,6 +59,20 @@ test('it can be skipped at any moment, by key or button, and nothing is left beh
 });
 test('something going wrong leads to the menu, never to a stuck screen', () => { const s = stand(), e = console.error; console.error = () => {}; s.op.play(s.film({ shots: [{ from: 0, to: 3, update() { throw new Error('broken'); }, dispose() {} }] })); assert.equal(s.op.frame(0), false); console.error = e; assert.deepEqual(s.ends, ['error']); assert.ok(s.clean()); });
 
+test('the video plays first, with nothing drawn under it, then melts into the live ending', () => {
+  const s = stand(), said = [], box = { n: 'div', style: {}, kids: [], remove() { this.up.kids = this.up.kids.filter((x) => x !== this); this.isConnected = false; }, isConnected: true }, reel = { end: 1, box, sync: (t) => said.push(t), stop: () => said.push('stop'), dispose: () => said.push('gone') };
+  s.op.play(s.film({ reel, cuts: [{ t: 1, melt: 0.5, zoom: 0.1 }] })); assert.ok(s.mount.kids[1].kids[0] === box, 'the video lies under the captions and the button'); let ms = 1000; for (; s.op.time < 0.97; ms += 16) s.op.frame(ms); assert.equal(s.drawn.length, 0); assert.ok(said.length > 40 && said.every((x) => x < 1));
+  for (; s.op.time < 1.25; ms += 16) s.op.frame(ms); assert.ok(s.drawn.length > 5 && said.includes('stop')); assert.ok(+box.style.opacity > 0.2 && +box.style.opacity < 0.8, box.style.opacity); for (; s.op.time < 1.6; ms += 16) s.op.frame(ms); assert.equal(box.isConnected, false); while (s.op.frame(ms)) ms += 16; assert.equal(said.at(-1), 'gone'); assert.ok(s.clean());
+  const q = stand(); said.length = 0; box.isConnected = true; q.op.play(q.film({ reel })); q.op.frame(1000); q.op.frame(1016); q.op.skip(); q.op.skip(); assert.deepEqual(q.ends, ['skip']); assert.equal(said.at(-1), 'gone');
+});
+test('the video is kept in step with the film', async () => {
+  const el = { paused: true, currentTime: 0, style: {}, setAttribute() {}, removeAttribute() {}, play() { this.paused = false; return Promise.resolve(); }, pause() { this.paused = true; }, load() { this.oncanplaythrough?.(); } }, was = [globalThis.fetch, globalThis.document], seen = []; globalThis.document = { createElement: (n) => (n === 'video' ? el : { setAttribute() {}, append() {}, style: {} }) };
+  globalThis.fetch = async () => new Response(new Uint8Array(5000), { headers: { 'content-length': '5000' } }); const { loadReel } = await import('../src/opening-reel.js'), r = await loadReel({ url: 'x', size: 1, end: 43 }, { progress: (k) => seen.push(k) }); [globalThis.fetch, globalThis.document] = was; assert.equal(seen.at(-1), 1);
+  r.sync(0); assert.equal(el.paused, false); el.currentTime = 5; r.sync(5.1); assert.ok(el.playbackRate > 1 && el.playbackRate <= 1.1); r.sync(4.95); assert.ok(el.playbackRate < 1); r.sync(8); assert.ok(Math.abs(el.currentTime - 8.05) < 1e-9); r.hold(true); r.sync(9); assert.equal(el.paused, true); r.dispose();
+});
+test('both videos are as big as the game says, so the percentage is right', async () => {
+  const { stat } = await import('node:fs/promises'), { REEL, CALM_REEL } = await import('../src/opening-script.js'); for (const r of [REEL, CALM_REEL]) assert.equal(r.size, (await stat(new URL(`../${r.url}`, import.meta.url))).size, r.url);
+});
 test('looking at something never moves it', async () => {
   const { readFile } = await import('node:fs/promises'), src = await readFile(new URL('../src/opening.js', import.meta.url), 'utf8');
   assert.match(src, /typeof g === 'function' \? g\(\)\.clone\(\)/, 'the place is copied before it is blended with the next one');

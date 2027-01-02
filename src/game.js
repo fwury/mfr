@@ -105,7 +105,7 @@ const say = (t, who, cls, ms) => { if (who) { S.chat.push([who, t]); if (S.chat.
 const no = (t) => say(t, null, 'no');
 
 async function load() {
-  const part = { people: 0, park: 0 }, show = (k) => (v) => { part[k] = v; $('load').textContent = `Setting the scene… ${Math.round((part.people * 0.6 + part.park * 0.4) * 100)}%`; };
+  const part = { people: 0, park: 0 }, show = (k) => (v) => { part[k] = v; film?.loading(part.people * 0.6 + part.park * 0.4); $('load').textContent = `Setting the scene… ${Math.round((part.people * 0.6 + part.park * 0.4) * 100)}%`; };
   await Promise.all([loadPeople('assets/people/', show('people')), loadPark('assets/park/', renderer, show('park'))]);
   await stage(null);
 }

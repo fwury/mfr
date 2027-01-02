@@ -1,0 +1,4 @@
+// Serves a folder on a free port, for the opening's tools.
+import { readFile } from 'node:fs/promises'; import { createServer } from 'node:http'; import { join, normalize, extname } from 'node:path';
+const TYPES = { '.html': 'text/html; charset=utf-8', '.json': 'application/json', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.png': 'image/png', '.mp4': 'video/mp4', '.webm': 'video/webm' };
+export const serve = (dir, port = 0) => new Promise((ok) => { const s = createServer(async (q, r) => { const p = normalize(decodeURIComponent(q.url.split(/[?#]/)[0])).replace(/^(\.\.[/\\])+/, ''); try { const b = await readFile(join(dir, p === '/' ? 'index.html' : p)); r.setHeader('content-type', TYPES[extname(p)] ?? 'application/octet-stream'); r.end(b); } catch { r.statusCode = 404; r.end(); } }); s.listen(port, () => ok(s)); });
