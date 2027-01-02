@@ -8,9 +8,10 @@ const sit = roll({ seed: 3, want: { condition: 'doubtful' } });
 const marked = (events, s = sit) => mark({ sit: s, events: [{ id: 'arrived', t: 0 }, ...events], notes: [], end: 600, kit: [], hazards: [], turns: [] });
 const find = (m, re) => m.items.find((i) => re.test(i.label));
 
-test('it’s a small, rare case', () => {
-  const n = 40000; let k = 0; for (let seed = 0; seed < n; seed++) if (roll({ seed, level: seed % 2 ? 'mfr' : 'sfa' }).worry) k++;
-  assert.ok(k > 0 && k / n < 0.006, `${k} in ${n}`);
+test('it only comes up with the “Possible abuse” skill on, and then it’s a small, rare case', () => {
+  const n = 40000; let k = 0; for (let seed = 0; seed < n; seed++) if (roll({ seed, level: seed % 2 ? 'mfr' : 'sfa' }).worry) k++; assert.equal(k, 0);
+  for (let seed = 0; seed < n; seed++) if (roll({ seed, skills: { abuse: true } }).worry) k++;
+  assert.ok(k > 0 && k / n < 0.003, `${k} in ${n}`);
 });
 test('a parent is always there, and only what they say is out of place', () => {
   for (let seed = 0; seed < 60; seed++) { const x = roll({ seed, difficulty: 'hard', want: { condition: 'doubtful' } }); assert.ok(x.parent && x.worry && x.age >= 4 && x.age <= 8); assert.equal(x.saw, STORY.saw); assert.equal(x.says.history, STORY.says.history); assert.ok(!x.mark && !x.wound); }

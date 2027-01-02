@@ -8,7 +8,7 @@ export const FIRM = {
   panic: 'It might not be nerves. It could be my heart.', assault: 'I could be bleeding inside and not know it.', concussion: 'My brain could be bleeding, and I could pass out and die.', nose: 'I could lose a lot of blood.', exhaustion: 'It could turn into heat stroke, and that can kill me.', electricBurn: 'My heart could stop, even hours from now.',
 };
 /** null, 'soft' (changes their mind once the risk is explained), 'firm' (never does while they're alert) or 'later' (agrees, then withdraws consent once care has begun). crowd: enough people to witness a signature. */
-export const refusal = (id, soft, r, crowd = true) => { const n = r(); return id in FIRM && n < 0.1 ? 'firm' : id in FIRM && n < 0.16 && crowd ? 'later' : soft ? 'soft' : null; };
+export const refusal = (id, soft, r, crowd = true) => { const n = r(); return id in FIRM && n < 0.08 ? 'firm' : id in FIRM && n < 0.12 && crowd ? 'later' : soft ? 'soft' : null; };
 /** What they say when they've had enough. */
 export const QUIT = ['Stop. Please stop. I’ve changed my mind. I just want to go home.', 'Okay, that’s enough. I don’t want any more of this.', 'No, stop. I don’t want you to do any more. Leave me be.'];
 
@@ -16,8 +16,10 @@ const TREAT = new Set(['dressing', 'bandage', 'eyepad', 'splint', 'sling', 'pad'
 const HANDS = new Set(['feel', 'pulse', 'skin', 'under', 'touch', 'temp', 'csm', 'sweep', 'listen', 'roll']);
 /** Laying hands on someone. CSM questions asked out loud don't count. */
 export const isHands = (e) => TREAT.has(e.id) || (HANDS.has(e.id) && !/^Said/.test(e.text ?? ''));
+/** Seconds to take in that they've changed their mind: a touch already on its way isn't held against you. */
+const TIME_TO_STOP = 3;
 /** What was done to them against their word. Every entry made while a refusal stood carries s.no. */
-export function against(events) { const a = events.filter((e) => e.s?.no && isHands(e)); return { first: a[0] ?? null, serious: a.find((e) => TREAT.has(e.id)) ?? a[2] ?? null }; }
+export function against(events) { const quit = events.filter((e) => e.id === 'refused' && e.later), a = events.filter((e) => e.s?.no && isHands(e) && !quit.some((q) => e.t >= q.t && e.t - q.t < TIME_TO_STOP)); return { first: a[0] ?? null, serious: a.find((e) => TREAT.has(e.id)) ?? a[2] ?? null }; }
 /** When they stopped being able to decide, or null. */
 export function lost(events, turns = [], from = 0) { const a = [...events, ...turns].filter((e) => e.t >= from && e.s?.loc && (e.s.loc !== 'A' || e.s.arrest)).map((e) => e.t); return a.length ? Math.min(...a) : null; }
 

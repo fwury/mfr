@@ -1,15 +1,16 @@
 // What people standing around do: call someone, film, panic, fuss, or crowd in. No graphics, so it can be tested on its own.
 /** What each bystander is like on this call, in order, and how many more will gather round. r: its own random numbers. low: draw fewer people. */
 export function crowdFor(sit, r, n = 2, { low = false, want = {} } = {}) {
-  const quiet = !!sit?.worry || /home/.test(sit?.place ?? '') || !!sit?.casualties, bag = ['phone', 'film', 'worry', 'panic', 'worry', 'phone', ...(quiet ? [] : ['film'])], moods = [];
-  for (let i = 0; i < n; i++) { const l = bag.filter((m) => !moods.includes(m) && !(quiet && m === 'film')); moods.push(!i && (sit?.parent || sit?.kid) ? 'panic' : l[Math.floor(r() * l.length)]); } const a = r(), b = r();
-  const busy = !quiet && !sit?.trap && !sit?.leak && !sit?.pack && !(sit?.hazards ?? []).some((h) => h !== 'stove'), press = want.gather ?? (busy && a < 0.16 + 0.3 * (sit?.crowd ?? 0)); return { moods: want.moods ?? moods, gather: press ? (low ? 2 : 3) : 0, at: 15 + b * 35, stubborn: want.stubborn ?? r() < 0.2 };
+  const skill = sit?.skill?.id, bag = ['phone', 'worry', 'panic', 'worry', 'phone'], moods = [];
+  for (let i = 0; i < n; i++) { const l = bag.filter((m) => !moods.includes(m)); moods.push(!i && (sit?.parent || sit?.kid) ? 'panic' : l[Math.floor(r() * l.length)]); } const b = r(), c = r();
+  if (sit?.skill?.kin) moods[0] = 'worry'; if (skill === 'film') moods[n - 1] = 'film'; // people only film, or crowd in, on calls with that people skill (skills.js)
+  return { moods: want.moods ?? moods, gather: want.gather ?? skill === 'crowd' ? (low ? 2 : 3) : 0, at: 15 + b * 35, stubborn: want.stubborn ?? c < 0.2 };
 }
 export const LINES = {
   phone: ['I’m just calling my sister. She won’t believe this.', 'Yeah, I’m still here. Somebody’s hurt. No, I don’t know who.', 'Hang on, hang on, somebody’s helping them now.'],
   film: ['Guys, you have to see this.', 'I’m getting all of this.', 'This is going online.'], panic: ['Oh my God. Oh my God.', 'Is somebody doing something? Please, somebody do something!', 'I can’t look. Are they okay? Tell me they’re okay.'],
   worry: ['Are they going to be all right?', 'I didn’t know what to do, so I just stayed.', 'Is there anything I can do?'], gather: ['What happened?', 'Is that person okay?', 'Move over, I can’t see.'],
-  filmStop: ['Oh. Yeah. Sorry, putting it away.', 'Right. I’ll delete it. Sorry.', 'Okay, okay. It’s off.'], filmNo: 'It’s a free country. I’m not in your way.', filmThen: 'Fine. It’s off. Happy?', back: ['Okay, everybody, back up. Give them some space.', 'Sorry. Come on, let’s give them some room.', 'Oh, right. Stepping back.'], calmed: ['Okay. Okay. I’m breathing.', 'Sorry. You’re right. What can I do?'],
+  filmStop: ['Oh. Yeah. Sorry, putting it away.', 'Right. I’ll delete it. Sorry.', 'Okay, okay. It’s off.'], filmNo: 'It’s a free country. I’m not in your way.', filmThen: 'Fine. It’s off. Happy?', back: ['Okay, everybody, back up. Give them some space.', 'Sorry. Come on, let’s give them some room.', 'Oh, right. We’ll get out of your way.'], calmed: ['Okay. Okay. I’m breathing.', 'Sorry. You’re right. What can I do?'],
 };
 /** Someone filming has been asked to stop. Most do. A few need telling twice. */
 export function stopFilming(n, stubborn) { if (n.mood !== 'film') return null; if (stubborn && !n.asked) { n.asked = true; return { no: true }; } n.mood = 'worry'; return { ok: true }; }

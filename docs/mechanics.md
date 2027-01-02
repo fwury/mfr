@@ -50,7 +50,8 @@ Target length: 5–10 minutes of play.
 - **Menu (Esc):** the same pages as the main menu: your next call, Learn, your results, settings and keys. It opens from anywhere, including the handover and the debrief, and always has a way back to the main menu. Time stands still while it's open.
 - **Your next call:** everything that shapes the next call is on one page. Kinds of call and Place are long lists, so they stay folded up, show what's chosen, and open in place, one at a time. Choosing a place folds the list again. A reset button appears once either is narrowed down.
 - **Learn** (`src/caselog.js`, `src/learn.js`): lessons by topic, and the log of what you've passed. Every call you pass is logged under its injury or illness. Three different calls of a kind master it. Calls named for what happened, like a crash or a fall, go under the injuries themselves. A second or third injury only counts if you found it and dealt with it. Playing the same call again counts once. Mass casualty calls aren't in it.
-- **Kinds of call:** turn any kind on or off, one by one or by group, plus children, people who are trapped, carrying people out, and refusals. A change applies from the next call.
+- **Kinds of call:** turn any kind on or off, one by one or by group, plus children, people who are trapped, and carrying people out. A change applies from the next call.
+- **People skills:** a main switch and one for each of eleven situations, each with a **Practise** button. Crowds, upset bystanders and filming are on to begin with. See `environments.md`.
 - No health bar, objective list, or highlighted "next" item
 
 ### Working on the body

@@ -30,4 +30,4 @@ test('pads, consent and compressions follow the age', () => {
   assert.ok(padsFit(4, 'child', ['Upper right chest', 'Lower left side'])); assert.ok(!padsFit(4, 'adult', ['Upper right chest', 'Lower left side'])); assert.ok(padsFit(4, 'adult', [FRONT, BACK])); assert.ok(!padsFit(12, 'child', [FRONT, BACK]));
   assert.equal(perSet(6, true), 15); assert.equal(perSet(6, false), 30); assert.equal(perSet(40, true), 30); assert.ok(!decides(9) && decides(16) && decides(50));
 });
-test('every childhood illness can happen somewhere and has its marking', () => { for (const id of Object.keys(KIDS)) { assert.ok(CONDITIONS[id] && CASES[id], id); assert.ok(kids.some((x) => x.condition === id), id); } });
+test('every childhood illness can happen somewhere and has its marking', () => { for (const id of Object.keys(KIDS)) { assert.ok(CONDITIONS[id] && CASES[id], id); assert.ok(CONDITIONS[id].worry || kids.some((x) => x.condition === id), id); } });

@@ -79,10 +79,10 @@ Abandoning the patient can't happen in the game yet, so it isn't marked.
 - Someone who stops responding while upright falls or slides to the ground.
 - Vomit blocks the airway of someone who can't protect it, unless they are on their side. It is cleared by turning them, sweeping the mouth or suction.
 - A heart that stopped for lack of oxygen isn't shockable. It needs compressions and breaths that get in.
-- An alert patient may refuse help (`src/refuse.js`). Most give in once you explain the risk. In 18 conditions, about 1 in 10 who are alert refuse firmly and never change their mind.
+- An alert patient may refuse help (`src/refuse.js`). Most give in once you explain the risk. In 18 conditions, about 1 in 12 who are alert refuse firmly and never change their mind (about 1 call in 130 overall). It’s a basic skill, so there is no setting for it.
 - **A firm refusal** is marked on its own list: explain the risk, have them say it back, check they know who and where they are and the day, tell them when to get help, call 911, stay and watch. Nothing hands-on is expected, and your partner won't touch them either.
 - Touching them after they say no loses marks. Treating them, or touching them three times, is a critical error, as already listed in `mechanics.md`. So is not calling 911.
-- **Consent withdrawn later:** in the same 18 conditions, about 1 in 20 alert patients agree, then change their mind 40 seconds to 3½ minutes after you first touch them. Whatever anyone is doing to them stops. On top of the list above, you need their signature and two witnesses. A partner or bystander can witness. Both lines are always in the Talk list, and the signatures show in the notebook.
+- **Consent withdrawn later:** in the same 18 conditions, about 1 in 25 alert patients (about 1 call in 250 overall) agree, then change their mind 40 seconds to 3½ minutes after you first touch them. Whatever anyone is doing to them stops. On top of the list above, you need their signature and two witnesses. A partner or bystander can witness. Both lines are always in the Talk list, and the signatures show in the notebook.
 - Care that was due before they withdrew still counts. Care that wasn't due yet doesn't. It never happens in the apartment, because there is only one bystander there.
 - Some get worse. Once they are no longer alert, consent is implied and the usual marking starts from that moment.
 
@@ -92,10 +92,36 @@ Abandoning the patient can't happen in the game yet, so it isn't marked.
 - An illness can also cause a fall, with an injury from it. Every wound bleeds separately and needs its own pressure or bandage.
 - New serious conditions: gunshot wound, stab wound, and a collapsed lung under pressure.
 
-**Trouble at the scene** (`src/trouble.js`). Never on Easy, now and then on Standard, often on Hard.
+**Playing it down** (`src/modest.js`). In 19 conditions where people often do, such as a heart attack, angina, a TIA, a concussion or low blood sugar, a little under half say it’s nothing the first time they’re asked how they feel. Asked again, or asked something more exact, they tell the truth. There is no setting for it.
+
+**Trouble at the scene** (`src/trouble.js`). A confused patient or a new hazard: never on Easy, now and then on Standard, more often on Hard. An upset or violent person only comes with the people skills below, at any difficulty.
 - **A worried bystander** shouts at you. Two calm sentences or a small job settles them.
-- **A violent bystander** warns you, shoves you, then hits you, which ends the call. Back away, and ask 911 for the police. Calm words only buy time.
+- **A violent bystander** warns you, shoves you, then hits you, which ends the call. Back away, and ask 911 for the police. The right words, each one something new, can bring most of them down.
 - **A confused patient** can lash out. Let go and give them room, and it passes in about half a minute, or sooner if you speak calmly.
+
+**People skills** (`src/skills.js` for the rules and words, `src/skillplay.js` in the scene). Now and then an ordinary call is also about the people. Each has its own switch in *Your next call*, its own rate, and a **Practise** button that starts a call with it. At most one in a call, never in a mass casualty, and nothing ever says that a call is one of these. Calls made by Claude are replaced by the game’s own when one comes up.
+
+| Skill | About 1 call in | On to begin with | What gets you through |
+|---|---|---|---|
+| Crowds | 30 | yes | Two or three extra people crowd in. Ask any one of them for room and they all leave. Whoever was there to help stays |
+| Upset bystanders and relatives | 30 | yes | Calm words, or a small job |
+| People filming | 40 | yes | Ask them to stop |
+| Doesn’t speak English | 50 | | A translation app, a bystander who speaks it (half the time), 911’s interpreter, or your hands. Spanish, Portuguese, Mandarin, Punjabi, Tagalog, Arabic |
+| Dementia (65 and older) | 60 | | Ask whoever is with them what’s normal and for the history. One short thing at a time |
+| Violent bystanders and patients | 75 | | Distance, calm words, police. Never caused by confusion, which is part of the game anyway |
+| Deaf or hard of hearing | 75 | | Let them see your face, and type or write. Someone hard of hearing wears hearing aids, which are only ever shown |
+| Developmental disability | 100 | | Explain each step, and ask them, not only the person with them |
+| Blind or low vision | 120 | | Say who you are, and describe each touch before it happens |
+| Can’t speak | 120 | | Nods, a pen, and asking whether it’s normal for them |
+| Possible abuse | 150 | | Treat the injury, ask in private, write down their exact words, tell the paramedics privately, accuse nobody |
+
+- **Gesture (`U`)** is there on every call: pointing, showing, a sign for yes and no, typing on your phone, the notebook and pen, and a translation app that can listen for the language.
+- The app takes short, plain sentences. Long ones, and medical words, come out wrong the first time. Someone interpreting shortens an answer until you ask for the exact words.
+- A nod counts as consent. If you’ve tried and can’t get through, and it’s serious, consent is implied.
+- A line in another language is spoken by the browser’s own voice for it. If it has none, the caption says which language it is.
+- People with dementia or a developmental disability are never aggressive.
+- **Possible abuse:** half of these are only an accident and look the same at first. About 1 in 5 is a child, with the case that used to be among the ordinary calls. Nothing is shown happening, and nobody is ever named as having done it. The questions after the handover only appear while this skill is on, or on one of these calls.
+- The debrief has its own section for these, which is left out when there was nothing of the kind.
 - **A new danger** can start partway through: a stove fire, a sparking cable or a machine starting up.
 - These are marked under scene safety. The time limits are guesses, not yet agreed: 1 minute to settle someone or back away, 90 seconds to ask for the police, and 4 to 5 minutes to find a second bleeding wound.
 

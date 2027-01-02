@@ -7,8 +7,9 @@ import { createPatient, step } from '../src/sim.js';
 
 const run = (a, secs, w = {}) => { const out = []; for (let i = 0; i < secs; i++) out.push(...seethe(a, 1, w).map((e) => ({ ...e, t: a.t }))); return out; };
 test('trouble never comes on Easy, sometimes on Standard and often on Hard', () => {
-  const n = (d) => { let c = 0; for (let i = 0; i < 3000; i++) if (roll({ seed: i * 41, difficulty: d }).trouble) c++; return c / 3000; }; assert.equal(n('easy'), 0); assert.ok(n('standard') > 0.03 && n('standard') < 0.2, n('standard')); assert.ok(n('hard') > n('standard') * 2 && n('hard') < 0.6, n('hard'));
+  const n = (d) => { let c = 0; for (let i = 0; i < 3000; i++) if (roll({ seed: i * 41, difficulty: d }).trouble) c++; return c / 3000; }; assert.equal(n('easy'), 0); assert.ok(n('standard') > 0.008 && n('standard') < 0.1, n('standard')); assert.ok(n('hard') > n('standard') * 2 && n('hard') < 0.6, n('hard'));
 });
+test('nobody gets angry unless a people skill, or a practice call, asks for it', () => { for (let i = 0; i < 3000; i++) assert.ok(!roll({ seed: i * 17, difficulty: 'hard' }).trouble?.angry); assert.equal(roll({ seed: 1, want: { skill: 'violence', skills: { patient: false } } }).trouble.angry.temper, 'hostile'); });
 test('a worried bystander settles if you talk to them twice or give them a job, and never hits you', () => { const a = angryNow('worried', 0); assert.ok(run(a, 5).some((e) => e.say)); soothe(a, 'calm'); assert.equal(a.over, null); assert.ok(soothe(a, 'calm')[0].ease); const b = angryNow('worried', 1); assert.ok(soothe(b, 'job')[0].ease); const c = angryNow('worried', 0); assert.ok(!run(c, 600).some((e) => e.hit)); });
 test('a violent one warns, shoves, then hits if you stay; backing off or police ends it', () => {
   const a = angryNow('hostile', 0), ev = run(a, 200), at = (k) => ev.find((e) => e[k])?.t; assert.ok(ev.filter((e) => e.say).length >= 2); assert.ok(at('shove') > 40 && at('hit') > at('shove') + 20, `${at('shove')} ${at('hit')}`);

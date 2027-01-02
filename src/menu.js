@@ -2,6 +2,7 @@
 import { ui } from './ui.js';
 import { GROUPS, EXTRAS, share, wanted, possible } from './calls.js';
 import { CONDITIONS } from './situations.js';
+import { SKILLS } from './skills.js';
 import { KINDS, MASTER, mastered, count } from './caselog.js';
 import { TOPICS, FIRST } from './lessons/topics.js';
 import * as LEARN from './learn.js';
@@ -22,12 +23,18 @@ const head = (t, s = '', more = '') => `<header class="phead"><div><h2>${esc(t)}
 const fold = (b, { id, name, value, img, pic, open, run, reset, tools = '', body, fixed }) => `<section class="fold ${open ? 'open' : ''}" data-fold="${id}"><div class="fhead">${b({ run: run ?? (() => {}), dis: !!fixed, open, nokey: true, cls: 'ftop', html: `${img ? `<img src="assets/ui/places/${img}.jpg" alt="">` : `<i>${icon(pic)}</i>`}<span><small>${esc(name)}</small>${esc(value)}</span>` })}${open ? tools : ''}${reset ? b({ ...reset, nokey: true, cls: 'btn small' }) : ''}${fixed ? '' : '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'}</div>${open ? `<div class="fbody">${body()}</div>` : ''}</section>`;
 
 /** Your next call: the level as two big choices, then everything else that shapes it. kinds, where: the two long lists, folded up until they're opened. */
-export const setup = (b, { levels, rows, where, kinds }) => `${head('Your next call')}<div class="levels">${levels.map((l) => b({ ...l, nokey: true, cls: 'level', html: `<b>${esc(l.label)}</b><span>${esc(l.note)}</span>` })).join('')}</div>${rows.map((r) => row(b, r)).join('')}
-  <div class="folds">${fold(b, { id: 'kinds', name: 'Kinds of call', pic: 'pulse', ...kinds, body: () => calls(b, kinds.list) })}${fold(b, { id: 'where', name: 'Place', pic: 'pin', ...where, tools: '<input id="find" type="search" placeholder="Find a place" aria-label="Find a place" autocomplete="off">', body: () => places(b, where.list) })}</div>`;
+export const setup = (b, { levels, rows, where, kinds, people }) => `${head('Your next call')}<div class="levels">${levels.map((l) => b({ ...l, nokey: true, cls: 'level', html: `<b>${esc(l.label)}</b><span>${esc(l.note)}</span>` })).join('')}</div>${rows.map((r) => row(b, r)).join('')}
+  <div class="folds">${fold(b, { id: 'kinds', name: 'Kinds of call', pic: 'pulse', ...kinds, body: () => calls(b, kinds.list) })}${fold(b, { id: 'people', name: 'People skills', pic: 'over', ...people, body: () => skills(b, people.list) })}${fold(b, { id: 'where', name: 'Place', pic: 'pin', ...where, tools: '<input id="find" type="search" placeholder="Find a place" aria-label="Find a place" autocomplete="off">', body: () => places(b, where.list) })}</div>`;
 
+/** A switch. state: all, some or none. */
+const switch_ = (b, state, run, label) => b({ run, nokey: true, cls: `sw ${state}`, html: `<i></i><span class="vh">${esc(label)}</span>` });
+/** The calls where the people are the hard part: one switch for all of them, then one each, with a call to practise it. */
+const skills = (b, { set, flip, practise }) => `<p class="hint">Now and then, one of these is part of an ordinary call. Nothing tells you which. Practise starts a call with it straight away.</p>
+  <div class="set"><span>People skills<small>${set.all === false ? 'None of these come up.' : 'The ones that are on come up at random, at most one in a call.'}</small></span>${switch_(b, set.all === false ? 'none' : 'all', () => flip('all', set.all === false), `People skills: ${set.all === false ? 'off' : 'on'}`)}</div>
+  <div class="${set.all === false ? 'asleep' : ''}">${SKILLS.map((s) => `<div class="set skill"><span>${esc(s.name)}<small>${esc(s.note)} About 1 call in ${s.rate}.</small></span>${b({ label: 'Practise', nokey: true, cls: 'btn small', tip: `Start a call: ${s.name}`, run: () => practise(s.id) })}${switch_(b, set[s.id] ? 'all' : 'none', () => flip(s.id, !set[s.id]), `${s.name}: ${set[s.id] ? 'on' : 'off'}`)}</div>`).join('')}</div>`;
 /** Which calls come up. open: the group being looked at. */
 function calls(b, { set, level, open, on, flip, only, more, extra, note }) {
-  const sw = (state, run, label) => b({ run, nokey: true, cls: `sw ${state}`, html: `<i></i><span class="vh">${esc(label)}</span>` });
+  const sw = (...x) => switch_(b, ...x);
   const card = (g) => {
     const s = share(g, set, level), can = g.list.filter((c) => possible(c, level)), k = can.filter((c) => wanted(c, set, level)).length, shown = open === g.id;
     return `<div class="group ${s} ${shown ? 'open' : ''}">${sw(s, () => flip(g, s !== 'all'), `${g.name}: ${s === 'none' ? 'off' : 'on'}`)}${b({ run: () => more(shown ? null : g.id), open: shown, nokey: true, cls: 'gname', html: `<b>${esc(g.name)}</b><small>${s === 'none' ? 'Off' : s === 'all' ? `All ${k}` : `${k} of ${can.length}`}</small>` })}${b({ run: () => only(g), nokey: true, cls: 'only', label: 'Only this' })}
