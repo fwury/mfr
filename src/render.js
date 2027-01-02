@@ -4,12 +4,12 @@ import { LIT } from './light.js';
 
 /* ---------- presets ----------
    pixels: the most that are drawn, whatever the screen. msaa: edge samples. ao: [directions, steps, steps towards the light] of contact shading and small shadows, at half size.
-   still: the shadow map for the place, drawn once. live: the one for people and cars, redrawn every `every` frames. mirror: steps for reflections of what's on screen. */
+   still: the shadow map for the place, drawn once. live: the one for people and cars, redrawn every `every` frames. mirror: steps for reflections of what's on screen, for surfaces less rough than `shiny`. */
 export const PRESETS = {
   low: { name: 'Low', note: 'The smoothest, for everyday laptops. No shadows.', pixels: 1.1e6, ratio: 0.8, msaa: 2, still: 0, live: 0, every: 1, ao: null, bloom: 0, post: false },
   medium: { name: 'Medium', note: 'For newer laptops.', pixels: 1.3e6, ratio: 1, msaa: 2, still: 2048, live: 1024, every: 2, ao: [1, 4, 6], bloom: 0, post: true },
-  high: { name: 'High', note: 'Best with a separate graphics card.', pixels: 2.1e6, ratio: 1.5, msaa: 4, still: 4096, live: 2048, every: 1, ao: [2, 4, 9], bloom: 4, post: true, mirror: 20 },
-  ultra: { name: 'Ultra', note: 'For a gaming computer.', pixels: 5e6, ratio: 2, msaa: 4, still: 4096, live: 4096, every: 1, ao: [3, 6, 14], bloom: 5, post: true, mirror: 36 },
+  high: { name: 'High', note: 'Best with a separate graphics card.', pixels: 2.1e6, ratio: 1.5, msaa: 4, still: 4096, live: 2048, every: 1, ao: [2, 4, 9], bloom: 4, post: true, mirror: 20, shiny: 0.26 },
+  ultra: { name: 'Ultra', note: 'For a gaming computer.', pixels: 5e6, ratio: 2, msaa: 4, still: 4096, live: 4096, every: 1, ao: [3, 6, 14], bloom: 5, post: true, mirror: 36, shiny: 0.42 },
 };
 const DOWN = { ultra: 'high', high: 'medium', medium: 'low' };
 export const REACH = { live: 12, still: 34 }; // metres each shadow map covers, each way from the patient
@@ -125,7 +125,8 @@ const coarse = () => !!globalThis.matchMedia?.('(pointer: coarse)').matches, KEP
 export function startFor(chip = '', { touch = false, cores = 8, memory = 8 } = {}) {
   if (/swiftshader|llvmpipe|softpipe|basic render|software/i.test(chip) || cores <= 2 || memory <= 2) return 'low'; if (touch) return 'medium';
   if (/intel/i.test(chip) && !/\barc\b.*\b[ab]\d{3}/i.test(chip)) return /iris|arc|xe\b/i.test(chip) ? 'medium' : 'low';
-  if (/radeon/i.test(chip) && !/\b(rx|pro)\b/i.test(chip)) return 'medium'; if (/geforce (mx\d*|\d{3}m)\b|adreno|mali|microsoft/i.test(chip)) return 'medium'; return 'high';
+  // High has grown dearer, so only chips known to be strong start there. Anything else, or a name the browser keeps to itself, starts on Medium.
+  return /\brtx\b|gtx (9[78]0|10[678]0|16\d0)|\brx (5[67]\d\d|[6-9]\d{3})|apple m\d+ (pro|max|ultra)|\barc\b.*\b[ab]\d{3}|quadro rtx/i.test(chip) ? 'high' : 'medium';
 }
 /** The chip's name, asked of a small canvas that's thrown away. */
 function chipName() { try { const g = document.createElement('canvas').getContext('webgl2', { powerPreference: 'high-performance' }), x = g.getExtension('WEBGL_debug_renderer_info'), n = String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER)); g.getExtension('WEBGL_lose_context')?.loseContext(); return n; } catch { return ''; } }
@@ -175,7 +176,7 @@ export function createView(canvas, saved) {
     if (LIT.uLitOn.value) LIT.uLitOn.value = P.mirror ? 1 : 2; // Low and Medium work the light out more simply, also after stepping down
     if (!posted()) { renderer.setRenderTarget(null); renderer.render(scene, camera); still?.forEach((o) => (o.castShadow = false)); return; }
     if (!main) build();
-    { const M = LIT; M.uMirN.value = copy && seen ? P.mirror : 0; if (seen) { M.uMirC.value = copy.texture; M.uMirZ.value = ao[1].texture; M.uMirM.value.copy(seen); } }
+    { const M = LIT; M.uMirN.value = copy && seen ? P.mirror : 0; M.uMirR.value = P.shiny ?? 0; if (seen) { M.uMirC.value = copy.texture; M.uMirZ.value = ao[1].texture; M.uMirM.value.copy(seen); } }
     renderer.setRenderTarget(main); renderer.render(scene, camera); LIT.uMirN.value = 0; still?.forEach((o) => (o.castShadow = false));
     view.set(1 / camera.projectionMatrix.elements[0], 1 / camera.projectionMatrix.elements[5], camera.near, camera.far);
     if (P.ao) { const l = W?.sun, u = M.ao.uniforms.uSun.value; if (l && l.intensity > 0) { sunAt.setFromMatrixPosition(l.matrixWorld).sub(sunTo.setFromMatrixPosition(l.target.matrixWorld)).normalize().transformDirection(camera.matrixWorldInverse); u.set(sunAt.x, sunAt.y, sunAt.z, G.contact); } else u.set(0, 0, 0, 0); M.ao.uniforms.tDepth.value = M.last.uniforms.tDepth.value = main.depthTexture; run(M.ao, ao[0]); M.blur.uniforms.tAO.value = ao[0].texture; run(M.blur, ao[1]); M.last.uniforms.tAO.value = ao[1].texture; }

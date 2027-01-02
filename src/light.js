@@ -9,7 +9,7 @@ const U = {
   uLitVis: { value: null }, uLitLamp: { value: null }, uLitLampC: { value: null }, uLitLampK: { value: 0 }, // what each spot sees; lamps, signs and lit windows: how much, from where, what colour
   uLitA: { value: new V4(0, 0, 1, 1) }, uLitB: { value: new V4(0, 1, 0, 0) }, uLitShift: { value: new THREE.Vector2() }, // where the grid lies: x, z, 1/width, 1/depth; floor, 1/height
   uLitBounce: { value: null }, uLitG: { value: new V3() }, uLitTone: { value: new V3() }, // light thrown back by the ground, as a picture from above, and what to use outside it
-  uMirC: { value: null }, uMirZ: { value: null }, uMirM: { value: new THREE.Matrix4() }, uMirN: { value: 0 }, // the last frame, for reflections: its colours, its depths, how to find a point in it, and how many steps to look (0: none)
+  uMirC: { value: null }, uMirZ: { value: null }, uMirM: { value: new THREE.Matrix4() }, uMirN: { value: 0 }, uMirR: { value: 0.42 }, // the last frame, for reflections: its colours, its depths, how to find a point in it, and how many steps to look (0: none)
 };
 
 /* ---------- the change to the shaders ---------- */
@@ -32,7 +32,7 @@ vec3 litFill( vec3 n ) {
   e = max( e, vec3( 0.0 ) ) * open / max( full, 0.06 ) + litBounce( p + n * 0.9 ) * ( 1.0 - open ) * mix( 1.0, 0.55, full );
   if ( uLitLampK > 0.0 ) { vec4 l = texture( uLitLamp, q ); e += uLitLampK * texture( uLitLampC, q ).rgb * max( 0.0, l.x + dot( l.yzw, n ) ); }
   gLitE = e * 0.3; return e; }
-uniform sampler2D uMirC; uniform highp sampler2D uMirZ; uniform mat4 uMirM; uniform int uMirN;
+uniform sampler2D uMirC; uniform highp sampler2D uMirZ; uniform mat4 uMirM; uniform int uMirN; uniform float uMirR;
 // What lies along a reflected ray, found in the last frame. a: how sure it is.
 vec4 mirror( vec3 p, vec3 r, float rough ) { int N = rough > 0.2 ? uMirN / 2 : uMirN; /* rough wet ground blurs it anyway */ float reach = 10.0, last = 0.0, t = 0.0, n = float( N ), j = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ); p += r * 0.02;
   for ( int i = 0; i < N; i ++ ) { float k = ( float( i ) + 0.7 + 0.15 * j ) / n; t = reach * k * ( 0.3 + 0.7 * k ); vec4 c = uMirM * vec4( p + r * t, 1.0 ); if ( c.w < 0.05 ) return vec4( 0.0 ); vec2 uv = c.xy / c.w * 0.5 + 0.5; if ( uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0 ) return vec4( 0.0 );
@@ -41,7 +41,7 @@ vec4 mirror( vec3 p, vec3 r, float rough ) { int N = rough > 0.2 ? uMirN / 2 : u
       vec2 e = smoothstep( vec2( 0.0 ), vec2( 0.12 ), min( uv, 1.0 - uv ) ); return vec4( textureLod( uMirC, uv, clamp( log2( 1.6 + rough * rough * b * 260.0 / c.w ), 0.0, 5.0 ) ).rgb, sure * e.x * e.y * ( 1.0 - smoothstep( 0.6, 1.0, b / reach ) ) ); }
     last = t; }
   return vec4( 0.0 ); }
-vec3 litShine( vec3 env, vec3 r, float rough ) { if ( uLitOn > 1.5 && gLitHas ) return mix( uLitG * 0.22, env, r.y < -0.2 ? 1.0 : smoothstep( 0.02, 0.34, gLitV.x ) ); vec3 p = litP(); vec4 v = texture( uLitVis, litCell( p + r * 0.5 ) ); float open = smoothstep( 0.02, 0.34, v.x + 0.5 * dot( v.yzw, r ) * step( 0.0, r.y ) ); open = mix( 1.0, open, smoothstep( -0.5, 0.1, r.y ) ); env = mix( litBounce( p ) * 0.22, env, open ); float side = 1.0 - sqrt( max( 0.0, 0.5 - 0.5 * dot( r, normalize( transpose( mat3( viewMatrix ) ) * - vViewPosition ) ) ) ); /* seen straight on, next to nothing is mirrored: not worth looking for */ if ( uMirN > 0 && rough < 0.42 && side > 0.3 && vViewPosition.z < 30.0 ) { vec4 m = mirror( p - vec3( uLitShift.x, 0.0, uLitShift.y ), r, rough ); env = mix( env, m.rgb, m.a * smoothstep( 0.42, 0.26, rough ) * smoothstep( 0.3, 0.42, side ) ); } return env; }
+vec3 litShine( vec3 env, vec3 r, float rough ) { if ( uLitOn > 1.5 && gLitHas ) return mix( uLitG * 0.22, env, r.y < -0.2 ? 1.0 : smoothstep( 0.02, 0.34, gLitV.x ) ); vec3 p = litP(); vec4 v = texture( uLitVis, litCell( p + r * 0.5 ) ); float open = smoothstep( 0.02, 0.34, v.x + 0.5 * dot( v.yzw, r ) * step( 0.0, r.y ) ); open = mix( 1.0, open, smoothstep( -0.5, 0.1, r.y ) ); env = mix( litBounce( p ) * 0.22, env, open ); float side = 1.0 - sqrt( max( 0.0, 0.5 - 0.5 * dot( r, normalize( transpose( mat3( viewMatrix ) ) * - vViewPosition ) ) ) ); /* seen straight on, next to nothing is mirrored: not worth looking for */ if ( uMirN > 0 && rough < uMirR && side > 0.3 && vViewPosition.z < 30.0 ) { vec4 m = mirror( p - vec3( uLitShift.x, 0.0, uLitShift.y ), r, rough ); env = mix( env, m.rgb, m.a * smoothstep( uMirR, uMirR * 0.62, rough ) * smoothstep( 0.3, 0.42, side ) ); } return env; }
 #endif
 ${s}`;
   // Every material hands the shared values to its shader, whatever else it changes there.
