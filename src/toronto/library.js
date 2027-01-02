@@ -155,8 +155,15 @@ export function build(b, v, scene, o) {
   };
 }
 const leaf = () => { const g = new THREE.CircleGeometry(0.075, 5); g.scale(0.72, 1.2, 1); return g; };
-/** One long leaf, narrow at both ends and bending over. */
-export const frond = (l, w = 0.15) => { const g = new THREE.PlaneGeometry(1, 1, 2, 4), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = p.getY(i) + 0.5, k = Math.sin(Math.min(1, t * 0.86 + 0.12) * PI); p.setXYZ(i, p.getX(i) * w * k, t * l, t * t * l * 0.34 + Math.abs(p.getX(i)) * w * 0.35 * k); } g.computeVertexNormals(); return g; };
+/** A palm leaf: a stem that bends over, with two rows of narrow leaflets, longest in the middle and pointing forward. Under 8 cm wide it's one plain blade, as for straw. */
+export const frond = (l, w = 0.15) => {
+  const bend = (t) => [t * l, t * t * l * 0.34]; if (w < 0.08) { const g = new THREE.PlaneGeometry(1, 1, 2, 4), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = p.getY(i) + 0.5, k = Math.sin(Math.min(1, t * 0.86 + 0.12) * PI); p.setXYZ(i, p.getX(i) * w * k, t * l, t * t * l * 0.34 + Math.abs(p.getX(i)) * w * 0.35 * k); } g.computeVertexNormals(); return g; }
+  const low = globalThis.surfaceQuality === 'low', n = low ? 9 : 17, P = [], K = [], half = Math.max(w * 1.25, l * 0.2), tri = (a, b, c, k) => { P.push(...a, ...b, ...c); K.push(...k); };
+  for (let i = 0; i < 4; i++) { const a = i / 4, c = (i + 1) / 4, [y0, z0] = bend(a), [y1, z1] = bend(c), r = 0.006 + 0.004 * (1 - a); tri([-r, y0, z0], [r, y0, z0], [r * 0.7, y1, z1], [0.8, 0.8, 0.9]); tri([-r, y0, z0], [r * 0.7, y1, z1], [-r * 0.7, y1, z1], [0.8, 0.9, 0.9]); }
+  for (let i = 0; i < n; i++) for (const e of [-1, 1]) { const t = 0.16 + 0.84 * ((i + (e > 0 ? 0.3 : 0)) / n), [y, z] = bend(t), L = half * (0.3 + 0.7 * Math.sin(Math.min(1, t * 0.9 + 0.1) * PI)) * (0.9 + 0.2 * Math.sin(i * 7.3 + e)), f = L * (0.45 + t * 0.75), b = Math.min(0.02, L * 0.1) * (low ? 1.7 : 1), s = 0.92 + 0.16 * Math.sin(i * 3.1 + e * 2); // f: how far its tip reaches forward
+    const o = [0, y, z], m = [e * L * 0.5, y + f * 0.45, z + L * 0.07], q = [e * L, y + f, z - L * 0.16]; tri(o, [m[0] + e * b * 0.6, m[1] - b, m[2] + b * 0.35], q, [0.72 * s, 0.95 * s, 1.2 * s]); tri(o, q, [m[0] - e * b * 0.6, m[1] + b, m[2] + b * 0.35], [0.72 * s, 1.2 * s, 1.05 * s]); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('shade', new THREE.Float32BufferAttribute(K, 1)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(K.length * 2), 2)); g.computeVertexNormals(); return g;
+};
 /** A monitor on its stand. */
 export function screen(s, x, y, z, ry = 0, i = 0) { s.b.at(x, z, ry, () => { s.box('rubber', 0.22, 0.012, 0.16, '#2a2c2e', 0, y, 0); s.box('rubber', 0.04, 0.16, 0.03, '#2a2c2e', 0, y, -0.02); s.box('rubber', 0.54, 0.34, 0.03, '#1d1f21', 0, y + 0.13, 0, { r: 0.008, cast: true }); s.sign(0.51, 0.3, page(i), 0, y + 0.3, 0.017, { glow: 0.95, key: 'page' + (i % 4), res: 300 }); }); }
 const page = (i) => (c, w, h) => { const r = dice(i * 31 + 7); c.fillStyle = ['#f4f2ec', '#e9eef2', '#f6f1e4', '#20303c'][i % 4]; c.fillRect(0, 0, w, h); c.fillStyle = ['#7d2a22', '#2b4a66', '#33573f', '#d39a4c'][i % 4]; c.fillRect(0, 0, w, h * 0.13); c.fillStyle = i % 4 === 3 ? '#9fb2be' : '#8b8a86'; for (let k = 0; k < 9; k++) c.fillRect(w * 0.08, h * (0.24 + k * 0.08), w * (0.3 + r() * 0.24), h * 0.03); c.fillStyle = '#b9c4c9'; c.fillRect(w * 0.66, h * 0.24, w * 0.27, h * 0.36); };

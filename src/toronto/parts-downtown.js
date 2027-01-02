@@ -6,7 +6,7 @@ import { loadSurfaces, surface, worn, has } from '../surfaces.js';
 import { loadProps } from '../props.js';
 import { loadPlants, plantsReady, plantTrees, plantBox } from '../plants.js';
 import { loadRooms, roomsReady, roomPane, roomGlass } from '../rooms.js';
-import { parts as P } from '../kit.js';
+import { pane, parts as P } from '../kit.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { art, foliage, metres } from '../park.js';
 import { LETTERS } from './signs.js';
@@ -55,7 +55,7 @@ export function fit(g, t, x, y, w, size, font = 'sans', o = {}) { g.font = `${o.
 const grime = (g, w, h, k = 0.12, s = 5) => { const r = dice(s); for (let i = 0; i < (w * h) / 900; i++) { g.fillStyle = `rgba(${r() < 0.7 ? '20,16,10' : '255,250,240'},${r() * k})`; g.fillRect(r() * w, r() * h, 1 + r() * 3, 1 + r() * 9); } };
 
 /* ---------- materials ---------- */
-const PLAIN = { matte: { roughness: 0.82 }, gloss: { roughness: 0.3, metalness: 0.05 }, metal: { roughness: 0.42, metalness: 0.75 }, cloth: { roughness: 0.95, side: THREE.DoubleSide }, dark: { roughness: 0.07, metalness: 0.6 }, glass: { roughness: 0.04, metalness: 0.3, transparent: true, opacity: 0.22, side: THREE.DoubleSide, forceSinglePass: true, depthWrite: false } };
+const PLAIN = { matte: { roughness: 0.82 }, gloss: { roughness: 0.3, metalness: 0.05 }, metal: { roughness: 0.42, metalness: 0.75 }, cloth: { roughness: 0.95, side: THREE.DoubleSide }, dark: { roughness: 0.07, metalness: 0.6 }, glass: { roughness: 0.04, metalness: 0.3, transparent: true, opacity: 0.28, side: THREE.DoubleSide, forceSinglePass: true, depthWrite: false } };
 const METRE = new Set(Object.keys(SCAN).concat('paint', 'deck'));
 const windowsTex = (kind, lit) => canvas(`win:${kind}:${lit}`, 1024, 1024, (g, w, h) => { // 32 bays by 16 floors, so that no two buildings show the same ones
   const r = dice(kind.length * 91 + 7), [wall, pane, mx, my, two] = { grid: ['#9a9d9e', '#45525c', 0.3, 0.36, 1], band: ['#bcb7ac', '#36434d', 0.06, 0.46, 0], glass: ['#6d8290', '#6f8897', 0.06, 0.12, 0], black: ['#2a2d31', '#1a2127', 0.2, 0.24, 0], stone: ['#ab9f8f', '#3a444c', 0.46, 0.38, 1] }[kind], W = 32, H = 64;
@@ -107,7 +107,7 @@ export class Dress {
     const key = `${mat}|${o.zone ?? this.zone}|${o.shadow ? 1 : 0}`; if (!this.parts.has(key)) this.parts.set(key, []); this.parts.get(key).push(q); return this;
   }
   /** A box standing on y. o.r rounds its edges; o.shadow makes it cast one; o.solid makes people walk round it. */
-  box(mat, w, h, d, color, x = 0, y = 0, z = 0, o = {}) { if (o.solid) this.b.solid(w, d, x, z, o.ry); return this.put(mat, o.r && !this.low ? bevel(w, h, d, o.r) : new THREE.BoxGeometry(w, h, d), color, x, y + h / 2, z, o); }
+  box(mat, w, h, d, color, x = 0, y = 0, z = 0, o = {}) { if (o.solid) this.b.solid(w, d, x, z, o.ry); return this.put(mat, o.r && !this.low ? bevel(w, h, d, o.r) : mat === 'glass' ? pane(w, h, d) : new THREE.BoxGeometry(w, h, d), color, x, y + h / 2, z, o); }
   cyl(mat, r, h, color, x = 0, y = 0, z = 0, o = {}) { if (o.solid) this.b.solid(r * 1.8, r * 1.8, x, z); return this.put(mat, new THREE.CylinderGeometry(o.top ?? r, r, h, o.n ?? 12, 1, !!o.open), color, x, y + h / 2, z, o); }
   bar(a, b, r, color, mat = 'metal', o = {}) { const A = new V3(...a), B = new V3(...b), g = new THREE.CylinderGeometry(r, r, A.distanceTo(B), o.n ?? 6); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, B.clone().sub(A).normalize())); return this.put(mat, g, color, ...A.add(B).multiplyScalar(0.5).toArray(), o); }
   /** A line that sags, such as a wire. */
