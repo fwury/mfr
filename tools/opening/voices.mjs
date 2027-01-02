@@ -17,6 +17,7 @@ export const LINES = {
   press: ['I\'m going to press hard. It\'ll hurt.', ['juniper', 'zoey', 'miles', 'trevor', 'russell'], [1.5, 2.9]],
   name: ['What\'s your name?', ['everly', 'hugh', 'bryony', 'spencer', 'trevor'], [0.6, 1.5]],
   count: ['One, two, three, four, five, six, seven, eight, nine, ten.', ['brooklyn', 'zoey'], [3, 9]],
+  call: ['Hey! Over here!', ['russell', 'easton', 'micah', 'pippa'], [0.8, 2]], over2: ['OVER HERE!!', ['russell', 'easton', 'micah', 'pippa'], [0.5, 1.5]],
   over: ['Over here!', ['russell', 'easton', 'micah', 'sterling', 'pippa'], [0.5, 1.3]],
 };
 for (const n of 'one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' ')) LINES['n_' + n] = [n[0].toUpperCase() + n.slice(1) + '!', ['zoey'], [0.2, 0.9]]; // the count, one number at a time, so each can land on a push
