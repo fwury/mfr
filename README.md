@@ -31,6 +31,7 @@ That version uses no AI. Talking works with the browser’s own microphone (Chro
 - `src/game.js`, `src/ui.js`, `src/data.js`: the game, its panels, and its words and equipment
 - `src/ui.js`, `src/panels.js`, `src/icons.js`: prompts and popups on the screen, what each popup looks like, and the icons
 - `tools/voices.mjs`, `src/localvoice.js`: the people's voices. The first build fetches them (75 MB) into `.cache/voices`; `NOVOICES=1` leaves them out
+- `src/learn.js`, `src/lessons/`: the lessons and quizzes in the Learn tab, at both scopes, with their pictures in `assets/guide` (see `docs/learn-mode.md`). Lesson pictures © St. John Ambulance (sja.ca).
 - `src/viewer-items.js`, `tools/pictures.mjs`: make the item pictures in `assets/ui/items` (`VIEW=items OUT=/tmp/items node build.js`, then `node tools/pictures.mjs /tmp/items`)
 - `src/exam.js`: the actions and techniques offered on each body part
 - `src/kids.js`: what is different about children and infants: vital signs, consent, pads and CPR

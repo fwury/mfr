@@ -4,7 +4,7 @@ import { CONDITIONS } from './situations.js';
 export const GROUPS = [
   ['heart', 'Heart and circulation', 'mi quietMi angina heartFailure shockHeart shockInfection highPressure faint'],
   ['arrest', 'Cardiac arrest', 'arrest electric lightning infantArrest'],
-  ['breath', 'Breathing', 'asthma copd anaphylaxis allergy hyper croup'],
+  ['breath', 'Breathing', 'asthma copd anaphylaxis allergy hyper'],
   ['choke', 'Choking', 'choking infantChoke'],
   ['brain', 'Stroke, seizures and diabetes', 'stroke tia seizure longSeizure focalSeizure aura absence febrile sugar highSugar'],
   ['belly', 'Belly and fever', 'bellyPain giBleed kidFever infantFever'],
@@ -18,7 +18,7 @@ export const GROUPS = [
   ['burns', 'Burns', 'burn chemBurn electricBurn sunburn sunBlister airwayBurn ringBurn bigBurn'],
   ['weather', 'Heat, cold and water', 'exhaustion heatstroke cramps hypothermia coldMild coldSevere frozen frostbite frostnip deepFrost trenchFoot drowning bends lightningHurt'],
   ['poison', 'Poisons, drugs and alcohol', 'opioid stimulants edible drunk alcohol overdoseHome wrongPills childPills corrosive detergent battery berries pesticide injected fumes chlorine smoke'],
-  ['nature', 'Stings, ticks and plants', 'beeSting wasps tick leech snake ivy'],
+  ['nature', 'Stings, ticks and snakes', 'beeSting wasps tick leech snake'],
   ['worry', 'Panic', 'panic'],
   ['birth', 'Pregnancy and childbirth', 'miscarriage lateBleed eclampsia labour birth', 'birth'],
   ['mind', 'Mental health', 'distress overwork darkThoughts confused', 'mind'],

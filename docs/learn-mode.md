@@ -1,42 +1,50 @@
-# Learn mode: plan
+# Learn mode
 
-Status: plan and one sample lesson (angina and heart attack) waiting for approval. Nothing is in the game yet.
+Lessons in the Learn tab, one for each topic, each with a Standard First Aid and a Medical First Responder version.
 
 ## How it works
 
-- The case log splits each group into topics. Each topic has a **Learn** button and lists the calls it covers.
-- A topic has one to four parts. A part is about three short pages, then five questions. Four right passes it.
-- Every answer is explained, with its page in the guide. Parts and quizzes can be opened and redone in any order, at any time.
-- When every part is passed, the practice calls open. They follow one another until each kind is mastered (three different calls passed, as in the case log now). Mastered kinds are skipped.
+- The Learn tab (once called the case log) splits each group into topics. Each topic has a **Learn** button and lists the calls it covers.
+- The lesson opens at the scope set in the settings, or the one last used for it. Changing the scope changes the pages, the quizzes, the kit and the practice calls. Progress is kept for each scope.
+- A topic has one to five parts. A part is two to four short pages, then five questions. Four right passes it.
+- Every answer is explained, with its source. Parts and quizzes can be opened and redone in any order, at any time.
+- When every part is passed, the practice calls open, at the lesson's scope. They follow one another until each kind is mastered (three different calls passed). Mastered kinds are skipped.
 - Once the parts are passed, Learn still opens the lesson, with a skip button to the calls that are left.
-- Calls passed before, or outside Learn mode, count.
+- Calls passed outside Learn mode count, at the scope they were played. Ones from before scopes were written down count at both.
 
 ## Sources
 
-- Text and pictures come from the St. John Ambulance *First Aid Reference Guide* (2025) only. No photos from the web, no pictures from the game.
-- Lessons are in our own short wording and name the page on every screen.
-- The pictures belong to St. John Ambulance. They are not to be added to this public repository unless the owner of the project decides so.
+- The user's own rules (`docs/scope.md`), then the Ontario documents (ASA protocol 2019, naloxone directive 2017, oxygen protocol 2019, AED procedure 2026), the MFR Services Administration Manual, and the St. John Ambulance *First Aid Reference Guide* (2025). The first one that covers something wins.
+- Lessons are in our own short wording and name the source on every screen. They are practice only, not made or approved by St. John Ambulance.
+- Where no source covers something a call needs, the page says so. Diving sickness has a lesson at MFR only, from the oxygen protocol.
+
+## Pictures
+
+They come from the guide only. Two things stay wherever they're shown:
+
+- the credit, in exactly these words: "Lesson pictures © St. John Ambulance (sja.ca)."
+- the "Practice only, and unofficial" notice.
+
+`node tools/guide-pictures.mjs` cuts them out of the official PDF into `assets/guide`, one pack for each lesson file. Run it again after changing a picture in a lesson. Without that folder the lessons are text only.
 
 ## In the code
 
 - `src/learn.js`: pages, quizzes (one answer, several answers, put in order, picture questions), progress.
-- `src/lessons/*.js`: one file per group, text only.
-- Progress is kept in the browser beside the case log.
-- A test checks that every kind of call belongs to exactly one topic, and that every page and question names its page in the guide.
+- `src/lessons/*.js`: the lessons; `docs/learn-writing.md` says how they're written.
+- `test/lessons.test.js`: every kind of call is in exactly one topic, and every page and question has its source, five questions a part and only items carried at that scope. `test/learn.test.js`: every page and quiz draws, and every practice call can come up.
 
 ## Topics
 
 | Topic | Calls | Parts | Guide pages |
 |---|---|---|---|
-| Start here: managing an emergency | used in every call | 3 | 32–47 |
+| Managing an emergency | used in every call | 3 | 32–47 |
 | Angina and heart attack | Heart attack, Heart attack without chest pain, Angina | 4 | 95–104 |
 | Shock | Shock from a failing heart, Shock from an infection | 2 | 125–128 |
 | Fainting | Fainting | 1 | 130–131 |
 | High blood pressure and heart failure | Dangerously high blood pressure, Heart failure | 1 | 96–97 (partly covered) |
-| Cardiac arrest, CPR and the AED | Cardiac arrest, Electrical injury with cardiac arrest, Struck by lightning, heart stopped, Cardiac arrest in an infant | 4 | 108–124 |
+| Cardiac arrest, CPR and the AED | Cardiac arrest, Electrical injury with cardiac arrest, Struck by lightning, heart stopped, Cardiac arrest in an infant | 5 | 108–124 |
 | Asthma and lung disease | Asthma attack, Flare-up of lung disease | 2 | 72–81 |
-| Severe allergic reactions | Anaphylaxis, Mild allergic reaction | 1 | 76–78 |
-| Croup | Croup | 1 | not in the guide |
+| Severe allergic reactions | Anaphylaxis, Mild allergic reaction | 2 | 76–78 |
 | Choking | Choking, Choking infant | 3 | 82–93 |
 | Stroke and TIA | Stroke, Mini-stroke (TIA) | 2 | 104–106 |
 | Seizures | After a seizure, Seizure that won’t stop, Seizure without shaking, Epilepsy, with a seizure coming on, Staring spell, Seizure with a fever | 2 | 250–253 |
@@ -65,7 +73,7 @@ Status: plan and one sample lesson (angina and heart attack) waiting for approva
 | Hypothermia | Mild hypothermia, Hypothermia, Severe hypothermia, Found frozen solid | 2 | 261–266 |
 | Frostbite and trench foot | Frostnip, Frostbite, Deep frostbite, Trench foot | 1 | 267–270 |
 | Drowning | Drowning | 1 | 271–272 |
-| Diving sickness | Diving sickness | 1 | not in the guide |
+| Diving sickness | Diving sickness | 0 first aid, 1 MFR | not in the guide |
 | Opioid poisoning | Opioid emergency | 2 | 289–295 |
 | Alcohol and other drugs | Intoxication, Alcohol poisoning, Stimulant drugs, Too much cannabis | 1 | 287–292 |
 | Swallowed poisons | Swallowed poison, Took the wrong medicine, Swallowed someone’s medicine, Swallowed a corrosive, Bit into a detergent pod, Swallowed a button battery, Ate a poisonous plant | 2 | 281–285 |
@@ -73,7 +81,6 @@ Status: plan and one sample lesson (angina and heart attack) waiting for approva
 | Poisons on or under the skin | Poison absorbed through the skin, Injected with animal medicine by accident | 1 | 286–287 |
 | Insect stings, ticks and leeches | Bee sting, Stung many times by wasps, Tick, Leech | 1 | 276–278 |
 | Snake bites | Rattlesnake bite | 1 | 275 |
-| Poison ivy | Poison ivy | 1 | not in the guide |
 | Panic attacks and fast breathing | Panic attack, Hyperventilation | 1 | 244 |
 | Pregnancy, childbirth and miscarriage | Miscarriage, with heavy bleeding, Bleeding late in pregnancy, Seizure late in pregnancy, Early labour, Childbirth | 3 | 298–308 (partly covered) |
 | Mental health emergencies | Emotional distress, Occupational stress injury, Thoughts of suicide, Sudden confusion and fear | 2 | 232–246 |

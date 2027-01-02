@@ -10,12 +10,6 @@ export const KIDS = {
     d: ['A seizure brought on by a high fever. It’s common under the age of 6 and usually stops by itself. They’re kept safe, never held down, and seen by a doctor.', 'illness', true, 'recovery nilByMouth calm', { avoid: ['drink'] }],
     plan: (r, h) => [...h.maybe(r, 0.45, h.ev('seize', h.between(r, 40, 170))), h.ev('better', h.between(r, 260, 420))],
   },
-  croup: {
-    c: ['Croup', 'quiet home crowd cold', [[1, 'A', 'sit floorSit']], { w: 4, age: [1, 5], hr: [92, 110], rr: [22, 28], o2: [90, 94], temp: [37.8, 38.6], look: { pale: 0.2, flush: 0.2 }, mute: true, hx: 'No. Just a cold for a couple of days.', meds: 'Nothing.', saw: 'They’ve had a cold, and tonight they started barking like a seal. They can’t get a good breath.' }],
-    d: ['Croup: a virus had swollen the windpipe, so each breath in was noisy. Crying makes it worse, so they’re kept calm and upright.', 'illness', true, 'sitUp calm oxygenLow', { avoid: ['laidFlat'], look: 'chest' }],
-    plan: (r, h) => [h.drift('o2', -h.between(r, 0.3, 0.9), 84, 'oxygen', 60)],
-    see: (v) => { v.noise = 'stridor'; }, lungs: { kind: 'stridor' },
-  },
   kidFever: {
     c: ['Fever in a child', 'quiet home crowd', [[1, 'A', 'sit floorSit curled']], { w: 3, age: [4, 9], hr: [96, 110], rr: [18, 23], temp: [38.8, 39.7], look: { flush: 0.7 }, symptom: 'I’m hot. I don’t feel good.', pain: 'My head hurts.', score: 'I don’t know.', story: 'I just feel yucky.', hx: 'No.', meds: 'Nothing yet today.', saw: 'They were fine at breakfast. Now they’re burning up, and they just want to lie down.' }],
     d: ['A fever. On its own it isn’t an emergency in a child this age. Light clothing, sips of water and rest help, and a doctor should see them if it lasts or they get drowsy.', 'illness', 'maybe', 'calm'], minor: true,
@@ -36,7 +30,7 @@ export const KIDS = {
   },
   infantFever: {
     c: ['Fever in an infant', 'quiet home', [[1, 'A', 'supine']], { w: 3, infant: true, age: [3, 11], hr: [96, 108], rr: [17, 21], temp: [38.4, 39.6], look: { flush: 0.7 }, mute: true, hx: 'No.', meds: 'Nothing yet.', saw: 'They’ve been hot and fussy since last night, and they don’t want their bottle.' }],
-    d: ['A fever in an infant. At 38 degrees or more, someone this young needs medical care, even if they look well.', 'illness', 'maybe', 'calmParent coolLight', {}], minor: true,
+    d: ['A fever in an infant. It matters from 38 degrees. One who’s content is watched; one who’s miserable, very sleepy, not drinking or under 3 months needs medical care.', 'illness', 'maybe', 'calmParent coolLight', {}], minor: true,
     plan: () => [], see: (v) => { v.noise = 'wail'; },
   },
   childPills: {

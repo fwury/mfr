@@ -128,7 +128,7 @@ Everything here goes in `P.seen` and is drawn by `patient.setSeen(P.seen, MARKS)
 | `fern` | Branching red lines from lightning |
 | `splinter` | Dark sliver under the skin, one end showing |
 | `nail` | Blood under a fingernail. The left index nail is at `[0.459, 0.980, 0.313]`; swap the sign of the first number for the right |
-| `whip`, `ivy` | Jellyfish lines; a blistered streak. Both run from `at` to `to` |
+| `whip` | Jellyfish lines, which run from `at` to `to` |
 
 **Eyes**, `seen.eyeMarks: { L: { red, blood, pool, speck, cut }, R: … }`, each 0 to 1: bloodshot, blood in the white, blood lying in the front of the eye, a speck, a cut. For watering, add a `clear` mark from the eye down the cheek.
 

@@ -284,8 +284,8 @@ export const CARE = {
   naloxone: ['Gave naloxone into a nostril', 'It reverses the opioid. Breaths keep them alive until it works.', 13, (l) => (l.mfr ? l.first('naloxone', (e) => e.ok) : 'skip'), 240, 4],
   clearAir: ['Cleared the mouth', 'Anything in the mouth can be breathed into the lungs.', 7, (l) => l.first('suction', (e) => e.fluid > 0.1) ?? position(l, 'recovery', 'side'), 180, 3],
   binder: ['Put a pelvic binder on, level with the hips', 'It holds a broken pelvis together and slows the bleeding inside.', 10, (l) => l.first('binder', (e) => e.right), 600, 3],
-  coldPack: ['Put a cold pack on the injury', 'It limits pain and swelling: 15 minutes on, 15 off.', 11, (l) => (l.mfr ? l.first('cold') : 'skip'), 900, 1],
-  heatPack: ['Warmed the core with a heat pack', 'Neck, chest and armpits first. Warming the limbs first can make things worse.', 12, (l) => (l.mfr ? l.first('heat', (e) => CORE.test(e.region)) : 'skip'), 600, 2],
+  coldPack: ['Put a cold pack on the injury', 'It limits pain and swelling: 15 minutes on, 15 off.', 11, (l) => l.first('cold'), 900, 1],
+  heatPack: ['Warmed the core with a heat pack', 'Neck, chest and armpits first. Warming the limbs first can make things worse.', 12, (l) => l.first('heat', (e) => CORE.test(e.region)), 600, 2],
   others: ['Asked the people nearby what they’d noticed', 'Others can be poisoned too.', 3, (l) => l.first('moi', (e) => /bystander/i.test(e.text)) ?? l.first('crowd'), 420, 1],
   whatPoison: ['Asked what they had taken, and when', 'It decides the treatment.', 12, (l) => l.first('moi') && l.first(['when', 'sampleE', 'sampleL']), 300, 3],
 };
