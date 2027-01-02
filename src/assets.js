@@ -23,13 +23,13 @@ export const getBin = (n) => bins.get(n);
 export const getTex = (n) => tex.get(n);
 const loadBin = (n, dir) => once(bins, n, () => bin(n, dir));
 const loadTex = (f, color = true) => once(tex, f, () => loader.loadAsync(base + f).then((t) => {
-  t.colorSpace = color ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t;
+  t.colorSpace = color ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = f.startsWith('weave') ? 1 : 8; return t;
 }));
 
 export async function loadLibrary(url, onProgress = () => {}) {
   base = url; let n = 0; const step = (p) => p.then((v) => (onProgress(++n / 7), v));
   man = await step((await fetch(base + 'people.json')).json());
-  await Promise.all([step(loadBin('base', man.base.dir)), step(loadBin('targets', man.targets.dir)), ...['eyes', 'teeth', 'eyelashes'].map((i) => step(loadItem(i)))]);
+  await Promise.all([step(loadBin('base', man.base.dir)), step(loadBin('targets', man.targets.dir)), ...['weave_a.jpg', 'weave_b.jpg'].map((f) => loadTex(f, false)), ...['eyes', 'teeth', 'eyelashes'].map((i) => step(loadItem(i)))]);
   await loadLight(); onProgress(1);
 }
 let light = null;

@@ -24,3 +24,8 @@ test('a hand on a thigh or hip lies on loose clothes, not in them', async () => 
     for (const c of h.cloth) if (c.visible) { const g = c.geometry.attributes.aRest; for (let v = 0; v < g.count; v++) if (Math.hypot(g.getX(v) - sore[0], g.getY(v) - sore[1]) < 0.03 && Math.abs(g.getZ(v) - sore[2]) < 0.08) { h.skinned(c, v, r).sub(A.p); out = Math.max(out, -r.dot(A.n)); } } seen.push(h.mindful.thick); assert.ok(out < 0.012, `${h.person.look.clothes.map((c) => c.id)}: clothes stand ${out.toFixed(3)} m over the palm`); h.dispose(); }
   assert.ok(Math.max(...seen) > 0.004, 'the clothes were measured');
 });
+test('small movements stop while someone is examined, and never happen in someone unresponsive', async () => {
+  const h = await build('sit'), snap = () => h.bones.map((b) => b.quaternion.clone()), far = (a, b) => Math.max(...a.map((q, i) => q.angleTo(b[i]))), over = (s) => { let m = 0; const a = snap(); run(h, s, () => { m = Math.max(m, far(a, snap())); }); return m; };
+  h.mind = { awake: 1, restless: 1 }; run(h, 3); assert.ok(over(14) > 0.05, 'alive'); h.setSpotGlow([0, 1.2, 0.14], 0.05); run(h, 2); assert.ok(over(14) < 0.02, 'still under your hands'); h.setSpotGlow(null); h.mind.examined = true; run(h, 1); assert.ok(over(14) < 0.02, 'still when told');
+  h.mind = null; run(h, 6); assert.ok(over(10) < 1e-3, 'no mind, no movement'); h.dispose();
+});
