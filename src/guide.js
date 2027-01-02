@@ -73,7 +73,7 @@ export function createGuide(G) {
   /** By touch, whether the part that's chosen is the one this step means. */
   function onIt(s) {
     const h = tap.on && G.pin; if (!h) return true; const p = place(s.at); if (!p || h.region === s.at || h.region === s.at + h.region.at(-1)) return true;
-    return h.point.distanceTo(p) < (/^(mark|artery)/.test(s.at) ? 0.1 : 0.2);
+    return h.point.distanceTo(p) < (/^pad:/.test(s.at) ? 0.06 : /^(mark|artery)/.test(s.at) ? 0.1 : 0.2);
   }
   /** By touch, the part to feel is the one that's chosen, so what's left is to feel it. */
   function felt(s) { const at = tap.on && /^(spot|area):/.test(s.at ?? '') && G.pinPlace; if (!at) return false; const id = s.at.split(':')[1]; return at === id || at === id.replace(/[LR]$/, '') || at === partOfHead(id.replace(/[LR]$/, '')); }
