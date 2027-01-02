@@ -1,6 +1,6 @@
 // Bundles the game into dist/: index.html, plus the art it loads (people/ and park/).
 //   node build.js            build once        OUT=dir  build somewhere else
-//   NOVOICES=1 node build.js   leave out the people's voices (70 MB, fetched the first time)
+//   NOVOICES=1 node build.js   leave out the people's voices (75 MB, fetched the first time)
 //   node build.js --serve    http://localhost:5173, rebuilt on every refresh
 import { build } from 'esbuild';
 import { readFile, writeFile, mkdir, cp, readdir } from 'node:fs/promises';
@@ -23,7 +23,7 @@ async function art() {
   await cp(at('assets'), `${OUT}/assets`, { recursive: true, filter: (f) => !f.endsWith('.bin') });
   for (const f of (await readdir(at('assets/people'))).filter((f) => f.endsWith('.bin'))) { const b = await readFile(at(`assets/people/${f}`)); await writeFile(`${OUT}/assets/people/${f}`, b[0] === 0x1f && b[1] === 0x8b ? gunzipSync(b) : b); }
 }
-await Promise.all([make(), art(), !process.env.VIEW && !process.env.NOVOICES && voices(OUT)]);
+await Promise.all([make(), art()]); if (!process.env.VIEW && !process.env.NOVOICES) await voices(OUT);
 if (process.argv.includes('--serve')) {
   const TYPES = { '.html': 'text/html; charset=utf-8', '.json': 'application/json', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.png': 'image/png' };
   createServer(async (q, res) => {

@@ -390,7 +390,7 @@ Off by default. Turn it on from the start screen: **Tutorial: show me each step*
 ## People's voices
 
 - **Everyone has one voice that fits their age and sex,** and keeps it. The same name always gets the same voice, and no two people at a call share one. 911, the AED and the paramedics have voices nobody else gets.
-- They come from **Phonon**, an open source voice made by Gradium (Apache 2.0). It runs in the page: no AI account, and nothing is sent anywhere. The first visit downloads about 70 MB, after the game is up, and the browser keeps it.
+- They come from **Phonon**, an open source voice made by Gradium (Apache 2.0). It runs in the page: no AI account, and nothing is sent anywhere. The first visit downloads about 80 MB, after the game is up, and the browser keeps it.
 - **Children and older people** are adult voices made smaller or slower as they speak (`shifter` in `src/localvoice.js`), because no openly licensed child's voice was good enough.
 - 911 sounds like a phone and the AED like a small speaker. Everyone else is heard from where they are, quieter further away.
 - **Settings > Natural voices** turns them off. They start off on phones and tablets, to save mobile data and memory. If a device can't keep up, or they don't load, the game uses Claude's voices where there are any, then the browser's own.

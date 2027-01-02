@@ -1811,7 +1811,7 @@ async function toHome() { endSay();
 /** One place is set up at a time, however quickly someone clicks. */
 function setUp(sit, still) { const wait = staging; return (staging = (async () => { try { await wait; } catch {} if (still()) await stage(sit); })()); }
 const toPractice = () => (S.sit || $('start').classList.contains('dim') ? practise() : (S.level !== S.set.level && practiceKit(), begin()));
-const voiceNote = () => ({ loading: `Getting them ready: ${Math.round(local.got * 100)}%. Until then you hear the standard ones.`, ready: 'Every person has a voice that fits their age and sex. They’re made on this device.', slow: 'This device is too slow for them, so you hear the standard voices.', failed: 'They didn’t load, so you hear the standard voices. Turn this off and on to try again.' })[local.state] ?? 'A voice that fits each person’s age and sex. Downloads about 70 MB once, then stays on this device.';
+const voiceNote = () => ({ loading: `Getting them ready: ${Math.round(local.got * 100)}%. Until then you hear the standard ones.`, ready: 'Every person has a voice that fits their age and sex. They’re made on this device.', slow: 'This device is too slow for them, so you hear the standard voices.', failed: 'They didn’t load, so you hear the standard voices. Turn this off and on to try again.' })[local.state] ?? 'A voice that fits each person’s age and sex. Downloads about 80 MB once, then stays on this device.';
 /** The natural voices are fetched once the game is up, so they never hold it back. */
 function wantVoices() {
   if (!ready_ || (location.hash === '#test' && !window.__voices)) return; if (!S.set.speakers || !S.set.natural) return unloadVoices();
