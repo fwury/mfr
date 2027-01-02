@@ -15,7 +15,9 @@ export const tags = (b, list) => `<div class="tagrow">${list.map((t) => b({ cls:
 export const sendoff = (b, list, go) => `<div class="queue scroll">${list.map((c) => b({ cls: 'qrow', nokey: true, on: c.n > 0, run: c.run, html: `<i class="t-${c.tag ?? 'none'}">${c.n || ''}</i><span>${esc(c.name)}</span><em>${c.tag ? esc(c.tag) : 'no tag'}</em>` })).join('')}</div><div class="foot">${b({ ...go, cls: 'btn main' })}</div>`;
 
 /** The bags laid out at the first aid post. Taking one lifts it off the table. */
-export const post = (b, kit, go) => `<div class="kits">${kit.map((k) => b({ cls: 'kit', on: k.on, run: k.run, html: `<i class="pic"><img src="assets/ui/items/kit_${k.id}.webp" alt="" draggable="false"></i><span>${esc(k.name)}</span><small>${esc(ui.cap(k.has))}</small><em>${k.on ? 'Taking' : ''}</em>` })).join('')}</div><div class="foot">${b({ ...go, nokey: true, cls: 'btn main', html: `Set off ${kbd('Enter')}` })}</div>`;
+export const post = (b, kit, go) => `<div class="kits">${kit.map((k) => b({ cls: 'kit', on: k.on, off: k.off, run: k.run, html: `<i class="pic"><img src="assets/ui/items/kit_${k.id}.webp" alt="" draggable="false"></i><span>${esc(k.name)}</span><small>${esc(ui.cap(k.has))}</small><em>${esc(k.note)}</em>` })).join('')}</div><div class="foot">${b({ ...go, nokey: true, cls: 'btn main', html: `${esc(go.label)} ${kbd('Enter')}` })}</div>`;
+/** Places to go for what isn't here. */
+export const trips = (b, list) => (list.length ? `<div class="foot trips">${list.map((t) => b({ run: t.run, nokey: true, cls: 'btn', html: `${esc(t.label)}${t.m ? ` <small>${t.m} m</small>` : ''}` })).join('')}</div>` : '');
 
 /** Which kit you're looking into. */
 export const bagTabs = (b, kits) => `<nav class="bagtabs">${kits.map((k) => b({ ...k, nokey: true, cls: 'btab' })).join('')}<span>${kbd('Tab')} Next kit</span></nav>`;

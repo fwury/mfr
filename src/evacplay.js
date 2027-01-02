@@ -40,12 +40,16 @@ export function createEvac(G) {
   function cot() { const e = E.map.end, w = G.world, x = e.x - w.shift.x, z = e.z - w.shift.z; E.cot = prop('cot', 'Stretcher', stretcher(), x, z, 0, w.height(x, z)); E.cot.use = () => no(E.on ? 'Carry them over to it.' : 'It has to stay here.'); }
   /** Your partner goes back to the post for it. */
   function send(id, quiet) {
-    const n = G.partner; if (!n) return; if (E?.got[id] || E?.coming === id) return npcSay(n, 'We’ve got that here already.');
+    const n = G.partner; if (!n) return; if (E?.got[id] || E?.coming === id) return npcSay(n, E.mine?.includes(id) ? 'You’ve got that one.' : 'We’ve got that here already.');
     log('evacFetch', `Sent your partner for the ${GEAR[id].name.replace('Long', 'long').replace('Stair', 'stair')}`, { item: id }); const job = { type: 'fetch', item: id, phase: 'go', evac: true }; const wait = n.job && !n.job.keep && /^(do|fetch|carry)$/.test(n.job.type); if (!quiet) npcSay(n, wait ? 'Okay, after this.' : `${n.job?.keep ? G.letGo(n.job.task) : ''} On my way.`.trim()); if (E) E.coming = id; if (wait) n.queue.push(job); else { n.queue = []; G.give(n, job); }
   }
+  const begun = () => (E ??= S.evac = { way: null, told: false, on: null, straps: [], got: {}, ked: false, done: false, map: { end: null, at: () => null } });
+  /** You're bringing it yourself, or you put it back. */
+  function bringing(id, on) { begun(); E.mine = (E.mine ?? []).filter((x) => x !== id).concat(on ? id : []); if (on) E.coming = id; else if (E.coming === id) E.coming = null; }
+  /** n: who brought it, or null if you did. */
   function arrive(n, id) {
-    E ??= S.evac = { way: null, told: false, on: null, straps: [], got: {}, ked: false, done: false, map: { end: null, at: () => null } }; E.got[id] = true; if (E.coming === id) E.coming = null; const s = Math.sign(player.x) || 1, car = !!S.car && !S.out, w = G.world, q = car ? w.near(id === 'ked' ? 1.5 : 2.4, id === 'ked' ? -1 : -1.9, 0.3, 1.5) : w.near(-1.15 * s, id === 'chair' ? 0.9 : 0.15, 0.3, 0.95);
-    const p = prop('haul-' + id, GEAR[id].name, id === 'board' ? longBoard() : id === 'ked' ? kedFlat() : stairChair(), q.x, q.z, id === 'chair' ? 0.4 * s : 0, w.height(q.x, q.z)); p.use = () => open(id); E['p_' + id] = p; sfx.drop(); npcSay(n, GEAR[id].here);
+    begun(); E.got[id] = true; E.mine = E.mine?.filter((x) => x !== id); if (E.coming === id) E.coming = null; const s = Math.sign(player.x) || 1, car = !!S.car && !S.out, w = G.world, q = car ? w.near(id === 'ked' ? 1.5 : 2.4, id === 'ked' ? -1 : -1.9, 0.3, 1.5) : w.near(-1.15 * s, id === 'chair' ? 0.9 : 0.15, 0.3, 0.95);
+    const p = prop('haul-' + id, GEAR[id].name, id === 'board' ? longBoard() : id === 'ked' ? kedFlat() : stairChair(), q.x, q.z, id === 'chair' ? 0.4 * s : 0, w.height(q.x, q.z)); p.use = () => open(id); E['p_' + id] = p; if (n) { sfx.drop(); npcSay(n, GEAR[id].here); }
   }
 
   /* ---------- using it ---------- */
@@ -121,6 +125,6 @@ export function createEvac(G) {
   /** Out of the seat with the KED on: straight onto the board, if it's there. */
   function outOfCar() { if (E?.flat) { E.p_ked.group.removeFromParent(); E.p_ked.group = E.flat; E.flat = null; } if (E?.told || E?.ked) G.world.openDoor(0); if (E?.got.board && !E.on) boardUnder(true); }
   /** For the tutorial and for tests. */
-  const view = () => E && { way: E.way, told: !!E.told, on: E.on, ked: E.ked, straps: [...E.straps], kedStraps: [...(E.kedStraps ?? [])], got: { ...E.got }, coming: E.coming ?? null, done: E.done, carrying: !!getHold('carry'), free: free().length, held: held(), heading: G.npcs.some((n) => n.job?.type === 'head' && !n.at), tied: !!G.partner?.job && (!!G.partner.job.keep || /^(head|press|roll)$/.test(G.partner.job.type)), collar: !!S.collar, rolled: !!S.rolled, next: getHold('carry') ? E.map.at(0, 0) : null, left: left() };
-  return { reset, tick, height, follow, boardUnder, lift, get on() { return E?.on ?? null; }, send, arrive, open, post, grip, lean, fixed, off, outOfCar, view, get waiting() { return !!E && !!S.sit?.evac && !E.done && !G.P.arrest && !(E.told && S.t - E.told > 1800); }, get shut() { return !!E?.shut; }, get there() { return !!E?.done; }, get ked() { return !!E?.ked; } };
+  const view = () => E && { way: E.way, told: !!E.told, on: E.on, ked: E.ked, straps: [...E.straps], kedStraps: [...(E.kedStraps ?? [])], got: { ...E.got }, coming: E.coming ?? null, mine: !!E.mine?.length, done: E.done, carrying: !!getHold('carry'), free: free().length, held: held(), heading: G.npcs.some((n) => n.job?.type === 'head' && !n.at), tied: !!G.partner?.job && (!!G.partner.job.keep || /^(head|press|roll)$/.test(G.partner.job.type)), collar: !!S.collar, rolled: !!S.rolled, next: getHold('carry') ? E.map.at(0, 0) : null, left: left() };
+  return { reset, tick, height, follow, boardUnder, lift, get on() { return E?.on ?? null; }, send, bringing, arrive, open, post, grip, lean, fixed, off, outOfCar, view, get waiting() { return !!E && !!S.sit?.evac && !E.done && !G.P.arrest && !(E.told && S.t - E.told > 1800); }, get shut() { return !!E?.shut; }, get there() { return !!E?.done; }, get ked() { return !!E?.ked; } };
 }

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { loadPark, jacket, bottle, boards, aedUnit, kitBag, std, mesh, box, canvasTex } from './park.js';
 import { loadLibrary, handGeometry } from './body.js';
+import { longBoard, kedFlat, stairChair } from './evacgear.js';
 import { oxygenTank, bagValveMask, cervicalCollar, tourniquetStrap } from './models.js';
 const V3 = THREE.Vector3, c = document.querySelector('canvas'), r = new THREE.WebGLRenderer({ canvas: c, antialias: true, alpha: true, preserveDrawingBuffer: true }), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(22, 1, 0.01, 20);
 r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
@@ -122,6 +123,7 @@ const ITEMS = {
   jacket: () => ({ o: at(jacket(), 0, 0, 0, 0.35), size: 0.5 }), bottle: () => ({ o: at(G(at(bottle(), 0, 0.034, 0.11, 0, -Math.PI / 2)), 0, 0, 0, 0.9), size: 0.29 }), boards: () => ({ o: at(boards(), 0, 0, 0, 0.5), size: 1.2 }), aed: () => ({ o: at(aedUnit(), 0, 0, 0, 0.25), size: 0.38 }),
   // the first aid post, and what's in the MFR bags
   kit_bag: () => ({ o: at(kitBag('bag'), 0, 0, 0, 0.4), size: 0.56, low: 1 }), kit_oxygen: () => ({ o: at(kitBag('oxygen'), 0, 0, 0, 0.4), size: 0.72, low: 1 }), kit_aed: () => ({ o: at(aedUnit(), 0, 0, 0, 0.4), size: 0.42, low: 1 }),
+  kit_board: () => { const o = longBoard(); o.rotation.set(-1.25, 0, 0.5, 'ZXY'); const g = new THREE.Group(); g.add(o); return { o: g, size: 1.75, low: 1 }; }, kit_ked: () => { const o = kedFlat(); o.rotation.set(1.2, 0, 0.25, 'ZXY'); const g = new THREE.Group(); g.add(o); return { o: g, size: 1.55, low: 1 }; }, kit_chair: () => ({ o: at(stairChair(), 0, 0, 0, 0.6), size: 1.4, low: 1 }),
   cannula() {
     const m = soft('#bfe6d2', 0.72), t = (p, r = 0.0021, closed) => wire(p, r, m, closed), g = G(t([[-0.012, 0.004, 0.03], [-0.045, 0.004, 0.026], [-0.074, 0.004, 0.0], [-0.066, 0.004, -0.045], [-0.03, 0.004, -0.06], [0, 0.004, -0.045], [0.03, 0.004, -0.06], [0.066, 0.004, -0.045], [0.074, 0.004, 0.0], [0.045, 0.004, 0.026], [0.012, 0.004, 0.03]]), wire([[-0.016, 0.0045, 0.0305], [0, 0.005, 0.0315], [0.016, 0.0045, 0.0305]], 0.0042, m), t([[-0.005, 0.006, 0.031], [-0.0055, 0.013, 0.025], [-0.004, 0.016, 0.017]], 0.0019), t([[0.005, 0.006, 0.031], [0.0055, 0.013, 0.025], [0.004, 0.016, 0.017]], 0.0019));
     g.add(t([[0, 0.004, -0.045], [0.004, 0.004, -0.018], [-0.03, 0.004, -0.008], [-0.05, 0.004, 0.045], [-0.008, 0.004, 0.064], [0.05, 0.004, 0.056], [0.088, 0.004, 0.062]], 0.0026), at(mesh(new THREE.CylinderGeometry(0.0055, 0.0055, 0.016, 20).rotateX(Math.PI / 2), soft('#8fd0b0', 0.95)), 0, 0.0055, -0.043)); return { o: G(g), size: 0.2 };
