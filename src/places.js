@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { parts as P, trees, shrubs, water, foam, skyline, choose, CANVAS, campfire } from './kit.js';
 import { iceMap } from './fittings.js';
-import { curtain, festoon, feather } from './market.js';
+import { curtain, festoon, feather, keepDry } from './market.js';
 import { buildWorld, art } from './park.js';
 import { Dress, needs as fetches, street as kerb, litter, stain, streetTrees, block } from './toronto/parts-downtown.js';
 import { shopfront } from './toronto/parts-street.js';
@@ -192,3 +192,4 @@ export const BUILD = {
       hazards: [] };
   },
 };
+for (const k of Object.keys(BUILD)) BUILD[k] = keepDry(BUILD[k].bind(BUILD)); // rain and snow stay out of the tents
