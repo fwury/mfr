@@ -194,7 +194,7 @@ export function createOpening({ view, home, mount = globalThis.document?.body, c
   const level = (list = []) => { if (!list.length) return 0; let i = list.length - 1; while (i > 0 && list[i][0] > t) i--; const a = list[i], b = list[i + 1]; return b && t > a[0] ? mix(a[1], b[1], ease((t - a[0]) / (b[0] - a[0]))) : a[1]; };
   return {
     camera: cam, get playing() { return !!film; }, get time() { return t; }, skip,
-    play(f) { slow = 0; if (film) close('skip'); film = f; glass ??= view.renderer?.copyFramebufferToTexture ? createLens(view.renderer, view.name) : null; t = 0; was = drawn = leaving = null; if (calm) f.calm?.(); open(); dim(0); globalThis.addEventListener?.('keydown', key, true); globalThis.addEventListener?.('keyup', key, true); },
+    play(f) { slow = 0; if (film) close('skip'); film = f; glass ??= view.renderer?.copyFramebufferToTexture ? createLens(view.renderer, view.name) : null; t = 0; was = drawn = leaving = null; if (calm) f.calm?.(); open(); f.reel?.sync(0); dim(0); globalThis.addEventListener?.('keydown', key, true); globalThis.addEventListener?.('keyup', key, true); },
     /** Draw this frame. ms: the game's clock. Answers false once it's over, and then the game draws as usual. Anything that goes wrong ends it, so nobody is ever kept from the menu. */
     frame(ms) {
       if (!film) return false; const gap = was == null ? 0 : (ms - was) / 1000, d = clamp(gap, 0, 0.1); was = ms; pace(gap);
