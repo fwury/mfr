@@ -3,9 +3,5 @@
  "waits": { "file": "waits-everly-t0.6-s23.wav" },
  "somebody": { "file": "somebody-everly-t0.6-s37.wav" },
  "ten": { "file": "ten-everly-t0.6-s58.wav" },
- "coming": { "file": "coming-everly-t0.3-s37.wav" },
- "needs": { "file": "needs-everly-t0.6-s37.wav" },
- "press": { "file": "press-juniper-t0.6-s23.wav" },
- "name": { "file": "name-trevor-t0.6-s11.wav", "db": -22 },
- "over": { "file": "shout-easton-t0.9-s58.wav", "db": -17 }
+ "coming": { "file": "coming-everly-t0.3-s37.wav" }
 }

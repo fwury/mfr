@@ -13,12 +13,7 @@ export const LINES = {
   somebody: ['Somebody does.', ['delia', 'everly', 'bryony'], [0.7, 1.5]],
   ten: ['Without CPR or a defibrillator, the chance of surviving drops about ten percent every minute.', ['delia', 'everly', 'bryony'], [4.4, 6.6]],
   coming: ['Help is coming. But you were already there.', ['delia', 'everly', 'bryony'], [2, 3.8]],
-  needs: ['Someone needs first aid.', ['delia', 'everly', 'bryony'], [1, 2.2]],
-  press: ['This is gonna hurt.', ['juniper', 'zoey', 'miles', 'trevor', 'russell'], [0.8, 1.9]],
-  name: ['What\'s your name?', ['everly', 'hugh', 'bryony', 'spencer', 'trevor'], [0.6, 1.5]],
   count: ['One, two, three, four, five, six, seven, eight, nine, ten.', ['brooklyn', 'zoey'], [3, 9]],
-  call: ['Hey! Over here!', ['russell', 'easton', 'micah', 'pippa'], [0.8, 2]], over2: ['OVER HERE!!', ['russell', 'easton', 'micah', 'pippa'], [0.5, 1.5]],
-  over: ['Over here!', ['russell', 'easton', 'micah', 'sterling', 'pippa'], [0.5, 1.3]],
 };
 for (const n of 'one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' ')) LINES['n_' + n] = [n[0].toUpperCase() + n.slice(1) + '!', ['zoey'], [0.2, 0.9]]; // the count, one number at a time, so each can land on a push
 const TEMPS = [0.3, 0.6, 0.9], SEEDS = [11, 23, 37, 58];
