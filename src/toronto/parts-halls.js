@@ -57,7 +57,7 @@ const STUFF = {
   ribbed: () => ({ normalMap: once('ribs', () => relief(16, 128, (c) => { const g = c.createLinearGradient(0, 0, 0, 128); for (let i = 0; i <= 8; i++) g.addColorStop(i / 8, i % 2 ? '#fff' : '#222'); c.fillStyle = g; c.fillRect(0, 0, 16, 128); }, 6)), roughness: 0.36, metalness: 0.82, k: [1, 4] }),
   tactile: () => ({ map: once('domeC', () => speck(256, 256, '#fff', 260, (c, r) => { c.fillStyle = `rgba(70,60,30,${r() * 0.12})`; c.beginPath(); c.arc(r() * 256, r() * 256, 2 + r() * 12, 0, 7); c.fill(); })), normalMap: once('domeN', () => relief(256, 256, (c) => { c.fillStyle = '#000'; c.fillRect(0, 0, 256, 256); for (let i = 0; i < 10; i++) for (let j = 0; j < 10; j++) { const x = 12.8 + i * 25.6, y = 12.8 + j * 25.6, g = c.createRadialGradient(x, y, 3, x, y, 9); g.addColorStop(0, '#fff'); g.addColorStop(0.55, '#ccc'); g.addColorStop(1, '#000'); c.fillStyle = g; c.fillRect(x - 10, y - 10, 20, 20); } }, 2.4)), roughness: 0.7, k: [1 / 0.6, 1 / 0.6] }),
   plain: () => ({ roughness: 0.72 }), gloss: () => ({ roughness: 0.28 }), bronze: () => ({ roughness: 0.38, metalness: 0.78 }), needle: () => ({ roughness: 0.9, side: THREE.DoubleSide }), cloth: () => ({ roughness: 0.95, side: THREE.DoubleSide }), rubber: () => ({ roughness: 0.6 }),
-  glass: () => ({ roughness: 0.04, metalness: 0.3, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide }),
+  glass: () => ({ roughness: 0.04, metalness: 0.3, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }),
   ink: () => ({ roughness: 0.1, metalness: 0.6 }),
 };
 const BARE = /^(glow|lit|room)$/; // not touched by the worked-out light

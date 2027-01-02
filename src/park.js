@@ -50,10 +50,10 @@ export function fadeClose(m) { const was = m.onBeforeCompile, key = m.customProg
 // The blend settings leave the canvas itself opaque, or the page would show through at leaf edges.
 function foliage(map, o = {}, sway = 0.03, dull = sway > 0.05) { // dull: no pale sheen from the sky on tree crowns seen from far off
   const m = new THREE.MeshStandardMaterial({ map, side: THREE.DoubleSide, alphaTest: 0.42, roughness: 0.9, envMapIntensity: 1.15, alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, ...o });
-  m.onBeforeCompile = (s) => {
-    s.uniforms.uWind = wind;
-    s.vertexShader = 'uniform float uWind;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-      { vec3 w = position; float k = ${sway.toFixed(3)} * ${sway > 0.05 ? 'smoothstep(2.0, 12.0, w.y)' : 'uv.y'};
+  const uSway = { value: sway }; m.onBeforeCompile = (s) => {
+    s.uniforms.uWind = wind; s.uniforms.uSway = uSway;
+    s.vertexShader = 'uniform float uWind, uSway;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      { vec3 w = position; float k = uSway * (uSway > 0.05 ? smoothstep(2.0, 12.0, w.y) : uv.y);
         transformed.x += k * (sin(uWind * 1.3 + w.x * 0.7 + w.z) + 0.4 * sin(uWind * 3.1 + w.z * 2.0)); transformed.z += k * 0.7 * sin(uWind * 1.1 + w.z * 0.8); }`);
     // Leaf normals describe the whole crown, so they must not flip on the back of a card.
     // Small far-off leaves average out to half-transparent, so alpha is raised with distance to keep crowns full.
@@ -64,7 +64,7 @@ function foliage(map, o = {}, sway = 0.03, dull = sway > 0.05) { // dull: no pal
       .replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'));
     if (dull) s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor *= 0.3; material.specularF90 = 0.04;');
   };
-  m.customProgramCacheKey = () => 'foliage' + sway + dull;
+  m.customProgramCacheKey = () => 'foliage' + dull;
   return m;
 }
 function canvasTex(w, h, draw, color = true) {
