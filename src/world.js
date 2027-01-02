@@ -94,7 +94,7 @@ function hazardLook(kind, h, group) {
 /** The season of a call, known before its place is built, so people can dress for it. */
 export const seasonOf = (sit) => (PLACES[sit.place].cold ? 'winter' : PLACES[sit.place].season ?? (maker(sit.seed ^ 0x5f3759df)() < 0.25 ? 'autumn' : 'summer'));
 export async function createWorld(scene, renderer, sit, { quality = 'high' } = {}) {
-  setDetail(quality); setSnow(!!PLACES[sit.place]?.cold); await loadGround(NEEDS[sit.place]);
+  globalThis.surfaceQuality = quality; /* what's in use now, which after stepping down isn't what was saved */ setDetail(quality); setSnow(!!PLACES[sit.place]?.cold); await loadGround(NEEDS[sit.place]);
   const rnd = maker(sit.seed ^ 0x5f3759df), low = quality === 'low', dim = sit.time === 'night' || sit.time === 'evening', b = new Build({ low, rnd, wet: sit.weather === 'rain' }); b.night = sit.time === 'night'; b.day = b.night ? 0.05 : sit.time === 'evening' ? 0.16 : sit.weather === 'clear' ? 0.42 : 0.28;
   const v = { event: sit.event, occasion: sit.occasion, time: sit.time, weather: sit.weather, crowd: sit.crowd, dim, season: (rnd(), seasonOf(sit)), live: sit.trap?.kind === 'car' }, d = BUILD[sit.place](b, v, scene, { quality });
   let [sx, sz, yaw, sy = 0] = d.spots[sit.spot];
