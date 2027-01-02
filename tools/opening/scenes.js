@@ -12,7 +12,7 @@ const dice = (s) => () => ((s = (s * 48271) % 2147483647) / 2147483647), G = 9.8
 const FACE_ = []; // the leads have even features: they're seen from close by
 const CAST = {
   man: { role: 'patient', sex: 'male', age: 57, kin: 'european', look: { face: FACE_, clothes: [c('polo', '#8fa3b5'), c('wool_pants', null, '#3a3f48'), c('brown_shoes')], hair: 'side_part', hairColor: '#5a4a3a', grey: 0.55, bald: false, beard: null, glasses: null, height: 1.77, weight: 0.6, muscle: 0.5 } },
-  hero: { role: 'bystander', sex: 'female', age: 29, kin: 'southasian', look: { face: FACE_, clothes: [c('sweater', '#d99a1c'), c('jeans', null, '#26374d'), c('runners')], hair: 'ponytail01', hairColor: '#120d0b', grey: 0, glasses: null, height: 1.68, weight: 0.45, muscle: 0.15 } },
+  hero: { role: 'bystander', sex: 'female', age: 29, kin: 'southasian', look: { face: FACE_, clothes: [c('sweater', '#d99a1c'), c('jeans', null, '#26374d'), c('runners')], hair: 'braid_bun', hairColor: '#120d0b', grey: 0, glasses: null, height: 1.68, weight: 0.45, muscle: 0.15 } },
   runner: { role: 'bystander', sex: 'male', age: 24, kin: 'african', look: { face: FACE_, clothes: [c('tee_jeans', '#2f7f86', '#1f2c40'), c('trainers')], hair: 'fade', beard: null, glasses: null, height: 1.8, weight: 0.42 } },
   worry: { role: 'bystander', sex: 'female', age: 46, kin: 'asian', look: { clothes: [c('cardigan', '#7d2f45'), c('wool_pants', null, '#2c2e31'), c('flats')], hair: 'blunt_bob', glasses: null, height: 1.6 } },
   phone: { role: 'bystander', sex: 'male', age: 38, kin: 'latin', look: { clothes: [c('business_suit'), c('black_shoes')], hair: 'side_part', beard: 'short_beard', glasses: null, height: 1.75 } },
