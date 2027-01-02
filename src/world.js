@@ -15,7 +15,7 @@ import { COVERS, rain, snow, puddles, soak, findLamps, pools } from './weather.j
 import { cylinder } from './heavy.js';
 import { blazeLook, reach, START, SAFE, HOOD } from './extricate.js';
 import { createCar } from './car.js';
-import { measure, fill, EVEN, shifted, findGlows, off, LIT, blurred } from './light.js';
+import { measure, fill, EVEN, shifted, findGlows, off, LIT, blurred, whole } from './light.js';
 import { skyOf, skyDome, loadSky } from './sky.js';
 import { createWheelchair } from './wheelchair.js';
 import { wreckOf, placeWreck } from './wreck.js';
@@ -96,7 +96,7 @@ function hazardLook(kind, h, group) {
 /** The season of a call, known before its place is built, so people can dress for it. */
 export const seasonOf = (sit) => (PLACES[sit.place].cold ? 'winter' : PLACES[sit.place].season ?? (maker(sit.seed ^ 0x5f3759df)() < 0.25 ? 'autumn' : 'summer'));
 export async function createWorld(scene, renderer, sit, { quality = 'high' } = {}) {
-  globalThis.surfaceQuality = quality; /* what's in use now, which after stepping down isn't what was saved */ setDetail(quality); setSnow(!!PLACES[sit.place]?.cold); await Promise.all([loadGround(NEEDS[sit.place]), TORONTO_BUILD[sit.place] && loadLetters()]);
+  whole(/high|ultra/.test(quality)); globalThis.surfaceQuality = quality; /* what's in use now, which after stepping down isn't what was saved */ setDetail(quality); setSnow(!!PLACES[sit.place]?.cold); await Promise.all([loadGround(NEEDS[sit.place]), TORONTO_BUILD[sit.place] && loadLetters()]);
   const rnd = maker(sit.seed ^ 0x5f3759df), low = quality === 'low', dim = sit.time === 'night' || sit.time === 'evening', b = new Build({ low, rnd, wet: sit.weather === 'rain' }); b.night = sit.time === 'night'; b.day = b.night ? 0.05 : sit.time === 'evening' ? 0.16 : sit.weather === 'clear' ? 0.42 : 0.28;
   const v = { event: sit.event, occasion: sit.occasion, time: sit.time, weather: sit.weather, crowd: sit.crowd, dim, season: (rnd(), seasonOf(sit)), live: sit.trap?.kind === 'car' }, d = BUILD[sit.place](b, v, scene, { quality });
   let [sx, sz, yaw, sy = 0] = d.spots[sit.spot];
@@ -236,7 +236,7 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
   const tint = new THREE.Color().setScalar(d.indoor ? 0.95 : sit.time === 'night' ? 0.3 : sit.time === 'evening' ? 0.72 : sit.weather === 'clear' ? 1.05 : 0.8); let crowd = null; W.people = gang.length;
 
   /* traffic and sleds */
-  const lanes = (d.lanes ?? []).filter(() => sit.hazards.includes(PLACES[sit.place].lanes?.hazard)).map((L) => { const len = Math.hypot(L.b[0] - L.a[0], L.b[1] - L.a[1]), dir = [(L.b[0] - L.a[0]) / len, (L.b[1] - L.a[1]) / len], n = L.kind === 'car' ? 5 : 1, list = Array.from({ length: n }, (_, i) => { const q = new Build({ low: true, rnd, wet: 0 }), hue = L.kind === 'car' && CARS[Math.floor(rnd() * CARS.length)]; let half = L.kind === 'car' ? 2.3 : 0.7; /* L.vehicle(q, i, colour, lit) puts something else in the lane, such as a streetcar, and returns half its length */ q.at(0, 0, Math.atan2(-dir[1], dir[0]), () => (L.vehicle ? (half = L.vehicle(q, i, hue, dim) ?? half) : L.kind === 'car' ? parts.car(q, hue, { solid: false, lit: dim }) : parts.sleigh(q, CANVAS[Math.floor(rnd() * 6)]))); const o = q.finish(); group.add(o); return { o, half, s: L.kind === 'car' ? -i * (18 + rnd() * 26) - 4 : -99, v: L.speed, wait: 2 + rnd() * 6, seen: 0 }; }); return { ...L, len, dir, list }; });
+  const lanes = (d.lanes ?? []).filter(() => sit.hazards.includes(PLACES[sit.place].lanes?.hazard)).map((L) => { const len = Math.hypot(L.b[0] - L.a[0], L.b[1] - L.a[1]), dir = [(L.b[0] - L.a[0]) / len, (L.b[1] - L.a[1]) / len], n = L.kind === 'car' ? 5 : 1, list = Array.from({ length: n }, (_, i) => { const q = new Build({ low: true, rnd, wet: 0 }), hue = L.kind === 'car' && CARS[Math.floor(rnd() * CARS.length)]; let half = L.kind === 'car' ? 2.3 : 0.7; /* L.vehicle(q, i, colour, lit) puts something else in the lane, such as a streetcar, and returns half its length */ q.at(0, 0, Math.atan2(-dir[1], dir[0]), () => (L.vehicle ? (half = L.vehicle(q, i, hue, dim) ?? half) : L.kind === 'car' ? parts.car(q, hue, { solid: false, lit: dim }) : parts.sleigh(q, CANVAS[Math.floor(rnd() * 6)]))); const o = q.finish(); if (sit.weather === 'rain' && !d.indoor && !low) soak(o, low); group.add(o); return { o, half, s: L.kind === 'car' ? -i * (18 + rnd() * 26) - 4 : -99, v: L.speed, wait: 2 + rnd() * 6, seen: 0 }; }); return { ...L, len, dir, list }; });
   W.lanes = lanes; W.stopAt = lanes.length ? () => { const p = far(lanes[lanes.length > 1 ? 1 : 0].stop); return p.sub(W.shift); } : null;
   function drive(L, dt, me) {
     const mx = (me.x - L.a[0]) * L.dir[0] + (me.z - L.a[1]) * L.dir[1], side = Math.abs(-(me.x - L.a[0]) * L.dir[1] + (me.z - L.a[1]) * L.dir[0]), car = L.kind === 'car', reach = car ? 1.2 : 0.6, line = (L.stop[0] - L.a[0]) * L.dir[0] + (L.stop[1] - L.a[1]) * L.dir[1] - (car ? 5 : 0); const by = [...L.list].sort((p, q) => q.s - p.s);

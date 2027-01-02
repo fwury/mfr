@@ -1,6 +1,6 @@
 // Draws the picture: quality presets, shadows, contact shading, bloom and colour. The rest of the game only calls draw().
 import * as THREE from 'three';
-import { LIT } from './light.js';
+import { LIT, whole } from './light.js';
 
 /* ---------- presets ----------
    pixels: the most that are drawn, whatever the screen. msaa: edge samples. ao: [directions, steps, steps towards the light] of contact shading and small shadows, at half size.
@@ -173,7 +173,7 @@ export function createView(canvas, saved) {
       if (P.still) { W.sun.shadow.needsUpdate = frame % P.every === 0 || W.bake; if (W.bake) { still = W.fixed(); still.forEach((o) => (o.castShadow = true)); W.still.shadow.needsUpdate = true; W.bake = false; } }
     }
     renderer.toneMappingExposure = 0.92 * G.exposure; renderer.toneMapping = globalThis.__tone ?? THREE.CustomToneMapping;
-    if (LIT.uLitOn.value) LIT.uLitOn.value = P.mirror ? 1 : 2; // Low and Medium work the light out more simply, also after stepping down
+    whole(P.mirror, scene); if (LIT.uLitOn.value) LIT.uLitOn.value = P.mirror ? 1 : 2; // Low and Medium work the light out more simply, also after stepping down
     if (!posted()) { renderer.setRenderTarget(null); renderer.render(scene, camera); still?.forEach((o) => (o.castShadow = false)); return; }
     if (!main) build();
     { const M = LIT; M.uMirN.value = copy && seen ? P.mirror : 0; M.uMirR.value = P.shiny ?? 0; if (seen) { M.uMirC.value = copy.texture; M.uMirZ.value = ao[1].texture; M.uMirM.value.copy(seen); } }
