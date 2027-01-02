@@ -124,7 +124,7 @@ const THROAT = { ...POSES.sit, b: { ...POSES.sit.b, ...Object.fromEntries(['uppe
 async function stage(sit) {
   const at = sit ?? PRACTICE, setting = { place: at.place, cold: !!PLACES[at.place].cold, weather: at.weather, season: seasonOf(at), swim: /drowning|dive/.test(at.condition ?? '') }; await setScene(setting); if (dressedFor && sit && location.hash !== '#test') farCrowd({ ...setting, swim: false }); // what everyone wears, near and far. The far ones appear when they're ready
   const person = sit ? await dressed(sit) : nextPerson(), next = await createWorld(scene, renderer, at, { quality: view.name }), old = world; view.settle();
-  hush(); hidePanels(); medics.forEach((m) => m.h.dispose()); medics = []; npcs.forEach((n) => n.h.dispose()); old?.dispose(); props.filter((p) => p.use || p.id === 'aed' || p.kit).forEach((p) => letGo(p.group)); props = props.filter((p) => !p.use && p.id !== 'aed' && !p.kit);
+  hush(); hidePanels(); const was = pictures(); medics.forEach((m) => m.h.dispose()); medics = []; npcs.forEach((n) => n.h.dispose()); old?.dispose(); props.filter((p) => p.use || p.id === 'aed' || p.kit).forEach((p) => letGo(p.group)); props = props.filter((p) => !p.use && p.id !== 'aed' && !p.kit);
   guide.reset(); world = next; S.sit = sit; Object.assign(S, { events: [], notes: '', call: null, ems: null, due: null, kept: false, ended: false, over: false, handing: null, greeted: null, under: null, coming: false, turns: [], was: null, aed: null, gloves: false, draft: null, touch: 'quick', touchSet: false, walked: !sit, preset: null, fast: false, said: {}, spoke: 0 }); document.body.classList.remove('down'); yawSeen = new Set(); sec = 0;
   S.level = sit?.level ?? S.set.level; S.duty = sit?.level === 'mfr' && !!world.packs; S.kit = new Set(S.duty ? [] : S.level === 'mfr' ? KIT.map((k) => k.id) : ['bag']); S.left = !S.duty; partner = null; haul.reset();
   S.t = { morning: 9, evening: 19, night: 21 }[at.time] ? { morning: 9, evening: 19, night: 21 }[at.time] * 3600 + Math.floor((at.seed % 3000) + 120) : sit ? START + (at.seed % 5400) : START;
@@ -143,7 +143,7 @@ async function stage(sit) {
   if (sit) Object.assign(player, { x: world.start.x, z: world.start.z, yaw: S.duty ? Math.atan2(world.start.x - world.packs.x, world.start.z - world.packs.z) : world.start.yaw, pitch: S.duty ? -0.25 : -0.08 }); else Object.assign(player, { x: 1.5, z: 3.7, yaw: 0.36, pitch: -0.24 });
   Object.assign(player, { kneel: false, vx: 0, vz: 0, eye: 1.62, y: world.height(player.x, player.z) }); walk = focus = hover = pin = null; closer = 1; turning_ = 0;
   S.out = false; S.car = world.car ? theCar() : null; evac.reset();
-  if (!sit) practiceKit(); world.hit = hurtBy; world.sound = (k) => sfx[k](); audio.ambience(world.sounds, soundscape(at)); drawHolds();
+  if (!sit) practiceKit(); world.hit = hurtBy; world.sound = (k) => sfx[k](); audio.ambience(world.sounds, soundscape(at)); drawHolds(); forget(was);
 }
 /** A mother or father of about the right age, from the same family. */
 async function parentOf(sit, kid) { const p = makePerson({ role: 'bystander', age: Math.min(54, sit.age + 24 + (sit.seed % 12)), kin: kid.kin ?? kid.look?.kin }); await loadLook(p.look); return p; }
@@ -369,6 +369,9 @@ const poolShape = () => drawTex(256, (g, n) => { g.fillStyle = '#000'; g.fillRec
 function letGo(group) {
   group.removeFromParent(); group.traverse((o) => { if (!o.isMesh) return; o.geometry.dispose(); for (const m of [o.material].flat()) { for (const k of ['map', 'normalMap', 'roughnessMap', 'alphaMap', 'emissiveMap']) if (m[k]?.isCanvasTexture) m[k].dispose(); m.dispose(); } });
 }
+/** Every picture the scene is wearing right now. Once a new call is set up, whatever only the last one wore leaves the graphics card: the copy in memory stays, so wearing it again only means sending it over again. */
+const pictures = () => { const l = new Set(), take = (t) => t?.isTexture && !t.isRenderTargetTexture && !t.isDepthTexture && l.add(t); scene.traverse((o) => { for (const m of [o.material].flat()) if (m) { for (const k of Object.keys(m)) take(m[k]); for (const u of Object.values(m.uniforms ?? {})) take(u?.value); } }); return l; };
+const forget = (was) => { const now = pictures(); now.add(scene.environment).add(scene.background); for (const t of was) if (!now.has(t)) t.dispose(); };
 function prop(id, name, group, x, z, yaw = 0, y = 0) {
   group.position.set(x, y, z); group.rotation.y = yaw; scene.add(group);
   const p = { id, name, group }; group.traverse((o) => (o.userData.prop = p)); props.push(p); return p;
@@ -2404,7 +2407,7 @@ function bearing() {
   if (!S.sit || P.loc !== 'A' || P.arrest || P.fit > 0 || S.ended || mci.on() || S.birth || S.sit.solid || S.lash) return (patient.mind = null);
   const m = (patient.mind ??= { look: new V3() }), said = `${S.sit.facts?.score ?? ''}`.toLowerCase(), pain = Math.max(0, TENTH.findIndex((w) => new RegExp(`\\b${w}\\b`).test(said))) / 10, hurt = P.injury ?? null, regions = [P.injury?.region, P.wound?.region, ...(P.cuts ?? []).map((w) => w.region), ...Object.keys(S.splints ?? {})].filter(Boolean);
   const close = S.holds.length > 0 || !!S.task || !!contact(), stiff = regions.some((r) => /head|neck|back|spine|pelvis/.test(r)) || S.events.some((e) => e.id === 'dontmove'), held = !!getHold('head') || !!helperHas('head') || S.events.some((e) => e.id === 'collar') || evac.fixed() || inCar(); if (close) m.touched = S.t;
-  m.look.copy(camera.position); Object.assign(m, { awake: Math.hypot(player.x, player.z) < 7 ? 1 : 0.3, pain, still: held || close || closer > 1.2, restless: stiff || close || held ? 0 : pain * 0.6 });
+  m.look.copy(camera.position); Object.assign(m, { awake: Math.hypot(player.x, player.z) < 7 ? 1 : 0.3, pain, still: held || close || closer > 1.2, restless: stiff || close || held ? 0 : pain * 0.6, examined: busyHolds().length > 0 || !!S.task || undefined });
   const legs = ['L', 'R'].filter((s) => regions.some((r) => /thigh|knee|shin|foot|hip/.test(r) && r.endsWith(s)) || (P.seen?.limbs?.['foot' + s]?.weak ?? 0) > 0.2); m.keep = legs.map((s) => 'leg' + s);
   const arm = ['L', 'R'].filter((s) => !/arm|hand|shoulder|elbow|wrist/i.test(regions.filter((r) => r.endsWith(s)).join()) && !((P.seen?.limbs?.['hand' + s]?.weak ?? 0) > 0.2)), side = hurt?.region?.endsWith('L') !== /thigh/.test(hurt?.region ?? '') ? 'R' : 'L'; // the near hand for a thigh, the other one for an arm
   const free = hurt?.pt && !P.wound && pain >= 0.3 && !S.covered && !held && S.sel !== hurt.region && S.t - (m.touched ?? -99) > 3 && /supine|sit$|floorSit|semi|on their back|half sitting/.test(S.pose) && /chest|ribs|abdomen|pelvis|thigh|arm|elbow|wrist|shoulder/i.test(hurt.region) && !regions.some((r) => r !== hurt.region) && !S.oxi; // both hands free, and the place within reach
