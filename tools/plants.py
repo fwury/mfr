@@ -5,7 +5,7 @@ import numpy as np
 from PIL import Image, ImageFilter
 sys.path.insert(0, os.path.dirname(__file__)); from pack import pack
 ROOT = os.path.join(os.path.dirname(__file__), '..'); SRC = os.path.join(ROOT, '.cache', 'leaves', 'out')
-NAMES = ['maple', 'oak', 'elm', 'bud', 'mapleturn', 'maplegold', 'maplered', 'oakbrown', 'blossom', 'blossom2', 'willow', 'forsythia', 'spruce', 'shrub', 'turf', 'reeds', 'daffodil', 'tulip', None, None]; COLS, ROWS = 4, 5
+NAMES = ['maple', 'oak', 'elm', 'bud', 'mapleturn', 'maplegold', 'maplered', 'oakbrown', 'blossom', 'blossom2', 'willow', 'forsythia', 'spruce', 'shrub', 'turf', 'reeds', 'daffodil', 'tulip', 'fallen', 'petals']; COLS, ROWS = 4, 5
 def spread(c, a):
     """Carries the colour on past the edge of each leaf, so that no dark or white line shows round it."""
     out = c * a[..., None]; w = a.copy()

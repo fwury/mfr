@@ -150,33 +150,4 @@ await jpg(await tex('hessian_380', 'nor_gl'), 'weave_normal.jpg', 512, 84); awai
 await jpg(await tex('oak_veneer_01', 'Diffuse'), 'wood_color.jpg', 512, 80);
 await jpg(await tex('red_brick_03', 'Diffuse'), 'brick_color.jpg', 512, 78);
 
-/* ---------- sky ---------- */
-const HD = 'pretoria_gardens', skyJ = await get(`https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/${HD}.jpg`, `${HD}/${HD}.jpg`);
-{ // Everything below 14 degrees under the horizon is hidden by the ground, so it is cut off.
-  const m = await sharp(skyJ).metadata(); await sharp(skyJ).extract({ left: 0, top: 0, width: m.width, height: Math.round((m.height * 104) / 180) }).resize(6144, Math.round((3072 * 104) / 180)).jpeg({ quality: 88, mozjpeg: true }).toFile(OUT + 'sky.jpg');
-}
-function readHDR(b) {
-  let p = 0; const line = () => { let s = ''; while (b[p] !== 10) s += String.fromCharCode(b[p++]); p++; return s; };
-  while (line() !== ''); const [, h, , w] = line().split(' ').map(Number), out = new Float32Array(w * h * 3), row = new Uint8Array(w * 4);
-  for (let y = 0; y < h; y++) { p += 4; for (let c = 0; c < 4; c++) for (let x = 0; x < w;) { let n = b[p++]; if (n > 128) { const v = b[p++]; n -= 128; while (n--) row[c * w + x++] = v; } else while (n--) row[c * w + x++] = b[p++]; }
-    for (let x = 0; x < w; x++) { const e = row[3 * w + x], f = e ? 2 ** (e - 136) : 0; for (let c = 0; c < 3; c++) out[(y * w + x) * 3 + c] = row[c * w + x] * f; } }
-  return { w, h, out };
-}
-{
-  const { w, h, out } = readHDR(await readFile(await tex2hdr())), lum = (i) => out[i * 3] * 0.2126 + out[i * 3 + 1] * 0.7152 + out[i * 3 + 2] * 0.0722;
-  let best = 0; for (let i = 0; i < w * h; i++) if (lum(i) > lum(best)) best = i;
-  const u = ((best % w) + 0.5) / w, v = (Math.floor(best / w) + 0.5) / h, phi = (u - 0.5) * 2 * Math.PI, el = (0.5 - v) * Math.PI;
-  const sun = [Math.cos(phi) * Math.cos(el), Math.sin(el), Math.sin(phi) * Math.cos(el)].map((x) => +x.toFixed(4)), E = [0, 0, 0], LIM = 5;
-  const W = 256, H = 128, o = new Float32Array(W * H * 3), k = w / W;
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, dw = ((2 * Math.PI) / w) * (Math.PI / h) * Math.sin(((y + 0.5) / h) * Math.PI), s = Math.min(1, LIM / Math.max(1e-6, lum(i))); for (let c = 0; c < 3; c++) { E[c] += out[i * 3 + c] * (1 - s) * dw; o[(Math.floor(y / k) * W + Math.floor(x / k)) * 3 + c] += (out[i * 3 + c] * s) / (k * k); } }
-  // Light from below bounces off pale paving here, not off the photographed lawn.
-  let sky = 0, ws = 0; for (let y = 0; y < H / 2; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 3, a = Math.sin((y / H) * Math.PI); sky += (o[i] * 0.21 + o[i + 1] * 0.72 + o[i + 2] * 0.07) * a; ws += a; } sky /= ws;
-  for (let y = H / 2; y < H; y++) { const t = Math.min(1, (y - H / 2) / 7), g = sky * 0.55; for (let x = 0; x < W; x++) for (let c = 0; c < 3; c++) { const i = (y * W + x) * 3 + c; o[i] += (g * [1.03, 1, 0.95][c] - o[i]) * t; } }
-  // Half the blue is taken out of the skylight: blue-tinted shade on skin could be mistaken for cyanosis.
-  for (let i = 0; i < W * H * 3; i += 3) { const l = o[i] * 0.2126 + o[i + 1] * 0.7152 + o[i + 2] * 0.0722; for (let c = 0; c < 3; c++) o[i + c] += (l - o[i + c]) * 0.55; }
-  const px = Buffer.alloc(W * H * 4); for (let i = 0; i < W * H; i++) { const m = Math.max(o[i * 3], o[i * 3 + 1], o[i * 3 + 2]); if (m < 1e-9) continue; const e = Math.floor(Math.log2(m)) + 1, f = 256 / 2 ** e; for (let c = 0; c < 3; c++) px[i * 4 + c] = Math.min(255, o[i * 3 + c] * f); px[i * 4 + 3] = e + 128; }
-  await writeFile(OUT + 'light.hdr', Buffer.concat([Buffer.from(`#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y ${H} +X ${W}\n`), px]));
-  const inf = { sun, elevation: +((el * 180) / Math.PI).toFixed(1), sunIrradiance: E.map((x) => +x.toFixed(3)), skyMean: +sky.toFixed(3) }; await writeFile(OUT + 'sky.json', JSON.stringify(inf)); console.log(inf);
-}
-async function tex2hdr() { const f = (await files(HD)).hdri['1k'].hdr; return get(f.url, `${HD}/${HD}_1k.hdr`); }
 let total = 0; for (const f of await readdir(OUT)) { const s = (await stat(OUT + f)).size; total += s; console.log(f, Math.round(s / 1024) + ' KB'); } console.log('total', (total / 1048576).toFixed(1), 'MB');

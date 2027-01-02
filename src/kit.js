@@ -242,12 +242,15 @@ export function shrubs(list) {
   ['shrubB', 'shrubA'].forEach((n, w) => { const some = list.filter((_, i) => i % 2 === w); if (some.length) model(n, m).traverse((o) => { if (!o.isMesh) return; const im = new THREE.InstancedMesh(o.geometry.attributes.position.count > 1500 ? thinCards(o.geometry, 3, 1.7) : o.geometry, o.material, some.length); some.forEach(([x, z, k, y = 0], i) => im.setMatrixAt(i, M.compose(new V3(x, y - 0.05, z), q.setFromAxisAngle(UP, x * 5), new V3(k, k, k)))); im.castShadow = im.receiveShadow = true; g.add(im); }); });
   return g;
 }
-let ripple;
+let ripple; const flow = { value: 0 };
+/** Water: three sets of small waves running across each other, calmer with distance. Nearly all of what you see is reflection, so `color` is only what shows when you look straight down. wave: how rough, scale: metres across the largest waves, clear: how see-through, for pools. */
 export function water(w, d, color, o = {}) {
   ripple ??= (() => { const t = canvasTex(256, 256, (c, n) => { const im = c.createImageData(n, n), W = Array.from({ length: 26 }, (_, i) => { const a = i * 2.4, k = 2 + (i % 13) * 1.7; return [Math.round(Math.cos(a) * k), Math.round(Math.sin(a) * k * 1.6), i * 1.3, 1.5 / (2 + k * 0.5)]; }), f = (x, y) => W.reduce((t, [a, b, p, g]) => t + g * Math.sin(((x * a + y * b) / n) * 6.283 + p), 0); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = (y * n + x) * 4; im.data[i] = 128 + (f(x + 1, y) - f(x - 1, y)) * 90; im.data[i + 1] = 128 + (f(x, y + 1) - f(x, y - 1)) * 90; im.data[i + 2] = 230; im.data[i + 3] = 255; } c.putImageData(im, 0, 0); }, false); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; })();
-  const n = ripple.clone(); n.repeat.set(w / (o.scale ?? 16), d / (o.scale ?? 11)); n.needsUpdate = true;
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color, roughness: 0.12, metalness: 0.15, normalMap: n, normalScale: new THREE.Vector2((o.wave ?? 0.5) * 0.6, (o.wave ?? 0.5) * 0.6), transparent: !!o.clear, opacity: o.clear ?? 1 })); m.receiveShadow = true;
-  m.material.addEventListener('dispose', () => n.dispose()); m.userData.tick = (t) => { n.offset.set(t * 0.012, t * 0.02); }; return m;
+  const m = new THREE.MeshStandardMaterial({ color: new THREE.Color(color).multiplyScalar(o.clear ? 1 : 0.42), roughness: 0.07, metalness: 0, normalMap: ripple, transparent: !!o.clear, opacity: o.clear ?? 1 }), S = (o.scale ?? 14) * 0.5, A = (o.wave ?? 0.5) * 0.42;
+  m.onBeforeCompile = (p) => { p.uniforms.uFlow = flow; p.vertexShader = p.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWaterP;').replace('#include <project_vertex>', '#include <project_vertex>\nvWaterP = (modelMatrix * vec4(transformed, 1.0)).xyz;'); p.fragmentShader = p.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWaterP; uniform float uFlow;').replace('#include <normal_fragment_maps>', `{ vec2 P = vWaterP.xz / ${S.toFixed(2)}; float far = length(vViewPosition), t = uFlow;
+    vec2 e = (texture2D(normalMap, P + vec2(0.021, 0.013) * t).xy - 0.5) + (texture2D(normalMap, mat2(0.8, -0.6, 0.6, 0.8) * P * 2.7 - vec2(0.031, 0.05) * t).xy - 0.5) * 0.8 + (texture2D(normalMap, mat2(0.5, 0.87, -0.87, 0.5) * P * 0.31 + vec2(0.009, -0.007) * t).xy - 0.5) * 0.7; e *= ${A.toFixed(3)} / (1.0 + far * 0.035);
+    normal = normalize((viewMatrix * vec4(normalize(vec3(-e.x, 1.0, -e.y)), 0.0)).xyz); }\n#undef USE_NORMALMAP_TANGENTSPACE\n#include <normal_fragment_maps>`); }; m.customProgramCacheKey = () => `water${S}|${A}`;
+  const g = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), m); g.receiveShadow = true; g.userData.tick = (t) => { flow.value = t % 3600; }; return g;
 }
 /** The thin edge of a wave, running up the sand and back. Lay it along the shore, water towards z-. */
 export function foam(w, d = 1.6) {

@@ -5,7 +5,6 @@ The files in this folder are cut down and converted by `tools/fetch-park.mjs`.
 
 | Used for | Asset | Author | Source |
 |---|---|---|---|
-| Sky and light (`sky.jpg`, `light.hdr`, `sky.json`) | Pretoria Gardens | Dimitrios Savva, Jarod Guest | https://polyhaven.com/a/pretoria_gardens |
 | Paving (`pave_*`) | Pavement 03 | Dario Barresi, Charlotte Baglioni | https://polyhaven.com/a/pavement_03 |
 | Trees (`park.glb`, `leaf.webp`, `bark_*`) | Jacaranda Tree | Rob Tuytel, Rico Cilliers | https://polyhaven.com/a/jacaranda_tree |
 | Shrubs (`park.glb`, `shrub.webp`) | Searsia Lucida | James Ray Cock, Jenelle van Heerden | https://polyhaven.com/a/searsia_lucida |
