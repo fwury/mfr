@@ -339,7 +339,7 @@ function underHat(id, P) {
 const VERT_HEAD = `
 attribute vec3 aRest, aBlink, aJaw, aWince; attribute vec3 aCover; attribute float aPart, aHem;
 varying vec3 vRest, vCover; varying float vPart, vHem;
-uniform vec4 uMood; uniform float uAnkle, uTuck; uniform vec4 uBend; uniform vec2 uKnee, uStill; uniform float uSize, uBreath, uPress, uMouth, uShut, uWince, uBelly; uniform vec4 uInj, uFlail; uniform vec3 uInjDir, uInjAx; uniform float uExposed[23];
+uniform vec4 uMood, uOver; uniform float uAnkle, uTuck, uCrease; uniform vec4 uBend; uniform vec2 uKnee, uStill; uniform float uSize, uBreath, uPress, uMouth, uShut, uWince, uBelly; uniform vec4 uInj, uFlail; uniform vec3 uInjDir, uInjAx; uniform float uExposed[23];
 ${GLSL_REGION}
 uniform float uCutTop, uCutBottom;
 // Is this layer out of the way here? 0 shirt, 1 trousers or skirt, 2 shoes. A shirt lifts without the waistband.
@@ -385,19 +385,9 @@ vRest = aRest; vCover = aCover; vPart = aPart; vHem = aHem;
 const GROUND = `
 vec4 wp = modelMatrix * vec4(transformed, 1.0); wp.y = max(wp.y, 0.004 + 0.12 * min(0.0, 0.03 * wp.y));
 vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;
-#ifdef TOP_LAYER // a shirt always hangs outside the trousers: same place on screen, drawn a little nearer
-#if defined( HAT_LAYER )
-float over = HAT_LAYER;
-#elif defined( SKIRT_LAYER ) // below the knee only, so hands on the lap stay in front
-float over = SKIRT_LAYER * smoothstep(0.56, 0.44, aRest.y);
-#else
-float over = TOP_LAYER * smoothstep(1.24, 1.03, aRest.y) * smoothstep(0.28, 0.24, abs(aRest.x)); // eased in, or the contact shading sees a step and draws a dirty line across the back
-#endif
-#ifdef ONE_PIECE // only the shirt half of an outfit made in one piece
-over *= step(aPart, 0.5);
-#endif
+// uOver: how much nearer this is drawn, in the same place on screen. x all of it (hats, scarves), y below the knee only, so hands on the lap stay in front (a long skirt), z a shirt or coat, which hangs outside the trousers; eased in, or the contact shading sees a step and draws a dirty line across the back. w: 1 for only the shirt half of an outfit made in one piece. Numbers, not defines: each define would be one more shader to build while loading.
+float over = uOver.x + uOver.y * smoothstep(0.56, 0.44, aRest.y) + uOver.z * smoothstep(1.24, 1.03, aRest.y) * smoothstep(0.28, 0.24, abs(aRest.x)) * (1.0 - uOver.w * step(0.5, aPart));
 if (over > 0.0) { vec4 near = projectionMatrix * vec4(mvPosition.xyz * (1.0 - over / max(0.2, length(mvPosition.xyz))), 1.0); gl_Position.z = near.z / near.w * gl_Position.w; }
-#endif
 `;
 const FRAG_HEAD = `
 varying vec3 vRest, vCover; varying float vPart, vHem;
@@ -411,7 +401,7 @@ float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f);
              mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z); }
 float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 ${GLSL_BEARD}${HELP}
-uniform vec4 uLock, uBend, uWovenA, uWovenB; uniform vec2 uBeard; uniform vec3 uFine; uniform float uUnder; uniform vec3 uSkinMean, uThread; uniform sampler2D uWeave; float gFold = 0.0, gThin = 0.0; uniform vec4 uEyeA, uEyeB; uniform vec3 uEyeC; uniform vec4 uLost; uniform vec2 uShin;
+uniform float uNeck; uniform vec4 uLock, uBend, uWovenA, uWovenB; uniform vec2 uBeard; uniform vec3 uFine; uniform float uUnder; uniform vec3 uSkinMean, uThread; uniform sampler2D uWeave; float gFold = 0.0, gThin = 0.0; uniform vec4 uEyeA, uEyeB; uniform vec3 uEyeC; uniform vec4 uLost; uniform vec2 uShin;
 ${GLSL_REGION}
 uniform float uCutTop, uCutBottom;
 // Is this layer out of the way here? 0 shirt, 1 trousers or skirt, 2 shoes. A shirt lifts without the waistband.
@@ -514,9 +504,7 @@ ${PALLOR}${SWEAT}
   cloth: `
   {
     vec3 p = vRest; int rg = regionOf(p); // uLayer: 0 parts as drawn, 1 one piece split at the waist, 2 shoes
-#ifdef NECKLINE // the coat's own collar is cut away in a clean line
-    if (p.y > 1.366 + 0.35 * max(0.0, 0.045 - p.z) + 2.0 * max(0.0, abs(p.x) - 0.075)) discard;
-#endif
+    if (uNeck > 0.5 && p.y >  1.366 + 0.35 * max(0.0, 0.045 - p.z) + 2.0 * max(0.0, abs(p.x) - 0.075)) discard; // the coat's own collar is cut away in a clean line
     if (openAt(p, uLayer > 1.5 ? 2 : uLayer > 0.5 ? (p.y > 0.945 || (rg > 6 && rg < 15) ? 0 : 1) : vPart > 0.5 ? 1 : 0)) discard;
     vec3 c = diffuseColor.rgb, m = vPart > 0.5 ? uMeanB : uMeanA, t = vPart > 0.5 ? uTintB : uTintA;
     if (t.x >= 0.0) { float k = luma(c) / max(0.004, luma(m)); c = t * clamp(mix(1.0, k, 0.9 - uThread.z), 0.12, 3.2); }
@@ -650,7 +638,7 @@ const STRAND = `gStrand = normalize(vCover + vec3(0.0, 1e-5, 0.0)); { float k = 
 const THIN_V = TILT.slice(TILT.indexOf('float thin(')).replace('float thin(', 'float thinV(') + '\n';
 /** Cloth bunches where a joint bends: rings inside the elbow and behind the knee stand out further the more it is bent. Bandages and splints get the same, so they stay on top. */
 const CREASE = `{ float k = 0.0; if (aRest.y > 0.9) { vec3 a = vec3(abs(aRest.x), aRest.yz) - ${g3(EL)}; float t = dot(a, ${g3(D1)}), b = aRest.x > 0.0 ? uBend.x : uBend.y; if (abs(aRest.x) > 0.2) k = b * exp(-t * t / 0.0042) * (0.5 + 0.5 * sin(t * 150.0 + 2.0 * sin(a.z * 40.0) + aRest.x * 9.0)) * smoothstep(-0.05, 0.03, a.z); }
-  else { float t = aRest.y - 0.47, b = aRest.x > 0.0 ? uBend.z : uBend.w; k = 1.3 * b * exp(-t * t / 0.0075) * (0.5 + 0.5 * sin(t * 120.0 + 2.0 * sin(aRest.x * 45.0) + aRest.x * 9.0)) * smoothstep(0.07, -0.02, aRest.z); } transformed += objectNormal * 0.0075 * uSize * k; }\n`;
+  else { float t = aRest.y - 0.47, b = aRest.x > 0.0 ? uBend.z : uBend.w; k = 1.3 * b * exp(-t * t / 0.0075) * (0.5 + 0.5 * sin(t * 120.0 + 2.0 * sin(aRest.x * 45.0) + aRest.x * 9.0)) * smoothstep(0.07, -0.02, aRest.z); } transformed += objectNormal * 0.0075 * uSize * k * uCrease; }\n`;
 const STRAND_LAYERS = `gStrand = normalize(vCover + vec3(0.0, 1e-5, 0.0)); gShift = 0.3 * (gLock - 0.5); gGloss = (0.25 + 1.1 * gLock * gLock) * smoothstep(0.15, 0.9, vColor.r) * (1.0 - 0.55 * uLock.y);`;
 // Soft fibres catch the light at the edges of cloth and hair.
 const FUZZ = (k) => `${k > 0.6 ? 'reflectedLight.indirectDiffuse *= clamp(0.80 + 75.0 * gFold, 0.72, 1.12); reflectedLight.directDiffuse *= clamp(0.90 + 40.0 * gFold, 0.84, 1.06);' : ''} reflectedLight.indirectDiffuse *= 1.0 + ${f(k)} * pow(1.0 - saturate(dot(geometryNormal, geometryViewDir)), 3.0);`;
@@ -669,10 +657,10 @@ let lift = 0.006;
 export const setSnow = (on) => { lift = on ? 0.05 : 0.006; };
 function material(kind, { lite = false, ...params }, uniforms) {
   const simple = plain;
-  const { crease, ...rest_ } = params, m = new THREE.MeshStandardMaterial({ roughness: 0.62, ...rest_ });
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.62, ...params });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, uniforms);
-    s.vertexShader = VERT_HEAD + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + VERT_BODY + (!simple && (/gauze|plain/.test(kind) || crease) ? CREASE : '')).replace('#include <project_vertex>', GROUND);
+    s.vertexShader = VERT_HEAD + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + VERT_BODY + (!simple && /gauze|plain|cloth/.test(kind) ? CREASE : '')).replace('#include <project_vertex>', GROUND);
     if (kind === 'skin' && !simple) s.vertexShader = THIN_V + s.vertexShader.replace('#include <shadowmap_vertex>', THREE.ShaderChunk.shadowmap_vertex.replace('shadowWorldPosition = worldPosition + vec4( shadowWorldNormal * directionalLightShadows[ i ].shadowNormalBias, 0 );', `{ vec3 D = normalize(vec3(directionalShadowMatrix[ i ][0][2], directionalShadowMatrix[ i ][1][2], directionalShadowMatrix[ i ][2][2])); float back = step(0.0, dot(shadowWorldNormal, D)) * step(0.2, thinV(aRest)); shadowWorldPosition = worldPosition + vec4( mix(shadowWorldNormal * directionalLightShadows[ i ].shadowNormalBias, -D * 0.03, back), 0 ); }`));
     let fs = s.fragmentShader;
     if (kind === 'eye') fs = fs.replace('#include <map_fragment>', MAP_EYE);
@@ -688,7 +676,7 @@ function material(kind, { lite = false, ...params }, uniforms) {
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + (kind === 'skin' ? SKIN_SOFT : '') + (kind === 'skin' || kind === 'cloth' ? FRAG_GLOW : ''));
   };
   if (simple && (kind === 'cloth' || kind === 'eye')) m.defines = { ...m.defines, PLAIN: '' };
-  m.customProgramCacheKey = () => 'body-' + kind + (crease ? '-crease' : '') + (lite ? '-lite' : '') + (simple ? '-low' : '') + (params.defines?.TOP_LAYER ?? '') + (params.defines && 'NECKLINE' in params.defines ? '-neck' : '') + (params.defines?.HAT_LAYER ?? '') + (params.defines?.SKIRT_LAYER ?? '');
+  m.customProgramCacheKey = () => 'body-' + kind + (lite ? '-lite' : '') + (simple ? '-low' : ''); // whatever differs from one garment to the next is a uniform, so they all share these few
   return m;
 }
 
@@ -780,7 +768,7 @@ export class Human {
       uCutTop: minor ? NEVER : { value: 0 }, uCutBottom: minor ? NEVER : { value: 0 }, uBra: { value: !minor && this.person.sex === 'female' ? 1 : 0 }, uWound: { value: V3(0, 9, 0) }, uWoundR: { value: 0 }, uSoak: { value: 0 }, uBand: { value: new THREE.Vector4(0, 0, 0, 0) }, uPad: { value: new THREE.Vector4(0, 0, 0, 0) }, uBO: { value: V3(0, 0, 0) }, uBD: { value: V3(0, 1, 0) }, uBN: { value: V3(0, 0, 1) },
       uExposed: { value: new Array(23).fill(0) }, uMouth: { value: 0 }, uShut: { value: 0 }, uWince: { value: 0 }, uMood: { value: new THREE.Vector4(0, 0, 0, 0) }, uBruise: { value: new THREE.Vector4(0, 0, 0, 0) }, uMark: { value: new THREE.Vector4(0, 0, 0, 0) }, uMarkK: { value: 0 }, uInj: { value: new THREE.Vector4(0, 0, 0, 0) }, uInjDir: { value: V3(0, 0, 0) }, uInjAx: { value: V3(0, 1, 0) }, uFlail: { value: new THREE.Vector4(0, 0, 0, 0) }, uBelly: { value: 0 }, uVein: { value: 0 }, uTime: { value: 0 }, uFoam: { value: 0 }, uSoiled: { value: 0 }, uMouthK: { value: V3(0, 0, 0) }, uEyeA: { value: new THREE.Vector4(0, 0, 0, 0) }, uEyeB: { value: new THREE.Vector4(0, 0, 0, 0) }, uEyeC: { value: V3(0, 0, 0) }, uKnee: { value: new THREE.Vector2() }, uStill: { value: new THREE.Vector2() }, uLost: { value: new THREE.Vector4(0, 0, 0, 0) }, uShin: { value: new THREE.Vector2() },
       uMk: { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }, uMt: { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }, uMe: { value: Array.from({ length: 12 }, () => V3(0, 0, 0)) },
-      uTuck: { value: 0.007 }, uBend: { value: new THREE.Vector4() }, uSkinMean: { value: new THREE.Color(0.5, 0.4, 0.3) }, uWeave: { value: getTex('weave_b.jpg') }, uFine: { value: V3(1, 0, 0) }, uWovenA: { value: new THREE.Vector4() }, uWovenB: { value: new THREE.Vector4() }, uThread: { value: V3(0, 0, 0) }, uUnder: { value: minor ? ((opt.person.age ?? 0) < 12 ? 0 : 0.35) : Math.max(0.35, Math.min(1.5, 0.75 + 0.5 * ((l.muscle ?? 0.5) - 0.5) - 0.9 * ((l.weight ?? 0.5) - 0.5) + 0.012 * Math.max(0, (opt.person.age ?? 30) - 40))) }, uBeard: { value: new THREE.Vector2(BEARDS[l.beard]?.lip ?? -1, BEARDS[l.beard]?.jaw ?? 0) }, uHair: { value: col(l.hairColor) }, uScalp: { value: l.bald ? 0 : /short04|cornrows/.test(l.hair ?? '') || CUTS[l.hair] || !l.hair ? 2 : 1 }, uGrey: { value: l.grey ?? 0 }, uPupil: { value: new THREE.Vector2(0.036, 0.036) }, uAnkle: { value: 0 }, uFrost: { value: 0 }, uGaze: { value: new THREE.Vector2() }, uLip: { value: V3(0, 0, 0) },
+      uTuck: { value: 0.007 }, uOver: { value: new THREE.Vector4() }, uNeck: { value: 0 }, uCrease: { value: 1 }, uBend: { value: new THREE.Vector4() }, uSkinMean: { value: new THREE.Color(0.5, 0.4, 0.3) }, uWeave: { value: getTex('weave_b.jpg') }, uFine: { value: V3(1, 0, 0) }, uWovenA: { value: new THREE.Vector4() }, uWovenB: { value: new THREE.Vector4() }, uThread: { value: V3(0, 0, 0) }, uUnder: { value: minor ? ((opt.person.age ?? 0) < 12 ? 0 : 0.35) : Math.max(0.35, Math.min(1.5, 0.75 + 0.5 * ((l.muscle ?? 0.5) - 0.5) - 0.9 * ((l.weight ?? 0.5) - 0.5) + 0.012 * Math.max(0, (opt.person.age ?? 30) - 40))) }, uBeard: { value: new THREE.Vector2(BEARDS[l.beard]?.lip ?? -1, BEARDS[l.beard]?.jaw ?? 0) }, uHair: { value: col(l.hairColor) }, uScalp: { value: l.bald ? 0 : /short04|cornrows/.test(l.hair ?? '') || CUTS[l.hair] || !l.hair ? 2 : 1 }, uGrey: { value: l.grey ?? 0 }, uPupil: { value: new THREE.Vector2(0.036, 0.036) }, uAnkle: { value: 0 }, uFrost: { value: 0 }, uGaze: { value: new THREE.Vector2() }, uLip: { value: V3(0, 0, 0) },
       uMeanA: { value: V3(0.2, 0.2, 0.2) }, uMeanB: { value: V3(0.2, 0.2, 0.2) }, uTintA: { value: V3(-1, 0, 0) }, uTintB: { value: V3(-1, 0, 0) },
     };
     const lite = (this.lite = opt.lite ?? /bystander|medic/.test(opt.person.role ?? '')); this.tiers = []; this.near_ = [];
@@ -804,7 +792,7 @@ export class Human {
     const order = { shoes: 0, bottom: 1, suit: 1, top: 2, coat: 3, vest: 3, gloves: 4, scarf: 5, hat: 6 };
     this.cloth = [...l.clothes].sort((a, b) => order[M.items[a.id].kind] - order[M.items[b.id].kind]).map((c, i) => {
       const m = M.items[c.id], T = (x) => (x ? new THREE.Vector3(...col(x).toArray()) : V3(-1, 0, 0)), mean = (a) => new THREE.Vector3(...(a ? lin(a).toArray() : [0.2, 0.2, 0.2]));
-      let sew; const mat = material('cloth', { lite, crease: /top|suit|bottom/.test(m.kind) && !/skirt/.test(c.id), map: getTex(m.map), normalMap: m.normal ? getTex(m.normal) : null, bumpMap: m.bump ? getTex(m.bump) : null, bumpScale: 1.2, roughness: m.kind === 'shoes' ? 0.6 : 0.9, side: THREE.DoubleSide, alphaTest: 0.3, ...(/top|coat|vest/.test(m.kind) && { defines: { STANDARD: '', TOP_LAYER: l.clothes.some((x) => /skirt/.test(x.id)) ? (m.kind === 'coat' ? '0.12' : '0.09') : m.kind === 'coat' ? '0.05' : m.kind === 'vest' ? '0.04' : '0.022', ...(m.kind === 'coat' && openNeck && { NECKLINE: '' }) } }), ...(m.kind === 'suit' && !/overalls|business_suit/.test(c.id) && { defines: { STANDARD: '', ONE_PIECE: '', TOP_LAYER: '0.02' } }), ...(m.kind === 'hat' && !/helmet/.test(c.id) && { defines: { STANDARD: '', TOP_LAYER: '0.0', HAT_LAYER: '0.014' } }), ...(m.kind === 'scarf' && { defines: { STANDARD: '', TOP_LAYER: '0.0', HAT_LAYER: '0.04' } }), ...(c.id === 'long_skirt' && { defines: { STANDARD: '', TOP_LAYER: '0.0', SKIRT_LAYER: '0.07' } }), ...SURFACES[c.id.replace('_cracked', '')] }, { ...this.u, uLayer: { value: m.kind === 'shoes' ? 2 : /denim_shirt|overalls/.test(c.id) || /top|coat|vest/.test(m.kind) ? 1 : 0 }, uMeanA: { value: mean(m.mean[0]) }, uMeanB: { value: mean(m.mean[1]) }, uTintA: { value: T(c.top) }, uTintB: { value: T(second(c)) }, ...(sew = madeOf(c.id, 1)) });
+      let sew; const mat = material('cloth', { lite, map: getTex(m.map), normalMap: m.normal ? getTex(m.normal) : null, bumpMap: m.bump ? getTex(m.bump) : null, bumpScale: 1.2, roughness: m.kind === 'shoes' ? 0.6 : 0.9, side: THREE.DoubleSide, alphaTest: 0.3, ...SURFACES[c.id.replace('_cracked', '')] }, { ...this.u, uCrease: { value: /top|suit|bottom/.test(m.kind) && !/skirt/.test(c.id) ? 1 : 0 }, uNeck: { value: m.kind === 'coat' && openNeck ? 1 : 0 }, uOver: { value: new THREE.Vector4(m.kind === 'hat' && !/helmet/.test(c.id) ? 0.014 : m.kind === 'scarf' ? 0.04 : 0, c.id === 'long_skirt' ? 0.07 : 0, /top|coat|vest/.test(m.kind) ? (l.clothes.some((x) => /skirt/.test(x.id)) ? (m.kind === 'coat' ? 0.12 : 0.09) : m.kind === 'coat' ? 0.05 : m.kind === 'vest' ? 0.04 : 0.022) : m.kind === 'suit' && !/overalls|business_suit/.test(c.id) ? 0.02 : 0, m.kind === 'suit' ? 1 : 0) }, uLayer: { value: m.kind === 'shoes' ? 2 : /denim_shirt|overalls/.test(c.id) || /top|coat|vest/.test(m.kind) ? 1 : 0 }, uMeanA: { value: mean(m.mean[0]) }, uMeanB: { value: mean(m.mean[1]) }, uTintA: { value: T(c.top) }, uTintB: { value: T(second(c)) }, ...(sew = madeOf(c.id, 1)) });
       const mesh = this.add(fitted(c.id, P, (m.kind === 'top' ? (coat ? -0.004 : 0.011) : m.kind === 'coat' ? 0.004 : /hat|scarf|gloves|vest/.test(m.kind) ? 0 : m.kind === 'bottom' ? 0.004 : m.kind === 'shoes' ? -0.001 : 0.0025) * k, 1, { warp: m.kind === 'hat' && !/helmet|hard_hat|kippah|flat_cap/.test(c.id) ? offScalp(c.id, P) : null, slim: m.kind === 'coat' ? 0.66 : 1, drop: coat && /top|suit/.test(m.kind) ? (x, y, z) => y > 0.935 && !(ragged(c.id) ? false : y > collar(z) - 0.055 && Math.abs(x) < 0.118) : coat && c.id === 'headscarf' ? (x, y, z) => y < 1.372 || Math.hypot(x, z - 0.03) > 0.108 /* tucked into the coat */ : vest && /top|suit/.test(m.kind) ? (x, y, z) => { const a = Math.abs(x); return y > 0.955 && a < 0.135 && (z > 0.02 ? a > 0.03 + 0.36 * Math.max(0, y - 1.16) && y < 1.35 : y < 1.35); } : m.kind === 'bottom' && boots ? (x, y) => y < bootTop : m.kind === 'coat' && openNeck ? (x, y, z) => y > collar(z) + 2 * Math.max(0, Math.abs(x) - 0.075) : m.kind === 'shoes' && !boots && trousers ? (x, y) => y > 0.105 : null }), mat); mesh.userData.kind = m.kind; sew.uFine.value.x = mesh.geometry.userData.metres / (c.id.match(/shoes|boots|loafers|flats/) ? 0.20 : 0.27); Object.assign(mesh.userData, { tintA: T(c.top), tintB: T(second(c)), meanA: mean(m.mean[0]), meanB: mean(m.mean[1]) }); mesh.userData.id = c.id; mesh.userData.skirt = /skirt/.test(c.id); this.lighten(mesh, c.id); return mesh;
     });
     if (coat && openNeck) { // a low collar in place of the coat's own
@@ -813,17 +801,17 @@ export class Human {
     // Hair, brows, lashes, eyes, teeth
     this.hair = []; const strands = (id, extra = {}, u = {}) => { const m = M.items[id]; const g = fitted(id, P, 0, kf, { warp: m.kind !== 'hair' ? null : hat && !HIDES_HAIR.test(hat.id) ? underHat(hat.id, P) : both(offScalp(id, P), clearOfEyes(id, P)) }), U = { ...this.u, uMeanA: { value: new THREE.Vector3(...lin(m.mean[0]).toArray()) }, ...u }, base = { map: getTex(m.map), side: THREE.DoubleSide, roughness: 0.74, ...extra }; if (/hair|beard/.test(m.kind)) { hairShade(g, P, /long01|bob/.test(id) || (!plain && /loose_long/.test(id) && 'ends')); base.vertexColors = true; base.defines = { STANDARD: '', HAIR: '' }; }
       if (!extra.transparent) { const s = this.add(g, material('hair', { ...base, alphaTest: 0.6 }, U)); s.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: base.map, alphaTest: 0.5 }); } // solid strands, then their soft edges
-      const e = this.add(g, material('hair', { ...base, alphaTest: 0.03, transparent: true, depthWrite: false }, U)); e.castShadow = false; if (m.kind === 'hair') this.hair = this.group.children.slice(-2); return e; };
+      const e = this.add(g, material('hair', { ...base, alphaTest: 0.03, transparent: true, depthWrite: false, forceSinglePass: true }, U)); e.castShadow = false; if (m.kind === 'hair') this.hair = this.group.children.slice(-2); return e; };
     const crop = (id, flat) => { const { g, lists } = layered(id, P, kf, flat); this.tiers.push({ g, at: lists.map((x) => new THREE.BufferAttribute(x, 1)) }); this.tier = -1; return g; };
     const grown = (id, c, flat) => this.add(crop(id, flat), material('layers', { vertexColors: true, roughness: 0.78, side: !plain && c.top ? THREE.DoubleSide : THREE.FrontSide, /* or the sky shows between the front hairs and the far side of the head */ defines: { STANDARD: '', HAIR: '' } }, { ...this.u, uLock: { value: new THREE.Vector4(c.size, c.curl ?? 0, c.lip ?? -1, c.jaw ?? 0) } }));
     if (this.lite && hat && HIDES_HAIR.test(hat.id)) void 0; else if (CUTS[l.hair]) { this.hair = [grown(l.hair, CUTS[l.hair], hat && !HIDES_HAIR.test(hat.id) ? hat.id : null)]; if (CUTS[l.hair].top < 0.04) this.hair[0].castShadow = false; /* its own shadow drew a line where the longer hair starts; the head casts one anyway */ } else if (l.hair) strands(l.hair);
     if (!plain) { // separate hairs, close up only
-      const fine = (g, kind) => { if (!g) return; const m = this.add(g, material(kind, { vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, roughness: 0.7, defines: { STANDARD: '', HAIR: '' } }, { ...this.u, uLock: { value: new THREE.Vector4(0, 0, -1, 0) } })); m.castShadow = false; m.userData.strays = kind === 'stray'; m.userData.fine = true; this.near_.push(m); return m; };
+      const fine = (g, kind) => { if (!g) return; const m = this.add(g, material(kind, { vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, /* a flat ribbon has no near and far side to keep in order */ roughness: 0.7, defines: { STANDARD: '', HAIR: '' } }, { ...this.u, uLock: { value: new THREE.Vector4(0, 0, -1, 0) } })); m.castShadow = false; m.userData.strays = kind === 'stray'; m.userData.fine = true; this.near_.push(m); return m; };
       if (l.hair && !hat && !minorInfant(opt.person.age)) { const flow = CUTS[l.hair] ? null : this.hair[0].geometry; fine(strays(l.hair, P, kf, flow), 'stray'); if (flow && !/cornrows|braid|puffs/.test(l.hair)) fine(strips(flow, P, kf, /ponytail|updo|swept|short04/.test(l.hair)), 'strip'); }
       if (!minorInfant(opt.person.age)) { const b = fine(browHairs(l.brow, P, kf), 'stray'); if (b) b.userData.strays = false; }
     }
     if (BEARDS[l.beard]) grown(l.beard, BEARDS[l.beard]).castShadow = false; else if (l.beard) strands(l.beard);
-    const soft = { alphaTest: 0.02, alphaToCoverage: false, transparent: true, depthWrite: false };
+    const soft = { alphaTest: 0.02, alphaToCoverage: false, transparent: true, depthWrite: false, forceSinglePass: true };
     strands(l.brow, soft); this.near_.push(strands('eyelashes', soft, { uHair: { value: col('#0d0907') }, uGrey: { value: 0 } }));
     const G = fitted('eyes', P), uv = G.attributes.uv, a = [], b = [], ix = G.index.array;
     for (let t = 0; t < ix.length; t += 3) (uv.getX(ix[t]) > 0.86 && uv.getY(ix[t]) < 0.14 ? b : a).push(ix[t], ix[t + 1], ix[t + 2]);
