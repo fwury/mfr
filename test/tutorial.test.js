@@ -82,3 +82,10 @@ test('if they get worse during a blood pressure, the cuff goes first', () => {
   for (const loc of ['V', 'P', 'U']) { const c = context(sit, { loc, lay: true, cuff: { mm: 150, up: 170 } }), seen = new Set(); for (let i = 0; i < 40; i++) { const s = nextStep(c); if (!s) break; if (s.id === 'cuffOff') { seen.add(s.id); break; } assert.ok(!(s.phase < 2 && /^[QERV2-9]$/.test(s.how[0][0])), `${loc}: ${s.id} needs both hands`); c.skipped.add(s.id); } assert.ok(seen.size, loc); }
   assert.notEqual(at({ cuff: null })?.id, 'cuffOff');
 });
+
+test('compressions and breaths take turns when your partner has the bag or the mask', () => {
+  const sit = roll({ seed: 3, level: 'mfr', want: { condition: 'arrest' } }), step = (x) => nextStep(context(sit, { arrestAt: 0, flat: true, t: 700, call: { sent: 1 }, maskOn: true, partnerBusy: true, partner: 'bvm', holding: ['cpr'], events: [{ id: 'arrived', t: 10, text: '' }, { id: 'breathing', t: 40, secs: 10, text: '' }, { id: 'cprStart', t: 90, text: '' }, { id: 'partner', task: 'bvm', t: 600, text: '' }, { id: 'oxygen', device: 'bvm', flow: 15, t: 610, text: '' }, ...(x.more ?? [])], skipped: new Set(['scan', 'gloves', 'identify', 'voice', 'tap', '911', 'moi', 'aedNear', 'notes']), ...x }));
+  const a = step({ cpr: { n: 34, run: 12 } }), b = step({ cpr: { n: 64, run: 30 } }), c = step({ cpr: { n: 64, run: 0 }, more: [{ id: 'breath', by: 'partner', t: 698, text: '' }] });
+  assert.equal(a.id, 'keep'); assert.equal(a.n, '12 of 30'); assert.equal(b.id, 'two'); assert.equal(b.how[0][0], 'R'); assert.match(b.how[0][1], /partner/); assert.equal(c.id, 'two'); assert.equal(c.n, '1 of 2');
+  assert.match(step({ partner: 'seal', cpr: { n: 64, run: 30 } }).how[0][1], /Squeeze the bag/);
+});

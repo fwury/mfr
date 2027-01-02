@@ -103,7 +103,7 @@ const ORDERS = [
 export function partnerOrders(said) {
   const t = tidy(said), out = heardOrders(said, { partner: true }), no = /\b(don't|do not|never|did you|have you|should (i|we)|are you|what'?s|what is|what was|i'll|i will|i'm|i am|let me)\b/.test(t); let order;
   if (!no) for (const [k, re] of ORDERS) if (re.test(t) && !out.includes(k)) { if (k === 'giveOxygen' && out.some((x) => /SpO2|fetchOxygen/.test(x))) continue; if (k === 'doAED' && out.includes('fetchAED')) continue; if (k === 'fetchBag' && out.some((x) => /^(doBVM|fetchOxygen)$/.test(x))) continue; out.push(k); }
-  if (out.includes('giveOxygen')) { const n = t.match(/\b(\d+)\b/)?.[1] ?? NUM[t.match(new RegExp(`\\b(${Object.keys(NUM).join('|')})\\b(?= ?(l\\b|lit|lpm))`))?.[1]]; order = [/non|nrb|rebreath/.test(t) ? 'non-rebreather' : /nasal|cannula|prong/.test(t) ? 'nasal cannula' : /simple/.test(t) ? 'simple' : /bvm|bag/.test(t) ? 'bvm' : '', `${n ?? ''}`]; }
+  if (out.includes('giveOxygen')) { const n = t.match(/\b(\d+)\b/)?.[1] ?? NUM[(t.match(new RegExp(`\\b(${Object.keys(NUM).join('|')})\\b(?= ?(l\\b|lit|lpm))`)) ?? t.match(new RegExp(`\\b(?:at|to|on) (${Object.keys(NUM).join('|')})\\b`)))?.[1]]; order = [/non|nrb|rebreath/.test(t) ? 'non-rebreather' : /nasal|cannula|prong/.test(t) ? 'nasal cannula' : /simple/.test(t) ? 'simple' : /bvm|bag/.test(t) ? 'bvm' : '', `${n ?? ''}`]; }
   return { tags: out, order };
 }
 

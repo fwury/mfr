@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createPatient, step, bloodPressure, oximeter, temperature } from '../src/sim.js';
 import { heardOrders } from '../src/talk.js';
-import { TASKS, KIT, fits, dropping, obstacle, oxygenOrder, pushing } from '../src/partner.js';
+import { partnerOrders } from '../src/plain.js';
+import { TASKS, KIT, fits, plan, carriedOver, enqueue, dropping, obstacle, oxygenOrder, pushing } from '../src/partner.js';
 import { CONDITIONS, roll } from '../src/situations.js';
 
 const run = (p, secs, env = {}) => { for (let i = 0; i < secs; i++) step(p, 1, env); return p; };
@@ -40,4 +41,27 @@ test('plain orders are understood however they’re put', () => {
   for (const s of ['Don’t let go', 'press here and don’t let go', 'stop the bleeding', 'hold it until I tell you to let go', 'did you let the dog out', 'stop the traffic']) is(s);
   is('Do a head-tilt chin-lift', 'doTilt'); is('can you tilt her head back', 'doTilt'); is('Do a jaw thrust', 'doJaw'); is('Start the BVM', 'doBVM'); is('start CPR', 'doCPR'); is('hold the c-spine', 'holdHead'); is('Let go and start compressions', 'stop', 'doCPR'); is('I’m going to do a jaw thrust'); is('Check his pulse', 'doPulse');
   assert.deepEqual(heardOrders('Start compressions'), []);
+});
+
+/* ---------- jobs that go together ---------- */
+const ids = Object.keys(TASKS), HELD = ids.filter((k) => TASKS[k].keep), AIRWAY = ['tilt', 'jaw'], job = (task, o) => ({ type: 'do', task, keep: TASKS[task].keep, ...(o && { o }) }), BAG = { device: 'bvm', flow: 15 };
+test('nothing makes your partner let go of an airway they can keep open, in either order', () => {
+  for (const a of AIRWAY) for (const m of ['bvm', 'seal']) { assert.equal(plan(job(a), job(m)), 'into', a + m); assert.deepEqual(carriedOver(job(a), m), [a]); assert.equal(plan(job(m), job(a)), 'with', m + a); }
+  for (const h of [...AIRWAY, 'bvm', 'seal']) { assert.equal(plan(job(h), job('oxygen', BAG)), 'with', h); assert.equal(plan(job('oxygen', BAG), job(h)), 'take', h); }
+  for (const s of ['opa', 'npa', 'suction', 'naloxone']) assert.equal(plan(job('tilt'), job(s)), 'with', s);
+  assert.equal(plan(job('head'), job('jaw')), 'with'); assert.deepEqual(carriedOver({ ...job('head'), also: ['jaw'] }, 'seal'), ['head', 'jaw']);
+});
+test('every pair of orders ends with both done, one after the other, or back to what was held', () => {
+  for (const a of ids) for (const b of ids) { if (a === b) continue; const how = plan(job(a, a === 'oxygen' && BAG), job(b, b === 'oxygen' && BAG)); assert.match(how, /^(with|into|take|after|swap|drop)$/, a + b);
+    if (how === 'into') assert.ok(TASKS[b].keep, a + b); if (how === 'take') assert.ok(!TASKS[a].keep && TASKS[b].keep, a + b); if (how === 'after') assert.ok(!TASKS[a].keep, a + b); if (how === 'swap') assert.ok(TASKS[a].keep, a + b); }
+  for (const a of HELD) for (const b of HELD) if (a !== b && plan(job(a), job(b)) === 'with') for (const c of carriedOver({ ...job(a), also: [b] }, 'bvm')) assert.match(c, /tilt|jaw/);
+});
+test('a short job never waits behind one that goes on until they’re told to stop', () => {
+  let q = []; for (const t of ['bvm', 'pulse', 'tilt', 'bp']) q = enqueue(q, job(t)); assert.deepEqual(q.map((x) => x.task), ['pulse', 'bp', 'bvm']); assert.deepEqual(q.at(-1).join, ['tilt']);
+  q = enqueue(enqueue([], job('tilt')), job('bvm')); assert.deepEqual(q.map((x) => x.task), ['bvm']); assert.deepEqual(q[0].join, ['tilt']);
+});
+test('several things in one sentence are all heard', () => {
+  const is = (s, tags, order) => { const r = partnerOrders(s); assert.deepEqual([...r.tags].sort(), [...tags].sort(), s); if (order) assert.deepEqual(r.order, order, s); };
+  is('Do a head-tilt chin-lift and put the BVM on with oxygen at 15 litres', ['doTilt', 'doBVM', 'giveOxygen'], ['bvm', '15']); is('Set up a BVM with oxygen at fifteen litres while you do a head tilt', ['doTilt', 'doBVM', 'giveOxygen'], ['bvm', '15']);
+  is('Start the BVM with oxygen', ['doBVM', 'giveOxygen'], ['bvm', '']); is('Connect oxygen to the BVM, 15 litres', ['giveOxygen'], ['bvm', '15']); is('Put the BVM on with oxygen at fifteen while you hold the tilt', ['doBVM', 'giveOxygen'], ['bvm', '15']); is('jaw thrust and bag them', ['doJaw', 'doBVM']); is('Breathe for him', ['doBVM']); is('Give two breaths', ['doBVM']); is('hold the mask on', ['doSeal']); is('Check his pulse and get the oximeter on', ['doPulse', 'doSpO2']);
 });

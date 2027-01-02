@@ -27,7 +27,7 @@ export function createGear(G) {
   /** The cylinder in front of you. Every part of it can be worked at any time, in any order. */
   function openTank() {
     if (!tankProp?.group.visible) placeTank(); G.dropHands();
-    const act = (what, label, secs, sound, v) => () => { if (S.task) return; task(label, Math.min(1.1, 0.35 + secs / 12), secs, 2, () => { const bad = R.handle(T, what, v); if (bad) no(bad); else { sound?.(); if (what === 'tube') { if (S.face === 'bvm') T.on = T.tube === 'bvm'; else if (S.face && S.face !== T.tube) clearFace(); else T.on = !!S.face && S.face === T.tube; } sync(); } drawTank(); }); };
+    const act = (what, label, secs, sound, v) => () => { if (S.task) return; task(label, Math.min(1.1, 0.35 + secs / 12), secs, 2, () => { const bad = R.handle(T, what, v); if (bad) no(bad); else { sound?.(); if (what === 'tube') { if (S.face === 'bvm') { T.on = T.tube === 'bvm'; fedBag(); } else if (S.face && S.face !== T.tube) clearFace(); else T.on = !!S.face && S.face === T.tube; } sync(); } drawTank(); }); };
     const swap = (id) => () => { if (T.tube === id) return act('tube', 'Pulling the tubing off', 3, sfx.cloth, id)(); if (!open(id, true)) return no('There’s none left.'); act('tube', 'Plugging in the tubing', 4, () => { sfx.click(); open(id); }, id)(); };
     const on = !!T.on, g = S.panel === 'X';
     show('X', { title: 'Oxygen tank', cls: 'tankp', make: (b) => PANEL.tank(b, {
@@ -57,7 +57,8 @@ export function createGear(G) {
   }
   function takeOff(quiet) { if (T.on && !quiet) log('oxygenOff', 'Took the oxygen off'); clearFace(); sync(); removeHose(); }
   /** Whatever covers the face comes off. */
-  function clearFace() { for (const h of ['mask', 'bvm']) endHold(getHold(h)); G.patient.remove('mask'); G.patient.remove('cannula'); S.sac = null; S.face = null; S.maskOn = false; T.on = false; }
+  /** held: whoever is holding a mask there keeps their hands where they are, because another one is going on. */
+  function clearFace(held) { if (held !== true) G.unmask(); for (const h of ['mask', 'bvm']) endHold(getHold(h)); G.patient.remove('mask'); G.patient.remove('cannula'); S.sac = null; S.face = null; S.maskOn = false; T.on = false; }
   function placeTank() {
     const s = G.player.x >= 0 ? 1 : -1, p = G.world.near(1.12 * s, -0.62, 0.16, 0.8); if (tankProp && !G.props.includes(tankProp)) tankProp = null;
     if (!tankProp) { tankProp = G.prop('tank', 'Oxygen tank', oxygenTank({ regulator: true }), 0, 0, 0); tankProp.kit = true; } tankProp.group.position.set(p.x, G.world.height(p.x, p.z), p.z); tankProp.group.rotation.y = Math.PI / 2 + 0.25 * s; tankProp.group.visible = true;
@@ -89,14 +90,18 @@ export function createGear(G) {
   }
   const helper = () => !!G.helperHas('seal');
   function bvm() {
-    const go = () => { if (S.face !== 'bvm') { const fed = T.tube === 'bvm'; clearFace(); log('bvm', 'Put the bag-valve-mask on'); bagOn(fed); }
-      S.item = null; const two = helper(); startHold({ id: 'bvm', hands: two ? 1 : 2, short: two ? 'squeezing the bag' : 'sealing the mask and squeezing', label: two ? 'Squeezing the bag' : 'Mask sealed, jaw lifted', region: 'face', keys: [['Space', 'Squeeze the bag']], key(d) { if (d) { this.sq = 1; G.breathe(); } }, end() { delete G.patient.over.head; },
-        place: () => two ? [{ p: G.patient.mark('mouth').add(new V3(0, 0.16, 0)) }] : [{ p: G.patient.mark('jaw' + (G.player.x >= 0 ? 'R' : 'L')).lerp(G.patient.mark('mouth'), 0.5) }, { p: G.patient.mark('mouth').add(new V3(0, 0.16, 0)) }] }); G.patient.over.head = [-0.3, 0, 0]; };
+    const go = () => { if (S.face !== 'bvm') { const fed = T.tube === 'bvm'; clearFace(true); log('bvm', 'Put the bag-valve-mask on'); bagOn(fed); }
+      S.item = null; G.youBag(); const way = () => (helper() ? { two: true, hands: 1, short: 'squeezing the bag', label: 'Squeezing the bag' } : { two: false, hands: 2, short: 'sealing the mask and squeezing', label: 'Mask sealed, jaw lifted' }); startHold({ id: 'bvm', ...way(), region: 'face',
+        update() { const w = way(); if (w.two === this.two) return; if (!w.two && S.holds.some((h) => h !== this && h.hands)) return endHold(this); Object.assign(this, w); G.redraw(); }, // your partner took the mask, or let go of it
+        keys: [['Space', 'Squeeze the bag']], key(d) { if (d) { this.sq = 1; G.breathe(); } }, end: G.setHead,
+        place() { return this.two ? [{ p: G.patient.mark('mouth').add(new V3(0, 0.16, 0)) }] : [{ p: G.patient.mark('jaw' + (G.player.x >= 0 ? 'R' : 'L')).lerp(G.patient.mark('mouth'), 0.5) }, { p: G.patient.mark('mouth').add(new V3(0, 0.16, 0)) }]; } }); G.setHead(); };
     if (S.face === 'bvm') go(); else task('Fitting the mask to the face', 1.2, 5, 2, go);
   }
   /** Your partner's bag goes on the face as they start. */
-  function partnerBag() { if (S.face === 'bvm') return; const fed = T.tube === 'bvm'; clearFace(); bagOn(fed); }
-  function bagOn(fed) { S.face = 'bvm'; S.maskOn = 'bvm'; G.patient.addToHead('mask', bagValveMask(), 'mouth', [0, 0.002, -0.017]); T.on = fed; sync(); if (fed && R.delivered(T)) log('oxygen', `Oxygen on: bag-valve-mask, ${T.flow} litres`, state()); }
+  function partnerBag() { if (S.face === 'bvm') return; const fed = T.tube === 'bvm'; clearFace(true); bagOn(fed); }
+  function bagOn(fed) { S.face = 'bvm'; S.maskOn = 'bvm'; G.patient.addToHead('mask', bagValveMask(), 'mouth', [0, 0.002, -0.017]); T.on = fed; sync(); fedBag(); }
+  /** The bag on their face now has oxygen running into it, whichever came first. */
+  function fedBag() { if (S.face === 'bvm' && T.on && R.delivered(T)) log('oxygen', `Oxygen on: bag-valve-mask, ${T.flow} litres`, state()); }
   /** How good each breath is right now. partner: they're the one squeezing. */
   const breathWorth = (partner) => R.breathIn({ mask: S.maskOn, open: !!(partner || getHold('airway') || G.airwayHeld() || getHold('cpr') || getHold('mask') || getHold('bvm')), aid: !!(S.opa || S.npa), helper: partner ? !!(getHold('airway') || getHold('head')) : helper() });
 
@@ -243,7 +248,7 @@ export function createGear(G) {
   /* ---------- what your partner does with the same things ---------- */
   function partnerDid(id, who, o) {
     const p = G.P;
-    if (id === 'oxygen') { if (!open(o.device)) return `We’re out of ${OXYGEN[o.device].name}s.`; if (!tankProp?.group.visible) placeTank(); Object.assign(T, { open: true, tube: o.device, flow: o.flow, full: 1 }); if (o.device === 'bvm') { if (S.face === 'bvm') T.on = true; sync(); return `Bag’s hooked up, ${o.flow} litres. Tank’s at ${Math.round(T.psi / 50) * 50}.`; } wear(o.device); return `Oxygen’s on, ${o.flow} litres. Tank’s at ${Math.round(T.psi / 50) * 50}.`; }
+    if (id === 'oxygen') { if (!open(o.device)) return `We’re out of ${OXYGEN[o.device].name}s.`; if (!tankProp?.group.visible) placeTank(); Object.assign(T, { open: true, tube: o.device, flow: o.flow, full: 1 }); if (o.device === 'bvm') { if (S.face === 'bvm') T.on = true; sync(); fedBag(); return `Bag’s hooked up, ${o.flow} litres. Tank’s at ${Math.round(T.psi / 50) * 50}.`; } wear(o.device); return `Oxygen’s on, ${o.flow} litres. Tank’s at ${Math.round(T.psi / 50) * 50}.`; }
     if (id === 'opa') { if (S.opa) return 'There’s one in already.'; if (!count('opa')) return 'We’ve used it.'; return setOPA('turn', who) === 'gag' ? 'They’re gagging. It’s out.' : 'OPA’s in.'; }
     if (id === 'npa') { if (S.npa) return 'There’s one in already.'; if (!count('npa')) return 'We’ve used it.'; return /gag|refused/.test(setNPA('floor', true, who)) ? 'They won’t tolerate it. It’s out.' : 'NPA’s in.'; }
     if (id === 'suction') { const was = p.fluid; if (loc() === 'A') return 'They’re pushing it away.'; p.fluid = 0; log('suction', `${who} suctioned the mouth`, { fluid: was }); return was > 0.05 ? 'Got a lot out. Mouth looks clear now.' : 'Nothing in there to get.'; }
