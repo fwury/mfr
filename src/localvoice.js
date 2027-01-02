@@ -2,11 +2,11 @@
 // They are about 80 MB and is kept by the browser after the first time. Until they're ready people's words are only written. The browser's own voices are for when these are switched off, don't load, or are far too slow here.
 // tools/voices.mjs puts the files in assets/voices.
 
-/* name: [sex, when it suits, accent]. Only Canadians' nearest neighbours are on offer, so British voices are the ones heard less. */
+/* name: [sex, when it suits, accent]. Only Canadians' nearest neighbours are on offer, so British voices are the ones heard less. Measured: the men here speak at 109 to 146 Hz and the women at 171 to 235. Teddy (160) and Juniper (163) are left out, because you can't tell. */
 const VOICES = {
-  juniper: ['female', 'young', 'us'], marlowe: ['female', 'young', 'us'], brooklyn: ['female', 'young', 'us'], lottie: ['female', 'young', 'gb'], freya: ['female', 'young', 'gb'], 'elodie-rose': ['female', 'young', 'gb'],
+  marlowe: ['female', 'young', 'us'], brooklyn: ['female', 'young', 'us'], lottie: ['female', 'young', 'gb'], freya: ['female', 'young', 'gb'], 'elodie-rose': ['female', 'young', 'gb'],
   zoey: ['female', 'adult', 'us'], everly: ['female', 'adult', 'us'], delia: ['female', 'older', 'us'], pippa: ['female', 'adult', 'gb'], imogen: ['female', 'adult', 'gb'], bryony: ['female', 'older', 'gb'], tilly: ['female', 'older', 'gb'], fairy_godmother: ['female', 'old', 'gb'],
-  easton: ['male', 'young', 'us'], micah: ['male', 'young', 'us'], miles: ['male', 'young', 'us'], alfie: ['male', 'young', 'gb'], teddy: ['male', 'young', 'gb'],
+  easton: ['male', 'young', 'us'], micah: ['male', 'young', 'us'], miles: ['male', 'young', 'us'], alfie: ['male', 'young', 'gb'],
   russell: ['male', 'adult', 'us'], trevor: ['male', 'adult', 'us'], sterling: ['male', 'older', 'us'], toby: ['male', 'adult', 'gb'], spencer: ['male', 'older', 'gb'], edwin: ['male', 'older', 'gb'], hugh: ['male', 'older', 'gb'], reuben: ['male', 'older', 'gb'], master_aldric: ['male', 'old', 'gb'],
 };
 /** Voices nobody at a scene is given, so these are always the same: 911, the AED and the paramedics. */

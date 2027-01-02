@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fit, spoken, inWords, shifter, resampler, headStart, KEPT } from '../src/localvoice.js';
-const MEN = new Set('easton micah miles alfie teddy russell trevor sterling toby spencer edwin hugh reuben master_aldric'.split(' '));
+const MEN = new Set('easton micah miles alfie russell trevor sterling toby spencer edwin hugh reuben master_aldric'.split(' '));
 
 test('everyone gets a voice of their own sex, the same each time, and nobody else’s', () => {
   for (const sex of ['male', 'female']) for (let age = 18; age < 95; age++) { const a = fit({ sex, age, name: 'Sam ' + age }); assert.equal(MEN.has(a.voice), sex === 'male', `${a.voice} at ${age}`); assert.deepEqual(a, fit({ sex, age, name: 'Sam ' + age })); }

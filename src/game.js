@@ -1536,7 +1536,7 @@ function hangUp() { if (!S.call?.live) return; S.call.live = false; if ((mic.on 
 
 /* ================= bystanders ================= */
 const nName = (n) => (n.known ? n.real : n.short);
-function npcSay(n, t) { S.spoke = S.t; say(t, nName(n)); n.h.talk = 1.2; return audio.speak(t, n.pitch, n.id); }
+function npcSay(n, t) { const p = n.h.person; if (p && V.castOf(n.id).name !== p.name) V.cast(n.id, { sex: p.sex, age: p.age, name: p.name }); /* always the voice of the person standing there */ S.spoke = S.t; say(t, nName(n)); n.h.talk = 1.2; return audio.speak(t, n.pitch, n.id); }
 /** Calm words to someone who's upset. */
 /** how: what in your words reaches them. See tone() in trouble.js. */
 function settleDown(n, quiet, how = 'calm') {
