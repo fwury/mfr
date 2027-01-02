@@ -170,7 +170,7 @@ export const parts = {
     for (let i = 0; i < n; i++) { b.box(w, 0.045, run + 0.03, color, 0, rise * (i + 1) - 0.045, -i * run - run / 2, o); b.box(w, rise, 0.03, new THREE.Color(color).multiplyScalar(0.8), 0, rise * i, -i * run - 0.02, o); b.box(w, 0.012, 0.045, '#d9b63a', 0, rise * (i + 1) - 0.004, -i * run - 0.02); }
     for (const s of [-1, 1]) { b.slab([[0.02, 0], [n * run, 0], [n * run, n * rise], [0.02, rise * 0.9]], 0.05, new THREE.Color(color).multiplyScalar(0.72), s * (w / 2 + 0.01), 0, 0, { ry: Math.PI / 2, ...o }); b.bar([s * w / 2, 0.95, 0], [s * w / 2, 0.95 + n * rise, -n * run], 0.025, '#3a3f41'); for (let i = 0; i <= n; i += 2) b.bar([s * w / 2, i * rise, -i * run], [s * w / 2, 0.95 + i * rise, -i * run], 0.014, '#3a3f41'); } b.solid(w, n * run, 0, (-n * run) / 2 - 0.05); },
   ladder(b, h = 4.2) { const t = 1.1; for (const x of [-0.2, 0.2]) b.bar([x, 0, t], [x, h, 0], 0.025, '#c9ccce'); for (let y = 0.3; y < h; y += 0.3) b.bar([-0.2, y, t * (1 - y / h)], [0.2, y, t * (1 - y / h)], 0.014, '#c9ccce'); b.solid(0.5, 0.3, 0, t * 0.8); },
-  cabinet(b, x, y, z, ry = 0) { b.at(x, z, ry, () => { b.box(0.42, 0.52, 0.16, '#f2f2ee', 0, y, 0); b.text('AED', 0.36, 0.2, 0, y + 0.4, 0.085, { bg: '#0d7a43' }); b.box(0.32, 0.26, 0.02, '#a3231b', 0, y + 0.05, 0.08, { mat: 'gloss' }); }); },
+  cabinet(b, x, y, z, ry = 0) { b.at(x, z, ry, () => { const p = new THREE.Vector3(0, 0, 0.02).applyMatrix4(b.m), q = new THREE.Vector3(0, 0, 1).transformDirection(b.m); (b.aeds ??= []).push({ x: p.x, y: p.y + y - 0.06, z: p.z, dx: q.x, dz: q.z }); }); }, // the cabinet itself is something you can use: see aedbox.js
   /** A row of shops along x, facing +z. */
   shops(b, w, names, o = {}) {
     let x = -w / 2; for (const n of names) {

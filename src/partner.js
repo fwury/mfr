@@ -8,8 +8,6 @@ export const KIT = [
   { id: 'aed', name: 'AED kit', has: 'AED and aspirin' },
 ];
 export const kitName = (id) => KIT.find((k) => k.id === id).name.replace(/^[FO]/, (c) => c.toLowerCase());
-/** Every bag you carry slows you a little. */
-export const pace = (n) => 1 - 0.085 * n;
 
 const rhythm = (p) => (p.irregular ? 'irregular' : 'regular');
 /** once: secs, then a report. keep: goes on until told to stop. needs: which bag. flat: only works lying down. */
