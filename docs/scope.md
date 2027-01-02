@@ -98,6 +98,13 @@ In this order, at both levels:
 
 Refusal: explain risks, confirm understanding by repeat-back, advise when to seek care, keep observing, still call 911. If consent is withdrawn after care began, add the patient's signature and two witnesses.
 
+Communication barriers (language, hearing, sight, speech, dementia, developmental disability): try several ways, keep it short and simple, and use an interpreter or someone who knows the person. Nodding counts as expressed consent. Bystanders who aren't helping are asked to step back. User's rulings, January 2027:
+- Refusing help, withdrawing consent and playing things down are basic skills: always in the game, with no setting, and rare apart from playing things down.
+- Crowds, people filming and upset bystanders are on to begin with. Crowds are small, and asking any one of them to leave clears them all.
+- Off to begin with, each with its own switch and its own rate: doesn't speak English, dementia (older patients only), developmental disability, deaf or hard of hearing, blind or low vision, can't speak, violent bystanders and patients, and a narrow form of suspected abuse.
+- Left out: bystanders who say they're a doctor, and people asking for the patient's details.
+- Suspected abuse: a child under 16 is reported to children's aid by you, directly. An adult decides for themselves, except that harm in a long-term care or retirement home must be reported.
+
 ## 4. Primary survey
 Life threats are treated as they're found, before the next step.
 
