@@ -193,3 +193,6 @@ Every MFR call starts at one. Places that call `parts.firstAid(b)` get the walk-
 - **Rain** falls in drops of different size, speed and slant, with slow gusts, and splashes up from flat ground near you (not on Low). Everything that lies open to it is darker and shinier (`soak`), besides the puddles. Reduced motion still thins it out.
 - **Pools of light** (`findLamps`, `pools`): after a place is built, small bright things 2.2 to 9 m up are taken for lamps, and the ground under each is brightened, with a soft halo round the lamp. Places need to do nothing, as long as the lamp is drawn bright (`b.glow`, or a `glow` part). Lamps that hang close together are weaker each. People aren't lit by this, so skin reads the same as before.
 - Stove fires use the same flames as `blaze()`.
+
+- **Leaves near your face** fade out within 2.4 m, unless they're down at your feet (`CLOSE` in `src/park.js`, in every `foliage()` material). For solid things that hang among leaves, such as fruit, wrap the material in `fadeClose()`.
+- **On snow** the soft patches under people lie 5 cm higher (`setSnow` in `src/body.js`), because banks and drifts would bury them. Keep anything raised that people can stand or lie on below that, or give its height in the place's `ground`.

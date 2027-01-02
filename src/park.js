@@ -47,6 +47,9 @@ export async function loadPark(base, renderer, onProgress = () => {}) {
 
 /* ---------- materials ---------- */
 const wind = { value: 0 };
+/** What hangs right in front of your face fades away, so that walking through a low crown doesn't blind you. */
+const CLOSE = '{ float near = length(vViewPosition), above = -dot(vViewPosition, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz); if (near < 2.4 && above > -0.7 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > smoothstep(1.1, 2.4, near)) discard; }'; // not the grass at your feet
+export function fadeClose(m) { const was = m.onBeforeCompile, key = m.customProgramCacheKey(); m.onBeforeCompile = function (s, r) { was.call(this, s, r); s.fragmentShader = s.fragmentShader.replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\n' + CLOSE); }; m.customProgramCacheKey = () => key + 'close'; return m; }
 // The blend settings leave the canvas itself opaque, or the page would show through at leaf edges.
 function foliage(map, o = {}, sway = 0.03, dull = sway > 0.05) { // dull: no pale sheen from the sky on tree crowns seen from far off
   const m = new THREE.MeshStandardMaterial({ map, side: THREE.DoubleSide, alphaTest: 0.42, roughness: 0.9, envMapIntensity: 1.15, alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, ...o });
@@ -59,6 +62,7 @@ function foliage(map, o = {}, sway = 0.03, dull = sway > 0.05) { // dull: no pal
     // Small far-off leaves average out to half-transparent, so alpha is raised with distance to keep crowns full.
     s.fragmentShader = s.fragmentShader.replace('#include <alphatest_fragment>', `
       { vec2 px = vMapUv * vec2(textureSize(map, 0)); float d = max(dot(dFdx(px), dFdx(px)), dot(dFdy(px), dFdy(px))), lod = max(0.0, 0.5 * log2(d));
+        ${CLOSE}
         diffuseColor.a *= 1.0 + lod * 0.2; diffuseColor.a = (diffuseColor.a - alphaTest) / max(fwidth(diffuseColor.a), 1e-4) + 0.5; if (diffuseColor.a < 0.3) discard; }`)
       .replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'));
     if (dull) s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor *= 0.3; material.specularF90 = 0.04;');

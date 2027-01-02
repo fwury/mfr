@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { parts as P, CANVAS } from '../kit.js';
-import { canvasTex } from '../park.js';
+import { canvasTex, fadeClose } from '../park.js';
 import { tallGrass, terrain, farHills, scatter } from '../nature.js';
 import { dice, leaves } from './parts-downtown.js';
 import { ss, mix, levelled, drawn, ribbon, joined, bushes, leafy, board } from './highpark.js';
@@ -92,7 +92,7 @@ export function build(b, v) {
   const up = (l) => l.map(([x, z, k]) => [x, z, k, H(x, z)]); leafy(b, up([[-7.4, 14.6, 0.56], [21.4, 17.6, 0.54], [-27, 13, 0.52], [1.6, 25, 0.6]]), 'summer', { up: 5 }); leafy(b, up([[-38, 16, 0.6], [30, 25, 0.56]]), 'autumn', { up: 4 }); { const F = [], A2 = []; for (let i = 0; i < (low ? 14 : 28); i++) { (i % 5 ? F : A2).push(i < 12 ? [-88 + i * 16 + r() * 6, -66 - r() * 6, 0.6 + r() * 0.3] : [-86 + (i - 12) * 11 + r() * 5, 44 + r() * 14, 0.6 + r() * 0.25]); } leafy(b, up(F), 'summer', { far: 2, solid: false }); leafy(b, up(A2), 'gold', { far: 2, solid: false }); }
   bushes(b, up([[3.8, 11.6, 0.9], [17, 12.8, 1], [-11.8, 19, 1.3], ...(v.event ? [] : [[-24, 9.4, 1.2]]), [24.4, 18.4, 1.3]])); bushes(b, up([...(v.event ? [] : [[-22.6, 7.6, 0.7]]), [-34, 7.8, 0.8], [-41, 7.9, 0.7], [-30, -3, 0.65]]), 'gold');
   farHills(b, { r: 92, h: 9, colors: ['#6f8450', '#8f9f78', '#aeb9a4'] });
-  scatter(b, apple(), new THREE.MeshStandardMaterial({ roughness: 0.38 }), apples, { cell: 34, shadow: false }); scatter(b, farApple(), new THREE.MeshStandardMaterial({ roughness: 0.38 }), [...hung, ...G], { cell: 34, shadow: false });
+  scatter(b, apple(), fadeClose(new THREE.MeshStandardMaterial({ roughness: 0.38 })), apples, { cell: 34, shadow: false }); scatter(b, farApple(), fadeClose(new THREE.MeshStandardMaterial({ roughness: 0.38 })), [...hung, ...G], { cell: 34, shadow: false });
 
   const at = ([x, z, a], y = H(x, z)) => [x, z, a, y], n = (k) => Math.round(k + v.crowd * k);
   const out = { post: [-22.6, 4.6], entry: [-34, 2.6], aed: [SHOP[0] - 1.5, SHOP[1] - 6.6], bounds: [-37, 35, -40, 22], ground: H, skyline: false, moving: [shaft], sound: { birds: 0.6 }, lights: [[SHOP[0], 2.6 + sy, SHOP[1] - 4.6, '#ffe0b0', 22], [-4, 3.4, 8, '#ffe0b0', 16]],

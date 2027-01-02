@@ -509,6 +509,9 @@ const LITE_FOLDS = bumps((q) => `drape(${q})`, 40, 9);
 let plain = false;
 /** On Low, pores, weave and small folds are left out for everyone made from now on. Findings are never left out. */
 export const setDetail = (quality) => { plain = quality === 'low'; };
+let lift = 0.006;
+/** How high the soft patches under people lie. Snow isn't as flat as the ground people stand on, and would bury them. */
+export const setSnow = (on) => { lift = on ? 0.05 : 0.006; };
 function material(kind, { lite = false, ...params }, uniforms) {
   const simple = plain;
   const m = new THREE.MeshStandardMaterial({ roughness: 0.62, ...params });
@@ -730,7 +733,7 @@ export class Human {
   /** Lay the dark patches under whatever is close to the ground. */
   patches() {
     const m = this.patch, up = this.group.parent; if (!up) return; if (m.parent !== up) up.add(m); const v = V3(0, 0, 0), M = new THREE.Matrix4(), c = new THREE.Color();
-    PATCH_AT.forEach(([n, r], i) => { this.bone(n).getWorldPosition(v); const h = Math.max(0, v.y - this.pos.y - r * 0.5), s = r * 1.7 + h * 0.5; M.makeScale(s, 1, s).setPosition(v.x, this.pos.y + 0.006, v.z); m.setMatrixAt(i, M); c.setScalar((plain ? 0.85 : 0.5) * Math.max(0, 1 - h / 0.7)); m.setColorAt(i, c); }); m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true;
+    PATCH_AT.forEach(([n, r], i) => { this.bone(n).getWorldPosition(v); const h = Math.max(0, v.y - this.pos.y - r * 0.5), s = r * 1.7 + h * 0.5; M.makeScale(s, 1, s).setPosition(v.x, this.pos.y + lift, v.z); m.setMatrixAt(i, M); c.setScalar((plain ? 0.85 : 0.5) * Math.max(0, 1 - h / 0.7)); m.setColorAt(i, c); }); m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true;
   }
   /** Choose how much of a bystander to draw. tier: 0 in full, 1 lighter, 2 lightest. */
   setTier(t) { if (t === this.tier) return; this.tier = t; this.u.uTuck.value = [0.007, 0.011, 0.018][t]; for (const x of this.tiers) { x.g.setIndex(x.at[t]); if (x.shown) x.g.setDrawRange(0, x.shown[t]); } for (const m of this.near_) m.visible = t < 1; }
