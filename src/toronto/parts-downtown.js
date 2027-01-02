@@ -43,10 +43,10 @@ const grime = (g, w, h, k = 0.12, s = 5) => { const r = dice(s); for (let i = 0;
 /* ---------- materials ---------- */
 const PLAIN = { matte: { roughness: 0.82 }, gloss: { roughness: 0.3, metalness: 0.05 }, metal: { roughness: 0.42, metalness: 0.75 }, cloth: { roughness: 0.95, side: THREE.DoubleSide }, dark: { roughness: 0.07, metalness: 0.6 }, glass: { roughness: 0.04, metalness: 0.3, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false } };
 const METRE = new Set(Object.keys(SCAN).concat('paint'));
-const windowsTex = (kind, lit) => canvas(`win:${kind}:${lit}`, 512, 512, (g, w, h) => { // 16 bays by 8 floors, seen from far off
+const windowsTex = (kind, lit) => canvas(`win:${kind}:${lit}`, 1024, 1024, (g, w, h) => { // 32 bays by 16 floors, so that no two buildings show the same ones
   const r = dice(kind.length * 91 + 7), [wall, pane, mx, my, two] = { grid: ['#9a9d9e', '#45525c', 0.3, 0.36, 1], band: ['#bcb7ac', '#36434d', 0.06, 0.46, 0], glass: ['#6d8290', '#6f8897', 0.06, 0.12, 0], black: ['#2a2d31', '#1a2127', 0.2, 0.24, 0], stone: ['#ab9f8f', '#3a444c', 0.46, 0.38, 1] }[kind], W = 32, H = 64;
-  g.fillStyle = lit ? '#000' : wall; g.fillRect(0, 0, w, h); if (!lit) for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '0,0,0' : '255,255,255'},.03)`; g.fillRect(r() * w, r() * h, 4 + r() * 60, 2 + r() * 60); }
-  for (let y = 0; y < 8; y++) { const busy = r(); for (let x = 0; x < 16; x++) { const X = x * W + (W * mx) / 2, Y = y * H + H * my * 0.7, A = W * (1 - mx), B = H * (1 - my); if (lit) { if (r() < 0.06 + busy * busy * 0.42) { g.fillStyle = ['#ffd99a', '#ffe9c4', '#e6ecf2', '#ffc877'][Math.floor(r() * 4)]; g.globalAlpha = 0.25 + r() * 0.5; const up = r() < 0.4 ? B * r() * 0.6 : 0; g.fillRect(X, Y + up, A, B - up); g.globalAlpha = 1; } continue; }
+  g.fillStyle = lit ? '#000' : wall; g.fillRect(0, 0, w, h); if (!lit) for (let i = 0; i < 700; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '0,0,0' : '255,255,255'},.03)`; g.fillRect(r() * w, r() * h, 4 + r() * 60, 2 + r() * 60); }
+  for (let y = 0; y < 16; y++) { const busy = r(); for (let x = 0; x < 32; x++) { const X = x * W + (W * mx) / 2, Y = y * H + H * my * 0.7, A = W * (1 - mx), B = H * (1 - my); if (lit) { if (r() < 0.06 + busy * busy * 0.42) { g.fillStyle = ['#ffd99a', '#ffe9c4', '#e6ecf2', '#ffc877'][Math.floor(r() * 4)]; g.globalAlpha = 0.25 + r() * 0.5; const up = r() < 0.4 ? B * r() * 0.6 : 0; g.fillRect(X, Y + up, A, B - up); g.globalAlpha = 1; } continue; }
     const q = g.createLinearGradient(0, Y, 0, Y + B); q.addColorStop(0, pane); q.addColorStop(1, kind === 'glass' ? '#8fa6b2' : '#5b6972'); g.fillStyle = q; g.fillRect(X, Y, A, B); g.fillStyle = `rgba(${r() < 0.5 ? '225,235,240' : '0,0,0'},${r() * 0.12})`; g.fillRect(X, Y, A, B); if (r() < 0.3) { g.fillStyle = 'rgba(228,222,206,.28)'; g.fillRect(X, Y, A, B * (0.15 + r() * 0.5)); } if (two) { g.fillStyle = wall; g.fillRect(X + A / 2 - 1, Y, 2, B); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(X, Y, A, 3); g.fillRect(X, Y, 2, B); g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(X - 2, Y + B, A + 4, 3); } }
     if (!lit) { g.fillStyle = 'rgba(0,0,0,.14)'; g.fillRect(0, y * H, w, 1.5); } }
 });
@@ -135,15 +135,21 @@ export function thinCards(g, every, grow) {
   for (let i = 0; i + 5 < p.count; i += 6) if ((i / 6) % every === 0) take.push(i);
   for (const k of ['position', 'normal', 'uv']) { const a = q.attributes[k], n = a.itemSize, f = new Float32Array(take.length * 6 * n); take.forEach((s, i) => { for (let j = 0; j < 6; j++) for (let e = 0; e < n; e++) f[(i * 6 + j) * n + e] = a.getComponent(s + j, e); }); out[k] = new THREE.BufferAttribute(f, n); }
   for (let i = 0; i < take.length; i++) { c.set(0, 0, 0); for (let j = 0; j < 6; j++) c.add(v.fromBufferAttribute(out.position, i * 6 + j)); c.multiplyScalar(1 / 6); for (let j = 0; j < 6; j++) { v.fromBufferAttribute(out.position, i * 6 + j).sub(c).multiplyScalar(grow).add(c); out.position.setXYZ(i * 6 + j, v.x, v.y, v.z); } }
+  // Each card's own shade: dim in the heart and under the crown, sunlit and a little yellower outside and on top.
+  out.position.needsUpdate = true; const B = new THREE.Box3().setFromBufferAttribute(out.position), m = B.getCenter(new V3()), h = B.getSize(new V3()).multiplyScalar(0.5), col = new Float32Array(take.length * 18);
+  for (let i = 0; i < take.length; i++) { c.set(0, 0, 0); for (let j = 0; j < 6; j++) c.add(v.fromBufferAttribute(out.position, i * 6 + j)); c.multiplyScalar(1 / 6).sub(m).divide(h); const r = Math.min(1, c.length()), u = Math.sin(i * 91.7) * 43758.5, w = u - Math.floor(u), L = Math.min(1.02, (0.62 + 0.3 * r * r + 0.16 * c.y) * (0.86 + 0.28 * w)), y = 0.07 * (w - 0.5) + 0.07 * Math.max(0, c.y); for (let j = 0; j < 6; j++) { col[i * 18 + j * 3] = L * (1 + 2 * y); col[i * 18 + j * 3 + 1] = L * (1 + y); col[i * 18 + j * 3 + 2] = L * (1 - 4 * Math.max(0, y)); } }
+  out.color = new THREE.BufferAttribute(col, 3);
   const t = new THREE.BufferGeometry(); for (const k in out) t.setAttribute(k, out[k]); thinned.set(key, t); return t;
 }
 /** The park's tree with a third of its leaves; far: with a tenth. */
 export const thinLeaves = (far) => (far ? thinCards(art().GEO.tree.leaf, 11, 3.1) : thinCards(art().GEO.tree.leaf, 3, 1.75));
-const LEAF = { summer: [0.66, 0.76, 0.46], autumn: [1.7, 0.95, 0.3] };
+/** Leaves without the pale sheen that whole-crown normals give a tree seen from some way off. */
+export function leaves(map, o, sway) { const m = foliage(map, o, sway), f = m.onBeforeCompile, k = m.customProgramCacheKey; m.onBeforeCompile = (q, r) => { f(q, r); q.fragmentShader = q.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor *= 0.3; material.specularF90 = 0.04;'); }; m.customProgramCacheKey = () => k() + 'dull'; return m; }
+const LEAF = { summer: [0.6, 0.78, 0.34], autumn: [1.7, 0.95, 0.3] };
 /** Street trees. list: [x, z, size, y]. Winter trees keep only their branches. */
 export function streetTrees(D, list, season) {
   const { T, GEO } = art(), M = new THREE.Matrix4(), q = new THREE.Quaternion(), S = [['trunk', GEO.tree.trunk, new THREE.MeshStandardMaterial({ map: T.bark_color, normalMap: D.low ? null : T.bark_normal, roughness: 0.95 })]];
-  if (season === 'winter') S.push(['branch', GEO.tree.branch, new THREE.MeshStandardMaterial({ color: '#6d6152', roughness: 1 })]); else S.push(['leaf', thinLeaves(), foliage(T.leaf, { color: new THREE.Color(...LEAF[season]) }, 0.12)]);
+  if (season === 'winter') S.push(['branch', GEO.tree.branch, new THREE.MeshStandardMaterial({ color: '#6d6152', roughness: 1 })]); else S.push(['leaf', thinLeaves(), leaves(T.leaf, { color: new THREE.Color(...LEAF[season]), vertexColors: true }, 0.12)]);
   for (const [, g, m] of S) { const im = new THREE.InstancedMesh(g, m, list.length); list.forEach(([x, z, s, y = 0], i) => { const p = new V3(x, y - 0.04, z).applyMatrix4(D.b.m); im.setMatrixAt(i, M.compose(p, q.setFromAxisAngle(UP, x * 3.7 + z), new V3(s, s, s))); }); im.castShadow = im.receiveShadow = true; D.b.extras.add(im); }
   for (const [x, z, , y = 0] of list) { D.b.solid(0.5, 0.5, x, z); D.blob(4.6, 4.6, x, z, { y: y + 0.014 }); }
 }
@@ -187,9 +193,16 @@ export function stain(D, kind, w, d, x, z, o = {}) {
 /* ---------- the city beyond ---------- */
 /** A tower block with a photograph's worth of windows. floor: metres per eight storeys in the picture. */
 export function block(D, kind, w, h, d, x, z, o = {}) {
-  const g = new THREE.BoxGeometry(w, h, d).toNonIndexed(), p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv, k = o.k ?? 1 / 26; // eight storeys, 26 m
-  for (let i = 0; i < p.count; i++) { const side = Math.abs(n.getX(i)) > 0.5, top = Math.abs(n.getY(i)) > 0.5; u.setXY(i, top ? 0.02 : (side ? p.getZ(i) : p.getX(i)) * k * 0.75 + 0.5, top ? 0.02 : (p.getY(i) + h / 2) * k); }
-  D.put(`win:${kind}`, g, o.color ?? '#ffffff', x, (o.y ?? 0) + h / 2, z, { ry: o.ry ?? 0, zone: 'far' }); if (o.cap !== false) D.box('matte', w * 0.5, 3, d * 0.5, '#7d8286', x, (o.y ?? 0) + h, z, { ry: o.ry ?? 0, zone: 'far' });
+  const k = o.k ?? 1 / 52, y = o.y ?? 0, ry = o.ry ?? 0, H = (n) => { const q = Math.sin(x * 12.9 + z * 78.2 + w * 3.7 + n * 37.7) * 43758.5; return q - Math.floor(q); }, far = { zone: 'far', ry }, bare = o.cap === false, TRIM = { grid: '#8b8e90', band: '#a9a499', glass: '#5d6f7b', black: '#24272b', stone: '#a1958a' }[kind] ?? '#8b8e90', tint = new THREE.Color(o.color ?? '#ffffff'), trim = '#' + new THREE.Color(TRIM).multiply(tint).getHexString();
+  const at = (X, Z) => [x + X * Math.cos(ry) + Z * Math.sin(ry), z - X * Math.sin(ry) + Z * Math.cos(ry)];
+  // tall ones step back once, or carry a slimmer crown; each shows a different part of the same picture of windows
+  const step = !bare && h > 34 && H(1) < 0.62 ? 0.5 + 0.34 * H(2) : 1, A = 0.74 + 0.14 * H(3), B = 0.74 + 0.14 * H(4), ox = (H(5) - 0.5) * (1 - A) * w * 0.9, oz = (H(6) - 0.5) * (1 - B) * d * 0.9, U = Math.floor(H(7) * 32) / 32, V = Math.floor(H(8) * 16) / 16;
+  const tower = (W, T, D2, X, y0, Z) => { const g = new THREE.BoxGeometry(W, T, D2).toNonIndexed(), p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv; for (let i = 0; i < p.count; i++) { const side = Math.abs(n.getX(i)) > 0.5, top = Math.abs(n.getY(i)) > 0.5; u.setXY(i, top ? 0.01 : (side ? p.getZ(i) + 7 : p.getX(i)) * k * 0.75 + 0.5 + U, top ? 0.01 : (p.getY(i) + T / 2 + y0) * k + V); } const [a, c] = at(X, Z); D.put(`win:${kind}`, g, o.color ?? '#ffffff', a, y + y0 + T / 2, c, far); };
+  const slab = (W, T, D2, X, y0, Z, c = trim) => { const [a, e] = at(X, Z); D.box('matte', W, T, D2, c, a, y + y0, e, far); };
+  tower(w, h * step, d, 0, 0, 0); if (step < 1) tower(w * A, h * (1 - step), d * B, ox, h * step, oz); if (bare) return; const [cw, cd, cx, cz] = step < 1 ? [w * A, d * B, ox, oz] : [w, d, 0, 0];
+  slab(w + 0.5, 0.9, d + 0.5, 0, h * step - 0.15, 0); if (step < 1) slab(cw + 0.5, 0.9, cd + 0.5, cx, h - 0.15, cz); // parapets
+  if (h > 16) { slab(cw * (0.4 + 0.2 * H(9)), 2.6 + 1.6 * H(10), cd * 0.5, cx + cw * 0.12 * (H(11) - 0.5), h + 0.6, cz, '#7d8286'); if (D.at(1)) { slab(cw * 0.16, 1.4, cd * 0.2, cx - cw * 0.34, h + 0.6, cz + cd * 0.24, '#9aa0a3'); if (h > 48 && H(12) < 0.5) { const [a, e] = at(cx, cz); D.cyl('metal', 0.16, 8 + 6 * H(13), '#b9bec0', a, y + h + 3, e, { n: 5, zone: 'far', top: 0.05 }); } } slab(w + 1.0, 0.5, d + 1.0, 0, 4.6, 0); } // plant rooms, a mast, a canopy line over the street
+  if (D.at(1) && h > 22 && kind !== 'glass') { const n = kind === 'band' ? 0 : 2 + Math.round(H(14) * 2); for (let i = 0; i <= n; i++) for (const e of [-1, 1]) slab(0.7, h * step, 0.5, (i / Math.max(1, n) - 0.5) * (w - 0.7), 0, e * (d / 2 + 0.12)); } // piers that catch the light
 }
 /** The CN Tower. h: how tall to make it, which sets how far off it seems. */
 export function cnTower(D, x, z, h) {

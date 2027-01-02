@@ -2,9 +2,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { parts as P, CANVAS, campfire } from '../kit.js';
-import { canvasTex, foliage } from '../park.js';
+import { canvasTex } from '../park.js';
 import { conifers, tallGrass, stones, terrain, farHills, scatter, soften } from '../nature.js';
-import { dice } from './parts-downtown.js';
+import { dice, leaves } from './parts-downtown.js';
 import { ss, mix, levelled, drawn, ribbonShape, joined, board } from './highpark.js';
 
 const PI = Math.PI, V3 = THREE.Vector3, { sin, cos, abs, min, max, hypot, floor, exp } = Math;
@@ -33,7 +33,7 @@ const twigs = () => once('twigs', () => canvasTex(512, 512, (c, w, h) => { const
 /** Birches without their leaves. list: [x, z, height, y] */
 function birches(b, list) {
   const L = list.map(([x, z, h, y]) => [x, z, [h * 0.9, h, h * 0.9], y - 0.1]); joined(scatter(b, once('birch', () => mergeGeometries([[[0, 0, 0], [0.012, 0.52, 0.004], 0.017, 0.012], [[0.012, 0.52, 0.004], [0, 1, 0.012], 0.012, 0.003], [[0.01, 0.42, 0], [0.13, 0.78, 0.03], 0.007, 0.002], [[0.012, 0.5, 0], [-0.12, 0.84, -0.05], 0.006, 0.002]].map(([a, c, r0, r1]) => { const A = new V3(...a), B = new V3(...c), g = new THREE.CylinderGeometry(r1, r0, A.distanceTo(B), 8, 1, true), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setY(i, u.getY(i) * A.distanceTo(B) * 3); return g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new V3(0, 1, 0), B.clone().sub(A).normalize())).translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2); }))), new THREE.MeshStandardMaterial({ map: birchBark(), roughness: 0.8 }), L));
-  joined(scatter(b, once('birchTop', () => { const p = [], u = [], n = []; for (let i = 0; i < 7; i++) { const a = i * 0.9, y = 0.36 + (i % 3) * 0.14, w = 0.2, l = 0.46 - (i % 3) * 0.05, t = 0.09; for (const [e, v] of [[-1, 0], [1, 0], [1, 1], [-1, 0], [1, 1], [-1, 1]]) { p.push(cos(a) * e * w - sin(a) * v * t, y + v * l, sin(a) * e * w + cos(a) * v * t); u.push((e + 1) / 2, v); n.push(0, 0.9, 0.3); } } const g = new THREE.BufferGeometry(); for (const [k, v, z] of [['position', p, 3], ['uv', u, 2], ['normal', n, 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(v, z)); return g; }), foliage(twigs(), { alphaTest: 0.3 }, 0.008), L)); for (const [x, z] of list) b.solid(0.35, 0.35, x, z);
+  joined(scatter(b, once('birchTop', () => { const p = [], u = [], n = []; for (let i = 0; i < 7; i++) { const a = i * 0.9, y = 0.36 + (i % 3) * 0.14, w = 0.2, l = 0.46 - (i % 3) * 0.05, t = 0.09; for (const [e, v] of [[-1, 0], [1, 0], [1, 1], [-1, 0], [1, 1], [-1, 1]]) { p.push(cos(a) * e * w - sin(a) * v * t, y + v * l, sin(a) * e * w + cos(a) * v * t); u.push((e + 1) / 2, v); n.push(0, 0.9, 0.3); } } const g = new THREE.BufferGeometry(); for (const [k, v, z] of [['position', p, 3], ['uv', u, 2], ['normal', n, 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(v, z)); return g; }), leaves(twigs(), { alphaTest: 0.3 }, 0.008), L)); for (const [x, z] of list) b.solid(0.35, 0.35, x, z);
 }
 /** A cushion of snow w by d with a soft, uneven edge, on y. */
 function cushion(b, w, d, h, x, y, z, o = {}) { const g = new THREE.SphereGeometry(1, b.low ? 10 : 18, b.low ? 5 : 8, 0, 2 * PI, 0, PI / 2), p = g.attributes.position, box = o.square ?? 0.35; for (let i = 0; i < p.count; i++) { const X = p.getX(i), Y = p.getY(i), Z = p.getZ(i), m = max(abs(X), abs(Z), 1e-6), q = hypot(X, Z), k = mix(1, q / m, box) * (1 + 0.05 * sin(X * 7 + x * 3) * cos(Z * 6 + z)); p.setXYZ(i, X * k * w / 2, Y ** 0.55 * h * (1 + 0.1 * sin(X * 5 + z)), Z * k * d / 2); } g.computeVertexNormals(); return b.put(g, '#f1f5fa', x, y, z, { rx: o.rx, ry: o.ry, rz: o.rz }); }

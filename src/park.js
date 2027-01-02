@@ -59,7 +59,8 @@ function foliage(map, o = {}, sway = 0.03) {
     s.fragmentShader = s.fragmentShader.replace('#include <alphatest_fragment>', `
       { vec2 px = vMapUv * vec2(textureSize(map, 0)); float d = max(dot(dFdx(px), dFdx(px)), dot(dFdy(px), dFdy(px))), lod = max(0.0, 0.5 * log2(d));
         diffuseColor.a *= 1.0 + lod * 0.2; diffuseColor.a = (diffuseColor.a - alphaTest) / max(fwidth(diffuseColor.a), 1e-4) + 0.5; if (diffuseColor.a < 0.3) discard; }`)
-      .replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'));
+      .replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'))
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor *= 0.3; material.specularF90 = 0.04;') /* no pale sheen on far crowns */;
   };
   m.customProgramCacheKey = () => 'foliage' + sway;
   return m;

@@ -1,9 +1,10 @@
 // Shared parts for the waterfront and the building site: textures, city backdrop, landmarks, trees, soft shadows and signs.
 // Everything still is merged by material inside a zone. Zones are small enough that the ones behind you, or outside the sun's shadow, aren't drawn.
 import * as THREE from 'three';
+import { leaves } from './parts-downtown.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Build } from '../kit.js';
-import { art, canvasTex, foliage, metres } from '../park.js';
+import { art, canvasTex, metres } from '../park.js';
 
 const V3 = THREE.Vector3, PI = Math.PI, UP = new V3(0, 1, 0);
 export const line = (n, f) => Array.from({ length: n }, (_, i) => f(i));
@@ -132,7 +133,7 @@ const LEAVES = { summer: [0.55, 0.72, 0.42], autumn: [1.9, 0.5, 0.2], willow: [0
 /** list: [x, z, size, y]. Drawn in small groups, so those out of view, or out of reach of the sun's shadow, cost nothing. solid: people walk round them. */
 export function maples(z, list, colour = 'summer', o = {}) {
   const { T, GEO } = art(), low = z.T.q < 1, k = LEAVES[z.T.v.season === 'autumn' && colour === 'summer' ? 'autumn' : colour], M = new THREE.Matrix4(), q = new THREE.Quaternion();
-  const mats = (z.T.treeMats ??= { trunk: new THREE.MeshStandardMaterial({ map: T.bark_color, normalMap: low ? null : T.bark_normal, roughness: 0.95 }), branch: new THREE.MeshStandardMaterial({ color: '#6d6152', roughness: 1 }) }), leaf = (z.T.leafMats ??= {})[k] ??= foliage(T.leaf, { color: new THREE.Color(...k) }, 0.12), left = [...list].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const mats = (z.T.treeMats ??= { trunk: new THREE.MeshStandardMaterial({ map: T.bark_color, normalMap: low ? null : T.bark_normal, roughness: 0.95 }), branch: new THREE.MeshStandardMaterial({ color: '#6d6152', roughness: 1 }) }), leaf = (z.T.leafMats ??= {})[k] ??= leaves(T.leaf, { color: new THREE.Color(...k) }, 0.12), left = [...list].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   while (left.length) { const some = left.splice(0, o.group ?? 3); for (const [geo, m] of [[GEO.tree.trunk, mats.trunk], ...(z.T.q > 1 && !o.far ? [[GEO.tree.branch, mats.branch]] : []), [lean(low ? 9 : o.far ? 7 : z.T.q > 1 ? 3 : 5), leaf]]) { const im = new THREE.InstancedMesh(geo, m, some.length); some.forEach(([x, Z, s, y = 0], i) => { q.setFromAxisAngle(UP, x * 3.7 + Z); im.setMatrixAt(i, M.compose(new V3(x, y - 0.06, Z).applyMatrix4(z.m), q, new V3(s, s, s))); }); im.castShadow = !o.far; im.receiveShadow = !o.far; im.computeBoundingSphere(); z.extras.add(im); } }
   for (const [x, Z, s, y = 0] of list) { if (!o.far && !o.free) z.solid(0.5, 0.5, x, Z); z.ao(s * 9, s * 9, x, Z, y); }
 }
