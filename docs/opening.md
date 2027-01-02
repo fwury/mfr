@@ -18,7 +18,8 @@ Before it: black, "Press any key" (browsers allow no sound before that). Skip is
 - Technique follows docs/scope.md and docs/mechanics.md: 110 a minute, straight arms, full recoil; nobody touches the patient at the shock; compressions start again straight after it; pressure on the wound is never lifted; the head stays still.
 - Nobody is shown waking up after CPR, because most people don't. Nobody dies. No gore, no logos, no real person's likeness.
 - Facts, both from Heart & Stroke: [one arrest every nine minutes](https://www.heartandstroke.ca/what-we-do/media-centre/news-releases/more-cardiac-arrests-are-occurring-and-few-survive); [about 10% a minute without CPR or a defibrillator](https://www.heartandstroke.ca/how-you-can-help/advocate/restart-a-heart). Credited on the Credits screen.
-- Plays whenever the game opens; a switch in Settings; a "Watch the opening" button; captions always on; a calmer version for reduced motion; lighter on Low.
+- Plays whenever the game opens; a switch in Settings; a "Watch the opening" button; captions always on; a calmer version for reduced motion.
+- Everything up to the park is a video, filmed once at the best quality, so it's ready in seconds, never freezes and looks the same on every computer and phone. The park at the end is the game itself, live, because it turns into the menu.
 - Only the narrator speaks, and the first aider on Queen Street counts out loud. The user took out the other spoken lines, and the narrator's last one: don't bring them back.
 - Voices are recorded ahead from the game's own open-source voices (tools/opening/voices), in one small file. They can't be told how to say a line, so each was picked from many takes. If a place looks weak, cut it rather than keep it.
 
@@ -32,8 +33,8 @@ Before it: black, "Press any key" (browsers allow no sound before that). Skip is
 - [ ] Then pass after pass to make it more cinematic (asked for by the user): it must never feel like a screen recording of a game. First aider counts compressions out loud, as loud as the camera is near; depth of field, motion, light, sound, small details
 
 ## How it's made
-- `src/opening-script.js` the shared timeline; `src/opening-film.js` the places, people and camera; `src/opening.js` the player and how people move; `src/opening-lens.js` focus, motion blur and grain (not on Low); `src/opening-start.js` the start screen and the soundtrack's clock.
+- In the game: `src/opening-script.js` the shared timeline; `src/opening-start.js` the start screen, the percentage and the soundtrack's clock; `src/opening-reel.js` the video, kept in step with that clock; `src/opening-film.js` the live ending, captions and cuts; `src/opening.js` the player and how people move; `src/opening-lens.js` focus, motion blur and grain (not on Low).
+- Only for filming: `tools/opening/scenes.js` the places, people and camera; `page.js` and `render.mjs` draw every frame and make the videos.
 - Time standing still is nearly without colour. The first compression brings the colour back.
 - After changing a line or a time: `node tools/opening/voices.mjs <takes>`, then `node tools/opening/sound.mjs <takes> <recordings> assets/opening/sound.mp3`. The chosen takes are in `tools/opening/picked.json`.
-
-Every place is drawn at its start, middle and end while loading (`warm`), with nothing left out for being off screen. If a light or an object first appears later than that, the picture freezes while it's prepared, so check after adding one.
+- After changing a scene: delete its frames, film it again and remake the video (the commands are at the top of `tools/opening/render.mjs`), for both `film.mp4` and `calm.mp4`. Then put their sizes in `src/opening-script.js`; a test checks them. Everyone looks the same each time, because each scene starts from a fixed seed.

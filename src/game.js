@@ -106,7 +106,7 @@ const say = (t, who, cls, ms) => { if (who) { S.chat.push([who, t]); if (S.chat.
 const no = (t) => say(t, null, 'no');
 
 async function load() {
-  const part = { people: 0, park: 0 }, show = (k) => (v) => { part[k] = v; $('load').textContent = `Setting the scene… ${Math.round((part.people * 0.6 + part.park * 0.4) * 100)}%`; };
+  const part = { people: 0, park: 0 }, show = (k) => (v) => { part[k] = v; film?.loading(part.people * 0.6 + part.park * 0.4); $('load').textContent = `Setting the scene… ${Math.round((part.people * 0.6 + part.park * 0.4) * 100)}%`; };
   await Promise.all([loadPeople('assets/people/', show('people')), loadPark('assets/park/', renderer, show('park'))]);
   await stage(null);
 }
@@ -2575,7 +2575,7 @@ V.init(offerVoice);
 LINK.init(() => { if (S.running) { if (S.panel === 'Esc') openPause('O'); } else if (atHome()) drawHome(); });
 /** Photograph a dozen people for the distant crowds, dressed for the season. Done again only when that changes. */
 let dressedFor = '', shooting = Promise.resolve();
-const farCrowd = (setting = {}) => (shooting = shooting.then(async () => { const k = setting.cold || setting.weather === 'snow' ? 'winter' : setting.season ?? 'summer'; if (k === dressedFor) return; dressedFor = k; noCrowd(); try { await shootCrowd(renderer, await crowdOf(setting), async () => { while (loading) await new Promise((r) => setTimeout(r, 150)); }); /* a call that's loading goes first */ } catch (e) { dressedFor = ''; console.warn('No crowd', e); } }));
+const farCrowd = (setting = {}) => (shooting = shooting.then(async () => { const k = setting.cold || setting.weather === 'snow' ? 'winter' : setting.season ?? 'summer'; if (k === dressedFor) return; dressedFor = k; noCrowd(); try { await shootCrowd(renderer, await crowdOf(setting), async () => { while (loading || film?.playing) await new Promise((r) => setTimeout(r, 150)); }); /* a call that's loading goes first, and so does the opening film */ } catch (e) { dressedFor = ''; console.warn('No crowd', e); } }));
 audio.setEars((who) => { // voices come from where people are
   const h = who === 'patient' ? patient : who === 'medic' ? medics[0]?.h : who?.[0] === 'c' ? mci.list[+who.slice(1)]?.h : npcs.find((n) => n.id === who)?.h ?? (who === 'aed' ? props.find((p) => p.id === 'aed') : null); if (!h || !S.running) return null;
   const p = h.pos ?? h.group.position, dx = p.x - camera.position.x, dz = p.z - camera.position.z, d = Math.hypot(dx, dz) || 1, right = (dx * Math.cos(camera.rotation.y) - dz * Math.sin(camera.rotation.y)) / d; return { pan: right * 0.65 * Math.min(1, d / 1.2), near: 1 / (1 + Math.max(0, d - 2.5) * 0.11) };
