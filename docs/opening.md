@@ -1,0 +1,30 @@
+# The opening: "The first one there"
+
+The approved script (January 2027). About 53 seconds, one unbroken flight. When something goes wrong the world freezes and only the first aider can move; what they do starts time again. A soft beat at 110 a minute, the pace of compressions, runs through it. No music.
+
+Before it: black, "Press any key" (browsers allow no sound before that). Skip is on screen throughout; Esc works too.
+
+| Time | Place | What happens | Words |
+|---|---|---|---|
+| 0-7 | Toronto from over the lake, before sunrise | Wind, then the beat. It stops on "stops" and the camera drops to the city | Narrator: "Every nine minutes, somewhere in Canada, someone's heart stops outside a hospital." |
+| 7-18 | Queen Street West, frozen | Coffee hangs in the air, pigeons hang mid-flight, people stand with hands over mouths round someone on the sidewalk. One person moves, kneels, places their hands and pushes. The beat returns and the street comes alive | Narrator: "Everyone waits for somebody to do something." ... "Somebody does." |
+| 18-25 | The same | Round the compressions; a bystander runs in with an AED; pads on, everyone clear; into the shock button; white | Narrator: "Without CPR or a defibrillator, the chance of surviving drops about ten percent every minute." |
+| 25-29 | Building site | The white is a work light. Gloved hands press a dressing on a badly bleeding leg | First aider: "I'm going to press hard. It'll hurt." |
+| 29-35 | Food court, frozen | Choking. The last back blow, then abdominal thrusts, out it comes, a huge breath, the room moves | None. Only the sounds |
+| 35-40 | Highway, night, rain | A first aider holds the driver's head still. The quietest, closest shot | First aider, quietly: "What's your name?" |
+| 40-46 | Up through the rain, past the ambulance, Queen Street | A bystander waves the paramedics in. They kneel and take over. The first aider sits back and breathes | Bystander, shouting: "Over here!" Narrator: "Help is coming. But you were already there." |
+| 46-53 | The park at sunrise | Over the trees, down to standing height, and the camera is your own eyes. Two hands pull on gloves. The title and menu fade in over the same view, with no cut | Narrator: "Someone needs first aid." (also the menu's first words) |
+
+- Technique follows docs/scope.md and docs/mechanics.md: 110 a minute, straight arms, full recoil; nobody touches the patient at the shock; compressions start again straight after it; pressure on the wound is never lifted; the choking casualty leans forward for back blows; the head stays still.
+- Nobody is shown waking up after CPR, because most people don't. Nobody dies. No gore, no logos, no real person's likeness.
+- Facts, both from Heart & Stroke: [one arrest every nine minutes](https://www.heartandstroke.ca/what-we-do/media-centre/news-releases/more-cardiac-arrests-are-occurring-and-few-survive); [about 10% a minute without CPR or a defibrillator](https://www.heartandstroke.ca/how-you-can-help/advocate/restart-a-heart). Credited on the Credits screen.
+- Plays whenever the game opens; a switch in Settings; a "Watch the opening" button; captions always on; a calmer version for reduced motion; lighter on Low.
+- Voices are recorded ahead from the game's own open-source voices (tools/opening/voices), in one small file. They can't be told how to say a line, so each was picked from many takes. If a place looks weak, cut it rather than keep it.
+
+## Progress
+- [ ] Player, body movement, skip, hand-over
+- [ ] Voices and sound
+- [ ] Each place
+- [ ] In the game: settings, button, credits
+- [ ] Tested on Low, Medium and High, laptop and phone, skip at any moment
+- [ ] One round of revisions
