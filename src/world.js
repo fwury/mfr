@@ -15,6 +15,8 @@ import { COVERS, rain, snow, puddles, soak, findLamps, pools } from './weather.j
 import { cylinder } from './heavy.js';
 import { blazeLook, reach, START, SAFE, HOOD } from './extricate.js';
 import { createCar } from './car.js';
+import { measure, fill, EVEN, shifted, findGlows, off, LIT, blurred, whole } from './light.js';
+import { skyOf, skyDome, loadSky } from './sky.js';
 import { createWheelchair } from './wheelchair.js';
 import { wreckOf, placeWreck } from './wreck.js';
 
@@ -22,38 +24,14 @@ const V3 = THREE.Vector3, PI = Math.PI, BUILD = { ...OWN.BUILD, ...TORONTO_BUILD
 export const setPlaces = setBase;
 
 /* ---------- sky, light and weather ---------- */
-// top, horizon, ground bounce, sun colour and strength, height of the sun, cloud cover, fog, light from the sky, exposure
-const SKY = {
-  morning: ['#3f7fc4', '#dfe4e2', '#8f8b7c', '#ffd9ab', 4.4, 0.52, 0.35, 0.0045, 0.95, 1.02], day: ['#2f74c4', '#c9dbe8', '#8f8b7c', '#fff1de', 4.7, 0.92, 0.35, 0.0032, 0.95, 0.92],
-  evening: ['#3f62a0', '#f0b67c', '#7d6656', '#ffcb9e', 4.0, 0.27, 0.42, 0.005, 1.0, 1.1], night: ['#070d1c', '#18233a', '#15181f', '#e9ecf6', 1.6, 1.0, 0.2, 0.008, 7.5, 1.4],
-};
-const COVER = { clear: null, cloudy: ['#8f9aa3', '#ccd2d4', 0.95, 1.1, 0.006, 1.28], rain: ['#6d777f', '#a7b0b4', 1, 0.75, 0.014, 1.5], snow: ['#a9b2ba', '#dfe4e8', 1, 0.9, 0.017, 1] };
 /** Colour grading by time and weather: tint of the shadows, tint of the lights, colour strength. Small, so skin can still be read. */
-const MOOD = { morning: { shade: [0.97, 1, 1.05], light: [1.02, 1, 0.97], sat: 1 }, day: { shade: [0.97, 1, 1.04], light: [1.01, 1, 0.985], sat: 1 }, evening: { shade: [0.98, 0.98, 1.06], light: [1.03, 1, 0.95], sat: 0.97 }, night: { shade: [0.94, 0.99, 1.1], light: [1.01, 1, 0.98], sat: 0.8, bloom: 0.85, vig: 0.3 } };
-function sky(time, weather, az) {
-  const s = SKY[time] ?? SKY.day, c = COVER[weather], dim = time === 'night' ? 0.055 : time === 'evening' ? 0.78 : 1, col = (x) => new THREE.Color(x), m = (a, k) => col(a).multiplyScalar(k);
-  const top = c ? m(c[0], dim) : col(s[0]), hor = c ? m(c[1], dim) : col(s[1]), h = s[5], dir = new V3(Math.cos(h) * Math.sin(az), Math.sin(h), Math.cos(h) * Math.cos(az));
-  return { top, hor, gnd: m(s[2], c ? dim : 1), key: col(s[3]).lerp(col('#ffffff'), c && time !== 'night' ? 0.7 : 0), power: s[4] * (c && time !== 'night' ? 0.2 * c[3] : 1), fill: s[8] * (c && time !== 'night' ? 1.3 * c[3] * c[5] : 1), exposure: s[9] * (c && time !== 'night' ? 1.08 : 1), dir, cover: c ? c[2] : s[6], fog: Math.max(s[7], c ? c[4] : 0), sun: c ? 0 : time === 'night' ? 0 : 1, night: time === 'night' };
-}
-const SKY_V = 'varying vec3 vD; void main() { vD = position; vec4 p = projectionMatrix * mat4(mat3(modelViewMatrix)) * vec4(position, 1.0); gl_Position = p.xyww; }';
-const SKY_F = `varying vec3 vD; uniform vec3 uTop, uHor, uGnd, uDir, uSunC; uniform float uCover, uSun, uNight, uGrey, uT;
-  float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-  float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
-  float fb(vec2 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 5; i++) { s += a * n2(p); p = p * 2.03 + 17.0; a *= 0.5; } return s; }
-  void main() { vec3 d = normalize(vD); float e = d.y; vec3 c = mix(uHor, uTop, pow(clamp(e, 0.0, 1.0), 0.48));
-    float g = max(dot(d, uDir), 0.0); c += uSunC * uSun * (pow(g, 900.0) * 14.0 + pow(g, 12.0) * 0.22);
-    if (e > 0.0) { vec2 p = d.xz / (e + 0.16); float k = smoothstep(1.02 - uCover, 1.42 - uCover, fb(p * 1.25 + uT * 0.004) + 0.22) * smoothstep(0.0, 0.16, e); vec3 lit = mix(uHor * 1.12, vec3(dot(uHor, vec3(0.34))) * 1.25, 0.35) * (0.78 + 0.34 * fb(p * 2.4)); c = mix(c, lit, k * 0.88);
-      if (uNight > 0.5) c += (1.0 - k) * step(0.9975, h2(floor(d.xz / (e + 0.3) * 260.0))) * 0.5; }
-    else c = mix(uHor, uGnd, smoothstep(0.0, -0.12, e));
-    c = mix(c, vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), uGrey); gl_FragColor = vec4(c, 1.0);
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
-  }`;
-function dome(s, grey) { const u = { uTop: { value: s.top }, uHor: { value: s.hor }, uGnd: { value: s.gnd }, uDir: { value: s.dir }, uSunC: { value: s.key }, uCover: { value: s.cover }, uSun: { value: s.sun }, uNight: { value: s.night ? 1 : 0 }, uGrey: { value: grey }, uT: { value: 0 } }; const m = new THREE.Mesh(new THREE.SphereGeometry(100, 40, 24), new THREE.ShaderMaterial({ uniforms: u, vertexShader: SKY_V, fragmentShader: SKY_F, side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false })); m.frustumCulled = false; m.renderOrder = -10; return m; }
+const MOOD = { morning: { shade: [0.985, 1, 1.02], light: [1.01, 1, 0.985], sat: 1 }, day: { shade: [0.985, 1, 1.02], light: [1.005, 1, 0.99], sat: 1 }, evening: { shade: [0.985, 0.99, 1.03], light: [1.015, 1, 0.97], sat: 0.98 }, night: { shade: [0.96, 0.99, 1.06], light: [1.01, 1, 0.98], sat: 0.88, bloom: 0.85, vig: 0.3 } };
+/** Out of the city: dark skies with stars. */
+const RURAL = new Set(['cottage', 'ruralroad', 'trail', 'rouge', 'winterwoods', 'orchard', 'fair', 'highway']);
 /** Light from all around. Most of the blue is taken out, so shade on skin is never mistaken for cyanosis. */
-export function surround(renderer, s, warm) {
-  const sc = new THREE.Scene(); if (s) sc.add(dome(s, 0.8)); else { const m = (c, k) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.BackSide }); sc.add(new THREE.Mesh(new THREE.BoxGeometry(30, 12, 30), [m('#dedbd4', 0.72), m('#dedbd4', 0.5), m(warm ? '#fff0dc' : '#f4f7f8', 2.3), m('#cfc6b8', 0.42), m('#dedbd4', 0.62), m('#dedbd4', 0.5)])); }
-  const p = new THREE.PMREMGenerator(renderer), rt = p.fromScene(sc, 0.03, 0.1, 200); p.dispose(); sc.traverse((o) => { o.geometry?.dispose(); [o.material].flat().forEach((x) => x?.dispose()); }); return rt;
+export function surround(renderer, _, warm) {
+  const sc = new THREE.Scene(); { const m = (c, k) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.BackSide }); sc.add(new THREE.Mesh(new THREE.BoxGeometry(30, 12, 30), [m('#dedbd4', 0.72), m('#dedbd4', 0.5), m(warm ? '#fff0dc' : '#f4f7f8', 2.3), m('#cfc6b8', 0.42), m('#dedbd4', 0.62), m('#dedbd4', 0.5)])); }
+  const rt = blurred(renderer).fromScene(sc, 0.03, 0.1, 200); sc.traverse((o) => { o.geometry?.dispose(); [o.material].flat().forEach((x) => x?.dispose()); }); return rt;
 }
 let DOT; const dot = () => (DOT ??= (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), r = g.createRadialGradient(16, 16, 1, 16, 16, 15); r.addColorStop(0, '#fff'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c); })());
 
@@ -64,6 +42,7 @@ let atlas = null, shot = null;
 const floorAt = (d, b, x, z) => { let y = d.ground ? d.ground(x, z) : 0; for (const h of b.heights) { const dx = x - h.x, dz = z - h.z, X = dx * Math.cos(h.yaw) - dz * Math.sin(h.yaw), Z = dx * Math.sin(h.yaw) + dz * Math.cos(h.yaw); if (Math.abs(X) > h.hw || Math.abs(Z) > h.hd) continue; y = Math.max(y, Array.isArray(h.h) ? h.h[0] + (h.h[1] - h.h[0]) * (h.along === 'x' ? (X / h.hw + 1) / 2 : (Z / h.hd + 1) / 2) : h.h); } return y; };
 /** Photograph a dozen people from three sides, in the background; the crowd appears when it's ready. */
 export async function shootCrowd(renderer, people) {
+  const on = off();
   const sc = new THREE.Scene(), cam = new THREE.OrthographicCamera(-WIDE / 2, WIDE / 2, TALL, 0, 0.1, 20), rt = new THREE.WebGLRenderTarget(CW * N, CH * 3, { type: THREE.HalfFloatType, samples: 4 }); sc.environment = surround(renderer, null, 0).texture; sc.environmentIntensity = 0.8; const l = new THREE.DirectionalLight('#fff', 1.6); l.position.set(1, 3, 3); sc.add(l);
   rt.texture.generateMipmaps = true; rt.texture.minFilter = THREE.LinearMipmapLinearFilter; const clear = renderer.getClearColor(new THREE.Color()), alpha = renderer.getClearAlpha(), auto = renderer.autoClear;
   const flat = people.filter((p) => !p.look.clothes.some((c) => /skirt/.test(c.id))), sitters = flat.length ? flat : people; // skirts don't sit well
@@ -76,7 +55,7 @@ export async function shootCrowd(renderer, people) {
     [0.25, PI / 2, PI].forEach((a, r) => { cam.position.set(Math.sin(a) * 6, 0, Math.cos(a) * 6); cam.lookAt(0, 0, 0); rt.viewport.set(i * CW, r * CH, CW, CH); rt.scissor.set(i * CW, r * CH, CW, CH); rt.scissorTest = true; renderer.setRenderTarget(rt); renderer.setClearColor(0x808080, 0); renderer.autoClear = true; renderer.render(sc, cam); });
     renderer.setRenderTarget(null); h.dispose(); await new Promise((r) => setTimeout(r, 30));
   }
-  renderer.setClearColor(clear, alpha); renderer.autoClear = auto; shot?.dispose(); shot = rt; atlas = rt.texture; return atlas;
+  renderer.setClearColor(clear, alpha); renderer.autoClear = auto; shot?.dispose(); shot = rt; atlas = rt.texture; on(); return atlas;
 }
 /** Nobody in the distance until there are new pictures. */
 export const noCrowd = () => { atlas = null; };
@@ -117,7 +96,7 @@ function hazardLook(kind, h, group) {
 /** The season of a call, known before its place is built, so people can dress for it. */
 export const seasonOf = (sit) => (PLACES[sit.place].cold ? 'winter' : PLACES[sit.place].season ?? (maker(sit.seed ^ 0x5f3759df)() < 0.25 ? 'autumn' : 'summer'));
 export async function createWorld(scene, renderer, sit, { quality = 'high' } = {}) {
-  setDetail(quality); setSnow(!!PLACES[sit.place]?.cold); await Promise.all([loadGround(NEEDS[sit.place]), TORONTO_BUILD[sit.place] && loadLetters()]);
+  whole(/high|ultra/.test(quality)); globalThis.surfaceQuality = quality; /* what's in use now, which after stepping down isn't what was saved */ setDetail(quality); setSnow(!!PLACES[sit.place]?.cold); await Promise.all([loadGround(NEEDS[sit.place]), TORONTO_BUILD[sit.place] && loadLetters()]);
   const rnd = maker(sit.seed ^ 0x5f3759df), low = quality === 'low', dim = sit.time === 'night' || sit.time === 'evening', b = new Build({ low, rnd, wet: sit.weather === 'rain' }); b.night = sit.time === 'night'; b.day = b.night ? 0.05 : sit.time === 'evening' ? 0.16 : sit.weather === 'clear' ? 0.42 : 0.28;
   const v = { event: sit.event, occasion: sit.occasion, time: sit.time, weather: sit.weather, crowd: sit.crowd, dim, season: (rnd(), seasonOf(sit)), live: sit.trap?.kind === 'car' }, d = BUILD[sit.place](b, v, scene, { quality });
   let [sx, sz, yaw, sy = 0] = d.spots[sit.spot];
@@ -140,24 +119,24 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
 
   const roofed = () => { const far = (q) => Math.hypot(q.x - sx, q.z - sz); return [...(b.covers ?? []), ...[...(d.covers ?? [])].sort((p, q) => far(p) - far(q))].slice(0, COVERS).map((q) => ({ ...q, ...out(q.x, q.z), c: Math.cos((q.yaw ?? 0) - yaw), s: Math.sin((q.yaw ?? 0) - yaw), y: (q.y ?? 3) - sy })); }; // the first aid tent, then whatever is nearest the patient
   /* light */
-  let env = null; scene.fog = null; scene.environmentRotation.set(0, 0, 0);
-  if (d.native) {
-    const g = d.native.g, w = d.native.w; scene.environment = g.environment; scene.environmentIntensity = g.environmentIntensity; W.sun = w.sun; w.sun.removeFromParent(); w.sun.position.applyAxisAngle(new V3(0, 1, 0), -yaw); own.push(w.sun);
-    const sk = g.children.find((o) => o.renderOrder === -10); sk.removeFromParent(); sk.rotation.y = -yaw; scene.environmentRotation.y = -yaw; own.push(sk); W.native = w;
-  } else if (d.indoor) {
-    env = surround(renderer, null, d.indoor.warm); scene.environment = env.texture; scene.environmentIntensity = d.indoor.env; scene.background = new THREE.Color('#15181a');
+  let env = null, light = null, k = null; scene.fog = null; scene.environmentRotation.set(0, 0, 0); scene.environmentIntensity = 1;
+  if (d.native) { const g = d.native.g, w = d.native.w; w.sun.removeFromParent(); w.sun.dispose(); const sk = g.children.find((o) => o.renderOrder === -10); sk?.removeFromParent(); sk?.geometry.dispose(); sk?.material.dispose(); W.native = w; }
+  if (d.indoor) {
+    env = surround(renderer, null, d.indoor.warm); scene.environment = env.texture; scene.background = new THREE.Color('#15181a');
     W.sun = new THREE.DirectionalLight(d.indoor.warm ? '#ffeacb' : '#f7fbff', d.indoor.key); W.sun.position.set(2.5, 12, 3); own.push(W.sun); W.grade = { exposure: 1.1, shade: [0.99, 1, 1.02], light: d.indoor.warm ? [1.01, 1, 0.98] : [1, 1, 1] };
   } else {
-    const k = sky(sit.time, sit.weather, rnd() * PI * 2); env = surround(renderer, k); scene.environment = env.texture; scene.environmentIntensity = k.fill; W.grade = { ...MOOD[sit.time] ?? MOOD.day, exposure: k.exposure }; const m = dome(k, 0); own.push(m); W.sky = m; scene.fog = new THREE.FogExp2(k.hor.clone().multiplyScalar(k.night ? 0.7 : 0.95), k.fog);
-    W.sun = new THREE.DirectionalLight(k.key, k.power); W.sun.position.copy(k.dir).multiplyScalar(16); own.push(W.sun); if (d.skyline !== false) { const far = skyline(d.skyline ?? 'trees', new THREE.Color(PLACES[sit.place].cold ? '#8d99a0' : d.skyline ? '#7d8890' : '#55694a').multiplyScalar(k.night ? 0.35 : 1)); group.add(far); } /* skyline: false when a place draws its own background */
-    if (sit.weather === 'rain' || sit.weather === 'snow') { const f = sit.weather === 'snow' ? snow({ low, covers: roofed(), glow: k.night ? 0.4 : sit.time === 'evening' ? 0.7 : 1 }) : null; if (f) { own.push(f); W.falling = f; } }
+    k = skyOf(sit.time, sit.weather, rnd() * PI * 2, { rural: RURAL.has(sit.place), pick: ((sit.seed * 0.61803) % 1 + 1) % 1 }); W.sky = skyDome(k, await loadSky(k.name, low ? 2048 : quality === 'medium' ? 4096 : 6144)); own.push(W.sky); W.look = k;
+    { const sc = new THREE.Scene(); sc.add(W.sky); env = blurred(renderer).fromScene(sc, 0, 0.1, 200); sc.remove(W.sky); scene.environment = env.texture; }
+    W.grade = { ...MOOD[sit.time] ?? MOOD.day, exposure: k.expose }; const hor = new THREE.Color(...k.s.hor.map((v, i) => (v * k.up + k.glow * k.s.hor[i] * k.up * [1.75, 1.35, 1.05][i]) * k.tint[i])); scene.fog = new THREE.FogExp2(hor, k.fog);
+    W.sun = new THREE.DirectionalLight(k.key, k.power); W.sun.position.copy(k.dir).multiplyScalar(16); own.push(W.sun); if (d.skyline !== false) { const far = skyline(d.skyline ?? 'trees', new THREE.Color(PLACES[sit.place].cold ? '#8d99a0' : d.skyline ? '#7d8890' : '#55694a').multiplyScalar(k.night ? 0.12 : sit.time === 'evening' ? 0.6 : 1)); group.add(far); } /* skyline: false when a place draws its own background */
+    if (sit.weather === 'snow') { const f = snow({ low, covers: roofed(), glow: k.night ? 0.25 : sit.time === 'evening' ? 0.7 : 1 }); own.push(f); W.falling = f; }
   }
   { // Two shadow maps for the one sun: people and cars, and everything that stands still, which is drawn only once (see render.js).
     const dir = W.sun.position.clone().normalize(), wide = d.indoor ? 15 : REACH.still, fit = (l, r, back) => { l.position.copy(dir).multiplyScalar(back); Object.assign(l.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 1, far: back * 2 + 10 }); l.shadow.camera.updateProjectionMatrix(); l.shadow.bias = -0.0004; l.shadow.normalBias = 0.025; };
     W.still = new THREE.DirectionalLight('#000000', 1); fit(W.sun, REACH.live, 26); W.sun.shadow.camera.layers.enable(SHADE); fit(W.still, wide, 64); W.still.shadow.camera.layers.set(1); W.sun.castShadow = W.still.castShadow = !low; own.push(W.still);
     const fixed = []; group.traverse((o) => { if (o.castShadow) { fixed.push(o); o.castShadow = false; o.layers.enable(1); } }); W.fixed = () => fixed; W.bake = true;
   }
-  if (sit.time === 'night' && !d.indoor && !d.native) { W.torch = new THREE.PointLight('#fff5e8', 0.65, 3.4, 1.5); own.push(W.torch); } // the player's own small white light, so skin can be read up close in the dark
+  if (sit.time === 'night' && !d.indoor) { W.torch = new THREE.PointLight('#fff5e8', 1.15, 9, 0.8); own.push(W.torch); } // the player's own small white light, so skin can be read in the dark: reaches a few metres, without glaring up close
   if (dim) for (const [x, y, z, col, k = 22] of (d.lights ?? []).slice(0, 3)) { const l = new THREE.PointLight(col, k * (PLACES[sit.place].cold && !d.indoor ? 0.35 : 1), 26, 1.7); /* snow throws back nearly all of it */ l.position.set(x, y, z); group.add(l); }
   own.forEach((o) => scene.add(o));
 
@@ -200,7 +179,7 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
     },
     sees(x, z) { const l = Math.hypot(x, z); for (let q = 1.1; q < l; q += 0.35) if (!W.free((x / l) * q, (z / l) * q, 0.16)) return false; return true; },
     /** Moving the patient off a seat: the whole place slides, so that they stay at the centre. */
-    slide(dx, dz) { W.shift.x += dx; W.shift.z += dz; group.position.x -= dx; group.position.z -= dz; W.bake = true; },
+    slide(dx, dz) { W.shift.x += dx; W.shift.z += dz; shifted(W.shift.x, W.shift.z); group.position.x -= dx; group.position.z -= dz; W.bake = true; },
   });
   /** Open the driver's door, or shut it with 0. It's in the way while it's open. */
   W.openDoor = (k) => { const d = car.doors.FL, was = d.solid; d.open = k; W.bake = true; if (d.solid && !was) { const q = d.solid; solids.push((W.door = { x: q.x - car.seat.FL.x, z: q.z, hw: q.hw, hd: q.hd, c: Math.cos(q.yaw), s: Math.sin(q.yaw) })); flood = null; } else if (!d.solid && W.door) { solids.splice(solids.indexOf(W.door), 1); W.door = null; flood = null; } };
@@ -257,7 +236,7 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
   const tint = new THREE.Color().setScalar(d.indoor ? 0.95 : sit.time === 'night' ? 0.3 : sit.time === 'evening' ? 0.72 : sit.weather === 'clear' ? 1.05 : 0.8); let crowd = null; W.people = gang.length;
 
   /* traffic and sleds */
-  const lanes = (d.lanes ?? []).filter(() => sit.hazards.includes(PLACES[sit.place].lanes?.hazard)).map((L) => { const len = Math.hypot(L.b[0] - L.a[0], L.b[1] - L.a[1]), dir = [(L.b[0] - L.a[0]) / len, (L.b[1] - L.a[1]) / len], n = L.kind === 'car' ? 5 : 1, list = Array.from({ length: n }, (_, i) => { const q = new Build({ low: true, rnd, wet: 0 }), hue = L.kind === 'car' && CARS[Math.floor(rnd() * CARS.length)]; let half = L.kind === 'car' ? 2.3 : 0.7; /* L.vehicle(q, i, colour, lit) puts something else in the lane, such as a streetcar, and returns half its length */ q.at(0, 0, Math.atan2(-dir[1], dir[0]), () => (L.vehicle ? (half = L.vehicle(q, i, hue, dim) ?? half) : L.kind === 'car' ? parts.car(q, hue, { solid: false, lit: dim }) : parts.sleigh(q, CANVAS[Math.floor(rnd() * 6)]))); const o = q.finish(); group.add(o); return { o, half, s: L.kind === 'car' ? -i * (18 + rnd() * 26) - 4 : -99, v: L.speed, wait: 2 + rnd() * 6, seen: 0 }; }); return { ...L, len, dir, list }; });
+  const lanes = (d.lanes ?? []).filter(() => sit.hazards.includes(PLACES[sit.place].lanes?.hazard)).map((L) => { const len = Math.hypot(L.b[0] - L.a[0], L.b[1] - L.a[1]), dir = [(L.b[0] - L.a[0]) / len, (L.b[1] - L.a[1]) / len], n = L.kind === 'car' ? 5 : 1, list = Array.from({ length: n }, (_, i) => { const q = new Build({ low: true, rnd, wet: 0 }), hue = L.kind === 'car' && CARS[Math.floor(rnd() * CARS.length)]; let half = L.kind === 'car' ? 2.3 : 0.7; /* L.vehicle(q, i, colour, lit) puts something else in the lane, such as a streetcar, and returns half its length */ q.at(0, 0, Math.atan2(-dir[1], dir[0]), () => (L.vehicle ? (half = L.vehicle(q, i, hue, dim) ?? half) : L.kind === 'car' ? parts.car(q, hue, { solid: false, lit: dim }) : parts.sleigh(q, CANVAS[Math.floor(rnd() * 6)]))); const o = q.finish(); if (sit.weather === 'rain' && !d.indoor && !low) soak(o, low); group.add(o); return { o, half, s: L.kind === 'car' ? -i * (18 + rnd() * 26) - 4 : -99, v: L.speed, wait: 2 + rnd() * 6, seen: 0 }; }); return { ...L, len, dir, list }; });
   W.lanes = lanes; W.stopAt = lanes.length ? () => { const p = far(lanes[lanes.length > 1 ? 1 : 0].stop); return p.sub(W.shift); } : null;
   function drive(L, dt, me) {
     const mx = (me.x - L.a[0]) * L.dir[0] + (me.z - L.a[1]) * L.dir[1], side = Math.abs(-(me.x - L.a[0]) * L.dir[1] + (me.z - L.a[1]) * L.dir[0]), car = L.kind === 'car', reach = car ? 1.2 : 0.6, line = (L.stop[0] - L.a[0]) * L.dir[0] + (L.stop[1] - L.a[1]) * L.dir[1] - (car ? 5 : 0); const by = [...L.list].sort((p, q) => q.s - p.s);
@@ -297,7 +276,7 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
     W.hazards.push((W.blaze = { kind: 'blaze', x: q.x, z: q.z, r: START, pace: HOOD, slow: 1.2, on: true, in: 0, look, t: 0, away: () => Math.hypot(q.x - into(W.shift.x, W.shift.z).x, q.z - into(W.shift.x, W.shift.z).z), get clear() { return this.away() > SAFE; } })); W.sounds.fire = 1;
   }
   W.tick = (t, dt = 0, me = null, cam = null) => { // me: the player, once they are in the scene
-    car?.tick(t); if (cam) { EYE.copy(cam); W.torch?.position.set(cam.x, cam.y - 0.12, cam.z); } W.loudest = 0; W.native?.tick(t); if (W.sky) W.sky.material.uniforms.uT.value = t; if (cam) { if (W.sky) W.sky.position.copy(cam); W.falling?.userData.tick(t, dt, cam, W.shift); }
+    car?.tick(t); if (cam) { EYE.copy(cam); W.torch?.position.set(cam.x, cam.y - 0.12, cam.z); } W.loudest = 0; W.native?.tick(t); if (cam) { W.falling?.userData.tick(t, dt, cam, W.shift); }
     d.tick?.(t); for (const m of d.moving ?? []) m.userData.tick?.(t); const p = me ? into(me.x + W.shift.x, me.z + W.shift.z) : { x: 999, z: 999 }; for (const L of lanes) drive(L, dt, p);
     if (W.blaze?.going && dt) { const h = W.blaze; h.t += dt * (h.pace ?? 1); h.r = reach(h.t); h.look.userData.size(h.r); if (h.away() < h.r + 0.55) { h.near = (h.near ?? 0) + dt; if (h.near > 3) { h.near = 0; W.hit?.('reached'); } } }
     for (const h of W.hazards) { h.look.userData.tick?.(t); if (!me) continue; h.in = h.on && Math.hypot(p.x - h.x, p.z - h.z) < h.r ? h.in + dt : Math.max(0, h.in - dt); if (h.in > h.slow) { h.in = 0; W.hit?.(h.kind); } }
@@ -305,7 +284,21 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
   };
   /** Whether standing here would be inside a danger that's switched on. */
   W.risky = (x, z) => { const p = into(x + W.shift.x, z + W.shift.z); return W.hazards.some((h) => h.on && Math.hypot(p.x - h.x, p.z - h.z) < h.r + 0.2); };
-  W.dispose = () => { scene.remove(group); own.forEach((o) => scene.remove(o)); for (const r of [group, ...own]) r.traverse((o) => { if (o.isSprite) return o.material.dispose(); o.geometry?.dispose(); [o.material].flat().forEach((m) => m?.dispose()); o.isInstancedMesh && o.dispose(); }); for (const l of [W.sun, W.still]) { l.shadow.map?.depthTexture?.dispose(); l.dispose(); } env?.dispose(); scene.background = null; scene.fog = null; };
+  /* the light from all around, measured now that everything stands where it will */
+  const haze = scene.fog, back = scene.background;
+  W.measure = () => {
+    const others = scene.children.filter((o) => o !== group && !own.includes(o) && o.visible); others.forEach((o) => (o.visible = false)); // the last place is still here while this one loads: its lamps don't belong in this light, and a different number of lamps would mean building every shader twice
+    light?.dispose(); group.updateMatrixWorld(true); const cs = [[x0, z0], [x0, z1], [x1, z0], [x1, z1]].map(([x, z]) => out(x, z)), lim = d.indoor ? 48 : 64, pad = d.indoor ? 3 : 14, fit = (v, a) => Math.max(-lim, Math.min(lim, v + a)), box = [fit(Math.min(...cs.map((q) => q.x)), -pad), fit(Math.max(...cs.map((q) => q.x)), pad), fit(Math.min(...cs.map((q) => q.z)), -pad), fit(Math.max(...cs.map((q) => q.z)), pad)];
+    let lo = 0, hi = 0; for (let x = box[0]; x <= box[1]; x += 4) for (let z = box[2]; z <= box[3]; z += 4) { const p = into(x, z); if (p.x < x0 || p.x > x1 || p.z < z0 || p.z > z1) continue; const y = level(x, z); lo = Math.min(lo, y); hi = Math.max(hi, y); }
+    const ray = new THREE.Raycaster(), up = []; ray.camera = new THREE.PerspectiveCamera(); /* sprites, such as sparks and fumes, can't be cast at without one */ if (d.indoor) { ray.layers.enable(1); for (const [x, z] of [[0, 0], [1.6, 0.7], [-1.5, 1.1], [0.6, -2], [-2.2, -1.4]]) { ray.set(new V3(x, 1.9, z), new V3(0, 1, 0)); const h = ray.intersectObject(group, true).find((q) => q.object.visible && !q.object.isSprite); if (h) up.push(h.point.y); } up.sort((p, q) => p - q); } const roof = d.indoor ? Math.max(2.3, (up[up.length >> 1] ?? 3.2) - 0.45) : null;
+    const E = d.indoor ? d.indoor.env : k.up, all = E + (k ? k.power * k.dir.y * 0.8 : d.indoor.key * 0.9), snowy = PLACES[sit.place].cold && !d.indoor, g = all * (snowy ? 0.7 : d.indoor ? 0.34 : 0.2);
+    if (d.indoor) fill(EVEN, E * 2.3, 0, 0, d.indoor.warm ? [1.05, 1, 0.91] : [0.99, 1, 1.01]); else fill(k.s.sh, k.up, k.turn, 0.78, k.tint);
+    if (!low) for (const l of [W.sun, W.still]) { l.shadow.mapSize.setScalar(1024); l.shadow.autoUpdate = true; }
+    light = measure(renderer, scene, W, { box, floor: lo - 0.3, top: Math.max(hi + (d.indoor ? Math.min(7, roof) : 9), lo + 3), lid: roof, over: d.indoor ? Math.min(roof - 0.2, 2.2) : hi + 2.3, bounce: [g, g * 0.985, g * 0.95], glows: dim || (d.indoor && !low) ? findGlows(group, d.indoor ? 24 : low ? 48 : 96) : [], lampK: d.indoor ? 0.5 : 0.3, fine: quality, hide: [W.falling], dark: [W.torch] });
+    if (!low) for (const l of [W.sun, W.still]) l.shadow.autoUpdate = false; if (light.env) scene.environment = light.env.texture; W.bake = true; others.forEach((o) => (o.visible = true));
+  };
+  W.measure(); W.lit = LIT;
+  W.dispose = () => { scene.remove(group); own.forEach((o) => scene.remove(o)); for (const r of [group, ...own]) r.traverse((o) => { if (o.isSprite) return o.material.dispose(); o.geometry?.dispose(); [o.material].flat().forEach((m) => m?.dispose()); o.isInstancedMesh && o.dispose(); }); for (const l of [W.sun, W.still]) { l.shadow.map?.depthTexture?.dispose(); l.dispose(); } light?.dispose(); env?.dispose(); { const t = W.sky?.material.uniforms.tSky.value; t?.image?.close?.(); t?.dispose(); } if (scene.background === back) scene.background = null; if (scene.fog === haze) scene.fog = null; /* the next place may have set its own already */ };
   return W;
 }
 function segDist(x, z, a, b) { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); }

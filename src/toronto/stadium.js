@@ -1,11 +1,11 @@
 // An open-air soccer stadium near the lake. The pitch is centred on the origin with x along it; the main stand is to the north (z-), with the players' tunnel in its middle and the concourse behind it. Metres.
 import * as THREE from 'three';
-import { parts as P, water } from '../kit.js';
-import { Dress, needs as fetches, street, streetTrees, litter, stain, block, cnTower, join, fit, stick, dice, canvas } from './parts-downtown.js';
+import { parts as P, water, scanned } from '../kit.js';
+import { Dress, needs as fetches, STREET, STREET_SURFACES, street, streetTrees, litter, stain, block, cnTower, join, fit, stick, dice, canvas } from './parts-downtown.js';
 import { fresh, Sheet, treeline } from './village.js';
 
 const PI = Math.PI, HX = 52.5, HZ = 34, Z0 = -40.11, STEP = 0.4, RUN = 0.7, AX = -24, TUN = 2.6, UP = 3.6, PF = -45.8, PB = -50.2; // half the pitch, where the seats start, rise and depth of a row, the stairs, half the tunnel, the walkway's height, front and back
-export const needs = fetches(['concrete'], ['walk', 'road', 'formed', 'slabs']);
+export const needs = fetches([], ['slabs'], [...STREET_SURFACES, 'path:1k'], ['willow']);
 const SEAT = '#b3232c', TEAM = ['#d8262f', '#f4f1ea', '#1f58b0', '#ffc82e', '#1f8a4c'];
 
 /* ---------- pictures ---------- */
@@ -74,7 +74,8 @@ const boards = (D, x0, x1, z, ry = 0, i0 = 0) => { const n = Math.round(Math.abs
 const ball = (D, x, z) => { const g = new THREE.IcosahedronGeometry(0.11, 2), p = g.attributes.position, a = new Float32Array(p.count * 3), H = new THREE.IcosahedronGeometry(1, 0).attributes.position, v = new THREE.Vector3(), q = new THREE.Vector3(); for (let i = 0; i < p.count; i += 3) { v.set(0, 0, 0); for (let k = 0; k < 3; k++) v.add(q.fromBufferAttribute(p, i + k)); v.normalize(); let m = 0; for (let k = 0; k < H.count; k++) m = Math.max(m, v.dot(q.fromBufferAttribute(H, k).normalize())); const c = m > 0.95 ? 0.02 : 0.9; for (let k = 0; k < 9; k++) a[i * 3 + k] = c; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.computeVertexNormals(); D.put('gloss', g, '#fff', x, 0.115, z, { painted: true, shadow: true, ry: x }); D.blob(0.4, 0.4, x, z, { y: 0.016 }); };
 
 export function build(b, v, scene, { quality } = {}) {
-  const D = fresh(new Dress(b, v, { quality }), 'stadium'), r = b.rnd, dim = D.night || D.dusk, live = [], match = v.event, F = match ? 0.45 + v.crowd * 0.6 : 0;
+  b.real = scanned('concrete');
+  const D = fresh(new Dress(b, v, { quality, real: STREET }), 'stadium'), r = b.rnd, dim = D.night || D.dusk, live = [], match = v.event, F = match ? 0.45 + v.crowd * 0.6 : 0;
   D.own.seats = () => new THREE.MeshStandardMaterial({ map: seatTex(), vertexColors: true, roughness: 0.6 }); for (const k of [0, 1]) D.own['fans' + k] = () => new THREE.MeshStandardMaterial({ map: fanTex(k), vertexColors: true, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.9 }); D.material = (k) => { const m = Dress.prototype.material.call(D, k); if (k === 'formed') m.color.multiplyScalar(1.35); if (dim && /^(turf|seats|fans)/.test(k)) Object.assign(m, { emissive: new THREE.Color('#ffffff'), emissiveMap: m.map, emissiveIntensity: (k === 'turf' ? 0.13 : 0.2) * (D.night ? 1 : 0.4) }); return m; }; // the floodlights reach the whole ground
   D.floor('road', 700, 700, 0, 0, { y: -0.08, k: 0.05, bright: 1.4 }); D.floor('walk', 122, 4.2, 0, -37.9, { y: 0.004, color: '#cfcbc2' }); D.floor('walk', 122, 3, 0, 38, { y: 0.004, color: '#cfcbc2' }); for (const s of [-1, 1]) D.floor('walk', 3, 80, s * 59.8, 0, { y: 0.004, color: '#cfcbc2' });
   pitch(D); goal(D, -HX, -1); goal(D, HX, 1); mainStand(D, v); dugout(D, -11, 'HOME', '#b3232c'); dugout(D, 11, 'VISITORS', '#1f58b0');

@@ -1,15 +1,15 @@
 // A one-bedroom condo on the 23rd floor. x runs along the windows, which face z- (south, to the tower and the lake). The kitchen is against the wall by the door, the bedroom is to the west, the bathroom behind it, and the hallway with the elevators runs along the back.
 import * as THREE from 'three';
 import { parts as P } from '../kit.js';
-import { Shell, words } from './parts-halls.js';
+import { HALL, HALL_SURFACES, Shell, words } from './parts-halls.js';
 import { Dress, needs as fetches, block, cnTower } from './parts-downtown.js';
 
-const PI = Math.PI, H = 2.72; export const needs = fetches(['boards', 'tiles', 'plaster', 'concrete'], []);
+const PI = Math.PI, H = 2.72; export const needs = fetches(['tiles', 'concrete'], [], HALL_SURFACES);
 const SKY = { morning: ['#7fa9d6', '#ffdcae', '#e9e3d6'], day: ['#4f8fd0', '#d5e6ef', '#cfd9dc'], evening: ['#46588f', '#f39a5a', '#8d6a63'], night: ['#060b18', '#1c2740', '#0d121d'] };
 const ART = [(c, w, h) => { c.fillStyle = '#efe7d6'; c.fillRect(0, 0, w, h); for (const [x, y, r, q] of [[0.36, 0.4, 0.25, '#d9643a'], [0.62, 0.56, 0.2, '#2f4f5f'], [0.5, 0.74, 0.1, '#e0b040']]) { c.fillStyle = q; c.beginPath(); c.arc(w * x, h * y, w * r, 0, 7); c.fill(); } c.strokeStyle = '#23262a'; c.lineWidth = w * 0.008; c.beginPath(); c.moveTo(w * 0.1, h * 0.82); c.bezierCurveTo(w * 0.4, h * 0.1, w * 0.6, h * 1.1, w * 0.92, h * 0.2); c.stroke(); }, (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#c9d8dd'); g.addColorStop(0.5, '#f2e2cc'); g.addColorStop(1, '#7f9aa3'); c.fillStyle = g; c.fillRect(0, 0, w, h); for (let i = 0; i < 4; i++) { c.fillStyle = ['#8fa6a8', '#6b8789', '#466467', '#2c474c'][i]; c.beginPath(); c.moveTo(0, h); for (let x = 0; x <= w; x += 6) c.lineTo(x, h * (0.5 + i * 0.1 + 0.06 * Math.sin(x * 0.02 * (i + 1) + i * 2) + 0.02 * Math.sin(x * 0.11 + i))); c.lineTo(w, h); c.fill(); } }];
 
 export function build(b, v, scene, o = {}) {
-  const s = new Shell(b, o), D = new Dress(b, v, o), { low } = s.g, time = SKY[v.time] ? v.time : 'day', night = time === 'night', dim = night || time === 'evening', r = b.rnd, WALL = '#f1ede4', W0 = -7.6, W1 = 5.2, ZW = -3.3, ZB = 3.1;
+  const s = new Shell(b, { ...o, real: HALL }), D = new Dress(b, v, o), { low } = s.g, time = SKY[v.time] ? v.time : 'day', night = time === 'night', dim = night || time === 'evening', r = b.rnd, WALL = '#f1ede4', W0 = -7.6, W1 = 5.2, ZW = -3.3, ZB = 3.1;
   /* outside: sky, lake and the towers of downtown, seen from 65 m up */
   { const [a, h, g] = SKY[time], q = new THREE.CylinderGeometry(190, 190, 230, 28, 8, true, PI * 0.42, PI * 1.16), p = q.attributes.position, c = new Float32Array(p.count * 3), A = new THREE.Color(a), B = new THREE.Color(h), C = new THREE.Color(g), T = new THREE.Color(); for (let i = 0; i < p.count; i++) { const y = p.getY(i) / 115; T.copy(y > 0 ? B : C); if (y > 0) T.lerp(A, Math.min(1, y * 1.6)); else T.lerp(B, Math.max(0, 1 + y * 6)); T.toArray(c, i * 3); } q.setAttribute('color', new THREE.BufferAttribute(c, 3)); const m = new THREE.Mesh(q, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false })); m.position.y = 4; b.extras.add(m); }
   D.floor('matte', 420, 200, 0, -210, { y: -62, color: night ? '#0b1524' : time === 'evening' ? '#6d6470' : '#6f97a8' }); D.floor('matte', 300, 90, 0, -66, { y: -61.6, color: night ? '#0f1216' : '#73766f' });

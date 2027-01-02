@@ -2,10 +2,10 @@
 // The prayer hall can be looked into but not walked into.
 import { sitters } from '../kit.js';
 import * as THREE from 'three';
-import { F, line, words, choose, quads, moulding } from './parts-halls.js';
+import { F, line, words, choose, quads, moulding, HALL, hallNeeds } from './parts-halls.js';
 import { Hall, dice, street, frond } from './library.js';
 
-export const needs = ['../toronto/marble', 'boards'];
+export const needs = hallNeeds([]);
 const PI = Math.PI, W0 = -11, W1 = 11, Z = 8, H = 4.2, KX = -20.5, LX = 18.6, LZ = 6, DOWN = 0.48;
 const ground = (x, z) => (x < W1 + 0.3 ? 0 : Math.abs(z) < 2.6 && x < W1 + 1.5 ? -0.16 * Math.min(3, Math.floor((x - W1 - 0.3) / 0.4) + 1) : -DOWN);
 const SAFFRON = '#d9822b', BLUE = '#27467f', CREAM = '#efe6d2', STONE = '#dfe6ee', GOLD = '#c9a045', STEEL = '#c9ced0';
@@ -19,7 +19,7 @@ const trim = (s, a, spring, up, z, r, color, legs = 0) => { const P = scallop(a,
 const garland = (s, a, c, sag = 0.35, n = 26) => { const N = s.g.low ? Math.ceil(n / 2) : n; for (let i = 0; i <= N; i++) { const t = i / N; s.put('plain', new THREE.IcosahedronGeometry(0.05, 0), i % 5 === 4 ? '#f4f0e0' : i % 2 ? '#e08a1e' : '#e8b02c', a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (c[2] - a[2]) * t, { ry: i, rx: i * 0.7 }); } };
 
 export function build(b, v, scene, o) {
-  const s = new Hall(b, o), { low, fine } = s.g, r = b.rnd, time = ['morning', 'day', 'evening'].includes(v.time) ? v.time : 'day', dim = time === 'evening', open = v.event && /open/.test(v.occasion), health = v.event && !open, meal = !/volunteer/.test(v.occasion ?? '') && !health, SKY = { morning: '#fff0da', day: '#eef4fb', evening: '#ffc89a' }[time], M = { mirror: true };
+  const s = new Hall(b, { ...o, real: HALL }), { low, fine } = s.g, r = b.rnd, time = ['morning', 'day', 'evening'].includes(v.time) ? v.time : 'day', dim = time === 'evening', open = v.event && /open/.test(v.occasion), health = v.event && !open, meal = !/volunteer/.test(v.occasion ?? '') && !health, SKY = { morning: '#fff0da', day: '#eef4fb', evening: '#ffc89a' }[time], M = { mirror: true };
 
   /* ---- floors ---- */
   { const mix = new Map(), n = 22, m = 16; for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const x = W0 + i, z = -Z + j, e = i === 0 || i === n - 1 || j === 0 || j === m - 1, q = i === 1 || i === n - 2 || j === 1 || j === m - 2, c = e ? '#ccd3da' : q ? '#8f979e' : '#dde5ee'; if (!mix.has(c)) mix.set(c, []); mix.get(c).push([[x, 0, z], [x + 1, 0, z], [x + 1, 0, z + 1], [x, 0, z + 1]]); } for (const [c, q] of mix) s.put('marble', quads(q, (x, y, z) => [x, 9, z]), c); if (fine) s.floor('glow', W1 - W0, Z * 2, '#a39a8c', 0, 0, -7, { cell: 99, lit: 0.85 }); }

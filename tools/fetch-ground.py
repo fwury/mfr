@@ -1,5 +1,5 @@
 """Downloads the CC0 ground and wall textures and shrinks them into assets/places/.
-Only needed to rebuild those files; the game itself never runs this.   python3 tools/fetch-ground.py [cache-dir]"""
+Only needed to rebuild those files; the game itself never runs this. The game reads them from one pack: run tools/pack-old.py afterwards.   python3 tools/fetch-ground.py [cache-dir]"""
 import json, os, sys, tempfile, urllib.request
 from PIL import Image
 OUT = os.path.join(os.path.dirname(__file__), '..', 'assets', 'places'); os.makedirs(OUT, exist_ok=True)

@@ -2,11 +2,11 @@
 // Everything is laid out in circles round the middle of the stage, C. Angles are measured from z+ (the audience). The main floor rises in steps of 17 cm towards the lobby.
 import { sitters } from '../kit.js';
 import * as THREE from 'three';
-import { F, line, words, choose, quads, chamfer } from './parts-halls.js';
+import { F, line, words, choose, quads, chamfer, HALL, hallNeeds } from './parts-halls.js';
 import { Hall, carpet, dice, street, sweep, frond } from './library.js';
 import { grand, stand } from './cathedral.js';
 
-export const needs = ['boards', '../toronto/terrazzo'];
+export const needs = hallNeeds(['../toronto/terrazzo']);
 const PI = Math.PI, CZ = -5, STAGE = 8.6, SY = 1, R0 = 11.1, D = 0.95, ROWS = 9, UP = 0.17, TOPY = ROWS * UP, WALL = 22.2, IN = 22.7, GLASS = 30.6, EDGE = 1.34, LOB = 0.95, AIS = 0.42, STAIR = 1.17, H = 15.5;
 const pol = (x, z) => [Math.hypot(x, z - CZ), Math.atan2(x, z - CZ)], xz = (r, a) => [r * Math.sin(a), CZ + r * Math.cos(a)];
 const tier = (r) => Math.max(0, Math.min(ROWS, Math.floor((r - R0) / D) + 0)) * UP;
@@ -17,7 +17,7 @@ const ringOf = (r0, r1, a0, a1, y, na, nr = 1) => line(na * nr, (k) => { const i
 const up = (x, y, z) => [x, 99, z], down = (x, y, z) => [x, -99, z];
 
 export function build(b, v, scene, o) {
-  const s = new Hall(b, o, { pile: { k: [2.2, 2.2], tex: carpet, roughness: 0.98 } }), { low, fine } = s.g, r = b.rnd, time = ['day', 'evening', 'night'].includes(v.time) ? v.time : 'evening', dark = time !== 'day', choirs = v.event && /choir/.test(v.occasion), concert = v.event && !choirs;
+  const s = new Hall(b, { ...o, real: HALL }, { pile: { k: [2.2, 2.2], tex: carpet, roughness: 0.98 } }), { low, fine } = s.g, r = b.rnd, time = ['day', 'evening', 'night'].includes(v.time) ? v.time : 'evening', dark = time !== 'day', choirs = v.event && /choir/.test(v.occasion), concert = v.event && !choirs;
   const MAPLE = '#bf9c74', PALE = '#cdb594', WHITE = '#efe9dd', PLUM = '#6d2f3b', RUG = '#54353c', GREY = '#b9b1a4', K = '#1a1a1c', at = (R, a, fn, y = 0) => { const [x, z] = xz(R, a); b.at(x, z, a, fn, y); }; // inside at(), z+ points away from the stage
 
   /* ---- the stage ---- */

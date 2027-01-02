@@ -1,5 +1,5 @@
 """Downloads five CC0 textures and turns them into the ground and walls of the two downtown Toronto places (assets/toronto/).
-Only needed to rebuild those files; the game itself never runs this.   python3 tools/fetch-toronto-downtown.py [cache-dir]"""
+Only needed to rebuild those files; the game itself never runs this. The game reads them from one pack: run tools/pack-old.py afterwards.   python3 tools/fetch-toronto-downtown.py [cache-dir]"""
 import json, os, sys, tempfile, urllib.request
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter

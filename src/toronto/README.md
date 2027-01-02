@@ -47,7 +47,7 @@ The shops on the streets are mostly real ones, by name only, with signs after ph
 | `parts-downtown.js` | `Dress` (materials, painted signs, soft shadows, `many` for repeats), `street` furniture, `streetTrees`, `block` (towers), `cnTower`, `litter`, `stain` |
 | `signs.js` | `shopSign`, `lookFor`, `line`, `loadLetters`: lettering and where a sign hangs |
 | `stores.js` | `STORES`, `dressed`: real shops and how their signs look. After adding Chinese, Greek, Hindi or Tamil text, run `tools/build-fonts.py` again |
-| `parts-street.js` | `shopfront`, `shopWindow`, `streetcar`, `foodTruck`, `mural`, `bill` |
+| `parts-street.js` | `shopfront`, `shopWindow`, `streetcar`, `foodTruck`, `mural`, `bill`, `parasol` |
 | `parts-halls.js` | `Shell` (indoor surfaces, lamps, signs, posters), `F` (station furniture), `moulding`, `chamfer` |
 
 ## Rules a place has to keep
@@ -62,3 +62,15 @@ The shops on the streets are mostly real ones, by name only, with signs after ph
 - Look at every spot from the way in, from beside the patient and from kneeling, in each time and a few weathers: `tools/look-places.mjs`.
 | `covers: [{ x, z, hw, hd, yaw, y }]` | Up to 8 roofs or bridges that keep rain and snow off what's under them. `hw` and `hd` are half the width and depth, `y` is the height of the underside (3 if left out). Puddles still form there Tents, stalls and booths add themselves after the ones you list, nearest to a spot first. |
 | `vehicle(q, i, colour, lit)` on a lane | Builds something other than a car, such as a streetcar, and returns half its length |
+
+## Scanned surfaces, plants, rooms and furniture
+Queen West, High Park, the Great Hall and the fair use these; other places still use the older drawn ones. Each module says how at its top.
+
+| File | What | How a place switches over |
+|---|---|---|
+| `src/surfaces.js` | ground, walls, stone, bark, canvas | ask for them in `needs`, then `new Dress(b, v, { real: STREET })`, `new Shell(b, { ...o, real: HALL })` or `b.real = { grass: ['lawn', {…}] }` |
+| `src/plants.js` | trees grown branch by branch, bushes, beds, lawns | `loadPlants([barks])`, `plantTrees`, `plantBushes`, `plantBeds`, `plantLawn`, `plantSpruces` |
+| `src/rooms.js` | photographed rooms with depth behind windows | `D.room(…)`, `s.room(…)`; `shopfront` does it by itself |
+| `src/props.js` | chairs, tables, planters, rocks | `loadProps([names])`, `placeProps(b, name, list)` |
+
+On Low, surfaces are one 1K picture with no extra shading, trees are the light version and furniture has about a quarter of its triangles. Keep what one place fetches from `assets/surfaces` under 18 MB on High: take the 2K pack for the ground people stand on most and `:1k` for the rest; `snow:1k`, `timber:1k`, `sand:1k` and `limestone:1k` all come from one small pack. The packs are made by `tools/surfaces.py`, `leaves.py`, `plants.mjs`, `plants.py` and `props.mjs`.
