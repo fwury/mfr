@@ -4,6 +4,10 @@ import * as THREE from 'three';
 
 const PI = Math.PI, { sin, cos, abs, max, min } = Math, mixed = (a, c, t) => '#' + new THREE.Color(a).lerp(new THREE.Color(c), t).getHexString();
 const some = (b, a) => a[Math.floor(b.rnd() * a.length)];
+/** Notes that rain and snow stay out of a w by d patch here, under a roof y high. */
+export function roof(b, w, d, y = 2.2) { const p = new THREE.Vector3(0, y, 0).applyMatrix4(b.m); (b.roofs ??= []).push({ x: p.x, z: p.z, hw: w / 2 + 0.05, hd: d / 2 + 0.05, yaw: b.yaw, y: p.y }); }
+/** Wraps a place's builder: its tents join its `covers`, after the ones it lists itself and with those nearest to a patient spot first, because only the first 8 count. */
+export const keepDry = (build) => (b, ...a) => { const out = build(b, ...a), S = Object.values(out.spots ?? {}), far = (q) => Math.min(...S.map(([x, z]) => Math.hypot(x - q.x, z - q.z))); if (b.roofs) out.covers = [...(out.covers ?? []), ...b.roofs.map((q) => [far(q), q]).sort((p, q) => p[0] - q[0]).map(([, q]) => q)]; return out; };
 /** A sheet of cloth from f(u, v) => [x, y, z], u and v from 0 to 1. */
 function sheet(nu, nv, f) { const g = new THREE.PlaneGeometry(1, 1, nu, nv), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setXYZ(i, ...f(p.getX(i) + 0.5, p.getY(i) + 0.5)); g.computeVertexNormals(); return g; }
 /** Hanging cloth between two points at the top: folds get deeper towards the hem, and the hem is uneven. */
@@ -19,7 +23,7 @@ function tied(b, x, z, top, color, dir) {
 }
 /** A pop-up tent. o: walls (closed at the back and sides, open and tied at the front), sign, bags: false for no weights on the legs. */
 export function tent(b, w = 3, d = 3, color = '#e8e4d8', o = {}) {
-  const X = w / 2, Z = d / 2, EAVE = 2.18, TOP = 3.02, steel = '#cdd2d3', seam = mixed(color, '#30302e', 0.22), low = b.low;
+  roof(b, w, d); const X = w / 2, Z = d / 2, EAVE = 2.18, TOP = 3.02, steel = '#cdd2d3', seam = mixed(color, '#30302e', 0.22), low = b.low;
   for (const x of [-X, X]) for (const z of [-Z, Z]) { b.bar([x, 0, z], [x, 2.2, z], 0.024, steel, { n: low ? 4 : 6 }); b.solid(0.12, 0.12, x, z); if (!low) { b.box(0.11, 0.012, 0.11, '#8f9699', x, 0, z, { mat: 'metal' }); b.box(0.06, 0.1, 0.06, '#2f3436', x, 1.86, z); } }
   // the top: four panels that sag a little between the peak and the eaves
   for (const [f, a] of [[(u, v) => [(u - 0.5) * 2 * X, v, Z], Z], [(u, v) => [-(u - 0.5) * 2 * X, v, -Z], Z], [(u, v) => [X, v, -(u - 0.5) * 2 * Z], X], [(u, v) => [-X, v, (u - 0.5) * 2 * Z], X]]) b.put(sheet(low ? 2 : 6, low ? 2 : 5, (u, v) => { const [x, , z] = f(u, v), t = 1 - v, k = t * 1.025; return [x * k, EAVE + (TOP - EAVE) * v - 0.1 * sin(v * PI) * (1 - abs(u - 0.5) * 2) - 0.035 * t * sin(u * PI), z * k]; }), color, 0, 0, 0, { mat: 'cloth', tone: (x, y, z) => 0.95 + 0.05 * sin(x * 5 + z * 7) * min(1, (TOP - y) * 1.6) + 0.04 * (y - EAVE) });

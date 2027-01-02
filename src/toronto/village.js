@@ -1,6 +1,7 @@
 // The Village, after Church Street at Wellesley: x runs along the main street and z across it, in metres, with a side street crossing at x = 13. Every shop is made up.
 // Also holds a few things the other street-event places share: fresh() picture sheets, fences, balloons, bunting, market booths.
 import * as THREE from 'three';
+import { roof } from '../market.js';
 import { parts as P } from '../kit.js';
 import { Dress, needs as fetches, street, streetTrees, litter, stain, block, cnTower, join, fit, dice, canvas } from './parts-downtown.js';
 import { shopfront, homeWindow, mural, bill } from './parts-street.js';
@@ -42,7 +43,7 @@ export class Sheet {
 }
 /** A canopy with a curved peak and a scalloped edge, on four poles. o.back, o.sides: cloth walls. */
 export function canopy(D, w, d, color, o = {}) {
-  const h = o.h ?? 2.25, { b } = D, S = new Sheet(), R = [[1, 0], [0.62, 0.2], [0.3, 0.55], [0.1, 0.95]].map(([k, y]) => [k, h + y * (o.rise ?? 1)]), E = [[-1, 1], [1, 1], [1, -1], [-1, -1]], n = o.stripe ? 8 : 2, m = 8 / n;
+  const h = o.h ?? 2.25, { b } = D, S = new Sheet(); roof(b, w, d, h); const R = [[1, 0], [0.62, 0.2], [0.3, 0.55], [0.1, 0.95]].map(([k, y]) => [k, h + y * (o.rise ?? 1)]), E = [[-1, 1], [1, 1], [1, -1], [-1, -1]], n = o.stripe ? 8 : 2, m = 8 / n;
   for (let s = 0; s < 4; s++) {
     const A = E[s], B = E[(s + 1) % 4], at = (t, k, y) => [((A[0] + (B[0] - A[0]) * t) * w * k) / 2, y, ((A[1] + (B[1] - A[1]) * t) * d * k) / 2];
     for (let i = 0; i < n; i++) { const c = i % 2 ? o.stripe ?? color : color, t0 = i / n, t1 = (i + 1) / n; for (let j = 0; j < 3; j++) { const p = (t, k) => at(t, R[k][0], R[k][1]); S.quad(c, p(t0, j), p(t1, j), p(t1, j + 1), p(t0, j + 1)); } for (let q = 0; q < m; q++) { const a = t0 + ((t1 - t0) * q) / m, e = t0 + ((t1 - t0) * (q + 1)) / m; S.quad(c, at(a, 1, h), at(a, 1, h - 0.2), at(e, 1, h - 0.2), at(e, 1, h)).tri(c, at(a, 1, h - 0.2), at((a + e) / 2, 1, h - 0.29), at(e, 1, h - 0.2)); } }
