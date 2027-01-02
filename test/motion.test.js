@@ -29,3 +29,6 @@ test('getting down takes time and one knee goes first; old poses and grips still
   const h = await build(); run(h, 0.4); const y0 = joint(h, 'pelvis').y; h.act = { kind: 'press', at: V(0, 0.2, 0.5), t: 0 }; let split = 0; const knees = () => { split = Math.max(split, Math.abs(joint(h, 'calf_l').y - joint(h, 'calf_r').y)); }; run(h, 0.3, knees); const y1 = joint(h, 'pelvis').y; assert.ok(y1 > 0.5 * y0, 'not down at once'); run(h, 1.2, knees); assert.ok(split > 0.06, `${split}`); assert.ok(joint(h, 'pelvis').y < 0.72 * y0); h.act = null; run(h, 2); assert.ok(joint(h, 'pelvis').y > 0.93 * y0);
   h.over.upperarm_l = [0, 0, 1]; h.update(DT); assert.equal(h.motion.on, false); h.over = {}; h.update(DT); assert.equal(h.motion.on, true); const p = new Human({ person: { ...h.person, role: 'patient' } }); p.update(DT); if (!p.life) assert.ok(!p.motion, 'never the patient'); h.dispose(); p.dispose();
 });
+test('a worried hand at the mouth keeps the elbow down', async () => {
+  for (let i = 0; i < 8; i++) { const h = await build(24 + i * 7); h.act = { kind: 'worry', at: V(0, 0.3, 2), t: 0 }; run(h, 1.2); const l = h.motion.hand.toLowerCase(); run(h, 1, () => { const s = joint(h, 'upperarm_' + l), e = joint(h, 'lowerarm_' + l); assert.ok(s.y - e.y > 0.1, `elbow only ${(s.y - e.y).toFixed(2)} m under the shoulder`); }); h.dispose(); }
+});
