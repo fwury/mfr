@@ -165,6 +165,11 @@ function ownVoice(text, who) {
 export const prepare = (text, who) => { const c = castOf(who); if (voiceOn && c?.own && ctx?.state === 'running' && own.ready()) return own.prepare(text, c.own, ctx.sampleRate); };
 /** The voices made in the page, for everyone. While they load, lines are only written. The browser's own are for when they're off, don't load or can't keep up. Resolves when the line has been heard, or could have been read. */
 export function speak(text, pitch = 1, who = '') { talking++; const p = aloud(text, pitch, who), done = () => { talking--; }; p.then(done, done); return p; }
+/** A line in another language, with the browser's own voice for it. If it has none, there's only time to read it. */
+export function speakIn(tag, text, who) {
+  const read = () => new Promise((r) => setTimeout(r, Math.min(3500, 600 + text.length * 60))); if (!voiceOn) return read();
+  try { const list = speechSynthesis.getVoices(), two = tag.slice(0, tag.indexOf('-') < 0 ? undefined : tag.indexOf('-')), v = list.find((x) => x.lang.toLowerCase().startsWith(tag.toLowerCase())) ?? list.find((x) => x.lang.toLowerCase().split(/[-_]/)[0] === two || (two === 'fil' && /^tl/i.test(x.lang))); if (!v) return read(); const b = browserVoice(who, list), u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.pitch = b.pitch; u.rate = 1; u.volume = vol; talking++; const end = () => { talking--; }; speechSynthesis.speak(u); const p = Promise.race([new Promise((r) => { u.onend = u.onerror = r; }), new Promise((r) => setTimeout(r, 1800 + text.length * 130))]); p.then(end, end); return p; } catch { return read(); }
+}
 function aloud(text, pitch, who) {
   const read = () => new Promise((r) => setTimeout(r, Math.min(4500, 600 + text.length * 45))); // silent: allow time to read it
   if (!voiceOn) return read();

@@ -8,7 +8,7 @@ test('a fire spreads, then stops short of the safe distance', () => { assert.ok(
 test('there is time to pull someone clear alone', () => { const from = 2.3; let t = 25, d = from; while (d < SAFE) { t += 0.1; d += pullSpeed(false, true) * 0.1; assert.ok(d > reach(t) + 0.55, `caught at ${t}s`); } assert.ok(t < 45); });
 test('fires only trap people who can’t walk away, and are uncommon', () => {
   let n = 0, all = 0; for (const place of Object.keys(BLAZE)) assert.ok(PLACES[place], place);
-  for (let seed = 0; seed < 1500; seed++) { const s = roll({ seed, level: seed % 2 ? 'mfr' : 'sfa' }); all++; if (!s.trap || s.trap.kind === 'car') continue; n++; assert.ok(!s.refuses); assert.ok(s.base.loc !== 'A' || s.injury, s.condition); } assert.ok(n > 5 && n < all * 0.08, `${n} of ${all}`);
+  for (let seed = 0; seed < 6000; seed++) { const s = roll({ seed, level: seed % 2 ? 'mfr' : 'sfa' }); all++; if (!s.trap || s.trap.kind === 'car') continue; n++; assert.ok(!s.refuses); assert.ok(s.base.loc !== 'A' || s.injury, s.condition); } assert.ok(n > 15 && n < all * 0.08, `${n} of ${all}`);
 });
 const call = (extra, events) => { const sit = { ...roll({ seed: 3, level: 'mfr', want: { condition: 'opioid' } }), ...extra }; return mark({ sit, events: [{ id: 'arrived', t: 10, text: '', s: { loc: 'P' } }, ...events], notes: [], end: 400, hazards: extra.trap ? [{ kind: 'blaze' }] : [] }); };
 test('dragging is right from a fire and wrong without a danger', () => {

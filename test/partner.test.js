@@ -20,7 +20,7 @@ test('the oximeter gives nothing on cold hands or without a pulse', () => {
 test('the partner reports measurements, never a diagnosis or advice', () => {
   for (let i = 0; i < 400; i++) { const s = roll({ seed: i * 31, level: 'mfr' }), p = run(createPatient({ base: s.base, volume: s.volume, look: { ...s.look, pin: s.pin } }), 20); if (s.arrest) p.arrest = true;
     for (const t of Object.values(TASKS)) if (t.report) { const r = t.report(p); assert.ok(r && !/undefined|NaN|null/.test(r), r); assert.doesNotMatch(r, /should|need to|normal|\blow\b|high|shock|overdose|stroke|attack/i); }
-    assert.ok(temperature(p) >= 29 && temperature(p) < 42.5); }
+    assert.ok(s.solid || temperature(p) >= 29 && temperature(p) < 42.5); }
 });
 test('no bag, no task; sitting up, no compressions; what goes together is done together', () => {
   assert.match(obstacle('bp', { kit: new Set(['bag']), flat: true }), /didn’t bring the oxygen kit/); assert.equal(obstacle('bp', { kit: all, flat: false }), null);

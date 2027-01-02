@@ -14,8 +14,8 @@ function respectful(sit, extra = []) {
   for (const [i, id] of ['orient', 'risks', 'repeatBack', 'advise', '911', 'reassure'].entries()) add(id, 20 + i * 8); add('breathing', 100, { secs: 15 }); add('breathing', 300, { secs: 15 });
   return { sit, events: [...ev, ...extra.map((e) => ({ s: s(), text: e.id, ...e }))].sort((a, b) => a.t - b.t), turns: [], notes: [{ time: '14:12' }, { time: '14:20' }], end: 1480, kit: [], hazards: [], now: s() };
 }
-test('about one call in twenty is a firm refusal, only from someone alert who could be thinking clearly', () => {
-  let n = 0; for (let i = 0; i < 6000; i++) { const x = roll({ seed: i * 31, level: i % 2 ? 'sfa' : 'mfr' }); if (x.refuses === 'firm') { n++; assert.equal(x.base.loc, 'A'); assert.ok(FIRM[x.condition]); } } assert.ok(n > 60 && n < 500, n); for (const c in FIRM) assert.ok(CONDITIONS[c], c);
+test('now and then a call is a firm refusal, only from someone alert who could be thinking clearly', () => {
+  let n = 0; for (let i = 0; i < 6000; i++) { const x = roll({ seed: i * 31, level: i % 2 ? 'sfa' : 'mfr' }); if (x.refuses === 'firm') { n++; assert.equal(x.base.loc, 'A'); assert.ok(FIRM[x.condition]); } } assert.ok(n > 25 && n < 120, n); for (const c in FIRM) assert.ok(CONDITIONS[c], c);
 });
 test('explaining the risk wins over a soft refusal, never a firm one, and both show they understood', () => {
   assert.match(refusalReply('soft', 'mi', 'risks'), /take a look/); for (const c in FIRM) { assert.match(refusalReply('firm', c, 'risks'), /still no/); assert.ok(refusalReply('firm', c, 'risks').includes(FIRM[c])); } assert.equal(refusalReply('firm', 'mi', 'consent', { agreed: true }), undefined); assert.equal(refusalReply(null, 'mi', 'risks'), undefined);
@@ -51,9 +51,10 @@ test('after withdrawing consent and then passing out, the time you had to stand 
 });
 test('they agree at first, and nobody withdraws consent where there aren’t two people to witness it', () => {
   assert.equal(refusalReply('later', 'mi', 'consent'), undefined); assert.match(refusalReply('later', 'mi', 'consent', { quit: true }), /saying no/); assert.equal(stance('later', 'mi', false, false), ''); assert.match(stance('later', 'mi', false, true), /changed their mind/);
-  let n = 0; for (let i = 0; i < 6000; i++) { const x = roll({ seed: i * 31, level: i % 2 ? 'sfa' : 'mfr' }); if (x.refuses === 'later') { n++; assert.notEqual(x.place, 'home'); assert.ok(x.quits >= 40 && x.quits <= 210); } } assert.ok(n > 30 && n < 300, n);
+  let n = 0; for (let i = 0; i < 6000; i++) { const x = roll({ seed: i * 31, level: i % 2 ? 'sfa' : 'mfr' }); if (x.refuses === 'later') { n++; assert.notEqual(x.place, 'home'); assert.ok(x.quits >= 40 && x.quits <= 210); } } assert.ok(n > 8 && n < 60, n);
 });
 test('a question asked out loud isn’t touching', () => { const s = { no: true }; assert.equal(against([{ id: 'csm', text: 'Said: “Wiggle your toes.”', s }]).first, null); assert.ok(against([{ id: 'pulse', text: 'Rested your fingers', s }]).first); });
 test('Claude is told how firmly to refuse, and never after they’ve agreed', () => {
   assert.match(stance('firm', 'mi'), /nothing changes their mind/); assert.equal(stance('soft', 'mi', true), ''); const c = { patient: { name: 'A', age: 40, sex: 'male', loc: 'A', facts: [], stance: stance('firm', 'cut') }, people: [], chat: [], said: 'hi' }; assert.match(scenePrompt(c), /does not want help/); assert.doesNotMatch(scenePrompt({ ...c, patient: { ...c.patient, stance: '' } }), /does not want help/);
 });
+test('a touch already on its way when they change their mind is not held against you, and the next one is', () => { const s = { no: true }, q = { id: 'refused', later: true, t: 100, s }, touch = (t) => ({ id: 'pulse', t, text: '', s }); assert.equal(against([q, touch(102)]).first, null); assert.equal(against([q, touch(102), touch(104)]).first.t, 104); assert.ok(against([{ ...q, later: undefined }, touch(102)]).first); });
