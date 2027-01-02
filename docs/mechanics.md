@@ -387,6 +387,16 @@ Off by default. Turn it on from the start screen: **Tutorial: show me each step*
 - Alone in a cardiac arrest, it always follows 30 compressions with 2 breaths
 - If an alert adult refuses care, it switches to explaining the risk, checking they understand, and staying nearby
 
+## Getting equipment yourself
+
+- **At the start (MFR)** you choose from everything the first aid post keeps: the three kits, the long board, the KED and the stair chair. You and your partner carry two things each. More and heavier things make you slower. Nothing says what this call needs.
+- **During a call, B** opens the bags, with a button to go to the first aid post. It walks you there along a clear way; any walking key takes over. You can also just walk there and click what you want.
+- **You can carry two things.** You see them in your hands, and they go down beside the patient when you're back. **B** walks you back.
+- **The patient is on their own while you're gone**, unless your partner or someone else is with them. Time keeps running. You can't leave while you're holding something, such as pressure on a wound.
+- **The public AED** hangs in a cabinet or stands on a post. In SFA, **B** offers to get it yourself when nobody has brought one. On calls where the nearest is far off, it's too far to leave them for.
+- **Sending someone still works**, and is often better: you stay with the patient.
+- The rules are in `src/haul.js`, the cabinet in `src/aedbox.js`. Places can say where each thing is kept with `world.slots`; without it they stand in a row.
+
 ## Carrying someone out to the paramedics
 On some responder calls the ambulance can't reach you (`src/evac.js` for the rules, `src/evacplay.js` for the doing, `src/evacgear.js` for the models). After the 911 call your partner passes on the message, and the stretcher waits 9 to 19 metres back the way you came.
 - **Fetching:** the KED, the long board and the stair chair are at the first aid post. They aren't in the kit you carry. Tell your partner which one to get: choosing is part of the test

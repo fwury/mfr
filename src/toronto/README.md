@@ -41,6 +41,8 @@ Real shops, brands, team names and transit logos are left out or made up. Buildi
 | `../kit.js` | `Build` (b.box, cyl, bar, ball, round, slab, floor, raw, picture, text, glow, shade, solid, soft, height, at, grove), `parts` (vehicle, car, bench, sofa, chair, table, round, tent, stall, truck, barrier, cone, bin, lamp, steps, bleachers, ladder, firstAid, cabinet for an AED…), `trees`, `shrubs`, `water`, `foam` |
 | `../vehicles.js` | sedan, hatch, suv, van, taxi, bus, ambulance, truck: `parts.vehicle(b, kind, { color, lit })` |
 | `../nature.js` | `terrain`, `strip` (paths), `conifers`, `tallGrass` (grass, dry, reeds, wheat, snow), `ferns`, `fallen` (leaves, petals), `stones`, `farHills`, `snowCap`, `scatter` for anything repeated |
+| `../fittings.js` | indoor things, as `P.…` from kit.js: `counter`, `plank`, `bleachers`, `prep`, `stove`, `fridge`, `hood`, `clock`, `exit`, `extinguisher`, `radiator`, `duct`, `pipe`, `notices`, `poster`, `trophies`, `hooks`, `kickboards`, `startBlock`, `skates`, `kitbag`, `resurfacer`, `iceMap`, `generator` |
+| `../market.js` | `tent`, `stall`, `table`, `curtain`, `festoon`, `feather`, `snowman` |
 | `parts-downtown.js` | `Dress` (materials, painted signs, soft shadows, `many` for repeats), `street` furniture, `streetTrees`, `block` (towers), `cnTower`, `litter`, `stain` |
 | `parts-street.js` | `shopfront`, `shopWindow`, `streetcar`, `foodTruck`, `mural`, `bill` |
 | `parts-halls.js` | `Shell` (indoor surfaces, lamps, signs, posters), `F` (station furniture), `moulding`, `chamfer` |
@@ -55,5 +57,5 @@ Real shops, brands, team names and transit logos are left out or made up. Buildi
 - No white light so strong, or coloured light so heavy, that paleness, blueness or flushing can't be read on skin. No music and no steady noise.
 - Outdoors, return `skyline: false` if you draw your own background.
 - Look at every spot from the way in, from beside the patient and from kneeling, in each time and a few weathers: `tools/look-places.mjs`.
-| `covers: [{ x, z, hw, hd, yaw, y }]` | Up to 8 roofs or bridges that keep rain and snow off what's under them. `hw` and `hd` are half the width and depth, `y` is the height of the underside (3 if left out). Puddles still form there |
+| `covers: [{ x, z, hw, hd, yaw, y }]` | Up to 8 roofs or bridges that keep rain and snow off what's under them. `hw` and `hd` are half the width and depth, `y` is the height of the underside (3 if left out). Puddles still form there Tents, stalls and booths add themselves after the ones you list, nearest to a spot first. |
 | `vehicle(q, i, colour, lit)` on a lane | Builds something other than a car, such as a streetcar, and returns half its length |

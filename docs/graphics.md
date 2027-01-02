@@ -174,3 +174,19 @@ The modelled face scowls. `shape()` lets the brows and lids go for everyone, so 
 - **Cloth** (`DRAPE` in `src/body.js`): long soft folds down the trunk, tight ones at elbows, knees, waist and ankles, and a weave close up. Low keeps one simple bump.
 - **Skin** has finer pores and small variation in light and dark. It never changes hue, so nothing looks like a finding. Compare pale, blue, flushed and sweaty against healthy on light, medium and dark skin after any change here.
 - **Hair** breaks up into single strands close up (`LOCKS`), left out on Low.
+
+## The first aid post (`src/post.js`) and what's carried from it (`src/carried.js`)
+
+Every MFR call starts at one. Places that call `parts.firstAid(b)` get the walk-in tent; anywhere else `world.js` puts up a small station near the place's `post`, with its back to a wall if it can (steel shelves indoors, a covered table outdoors). All 65 places find room.
+
+- `world.start` faces it, `world.packs` is where to stand in front of the equipment, and `world.slots = { bag, oxygen, aed, board, ked, chair }` gives `{ x, y, z, yaw, tilt?, roll? }` for each, in the same coordinates as `packs`, `y` absolute, turned in the order YXZ. Put `stairChair(true)` (folded) in the `chair` slot and `kedFlat()` in the `ked` slot. The rack, shelf or stand is built; the item isn't.
+- `slots` is missing only if nothing fits. Then `packs` is a spot on bare ground, as before.
+- After dark outdoors the post has its own lamp.
+- `h.carry = [ids]` or `null` shows somebody bringing things: the board under the left arm, the KED in its case on the back, the rest in the hands and then over the shoulder. Hands go back to work as soon as `h.act` is set.
+- It is a plain white cross on green. No organisation's name or mark.
+
+## Rain and light after dark (`src/weather.js`)
+
+- **Rain** falls in drops of different size, speed and slant, with slow gusts, and splashes up from flat ground near you (not on Low). Everything that lies open to it is darker and shinier (`soak`), besides the puddles. Reduced motion still thins it out.
+- **Pools of light** (`findLamps`, `pools`): after a place is built, small bright things 2.2 to 9 m up are taken for lamps, and the ground under each is brightened, with a soft halo round the lamp. Places need to do nothing, as long as the lamp is drawn bright (`b.glow`, or a `glow` part). Lamps that hang close together are weaker each. People aren't lit by this, so skin reads the same as before.
+- Stove fires use the same flames as `blaze()`.

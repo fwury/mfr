@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createPatient, step, bloodPressure, oximeter, temperature } from '../src/sim.js';
 import { heardOrders } from '../src/talk.js';
-import { TASKS, KIT, fits, dropping, obstacle, oxygenOrder, pushing, pace } from '../src/partner.js';
+import { TASKS, KIT, fits, dropping, obstacle, oxygenOrder, pushing } from '../src/partner.js';
 import { CONDITIONS, roll } from '../src/situations.js';
 
 const run = (p, secs, env = {}) => { for (let i = 0; i < secs; i++) step(p, 1, env); return p; };
@@ -31,7 +31,7 @@ test('unclear oxygen orders get a question, clear ones are read back exactly, ri
   assert.deepEqual(oxygenOrder('non-rebreather', '15'), { device: 'nrb', flow: 15, back: 'Non-rebreather at 15 litres.' }); assert.equal(oxygenOrder('nasal cannula', 12).flow, 12);
   assert.match(oxygenOrder('', '').ask, /Which mask/); assert.match(oxygenOrder('simple mask').ask, /only carry/); assert.match(oxygenOrder('cannula').ask, /How many litres/); assert.match(oxygenOrder('nrb', 25).ask, /15/);
 });
-test('compressions fade after about two minutes, and bags slow you down', () => { assert.ok(pushing(60) > 0.9); assert.ok(pushing(240) < 0.55); assert.ok(pace(4) < pace(1)); });
+test('compressions fade after about two minutes', () => { assert.ok(pushing(60) > 0.9); assert.ok(pushing(240) < 0.55); });
 test('every condition has sensible blood pressure and temperature', () => { for (const c of Object.values(CONDITIONS)) { assert.ok(c.bp[0] >= 80 && c.bp[1] <= 210); assert.ok((c.solid || c.temp[0] >= 30) && c.temp[1] <= 42); } });
 
 test('plain orders are understood however they’re put', () => {
