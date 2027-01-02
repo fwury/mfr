@@ -174,8 +174,11 @@ The modelled face scowls. `shape()` lets the brows and lids go for everyone, so 
 
 - **Small shadows** (`AO_F` in `src/render.js`): the shadow map is too coarse for a chin on a collar or a hand on a chest, so the contact shading pass also takes a short walk towards the light. `grade.contact` sets the strength (0.85); the third number of `ao` in a preset is how many steps. Low has none.
 - **On the ground** everyone has soft dark patches under them (`patches()`), fainter where there are real shadows, and none for someone raised on a stretcher.
-- **Cloth** (`DRAPE` in `src/body.js`): long soft folds down the trunk, tight ones at elbows, knees, waist and ankles, and a weave close up. Low keeps one simple bump.
-- **Skin** has finer pores and small variation in light and dark. It never changes hue, so nothing looks like a finding. Compare pale, blue, flushed and sweaty against healthy on light, medium and dark skin after any change here.
+- **Cloth** (`DRAPE`, `WOVEN`, `SEWN` in `src/body.js`): long folds down the trunk, and tight ones at elbows and knees that deepen as the joint bends (`uBend`). Within 1.7 m you see the real threads, from scans at life size (`weave_a.jpg`, `weave_b.jpg`), hems with their stitching, and wear along the edge. `MADE` says what each garment is made of. `aHem` is how far a point is from the nearest edge. Low keeps one simple bump.
+- **Skin** (`SKIN_RELIEF`): plates, furrows and pores at life size within 1.6 m, an oilier brow and nose, drier cheeks, wet lid edges. Lines from the photograph of the skin are used only on older people: on the young they turned freckles into pits, like a rash. Ears, and a little of the fingers and nose, let strong light through from behind (`thin()`), less when pale. The red eye make-up in the skin pictures is evened out, because it looked sore. Compare pale, blue, flushed and sweaty against healthy on light, medium and dark skin after any change here.
+- **Eyes:** the iris lies behind the clear front and shifts as you move, with a dark edge. Low keeps it flat.
+- **Stray hairs** (`strays()`) grow along the hairline and out of long styles, close up only, never on Low, and never near an eye.
+- **Nobody is quite still:** heads drift, fingers of a resting hand stir, and bystanders nod or breathe deeper now and then. A patient does this only while awake (`patient.mind`), and stops while hands are on them or about to be (the glow), or when `mind.examined` is true.
 - **Hair** breaks up into single strands close up (`LOCKS`), left out on Low.
 
 ## The first aid post (`src/post.js`) and what's carried from it (`src/carried.js`)
