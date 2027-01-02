@@ -53,7 +53,11 @@ vec4 mirror( vec3 p, vec3 r, float rough ) { int N = rough > 0.2 ? uMirN / 2 : u
     last = t; }
   return vec4( 0.0 ); }
 #endif
-vec3 litShine( vec3 env, vec3 r, float rough ) { env = litPlain( env ); if ( uLitOn > 1.5 && gLitHas ) return mix( uLitG * 0.22, env, r.y < -0.2 ? 1.0 : smoothstep( 0.02, 0.34, gLitV.x ) ); 
+vec3 litShine( vec3 env, vec3 r, float rough ) { env = litPlain( env );
+#ifdef LIT_PERSON
+if ( gLitHas ) env = min( env, gLitE * 2.5 + 0.01 ); // no glare of the sun off a wet or polished street along somebody's jaw
+#endif
+if ( uLitOn > 1.5 && gLitHas ) return mix( uLitG * 0.22, env, r.y < -0.2 ? 1.0 : smoothstep( 0.02, 0.34, gLitV.x ) ); 
 #ifndef LIT_FULL
 return env;
 #else
