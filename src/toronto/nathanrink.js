@@ -1,5 +1,6 @@
 // Nathan Phillips Square in winter. The square itself is built in nathan.js; this adds the ice, the tree and the skaters.
 import * as THREE from 'three';
+import { conifers } from '../nature.js';
 import { parts as P, CANVAS } from '../kit.js';
 import { square, needsWinter } from './nathan.js';
 
@@ -7,10 +8,10 @@ const PI = Math.PI;
 export const needs = needsWinter;
 export function build(b, v, scene, { quality } = {}) {
   const q = square(b, v, quality, true), { D } = q, dim = D.night || D.dusk, r = b.rnd;
-  // the city's big tree: rings of boughs, hung with lights
+  // the city's big tree: a tall fir, hung with lights
   b.at(20, -14, 0, () => {
-    const H = 13, n = D.at(1) ? 13 : 8; D.cyl('matte', 0.28, 1.6, '#4a3a2c', 0, 0, 0); for (let i = 0; i < n; i++) { const t = i / n, R = 3.9 * (1 - t) ** 0.9 + 0.25, g = new THREE.ConeGeometry(R, 2.3, 18, 1, true), p = g.attributes.position; for (let j = 0; j < p.count; j++) if (p.getY(j) < 0) { const k = 1 + (j % 2 ? 0.14 : -0.1) + (r() - 0.5) * 0.08; p.setXYZ(j, p.getX(j) * k, p.getY(j) + (j % 2 ? -0.16 : 0.12), p.getZ(j) * k); } g.computeVertexNormals(); D.put('cloth', g, i % 2 ? '#2c4a34' : '#355a3e', 0, 1.9 + t * (H - 2.2), 0, { ry: i * 0.7, shadow: true }); }
-    const bulb = D.many('bulb', () => [['glow', new THREE.IcosahedronGeometry(0.05, 0), { tint: true }]]), C = ['#ff5a4d', '#ffd24d', '#6fd0ff', '#7dff9a', '#ff8ad0']; for (let i = 0; i < (D.low ? 120 : 420); i++) { const t = Math.sqrt(r()) * 0.97, a = r() * PI * 2, R = 4.0 * t ** 0.9 + 0.15, y = 1.1 + (1 - t) * (H - 1); bulb(Math.cos(a) * R, y, Math.sin(a) * R, 0, 1.5, new THREE.Color(C[i % 5]).multiplyScalar(dim ? 3.2 : 1.3)); }
+    const H = 13; conifers(b, [[0, 0, H + 1.2, 0.3], [0.05, 0.02, H + 0.4, 0.2], [-0.04, 0.05, H - 0.9, 0.15]], { solid: false, color: '#b9cdb4' });
+    const bulb = D.many('bulb', () => [['glow', new THREE.IcosahedronGeometry(0.05, 0), { tint: true }]]), C = ['#ff5a4d', '#ffd24d', '#6fd0ff', '#7dff9a', '#ff8ad0']; for (let i = 0; i < (D.low ? 120 : 420); i++) { const t = Math.sqrt(r()) * 0.97, a = r() * PI * 2, R = 3.2 * t ** 0.9 + 0.12, y = 1.1 + (1 - t) * (H - 1); bulb(Math.cos(a) * R, y, Math.sin(a) * R, 0, 1.5, new THREE.Color(C[i % 5]).multiplyScalar(dim ? 3.2 : 1.3)); }
     D.put('glow', new THREE.OctahedronGeometry(0.42), '#ffe08a', 0, H + 0.9, 0, { bright: dim ? 3 : 1.2 }); D.cyl('formed', 4.4, 0.35, '#e4e1d8', 0, 0, 0, { n: 24 }); D.cyl('matte', 4.2, 0.1, '#f2f6f8', 0, 0.33, 0, { n: 24 }); b.solid(7.8, 7.8); D.blob(11, 11, 0, 0);
     ['#b8392e', '#2b5c8a', '#d9a02f', '#3f7f5b'].forEach((c, i) => { const a = 0.6 + i * 0.5, x = Math.sin(a) * 3.4, z = Math.cos(a) * 3.4; D.box('gloss', 0.7, 0.5 + (i % 2) * 0.25, 0.6, c, x, 0.4, z, { ry: a }); D.box('gloss', 0.72, 0.52 + (i % 2) * 0.25, 0.1, '#f2ead6', x, 0.4, z, { ry: a }); }); });
   b.at(15.2, -13.4, 0.2, () => { D.box('gloss', 0.7, 0.9, 0.4, '#4c6157', 0, 0, 0, { solid: true, r: 0.04, shadow: true }); D.sign('DANGER\nHIGH VOLTAGE', 0.44, 0.3, 0, 0.62, 0.21, { bg: '#e0b13e', fg: '#1b1d1e', px: 260 }); });

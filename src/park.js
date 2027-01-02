@@ -47,7 +47,7 @@ export async function loadPark(base, renderer, onProgress = () => {}) {
 /* ---------- materials ---------- */
 const wind = { value: 0 };
 // The blend settings leave the canvas itself opaque, or the page would show through at leaf edges.
-function foliage(map, o = {}, sway = 0.03) {
+function foliage(map, o = {}, sway = 0.03, dull = sway > 0.05) { // dull: no pale sheen from the sky on tree crowns seen from far off
   const m = new THREE.MeshStandardMaterial({ map, side: THREE.DoubleSide, alphaTest: 0.42, roughness: 0.9, envMapIntensity: 1.15, alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, ...o });
   m.onBeforeCompile = (s) => {
     s.uniforms.uWind = wind;
@@ -60,8 +60,9 @@ function foliage(map, o = {}, sway = 0.03) {
       { vec2 px = vMapUv * vec2(textureSize(map, 0)); float d = max(dot(dFdx(px), dFdx(px)), dot(dFdy(px), dFdy(px))), lod = max(0.0, 0.5 * log2(d));
         diffuseColor.a *= 1.0 + lod * 0.2; diffuseColor.a = (diffuseColor.a - alphaTest) / max(fwidth(diffuseColor.a), 1e-4) + 0.5; if (diffuseColor.a < 0.3) discard; }`)
       .replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'));
+    if (dull) s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor *= 0.3; material.specularF90 = 0.04;');
   };
-  m.customProgramCacheKey = () => 'foliage' + sway;
+  m.customProgramCacheKey = () => 'foliage' + sway + dull;
   return m;
 }
 function canvasTex(w, h, draw, color = true) {
@@ -127,7 +128,7 @@ export function buildWorld(scene, { quality = 'high' } = {}) {
         float n = gn(vW * 0.35) * 0.6 + gn(vW * 1.1) * 0.4, r = length(vW);
         vec3 c = mix(a, b, 0.25 + 0.4 * smoothstep(0.35, 0.65, n)) * (0.82 + 0.36 * n);
         c = mix(c * vec3(0.92, 1.02, 0.84), c * vec3(1.26, 1.14, 0.86), smoothstep(0.45, 0.85, gn(vW * 0.16 + 7.0)));
-        diffuseColor.rgb *= c * 1.55; diffuseColor.a = 1.0 - smoothstep(24.0, 52.0, r); }`);
+        c = mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))) * vec3(1.06, 1.0, 0.72), c, 0.62); diffuseColor.rgb *= c * 1.32; diffuseColor.a = 1.0 - smoothstep(24.0, 52.0, r); }`);
   };
   const ground = flat(new THREE.CircleGeometry(56, 72), -0.03, lawn, 0.62).at(0, 0); ground.renderOrder = -5; scene.add(ground);
 

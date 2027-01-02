@@ -266,7 +266,7 @@ const FRAG_HEAD = `
 varying vec3 vRest, vCover; varying float vPart;
 uniform vec4 uSpot; uniform float uSpotSide; uniform float uHover, uSel, uPale, uCyan, uFlush, uWet, uWoundR, uSoak, uBra, uScalp, uExposed[23], uGrey, uAnkle, uFrost;
 uniform vec3 uWound, uHair, uMeanA, uMeanB, uTintA, uTintB, uLip;
-uniform vec4 uMk[12], uMt[12]; uniform vec3 uMe[12]; uniform float uVein, uTime, uFoam, uSoiled; uniform vec3 uMouthK, uInjAx; float gH = 0.0, gWet = 0.0, gScalp = 0.0; // height of the skin's surface, and how wet it is
+uniform vec4 uMk[12], uMt[12]; uniform vec3 uMe[12]; uniform float uVein, uTime, uFoam, uSoiled; uniform vec3 uMouthK, uInjAx; float gH = 0.0, gWet = 0.0, gScalp = 0.0, gLock = 0.5; // height of the skin's surface, and how wet it is
 uniform vec4 uBand, uPad, uBruise, uMark; uniform float uMarkK; uniform vec3 uBO, uBD, uBN; uniform vec2 uPupil, uGaze;
 float h31(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f);
@@ -290,6 +290,7 @@ bool clipped(vec3 p) {
   return (uBand.y > uBand.x && (t < uBand.x || t > uBand.y)) || (uBand.w > 0.5 && dot(p - uBO, uBN) > uBand.z) || (uPad.w > 0.0 && distance(p, uPad.xyz) + n > uPad.w);
 }
 `;
+const LOCKS = `vec2 su = vMapUv * vec2(760.0, 9.0), sw = fwidth(su); gLock = mix(0.5, 0.6 * n3(vec3(su, 1.0)) + 0.4 * n3(vec3(su * vec2(2.3, 1.4), 7.0)), 1.0 - smoothstep(0.5, 1.3, sw.x));`; // single strands, close up
 const FRAG = {
   skin: `
   {
@@ -360,6 +361,7 @@ ${PALLOR}${SWEAT}
     if (uFrost > 0.0) { // rime where breath froze, round the nose and mouth, and thinly on the brow and cheeks. Sparse, so the skin's own colour still shows
       float breath = exp(-(pow(p.x / 0.034, 2.0) + pow((p.y - 1.492) / 0.022, 2.0))) * face, g = 0.5 * n3(p * 260.0) + 0.5 * n3(p * 900.0);
       c = mix(c, vec3(0.74, 0.80, 0.86), uFrost * 0.85 * smoothstep(0.66 - 0.14 * breath, 0.80 - 0.12 * breath, g) * clamp(0.35 * face + breath + 0.25 * smoothstep(0.44, 0.5, ax), 0.0, 1.0)); }
+    c *= 0.955 + 0.06 * n3(p * 210.0) + 0.03 * n3(p * 46.0); // never one flat colour. Light and dark only, no change of hue, so nothing looks like a finding
     diffuseColor.rgb = c;
   }`,
   cloth: `
@@ -368,7 +370,7 @@ ${PALLOR}${SWEAT}
     if (openAt(p, uLayer > 1.5 ? 2 : uLayer > 0.5 ? (p.y > 0.945 || (rg > 6 && rg < 15) ? 0 : 1) : vPart > 0.5 ? 1 : 0)) discard;
     vec3 c = diffuseColor.rgb, m = vPart > 0.5 ? uMeanB : uMeanA, t = vPart > 0.5 ? uTintB : uTintA;
     if (t.x >= 0.0) { float k = luma(c) / max(0.004, luma(m)); c = t * clamp(mix(1.0, k, 0.9), 0.12, 3.2); }
-    c *= 0.93 + 0.12 * n3(p * vec3(30.0, 18.0, 30.0));
+    c *= 0.97 + 0.05 * n3(p * vec3(30.0, 18.0, 30.0));
     if (uWoundR > 0.0) {
       float w = distance(p, uWound) + uWoundR * (0.9 * (n3(p * 26.0) - 0.5) + 0.35 * (n3(p * 80.0) - 0.5));
       c = mix(c, c * 0.25 + vec3(0.055, 0.003, 0.004), 0.94 * (1.0 - smoothstep(uWoundR * 0.95, uWoundR * 1.5, w)));
@@ -377,7 +379,7 @@ ${PALLOR}${SWEAT}
     if (uFrost > 0.0) { float up = inverseTransformDirection(normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0), viewMatrix).y, fine = smoothstep(0.30, 0.72, 0.6 * n3(p * 640.0) + 0.4 * n3(p * 1500.0)), drift = 0.62 + 0.38 * smoothstep(0.3, 0.7, n3(p * 16.0)); c = mix(c, vec3(0.72, 0.78, 0.84), uFrost * smoothstep(-0.35, 1.0, up) * drift * (0.26 + 0.46 * fine)); } // rime, thickest on whatever faces the sky
     diffuseColor.rgb = c;
   }`,
-  hair: `{ float k = luma(diffuseColor.rgb) / max(0.004, luma(uMeanA)), fair = smoothstep(0.10, 0.36, luma(uHair)); k = mix(k, 0.45 + 0.50 * k, 0.75 * fair); vec3 own = mix(uHair, vec3(luma(uHair)) * vec3(1.10, 0.98, 0.80), 0.28 * fair); diffuseColor.rgb = mix(own, vec3(luma(uHair)) * 0.8 + vec3(0.27, 0.265, 0.255), clamp(uGrey * (0.6 + 0.9 * vPart), 0.0, 1.0) * (0.55 + 0.45 * n3(vRest * vec3(500.0, 60.0, 400.0)))) * clamp(k, 0.15, 2.6);
+  hair: `{ ${LOCKS}float k = luma(diffuseColor.rgb) / max(0.004, luma(uMeanA)) * (0.58 + 0.84 * gLock), fair = smoothstep(0.10, 0.36, luma(uHair)); k = mix(k, 0.25 + 0.72 * k, 0.75 * fair); vec3 own = mix(uHair, vec3(luma(uHair)) * vec3(1.16, 0.97, 0.72), 0.22 * fair); diffuseColor.rgb = mix(own, vec3(luma(uHair)) * 0.8 + vec3(0.27, 0.265, 0.255), clamp(uGrey * (0.6 + 0.9 * vPart), 0.0, 1.0) * (0.55 + 0.45 * n3(vRest * vec3(500.0, 60.0, 400.0)))) * clamp(k, 0.15, 2.6);
     if (uFrost > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.70, 0.76, 0.82), uFrost * (0.34 + 0.44 * smoothstep(0.30, 0.70, 0.7 * n3(vRest * vec3(900.0, 260.0, 900.0)) + 0.3 * n3(vRest * 70.0)))); } ${MATTED}`,
   eye: `diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.98, 0.95, 0.92), 0.35); { float g = luma(diffuseColor.rgb), vivid = smoothstep(0.02, 0.16, max(diffuseColor.b, diffuseColor.g) - diffuseColor.r); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(g), diffuseColor.rgb, 0.52) * 0.62, vivid); } { vec3 c = diffuseColor.rgb; float warm = smoothstep(0.22, 0.50, (c.r - c.g) / max(0.01, c.r)) * smoothstep(0.62, 0.40, c.r); diffuseColor.rgb = mix(c, vec3(0.86, 0.52, 0.30) * c.r, 0.85 * warm); /* brown, not red */ }; { vec2 e = vec2((abs(vRest.x) - 0.031) / 0.0165, (vRest.y - 1.5455) / 0.0075); diffuseColor.rgb *= mix(0.42, 1.0, smoothstep(1.25, 0.35, length(e * vec2(1.0, 0.8)))) * mix(1.0, 0.6, smoothstep(0.25, 1.0, e.y)); }${EYE_LOOK}`, // the lids shade the white of the eye
   teeth: `{ vec3 c = diffuseColor.rgb; float white = smoothstep(0.62, 0.8, min(c.g, c.b) / max(0.01, c.r)), f = n3(vRest * 420.0);
@@ -423,9 +425,19 @@ void lightOnHair( const in IncidentLight L, const in vec3 P, const in vec3 N, co
 /** Fine bumps from a height function of the place on the body, only worked out close up. */
 const bumps = (h, size, far) => `if (vViewPosition.z < ${f(far)}) { vec3 q = vRest, qx = dFdx(q), qy = dFdy(q); float fade = (1.0 - smoothstep(${f(far * 0.45)}, ${f(far)}, vViewPosition.z)) * (1.0 - smoothstep(0.35, 0.9, length(fwidth(q)) * ${f(size)}));
   if (fade > 0.01) { float h0 = ${h('q')}, hx = ${h('(q + qx)')} - h0, hy = ${h('(q + qy)')} - h0; vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), a = cross(sy, normal), b = cross(normal, sx); float det = dot(sx, a); vec3 g = sign(det) * (hx * a + hy * b); normal = normalize(abs(det) * normal - fade * g); } }`;
-const PORES = bumps((q) => `(0.00016 * n3(${q} * 1500.0) + 0.00022 * n3(${q} * 620.0))`, 1100, 1.6);
-const FOLDS = bumps((q) => `(0.0042 * n3(${q} * vec3(17.0, 9.0, 17.0) + 3.0) + 0.0016 * n3(${q} * vec3(46.0, 22.0, 46.0)))`, 30, 14) + bumps((q) => `0.00022 * n3(${q} * vec3(900.0, 900.0, 900.0))`, 900, 1.8);
-const STRAND = `gStrand = normalize(vCover + vec3(0.0, 1e-5, 0.0)); { float k = luma(texture2D(map, vMapUv).rgb) / max(0.004, luma(uMeanA)); gShift = 0.16 * (k - 1.0); gGloss = clamp(k * k, 0.1, 2.0); }`;
+const PORES = bumps((q) => `(0.00024 * n3(${q} * 1500.0) + 0.00036 * n3(${q} * 620.0) + 0.0005 * n3(${q} * vec3(150.0, 230.0, 150.0)))`, 1100, 1.6);
+// How cloth hangs: long soft folds down the trunk and skirt, and tight ones across the limb where it bends, gathered at the waist, wrists and ankles.
+const DRAPE = `float fold(vec3 p) { float n = 2.0 * n3(p) - 1.0; n = max(0.0, 1.0 - 1.9 * n * n); return n * n; }
+float drape(vec3 p) {
+  vec3 q = vec3(abs(p.x), p.yz), s = p.x > 0.0 ? vec3(0.0) : vec3(5.3); float wob = n3(p * vec3(9.0, 7.0, 9.0) + 2.0), arm = smoothstep(0.9, 0.94, q.y) * smoothstep(0.150, 0.200, q.x - 0.10 * max(0.0, 1.25 - q.y)), leg = smoothstep(0.90, 0.84, q.y), h = 0.0;
+  if (arm > 0.0) { vec3 a = q - ${g3(EL)}; float t = dot(a, ${g3(D1)}), e = exp(-dot(a, a) / 0.0065), w = exp(-pow((dot(q - ${g3(WR)}, ${g3(D2)}) + 0.05) / 0.045, 2.0)); h += arm * (fold(vec3(t * 46.0 + 3.0 * wob, a.z * 14.0, a.x * 8.0) + s) * (0.0010 + 0.0034 * e + 0.0016 * w) + 0.0016 * n3(vec3(t * 9.0, a.z * 30.0, a.x * 30.0) + s)); }
+  if (leg > 0.0) { float k = exp(-pow((q.y - 0.47) / 0.075, 2.0)), a = exp(-pow((q.y - 0.14) / 0.07, 2.0)), c = smoothstep(0.72, 0.84, q.y); h += leg * (fold(vec3(p.x * 12.0, p.y * 34.0 + 3.5 * wob, p.z * 12.0) + s) * (0.0005 + 0.0026 * k + 0.0030 * a + 0.0016 * c) + 0.0022 * n3(vec3(p.x * 32.0, p.y * 5.0, p.z * 32.0) + s)); }
+  float body = (1.0 - arm) * (1.0 - leg); if (body > 0.0) { float b = exp(-pow((q.y - 0.99) / 0.05, 2.0)), u = smoothstep(0.07, 0.15, q.x) * smoothstep(1.12, 1.30, q.y); h += body * (0.0036 * fold(vec3(p.x * 15.0 + 2.2 * wob, p.y * 4.2 + p.x * 3.0, p.z * 15.0)) * (1.0 - 0.6 * u) + 0.0018 * b * fold(vec3(p.x * 10.0, p.y * 32.0 + 3.0 * wob, p.z * 10.0)) + 0.0024 * u * fold(vec3((q.x - q.y * 0.8) * 27.0, (q.x + q.y) * 6.0, p.z * 11.0) + s)); }
+  return h; }
+`;
+const WEAVE = (q) => `(0.00011 * (sin(${q}.x * 5200.0 + ${q}.z * 2600.0) * sin(${q}.y * 5200.0)) + 0.00013 * n3(${q} * 1300.0))`;
+const FOLDS = bumps((q) => `drape(${q})`, 40, 14) + bumps(WEAVE, 900, 1.5);
+const STRAND = `gStrand = normalize(vCover + vec3(0.0, 1e-5, 0.0)); { float k = luma(texture2D(map, vMapUv).rgb) / max(0.004, luma(uMeanA)); gShift = 0.16 * (k - 1.0) + 0.22 * (gLock - 0.5); gGloss = clamp(k * k, 0.1, 2.0) * (0.35 + 1.3 * gLock); }`;
 // Soft fibres catch the light at the edges of cloth and hair.
 const FUZZ = (k) => `reflectedLight.indirectDiffuse *= 1.0 + ${f(k)} * pow(1.0 - saturate(dot(geometryNormal, geometryViewDir)), 3.0);`;
 // Bystanders have nothing to find on them, so theirs leaves out marks, wounds, sweat and the finest detail.
@@ -433,7 +445,8 @@ const LITE = {
   skin: FRAG.skin.slice(0, FRAG.skin.indexOf('float face = ')) + 'diffuseColor.rgb = c; }',
   cloth: FRAG.cloth.slice(0, FRAG.cloth.indexOf('if (uWoundR')) + 'diffuseColor.rgb = c; }',
 };
-const LITE_FOLDS = bumps((q) => `0.0042 * n3(${q} * vec3(17.0, 9.0, 17.0) + 3.0)`, 30, 7);
+const PLAIN_FOLDS = bumps((q) => `0.0036 * n3(${q} * vec3(15.0, 7.0, 15.0) + 3.0)`, 30, 7);
+const LITE_FOLDS = bumps((q) => `drape(${q})`, 40, 9);
 let plain = false;
 /** On Low, pores, weave and small folds are left out for everyone made from now on. Findings are never left out. */
 export const setDetail = (quality) => { plain = quality === 'low'; };
@@ -449,10 +462,10 @@ function material(kind, { lite = false, ...params }, uniforms) {
     if (kind === 'skin' || kind === 'hair') fs = fs.replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\n{ float dull = ${kind === 'skin' ? '1.0 - 0.85 * gScalp * (1.0 - gWet)' : 'mix(0.35, 1.0, smoothstep(0.012, 0.14, luma(uHair)))'}; material.specularColor *= dull; material.specularColorBlended *= dull; }`);
     if (LIGHT[kind]) fs = fs.replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + LIGHT[kind]);
     if (kind === 'cloth' || kind === 'hair') fs = fs.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + FUZZ(kind === 'cloth' ? 0.7 : 0.4));
-    s.fragmentShader = FRAG_HEAD + fs
-      .replace('#include <color_fragment>', '#include <color_fragment>\n' + (!lite && (kind === 'skin' || kind === 'cloth') ? LOST_LOOK : '') + ((lite && LITE[kind]) || FRAG[kind]) + (!lite && kind === 'skin' ? PARTLY : ''))
+    s.fragmentShader = FRAG_HEAD + (kind === 'cloth' ? DRAPE : '') + fs
+      .replace('#include <color_fragment>', '#include <color_fragment>\n' + (!lite && (kind === 'skin' || kind === 'cloth') ? LOST_LOOK : '') + ((lite && LITE[kind]) || (simple && kind === 'hair' ? FRAG.hair.replace(LOCKS, '') : FRAG[kind])) + (!lite && kind === 'skin' ? PARTLY : ''))
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + (kind === 'skin' ? '{ vec3 o = vRest; float up = step(1.43, o.y) * smoothstep(0.09, 0.13, o.z); roughnessFactor -= up * (0.07 * exp(-pow(o.x / 0.03, 2.0)) + 0.17 * exp(-pow(pow(o.x / 0.025, 2.0) + pow((o.y - 1.4825) / 0.0092, 2.0), 1.6))); } roughnessFactor = mix(roughnessFactor + 0.12 * (n3(vRest * 500.0) - 0.5), mix(0.30, 0.05, smoothstep(0.62, 0.74, n3(vRest * 300.0))), uWet); if (uWoundR > 0.0 && distance(vRest, uWound) < uWoundR * 0.9) roughnessFactor = 0.22; { vec3 q = abs(vRest); if (q.x < 0.23 && ((vRest.y > 0.70 && vRest.y < 0.955) || (uBra > 0.5 && ((q.x < 0.17 && vRest.y > 1.105 && vRest.y < 1.262) || (q.x > 0.064 && q.x < 0.082 && vRest.y >= 1.262 && vRest.y < 1.40))))) roughnessFactor = 0.95; } roughnessFactor = mix(roughnessFactor, 0.07, gWet);' : kind === 'cloth' || kind === 'hair' ? 'roughnessFactor = mix(roughnessFactor, 0.38, gWet);' : ''))
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (lite && kind === 'skin' ? '' : (lite || simple) && kind === 'cloth' ? LITE_FOLDS : kind === 'skin' ? RAISED + (simple ? '' : PORES) : kind === 'cloth' ? FOLDS : kind === 'hair' ? STRAND : ''))
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (lite && kind === 'skin' ? '' : (lite || simple) && kind === 'cloth' ? (simple ? PLAIN_FOLDS : LITE_FOLDS) : kind === 'skin' ? RAISED + (simple ? '' : PORES) : kind === 'cloth' ? FOLDS : kind === 'hair' ? STRAND : ''))
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + (kind === 'skin' ? SKIN_SOFT : '') + (kind === 'skin' || kind === 'cloth' ? FRAG_GLOW : ''));
   };
   m.customProgramCacheKey = () => 'body-' + kind + (lite ? '-lite' : '') + (simple ? '-low' : '') + (params.defines?.TOP_LAYER ?? '');
@@ -588,7 +601,7 @@ export class Human {
         loose: () => { const g = fitted(l.hair, P, 0, kf, { warp: both(offScalp(l.hair, P), clearOfEyes(l.hair, P)) }); hairShade(g, P); return g; } });
     }
     this.coverage = coverage; this.skipHidden();
-    if (plain) { const m = (this.patch = new THREE.InstancedMesh(PATCH_GEO, PATCH_MAT, PATCH_AT.length)); m.setColorAt(0, new THREE.Color(0, 0, 0)); m.frustumCulled = false; m.renderOrder = 1; m.raycast = () => {}; }
+    { const m = (this.patch = new THREE.InstancedMesh(PATCH_GEO, PATCH_MAT, PATCH_AT.length)); m.setColorAt(0, new THREE.Color(0, 0, 0)); m.frustumCulled = false; m.renderOrder = 1; m.raycast = () => {}; Object.defineProperty(m, 'visible', { get: () => this.group.visible && (plain || this.pos.y < 0.06), set() {} }); /* gone as soon as they are, and nothing hangs in the air beside a stretcher */ }
     this.idle = {}; this.stance = null; this.life = /bystander|medic/.test(opt.person.role ?? '') ? { role: opt.person.role, still: 0, phase: rand() * 60, next: 0, look: 0, side: rand() < 0.5 ? 1 : -1, kind: Math.floor(rand() * STANCES.length) } : null; this.blinkAt = 1 + rand() * 4; this.gaze = [0, 0, 0];
     this.pos = V3(...(opt.pos ?? [0, 0, 0])); this.yaw = opt.yaw ?? 0; this.over = {}; this.vis = {}; this.timers = []; this.fl = null; this.ges = null; this.heights = new Map();
     Object.assign(this, { hasWound: false, breath: 0, press: 0, mouthOpen: 0, pupil: 0.4, woundR: 0, soak: 0, talk: 0, signs: { pale: 0, cyan: 0, wet: 0, flush: 0 } });
@@ -653,8 +666,8 @@ export class Human {
   moveNecklace(to) { return this.jewel?.move(to) ?? false; }
   /** Lay the dark patches under whatever is close to the ground. */
   patches() {
-    const m = this.patch, up = this.group.parent; if (!up) return; if (m.parent !== up) up.add(m); m.visible = this.group.visible; const v = V3(0, 0, 0), M = new THREE.Matrix4(), c = new THREE.Color();
-    PATCH_AT.forEach(([n, r], i) => { this.bone(n).getWorldPosition(v); const h = Math.max(0, v.y - this.pos.y - r * 0.5), s = r * 1.7 + h * 0.5; M.makeScale(s, 1, s).setPosition(v.x, this.pos.y + 0.006, v.z); m.setMatrixAt(i, M); c.setScalar(0.85 * Math.max(0, 1 - h / 0.7)); m.setColorAt(i, c); }); m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true;
+    const m = this.patch, up = this.group.parent; if (!up) return; if (m.parent !== up) up.add(m); const v = V3(0, 0, 0), M = new THREE.Matrix4(), c = new THREE.Color();
+    PATCH_AT.forEach(([n, r], i) => { this.bone(n).getWorldPosition(v); const h = Math.max(0, v.y - this.pos.y - r * 0.5), s = r * 1.7 + h * 0.5; M.makeScale(s, 1, s).setPosition(v.x, this.pos.y + 0.006, v.z); m.setMatrixAt(i, M); c.setScalar((plain ? 0.85 : 0.5) * Math.max(0, 1 - h / 0.7)); m.setColorAt(i, c); }); m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true;
   }
   /** Choose how much of a bystander to draw. tier: 0 in full, 1 lighter, 2 lightest. */
   setTier(t) { if (t === this.tier) return; this.tier = t; for (const x of this.tiers) { x.g.setIndex(x.at[t]); if (x.shown) x.g.setDrawRange(0, x.shown[t]); } for (const m of this.near_) m.visible = t < 1; }
@@ -747,7 +760,7 @@ export class Human {
     if (this.lite) { const d = EYE.distanceTo(this.pos), t = this.tier; this.setTier(d < (t === 0 ? 2.6 : 2.2) ? 0 : d < (t === 2 ? 7.5 : 8.5) ? 1 : 2); } else { const d = EYE.distanceTo(this.pos), t = this.tier; this.setTier(d < (t === 0 ? 4.6 : 4) ? 0 : d < (t === 2 ? 9.5 : 10.5) ? 1 : 2); } // a patient keeps every finding at any distance, and only the mesh gets simpler
     const mt = Math.max(this.mouthOpen, this.talk > 0 ? 0.16 + 0.16 * Math.sin(this.time * 13) + 0.08 * Math.sin(this.time * 29) : 0, this.fl ? 0.45 * this.fl.s : 0);
     u.uMouth.value += (mt - u.uMouth.value) * Math.min(1, dt * 12); this.teeth.visible = u.uMouth.value > 0.015 && !(this.person.age < 0.75) && !(this.tier === 2); u.uWince.value += ((this.fl ? 1.2 * Math.min(1, this.fl.s * 2) : Math.max(this.pain ?? 0, this.mindful?.wince ?? 0)) - u.uWince.value) * Math.min(1, dt * 9);
-    { const M = u.uMood.value, w = this.look_ ?? CALM_MOOD, n = Math.min(1, dt * 5); M.x += (w[0] - M.x) * n; M.y += (w[1] - M.y) * n; M.z += (w[2] - M.z) * n; M.w += (w[3] - M.w) * n; }
+    { const M = u.uMood.value, w = this.mood ?? CALM_MOOD, n = Math.min(1, dt * 5); M.x += (w[0] - M.x) * n; M.y += (w[1] - M.y) * n; M.z += (w[2] - M.z) * n; M.w += (w[3] - M.w) * n; }
     const pr = (v) => 0.018 + 0.052 * v; u.uPupil.value.set(pr(this.pupilL ?? this.pupil), pr(this.pupilR ?? this.pupil));
     const shut = Math.max(this.lidTarget, this.fl ? 0.8 : 0), awake = this.lidTarget === 0 && !this.fits && this.time > (this.nap ?? 0); if (shut > 0.5) this.nap = this.time + 15; if (this.time > this.blinkAt + 0.14) this.blinkAt = this.time + 1.8 + rand() * 4.4; const blink = shut < 0.5 && this.time > this.blinkAt ? 1 : shut;
     this.lids += (blink - this.lids) * Math.min(1, dt * 22); u.uShut.value = this.lids * 1.04;
@@ -913,7 +926,7 @@ export class Human {
   layers(r) { return this.bare(r) && !(this.minor && torso(r)) ? [this.skin] : [this.skin, ...this.cloth.filter((c) => c.visible)]; }
   put(key, m) { this.remove(key); return (this.vis[key] = m); }
   remove(key) { for (const m of [this.vis[key]].flat()) if (m) { m.geometry.dispose(); [m.material].flat().forEach((x) => { if (m === this.plate) x.map?.dispose(); x.dispose(); }); m.removeFromParent(); } delete this.vis[key]; }
-  dispose() { for (const k of Object.keys(this.vis)) this.remove(k); this.group.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); if (o.material !== PROXY_MAT && o.material !== SHADE_MAT) o.material.dispose(); } }); this.skeleton.dispose(); if (this.patch) { this.patch.removeFromParent(); this.patch.dispose(); } this.skinMat.map.dispose(); this.headwear?.dispose(); this.group.removeFromParent(); }
+  dispose() { this.motion?.load?.dispose(); for (const k of Object.keys(this.vis)) this.remove(k); this.group.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); if (o.material !== PROXY_MAT && o.material !== SHADE_MAT) o.material.dispose(); } }); this.skeleton.dispose(); if (this.patch) { this.patch.removeFromParent(); this.patch.dispose(); } this.skinMat.map.dispose(); this.headwear?.dispose(); this.group.removeFromParent(); }
   addPad(key, pt, { radius = 0.05, layer = 1, color = '#f5f2ea' } = {}) {
     const c = pt.rest; this.put(key, this.shell(this.layers(pt.region), (p, n, reg) => sameBit(reg, pt.region) && Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]) < radius + 0.03, 0.003 + layer * 0.0035, { pad: [...c, radius], color }));
   }
@@ -1004,7 +1017,7 @@ export class Human {
   }
 }
 const holder = (model) => { const h = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial()); h.frustumCulled = false; if (model) h.add(model); return h; }; // an empty mesh, so it's removed like everything else
-// On Low there are no shadow maps, so soft dark patches on the ground keep people from seeming to float.
+// Soft dark patches on the ground keep people from seeming to float. On Low they stand in for shadows; elsewhere they are fainter, for the light of the sky or a ceiling that a body keeps off the floor.
 const PATCH_AT = [['foot_l', 0.13], ['foot_r', 0.13], ['calf_l', 0.13], ['calf_r', 0.13], ['pelvis', 0.27], ['spine_03', 0.27], ['head', 0.15], ['hand_l', 0.09], ['hand_r', 0.09]];
 const PATCH_GEO = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), PATCH_MAT = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, vertexShader: 'varying vec3 v; void main() { v = vec3(position.xz, instanceColor.r); gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }', fragmentShader: 'varying vec3 v; void main() { float k = max(0.0, 1.0 - length(v.xy)); gl_FragColor = vec4(0.0, 0.0, 0.0, k * k * (3.0 - 2.0 * k) * v.z); }' });
 const SHADE_MAT = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });

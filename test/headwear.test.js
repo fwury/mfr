@@ -67,3 +67,12 @@ test('hands hang clear of a coat, where they can be examined', async () => {
     assert.ok(all > 40 && out / all > 0.97, `${sex} ${role} ${id}: ${out} of ${all}`); h.dispose();
   }
 });
+test('people who stand together are never dressed alike, whatever the weather', async () => {
+  const { alike, seenOf, setScene, nextPerson } = await import('../src/people.js');
+  for (const s of [{}, { place: 'site' }, { cold: true, weather: 'snow' }, { weather: 'rain' }, { season: 'autumn' }, { place: 'pool', swim: true }, { weather: 'indoor' }]) {
+    let top = 0, legs = 0, n = 0; for (let k = 0; k < 40; k++) { const g = Array.from({ length: 6 }, () => makePerson({ role: 'bystander', setting: s })); g.forEach((a, i) => g.slice(0, i).forEach((b) => { const d = alike(a.look, b.look); n++; top += d >= 3; legs += d >= 2; })); }
+    assert.equal(top, 0, JSON.stringify(s)); assert.ok(legs / n < 0.12, `${JSON.stringify(s)}: ${legs} of ${n}`);
+  }
+  for (const s of [{ place: 'fair' }, { cold: true, weather: 'snow' }]) { await setScene(s); const g = Array.from({ length: 7 }, () => nextPerson('bystander')); assert.equal(new Set(g.map((p) => p.look)).size, 7); g.forEach((a, i) => { new Human({ person: a }).dispose(); g.slice(0, i).forEach((b) => assert.ok(alike(a.look, b.look) < 3, `${a.short} and ${b.short}`)); }); assert.ok(seenOf(g[0].look).length); }
+  assert.ok(nextPerson('patient') !== nextPerson('patient')); assert.ok(nextPerson('medic') && nextPerson('medic') && nextPerson('medic'));
+});

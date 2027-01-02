@@ -22,6 +22,8 @@ The rules every graphics change has to keep, and what the user has asked for. Th
 ## Clothes for the day
 `await setScene({ place, season, cold, weather, swim })` in `src/people.js` sets what everyone made afterwards dresses for, and gets new people ready. Call it before `nextPerson` or `makePerson` for a call.
 
+**Nobody nearby is dressed alike.** `makePerson` remembers the last dozen people and keeps away from their garments and colours; what still clashes is dyed. `nextPerson` never returns the same person twice: when nobody is left ready it puts a new one together from what is loaded. `alike(lookA, lookB)` says how similar two outfits are (3 or more means the same top in the same colour). For the crowd in the distance use `await crowdOf(setting, 12)`, which dresses twelve different people for the place and weather.
+
 Patients never wear hats, scarves, gloves, head coverings or tall boots, and their coats have a low collar. The game treats the head, neck and hands as always in view, and a rolled trouser leg as showing the shin. To put these on patients, the game first needs a way to take them off.
 
 After changing any mesh in `assets/people/`, run `node tools/light-bodies.mjs`, and `python3 tools/people-credits.py` for the CC BY list.
@@ -149,7 +151,7 @@ Nothing is played back from a recording: each frame it is worked out from where 
 The modelled face scowls. `shape()` lets the brows and lids go for everyone, so a resting face is calm; the mouth is left alone, because changing it made it crooked and that would look like a droop. `test/patientlife.test.js` checks that both sides are level. On top of that:
 
 - `h.pain`, 0 to 1, draws the brows down, narrows the eyes and stretches the mouth.
-- `h.look_ = [inner brows up, mouth corners up, whole brow up, lips drawn back]`, or `null` for calm. Bystanders and helpers get theirs from what they are doing (`FACES` in `src/motion.js`). Leave it alone on patients: fear or a smile would say something about them.
+- `h.mood = [inner brows up, mouth corners up, whole brow up, lips drawn back]`, or `null` for calm. Bystanders and helpers get theirs from what they are doing (`FACES` in `src/motion.js`). Leave it alone on patients: fear or a smile would say something about them.
 - Fair hair is paler and softer, and bright eyes are less vivid. No skin colour was changed.
 
 ## How an awake patient moves (`src/patientlife.js`)
@@ -160,3 +162,27 @@ The modelled face scowls. `shape()` lets the brows and lids go for everyone, so 
 - `still: true` when the head is held, collared or strapped: only the eyes move.
 - `pain` 0 to 1: comes in waves, on the face and as a tightening of the body. `restless` 0 to 1: how much they shift about (follows pain if left out). `keep: ['legL', 'legR']`: legs that must not move, such as a splinted or broken one.
 - `sore`: a place on the chart, with `hand: 'L' | 'R'`, the arm they use to hold it. Use `null` for the hand when neither arm can (weak, injured, strapped) or when you need the place free to examine or treat.
+
+## Small shadows, cloth, skin and hair
+
+- **Small shadows** (`AO_F` in `src/render.js`): the shadow map is too coarse for a chin on a collar or a hand on a chest, so the contact shading pass also takes a short walk towards the light. `grade.contact` sets the strength (0.85); the third number of `ao` in a preset is how many steps. Low has none.
+- **On the ground** everyone has soft dark patches under them (`patches()`), fainter where there are real shadows, and none for someone raised on a stretcher.
+- **Cloth** (`DRAPE` in `src/body.js`): long soft folds down the trunk, tight ones at elbows, knees, waist and ankles, and a weave close up. Low keeps one simple bump.
+- **Skin** has finer pores and small variation in light and dark. It never changes hue, so nothing looks like a finding. Compare pale, blue, flushed and sweaty against healthy on light, medium and dark skin after any change here.
+- **Hair** breaks up into single strands close up (`LOCKS`), left out on Low.
+
+## The first aid post (`src/post.js`) and what's carried from it (`src/carried.js`)
+
+Every MFR call starts at one. Places that call `parts.firstAid(b)` get the walk-in tent; anywhere else `world.js` puts up a small station near the place's `post`, with its back to a wall if it can (steel shelves indoors, a covered table outdoors). All 65 places find room.
+
+- `world.start` faces it, `world.packs` is where to stand in front of the equipment, and `world.slots = { bag, oxygen, aed, board, ked, chair }` gives `{ x, y, z, yaw, tilt?, roll? }` for each, in the same coordinates as `packs`, `y` absolute, turned in the order YXZ. Put `stairChair(true)` (folded) in the `chair` slot and `kedFlat()` in the `ked` slot. The rack, shelf or stand is built; the item isn't.
+- `slots` is missing only if nothing fits. Then `packs` is a spot on bare ground, as before.
+- After dark outdoors the post has its own lamp.
+- `h.carry = [ids]` or `null` shows somebody bringing things: the board under the left arm, the KED in its case on the back, the rest in the hands and then over the shoulder. Hands go back to work as soon as `h.act` is set.
+- It is a plain white cross on green. No organisation's name or mark.
+
+## Rain and light after dark (`src/weather.js`)
+
+- **Rain** falls in drops of different size, speed and slant, with slow gusts, and splashes up from flat ground near you (not on Low). Everything that lies open to it is darker and shinier (`soak`), besides the puddles. Reduced motion still thins it out.
+- **Pools of light** (`findLamps`, `pools`): after a place is built, small bright things 2.2 to 9 m up are taken for lamps, and the ground under each is brightened, with a soft halo round the lamp. Places need to do nothing, as long as the lamp is drawn bright (`b.glow`, or a `glow` part). Lamps that hang close together are weaker each. People aren't lit by this, so skin reads the same as before.
+- Stove fires use the same flames as `blaze()`.
