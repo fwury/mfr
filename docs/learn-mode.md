@@ -16,7 +16,7 @@ Lessons in the Learn tab, one for each topic, each with a Standard First Aid and
 
 - The user's own rules (`docs/scope.md`), then the Ontario documents (ASA protocol 2019, naloxone directive 2017, oxygen protocol 2019, AED procedure 2026), the MFR Services Administration Manual, and the St. John Ambulance *First Aid Reference Guide* (2025). The first one that covers something wins.
 - Lessons are in our own short wording and name the source on every screen. They are practice only, not made or approved by St. John Ambulance.
-- Where no source covers something a call needs, the page says so. Croup and poison ivy have no lesson, only practice calls. Diving sickness has one at MFR only, from the oxygen protocol.
+- Where no source covers something a call needs, the page says so. Diving sickness has a lesson at MFR only, from the oxygen protocol.
 
 ## Pictures
 
@@ -45,7 +45,6 @@ They come from the guide only. Two things stay wherever they're shown:
 | Cardiac arrest, CPR and the AED | Cardiac arrest, Electrical injury with cardiac arrest, Struck by lightning, heart stopped, Cardiac arrest in an infant | 5 | 108–124 |
 | Asthma and lung disease | Asthma attack, Flare-up of lung disease | 2 | 72–81 |
 | Severe allergic reactions | Anaphylaxis, Mild allergic reaction | 2 | 76–78 |
-| Croup | Croup | practice only | not in the guide |
 | Choking | Choking, Choking infant | 3 | 82–93 |
 | Stroke and TIA | Stroke, Mini-stroke (TIA) | 2 | 104–106 |
 | Seizures | After a seizure, Seizure that won’t stop, Seizure without shaking, Epilepsy, with a seizure coming on, Staring spell, Seizure with a fever | 2 | 250–253 |
@@ -82,7 +81,6 @@ They come from the guide only. Two things stay wherever they're shown:
 | Poisons on or under the skin | Poison absorbed through the skin, Injected with animal medicine by accident | 1 | 286–287 |
 | Insect stings, ticks and leeches | Bee sting, Stung many times by wasps, Tick, Leech | 1 | 276–278 |
 | Snake bites | Rattlesnake bite | 1 | 275 |
-| Poison ivy | Poison ivy | practice only | not in the guide |
 | Panic attacks and fast breathing | Panic attack, Hyperventilation | 1 | 244 |
 | Pregnancy, childbirth and miscarriage | Miscarriage, with heavy bleeding, Bleeding late in pregnancy, Seizure late in pregnancy, Early labour, Childbirth | 3 | 298–308 (partly covered) |
 | Mental health emergencies | Emotional distress, Occupational stress injury, Thoughts of suicide, Sudden confusion and fear | 2 | 232–246 |

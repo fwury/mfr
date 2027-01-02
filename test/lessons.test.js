@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { KINDS } from '../src/caselog.js';
 import { ITEM_NAME } from '../src/data.js';
-import { TOPICS, NO_LESSON } from '../src/lessons/topics.js';
+import { TOPICS } from '../src/lessons/topics.js';
 
 // ONLY=a file checks that one alone, while it's being written.
 const files = process.env.ONLY ? [process.env.ONLY] : fs.readdirSync(new URL('../src/lessons/', import.meta.url)).filter((f) => !/^(write|topics|index)\.js$/.test(f));
@@ -14,7 +14,7 @@ const SRC = (s) => (typeof s === 'number' ? s >= 9 && s <= 374 : /^(asa|naloxone
 test('every kind of call is in exactly one topic', () => {
   const all = KINDS.flatMap((g) => g.list), got = TOPICS.flatMap((t) => t.calls); assert.deepEqual([...got].sort(), [...all].sort());
   for (const id of Object.keys(LESSONS)) assert.ok(TOPICS.some((t) => t.id === id), id);
-  if (!process.env.ONLY) for (const t of TOPICS) assert.ok(LESSONS[t.id] || NO_LESSON.includes(t.id), `no lesson: ${t.id}`);
+  if (!process.env.ONLY) for (const t of TOPICS) assert.ok(LESSONS[t.id], `no lesson: ${t.id}`);
 });
 for (const [id, parts] of Object.entries(LESSONS)) for (const level of LEVELS) test(`${id}, ${level}`, () => {
   const mine = at(parts, level); if (!mine.length) { assert.equal(id, 'bends'); return; } assert.equal(new Set(mine.map((x) => x.id)).size, mine.length, 'part ids');

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as L from '../src/learn.js';
-import { TOPICS, NO_LESSON } from '../src/lessons/topics.js';
+import { TOPICS } from '../src/lessons/topics.js';
 import { MASTER, count, enter, kindsOf } from '../src/caselog.js';
 import { roll } from '../src/situations.js';
 
@@ -35,7 +35,7 @@ test('every page and every quiz of every lesson draws at both levels, all the wa
       at = { topic: t.id, level, v: 'part', i, c: 0 }; for (let c = 0; c < p.cards.length; c++) { assert.equal(at.c, c); draw().enter(); } assert.equal(at.v, 'quiz');
       draw(); p.quiz.forEach((q) => { at.quiz.sel = q.order ? q.o.map((_, k) => k) : [...q.a]; draw().enter(); assert.ok(at.quiz.shown, `${t.id} ${p.id}`); draw().enter(); }); assert.equal(L.best(st, t.id, level, p.id), p.quiz.length, `${t.id} ${level} ${p.id}`); draw();
     });
-    if (parts.length) assert.ok(L.learned(st, t.id, level)); else assert.ok(NO_LESSON.includes(t.id) || level === 'sfa', t.id);
+    if (parts.length) assert.ok(L.learned(st, t.id, level)); else assert.ok(level === 'sfa', t.id);
     at = { topic: t.id, level, v: 'practice', i: 0, c: 0 }; const v = draw(); if (L.callsOf(t.id, level).length) { v.enter(); assert.equal(played, L.nextUp({}, t.id, level)); }
   }
 });

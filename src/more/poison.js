@@ -47,10 +47,4 @@ export const POISON = {
     plan: (r, h) => [...h.maybe(r, 0.4, h.ev('vomit', h.between(r, 80, 300))), ...h.maybe(r, 0.2, h.ev('worse', h.between(r, 200, 420)))],
     see: (v) => { v.eyeMarks = { L: { red: 0.7 }, R: { red: 0.7 } }; },
   },
-  ivy: {
-    c: ['Poison ivy', 'nature', [[1, 'A', 'sit floorSit stand']], { warm: true, w: 1, skin: [LR('forearm', 'shin'), null], symptom: 'It’s so itchy. It’s driving me mad.', pain: 'It’s more itchy than sore.', score: 'Two.', story: 'I pulled some weeds the other day. This came up last night.', saw: 'They’ve been scratching like crazy.' }],
-    d: ['A poison ivy rash, in a streak where the plant brushed past. Washing gets the oil off skin and clothes before it spreads.', 'poison', false, 'flush advise', { local: true }], minor: true,
-    see: (v, h) => { const p = h.skin.rest, leg = p[1] < 0.6; v.marks.unshift({ kind: 'ivy', at: p, to: leg ? [p[0], p[1] - 0.09, p[2] + 0.004] : [p[0] + Math.sign(p[0]) * 0.035, p[1] - 0.045, p[2] + 0.045], r: h.size('ivy'), k: 1 }); },
-    pain: ['No, it came up overnight.', 'Scratching makes it worse. Cold helps.', 'It itches like mad.', 'It’s spreading in a line.', 'Since last night.'],
-  },
 };
