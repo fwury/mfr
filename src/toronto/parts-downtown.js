@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { parts as P } from '../kit.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { art, foliage, metres } from '../park.js';
+import { LETTERS } from './signs.js';
 
 const V3 = THREE.Vector3, PI = Math.PI, UP = new V3(0, 1, 0);
 
@@ -36,7 +37,7 @@ const atlas = (name, size, scale) => { const k = `${name}:${scale}`; if (!atlase
 let sheetsFor = null;
 export function freshSheets(id) { if (id === sheetsFor) return; sheetsFor = id; for (const a of atlases.values()) { a.cells.clear(); a.rows = []; a.y = 0; a.g.clearRect(0, 0, a.n, a.n); a.t.needsUpdate = true; } }
 const once = new Map(), canvas = (key, w, h, draw, repeat = true, color = true) => { if (once.has(key)) return once.get(key); const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.anisotropy = 8; if (color) t.colorSpace = THREE.SRGBColorSpace; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; once.set(key, t); return t; };
-export const FONTS = { sans: 'Archivo, "Helvetica Neue", Arial, sans-serif', heavy: '"Arial Black", Archivo, Impact, sans-serif', serif: 'Georgia, "Times New Roman", serif', type: '"Courier New", monospace', slab: 'Rockwell, "Roboto Slab", Georgia, serif', narrow: 'Impact, "Arial Narrow", Archivo, sans-serif' };
+export const FONTS = { ...LETTERS, sans: 'Archivo, "Helvetica Neue", Arial, sans-serif', heavy: '"Arial Black", Archivo, Impact, sans-serif', serif: 'Georgia, "Times New Roman", serif', type: '"Courier New", monospace', slab: 'Rockwell, "Roboto Slab", Georgia, serif', narrow: 'Impact, "Arial Narrow", Archivo, sans-serif' };
 /** Text that shrinks to fit. */
 export function fit(g, t, x, y, w, size, font = 'sans', o = {}) { g.font = `${o.style ?? ''} ${o.weight ?? 700} ${size}px ${FONTS[font]}`; if (o.space) g.letterSpacing = `${o.space * size}px`; const m = g.measureText(t).width; if (m > w) { size *= w / m; g.font = `${o.style ?? ''} ${o.weight ?? 700} ${size}px ${FONTS[font]}`; if (o.space) g.letterSpacing = `${o.space * size}px`; } g.textAlign = o.align ?? 'center'; g.textBaseline = 'middle'; g.fillText(t, x, y); g.letterSpacing = '0px'; return size; }
 const grime = (g, w, h, k = 0.12, s = 5) => { const r = dice(s); for (let i = 0; i < (w * h) / 900; i++) { g.fillStyle = `rgba(${r() < 0.7 ? '20,16,10' : '255,250,240'},${r() * k})`; g.fillRect(r() * w, r() * h, 1 + r() * 3, 1 + r() * 9); } };
@@ -58,7 +59,7 @@ const blobTex = () => canvas('blob', 64, 64, (g, n) => { const r = g.createRadia
 export class Dress {
   constructor(b, v, { quality = 'high' } = {}) {
     const q = b.quality ?? quality; this.lod = { low: 0, medium: 1, high: 2, ultra: 3 }[q] ?? 2; Object.assign(this, { b, v, low: b.low || q === 'low', parts: new Map(), sets: new Map(), zone: '', night: v.time === 'night', dusk: v.time === 'evening', wet: v.weather === 'rain' });
-    const k = this.low ? 0.5 : 1; this.signs = atlas('signs', 2048, k); this.shops = atlas('shops', 2048, k); this.art = atlas('art', 2048, k);
+    const k = this.low ? 0.5 : 1; this.signs = atlas('signs', 2048, k); this.shops = atlas('shops', 2048, k); this.art = atlas('art', 2048, k); this.names = atlas('names', 2048, k);
   }
   /** Skip clutter on slower machines: 1 = medium and up, 2 = high and up. */
   at(l) { return this.lod >= l; }
@@ -73,6 +74,9 @@ export class Dress {
     if (PLAIN[k]) return new THREE.MeshStandardMaterial({ vertexColors: true, ...PLAIN[k] });
     if (k === 'glow') return new THREE.MeshBasicMaterial({ vertexColors: true });
     if (k === 'signs') return new THREE.MeshStandardMaterial({ map: this.signs.t, vertexColors: true, roughness: 0.55, alphaTest: 0.5, side: THREE.DoubleSide, ...(glow && { emissive: '#ffffff', emissiveMap: this.signs.t, emissiveIntensity: glow * 0.32 }) });
+    if (k === 'names') return new THREE.MeshStandardMaterial({ map: this.names.t, vertexColors: true, roughness: 0.5, alphaTest: 0.4, ...(glow && { emissive: '#ffffff', emissiveMap: this.names.t, emissiveIntensity: glow * 0.3 }) });
+    if (k === 'nameslit') return new THREE.MeshStandardMaterial({ map: this.names.t, vertexColors: true, roughness: 0.3, alphaTest: 0.4, emissive: '#ffffff', emissiveMap: this.names.t, emissiveIntensity: glow ? glow * 0.95 : 0.16 });
+    if (k === 'neon') return new THREE.MeshBasicMaterial({ map: this.names.t, vertexColors: true, alphaTest: 0.35 });
     if (k === 'shops') return new THREE.MeshStandardMaterial({ map: this.shops.t, vertexColors: true, roughness: 0.09, metalness: 0.12, ...(glow ? { emissive: '#ffffff', emissiveMap: this.shops.t, emissiveIntensity: glow * 1.1 } : { emissive: '#ffffff', emissiveMap: this.shops.t, emissiveIntensity: 0.12 }) });
     if (k === 'art') return new THREE.MeshStandardMaterial({ map: this.art.t, vertexColors: true, roughness: 0.8 });
     if (k.startsWith('win:')) return new THREE.MeshStandardMaterial({ map: windowsTex(k.slice(4), 0), vertexColors: true, roughness: k === 'win:glass' ? 0.18 : 0.6, metalness: k === 'win:glass' ? 0.5 : 0.1, ...(glow && { emissive: '#ffffff', emissiveMap: windowsTex(k.slice(4), 1), emissiveIntensity: glow * 0.9 }) });
