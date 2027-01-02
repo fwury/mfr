@@ -1,5 +1,5 @@
 // Loading screen tips: what they say, which one comes next, and the card that shows them. Facts and trivia, approved one by one by the user (January 2027).
-//   const tips = createTips(); const card = tipCard(el, tips); card.start({ level }); card.avoid(sit); card.rest(); card.stop();
+//   const tips = createTips(); const card = tipCard(el, tips); card.start({ level }); card.avoid(sit); card.stop();
 // src: a number is a page of the SJA First Aid Reference Guide, 'scope' is docs/scope.md, anything else is the page the trivia was looked up on. about: the lessons it touches, so it stays away while such a call is loading.
 import { TOPICS } from './lessons/topics.js';
 import { kindsOf } from './caselog.js';
@@ -39,7 +39,7 @@ export const TIPS = [
   T(27, 'Winnipeg had North America’s first emergency number, in 1959. It was 999.', 'https://legacy.winnipeg.ca/clerks/archives/pathways/StaffFavouritesPart6.stm'),
   T(28, 'Insulin was discovered in Toronto. The patent was sold to the university for $1.', 'https://fisherdigitus.library.utoronto.ca/document/7143', 'sugar'),
   T(29, 'The first electronic pacemaker was developed in Toronto in 1950, with an engineer’s help.', 'https://www.thecanadianencyclopedia.ca/en/article/cardiac-pacemaker', 'mi arrest'),
-  T(30, 'Can’t open the pill bottle? Blame Windsor, Ontario, where a doctor pushed for child-resistant caps.', 'https://thecanadianencyclopedia.ca/en/article/canadian-medical-discoveries-and-innovations', 'swallowed'),
+  T(30, 'Can’t open the pill bottle? Blame Windsor, Ontario, where a doctor pushed for child-resistant caps.', 'https://cdnmedhall.ca/laureates/henribreault', 'swallowed'),
   T(31, 'Canadian doctor Norman Bethune took blood transfusions to the front line, by truck, in 1936.', 'https://thecanadianencyclopedia.ca/en/article/innovations-in-battlefield-transfusions', 'bleed'),
   T(32, 'Inuit snow goggles go back centuries: a strip of ivory, bone or wood with thin slits. They prevent sunburned eyes.', 'https://parks.canada.ca/culture/cseh-twih/202424', 'eyes'),
   T(33, 'St. John Ambulance has taught first aid in Canada since 1883, starting in Quebec City.', 'https://en.wikipedia.org/wiki/St._John_Ambulance_Canada'),
@@ -51,12 +51,12 @@ export const TIPS = [
   // The body
   T(39, 'Your heart beats about 100,000 times a day. It has never once asked for a break.', 'https://health.clevelandclinic.org/facts-about-the-heart', 'mi arrest'),
   T(40, 'Babies are born with around 270 to 300 bones. Adults have 206. They fuse; nobody loses any.', 'https://www.ucdavis.edu/research/labs-to-lives/blog/childrens-community-health/bone-basics', 'arm leg'),
-  T(41, 'Your femur can hold up to 30 times your body weight. Breaking one takes serious force.', ['https://www.healthline.com/health/fun-facts-about-the-skeletal-system', 210], 'leg'),
+  T(41, 'Your femur can hold up to 30 times your body weight. Breaking one takes serious force.', ['https://my.clevelandclinic.org/health/body/22503-femur', 210], 'leg'),
   T(42, 'The smallest bone in your body is the stapes, in the middle ear. It’s about 3 mm long.', 'https://www.mentalfloss.com/science/body/smallest-bone-human-body'),
   T(43, 'One bone touches no other bone: the hyoid, in your throat.', 'https://www.healthline.com/health/fun-facts-about-the-skeletal-system'),
   T(44, 'Tooth enamel is the hardest substance in the human body. It still loses to a hockey puck.', 'https://www.healthline.com/health/hardest-substance-in-the-human-body', 'nose face'),
   T(45, 'Your own palm is about 1% of your skin. Handy for sizing up a burn.', 188, 'burns chemBurn'),
-  T(46, 'Fingernails grow about 3.5 mm a month. So that bruised nail will be with you for a while.', 'https://www.mentalfloss.com/science/body/facts-about-the-human-body', 'minor'),
+  T(46, 'Fingernails grow about 3.5 mm a month. So that bruised nail will be with you for a while.', 'https://pubmed.ncbi.nlm.nih.gov/19744178/', 'minor'),
   T(47, 'Did reading the word “yawn” make you yawn? Scientists still can’t fully agree on why it spreads.', 'https://www.livescience.com/32512-why-is-yawning-contagious.html'),
   T(48, 'An Iowa farmer hiccuped for 68 years. It started while he was weighing a hog.', 'https://guinnessworldrecords.com/world-records/67619-longest-attack-of-hiccups'),
   T(49, 'Scalp wounds bleed hard, even small ones. Check for a skull fracture underneath before you press.', [174, 222], 'minor head bleed'),
@@ -77,9 +77,8 @@ export const TIPS = [
   T(71, 'A dog in Oregon survived 17 minutes of CPR. Her name was Nelly. Good girl.', 'https://www.dvm360.com/view/a-dog-survives-17-minutes-of-cpr-after-taking-lethal-doses-of-human-medications', 'arrest'),
   // Myths
   T(76, 'Butter goes on toast. Burns get cool water.', 189, 'burns'),
-  T(77, 'Butter on burns has a real history: a famous German surgeon recommended it in the 1800s. Even experts have bad days.', 'https://blog.cheapism.com/dangerous-first-aid-myths-17146', 'burns'),
   T(78, 'Head back for a nosebleed? That only sends the blood to your stomach, and it comes back up. Lean forward.', 173, 'nose face'),
-  T(79, 'Nobody swallows their tongue in a seizure. Keep spoons, wallets and fingers out of their mouth.', 252, 'seizure fever'),
+  T(79, 'Nobody swallows their tongue in a seizure. Keep spoons, wallets and fingers out of their mouth.', [252, 'https://pubmed.ncbi.nlm.nih.gov/33080482/'], 'seizure fever'),
   T(80, 'Breathing into a paper bag belongs in old movies. It can make things worse.', 245, 'panic'),
   T(81, 'You can’t suck out snake venom. Put the cowboy hat down.', 275, 'snake'),
   T(82, 'Peeing on a jellyfish sting doesn’t help. It was never going to be your best moment anyway.', 'https://www.webmd.com/a-to-z-guides/features/first-aid-myths-ignore-summer-cures', 'stings'),
@@ -124,17 +123,15 @@ export const stay = (t) => 5000 + t.text.length * 45;
 
 /** Puts one tip at a time into el, with a button (and N) for the next. kbd: false on a touch screen. */
 export function tipCard(el, tips, { kbd = () => true } = {}) {
-  let o = {}, now = null, timer = 0, on = false, going = false;
-  const say = el.querySelector('p'), btn = el.querySelector('button'), later = () => { clearTimeout(timer); if (on && going) timer = setTimeout(() => (document.hidden || el.matches(':hover') ? later() : draw()), stay(now)); };
+  let o = {}, now = null, timer = 0, on = false;
+  const say = el.querySelector('p'), btn = el.querySelector('button'), later = () => { clearTimeout(timer); if (on) timer = setTimeout(() => (document.hidden || el.matches(':hover') ? later() : draw()), stay(now)); };
   const draw = (asked) => { now = tips.next(o); el.setAttribute('aria-live', asked ? 'polite' : 'off'); say.innerHTML = now.text; say.classList.remove('in'); void say.offsetWidth; say.classList.add('in'); later(); };
   btn.onclick = (e) => { e.stopPropagation(); if (on) draw(true); };
   return {
     get on() { return on; }, next: () => on && draw(true),
-    start({ level, avoid = new Set() } = {}) { o = { level, avoid }; on = going = true; el.hidden = false; btn.querySelector('kbd').hidden = !kbd(); draw(); },
+    start({ level, avoid = new Set() } = {}) { o = { level, avoid }; on = true; el.hidden = false; btn.querySelector('kbd').hidden = !kbd(); draw(); },
     /** The call is known: nothing about it from here on. */
     avoid(sit) { if (!on) return; o.avoid = topicsOf(sit); if (now.about.some((a) => o.avoid.has(a))) draw(); },
-    /** Loaded. What's there stays, so it can be read to the end. */
-    rest() { going = false; clearTimeout(timer); },
-    stop() { on = going = false; clearTimeout(timer); el.hidden = true; },
+    stop() { on = false; clearTimeout(timer); el.hidden = true; },
   };
 }
