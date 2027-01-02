@@ -22,9 +22,10 @@ export function thick([x, y, z]) {
 }
 /** The hair at a place on the head: how long it is, and which way it lies, before it is laid along the scalp. */
 export function grow(cut, [x, y, z]) {
-  const c = CUTS[cut], a = Math.abs(x), line = 1.462 + 0.155 * ease(-0.02, 0.095, z) - 0.034 * ease(0.042, 0.072, a) * ease(-0.035, 0.015, z), up = ease(...c.fade, y), len = (c.side + (c.top - c.side) * up) * (0.12 + 0.88 * ease(0.004, 0.046, y - line)); let way = c.way;
+  const c = CUTS[cut], a = Math.abs(x), line = 1.462 + 0.155 * ease(-0.02, 0.095, z) - 0.034 * ease(0.042, 0.072, a) * ease(-0.035, 0.015, z), up = ease(...c.fade, y), len = (c.side + (c.top - c.side) * up) * (0.10 + 0.90 * ease(0.004, 0.046 + 0.034 * ease(0.03, 0.08, z), y - line)); let way = c.way;
   if (c.part != null) way = x > c.part ? [0.5, -0.8, 0.2] : [-c.way[0], c.way[1], c.way[2]]; // combed away from the parting
-  const fall = [x * 6, -0.9, (z - 0.02) * 4 - 0.35]; return { len, way: way.map((v, j) => v * up + fall[j] * (1 - up)), lean: c.lean * (0.45 + 0.55 * up) + 0.5 * (1 - up) * (c.curl ? 0.2 : 1) };
+  const fall = [x * 6, -0.9, (z - 0.02) * 4 - 0.35]; if (c.way[2] > 0 && !c.curl) way = way.map((v, j) => (j === 2 ? v * (1 - 0.55 * ease(0.05, 0.10, z)) : j === 0 ? v + Math.sign(x || 1) * 0.5 * ease(0.06, 0.1, z) : v)); // the front doesn't jut out like the peak of a cap
+  return { len, way: way.map((v, j) => v * up + fall[j] * (1 - up)), lean: c.lean * (0.45 + 0.55 * up) + 0.5 * (1 - up) * (c.curl ? 0.2 : 1) };
 }
 /** How thick a beard stands at a place on the face. The lips stay clear. */
 export function bearded(kind, [x, y, z]) {
