@@ -1,6 +1,10 @@
 // Shared by the downtown Toronto places: photographed materials, painted signs and windows, trees, street furniture, towers on the skyline.
 // Everything still is merged by material (class Dress) and repeats are instanced, so a whole street draws in a few dozen calls.
 import * as THREE from 'three';
+import { loadSurfaces, surface, worn, has } from '../surfaces.js';
+import { loadProps } from '../props.js';
+import { loadPlants, plantsReady, plantTrees } from '../plants.js';
+import { loadRooms, roomsReady, roomPane, roomGlass } from '../rooms.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { art, foliage, metres } from '../park.js';
 
@@ -8,14 +12,16 @@ const V3 = THREE.Vector3, PI = Math.PI, UP = new V3(0, 1, 0);
 
 /* ---------- textures ---------- */
 // name: how many times it repeats per metre, roughness when dry
-const SCAN = { brick: [1 / 1.4, 0.92], stone: [1 / 3, 0.95], formed: [1 / 3, 0.88], slabs: [1 / 4.8, 0.86], walk: [1 / 4.8, 0.92], road: [1 / 6, 0.94] };
+const SCAN = { brick: [1 / 1.4, 0.92], stone: [1 / 3, 0.95], formed: [1 / 3, 0.88], slabs: [1 / 4.8, 0.86], walk: [1 / 4.8, 0.92], road: [1 / 6, 0.94], deck: [1, 0.8] };
 const tex = new Map(), waiting = new Map(), loader = new THREE.TextureLoader();
 function load(n) {
   if (!waiting.has(n)) waiting.set(n, Promise.all(['color', 'normal'].map((k) => loader.loadAsync(`assets/toronto/${n}_${k}.jpg`).then((t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (k === 'color') t.colorSpace = THREE.SRGBColorSpace; tex.set(`${n}_${k}`, t); }))).catch((e) => { waiting.delete(n); throw e; }));
   return waiting.get(n);
 }
 /** What a place has to fetch: kit textures by name, and scans from assets/toronto/. loadGround() waits for whatever its list's flatMap returns, so ours go along with it. */
-export const needs = (kit, scans) => Object.assign([...kit], { flatMap: (f) => [...kit].flatMap(f).concat(scans.map(load)) });
+export const needs = (kit, scans, surfaces, barks, props) => Object.assign([...kit], { flatMap: (f) => [...kit].flatMap(f).concat(scans.map(load), surfaces ? [loadSurfaces(surfaces), ...(surfaces.includes('brick') ? [loadRooms()] : [])] : [], barks ? [loadPlants(barks)] : [], props ? [loadProps(props)] : []) });
+/** What the street materials are made of in places that use the scanned surfaces: new Dress(b, v, { quality, real: STREET }). Their names are in surfaces.js. */
+export const STREET = { brick: 'brick', paint: 'paintedbrick', road: 'asphalt', walk: 'sidewalk', formed: 'concrete' }, STREET_SURFACES = ['brick', 'paintedbrick', 'asphalt', 'sidewalk', 'concrete', 'grunge'];
 
 /* ---------- drawing on canvases ---------- */
 export const dice = (s) => () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
@@ -42,7 +48,7 @@ const grime = (g, w, h, k = 0.12, s = 5) => { const r = dice(s); for (let i = 0;
 
 /* ---------- materials ---------- */
 const PLAIN = { matte: { roughness: 0.82 }, gloss: { roughness: 0.3, metalness: 0.05 }, metal: { roughness: 0.42, metalness: 0.75 }, cloth: { roughness: 0.95, side: THREE.DoubleSide }, dark: { roughness: 0.07, metalness: 0.6 }, glass: { roughness: 0.04, metalness: 0.3, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false } };
-const METRE = new Set(Object.keys(SCAN).concat('paint'));
+const METRE = new Set(Object.keys(SCAN).concat('paint', 'deck'));
 const windowsTex = (kind, lit) => canvas(`win:${kind}:${lit}`, 1024, 1024, (g, w, h) => { // 32 bays by 16 floors, so that no two buildings show the same ones
   const r = dice(kind.length * 91 + 7), [wall, pane, mx, my, two] = { grid: ['#9a9d9e', '#45525c', 0.3, 0.36, 1], band: ['#bcb7ac', '#36434d', 0.06, 0.46, 0], glass: ['#6d8290', '#6f8897', 0.06, 0.12, 0], black: ['#2a2d31', '#1a2127', 0.2, 0.24, 0], stone: ['#ab9f8f', '#3a444c', 0.46, 0.38, 1] }[kind], W = 32, H = 64;
   g.fillStyle = lit ? '#000' : wall; g.fillRect(0, 0, w, h); if (!lit) for (let i = 0; i < 700; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '0,0,0' : '255,255,255'},.03)`; g.fillRect(r() * w, r() * h, 4 + r() * 60, 2 + r() * 60); }
@@ -55,21 +61,23 @@ const blobTex = () => canvas('blob', 64, 64, (g, n) => { const r = g.createRadia
 
 /** Collects what a place is built from. Uses the same frame as the Build it belongs to, so it works inside b.at(). */
 export class Dress {
-  constructor(b, v, { quality = 'high' } = {}) {
-    const q = b.quality ?? quality; this.lod = { low: 0, medium: 1, high: 2, ultra: 3 }[q] ?? 2; Object.assign(this, { b, v, low: b.low || q === 'low', parts: new Map(), sets: new Map(), zone: '', night: v.time === 'night', dusk: v.time === 'evening', wet: v.weather === 'rain' });
+  constructor(b, v, { quality = 'high', real = null } = {}) {
+    const q = b.quality ?? quality; this.lod = { low: 0, medium: 1, high: 2, ultra: 3 }[q] ?? 2; Object.assign(this, { b, v, low: b.low || q === 'low', parts: new Map(), sets: new Map(), zone: '', night: v.time === 'night', dusk: v.time === 'evening', wet: v.weather === 'rain', real });
     const k = this.low ? 0.5 : 1; this.signs = atlas('signs', 2048, k); this.shops = atlas('shops', 2048, k); this.art = atlas('art', 2048, k);
   }
   /** Skip clutter on slower machines: 1 = medium and up, 2 = high and up. */
   at(l) { return this.lod >= l; }
   material(k) {
     const S = SCAN[k === 'paint' ? 'brick' : k], glow = this.night ? 1.25 : this.dusk ? 0.8 : 0;
+    if (this.real?.[k] && has(this.real[k])) { const wall = /brick|paint/.test(k); return surface(this.real[k], { per: S[0], ...(wall && !this.low && { foot: 0.7 }), wet: this.wet && !wall }); }
     if (S) {
       const wet = this.wet && /slabs|walk|road|formed/.test(k), n = k === 'paint' ? 'brick' : k, m = new THREE.MeshStandardMaterial({ map: tex.get(`${n}_color`) ?? null, normalMap: this.low ? null : tex.get(`${n}_normal`) ?? null, roughness: wet ? (k === 'formed' ? 0.6 : 0.24) : S[1], vertexColors: true }); if (wet) m.color.setScalar(0.62); if (k === 'stone') m.normalScale.set(0.8, 0.8);
       if (k === 'brick') { m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '{ vec3 t = texture2D(map, vMapUv).rgb; diffuseColor.rgb *= mix(vec3(dot(t, vec3(0.3, 0.6, 0.1))) * vec3(1.18, 1.0, 0.88), t, 0.66) * 1.06; }'); }; m.customProgramCacheKey = () => 'mellowBrick'; }
       if (k === 'paint') { m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '{ vec3 t = texture2D(map, vMapUv).rgb; float l = dot(t, vec3(0.33)); diffuseColor.rgb *= clamp(0.62 + l * 2.6, 0.55, 1.08); }'); }; m.customProgramCacheKey = () => 'paintedBrick'; m.roughness = 0.7; }
       return m;
     }
-    if (PLAIN[k]) return new THREE.MeshStandardMaterial({ vertexColors: true, ...PLAIN[k] });
+    if (PLAIN[k]) { const m = new THREE.MeshStandardMaterial({ vertexColors: true, ...PLAIN[k] }); return this.real && !this.low && /^(matte|gloss|metal)$/.test(k) ? worn(m, k === 'matte' ? 0.45 : 0.3) : m; }
+    if (k === 'room') return roomGlass({ glow: this.night ? 0.85 : this.dusk ? 0.7 : 0.42 });
     if (k === 'glow') return new THREE.MeshBasicMaterial({ vertexColors: true });
     if (k === 'signs') return new THREE.MeshStandardMaterial({ map: this.signs.t, vertexColors: true, roughness: 0.55, alphaTest: 0.5, side: THREE.DoubleSide, ...(glow && { emissive: '#ffffff', emissiveMap: this.signs.t, emissiveIntensity: glow * 0.32 }) });
     if (k === 'shops') return new THREE.MeshStandardMaterial({ map: this.shops.t, vertexColors: true, roughness: 0.09, metalness: 0.12, ...(glow ? { emissive: '#ffffff', emissiveMap: this.shops.t, emissiveIntensity: glow * 1.1 } : { emissive: '#ffffff', emissiveMap: this.shops.t, emissiveIntensity: 0.12 }) });
@@ -81,7 +89,7 @@ export class Dress {
     return this.own?.[k]?.() ?? new THREE.MeshStandardMaterial({ vertexColors: true });
   }
   put(mat, g, color, x = 0, y = 0, z = 0, o = {}) {
-    let q = METRE.has(mat) && o.uv !== 'keep' ? metres(g, o.k ?? SCAN[mat === 'paint' ? 'brick' : mat][0], o.rot) : g.index ? g.toNonIndexed() : g; for (const n of Object.keys(q.attributes)) if (!/^(position|normal|uv)$/.test(n) && !(n === 'color' && o.painted)) q.deleteAttribute(n);
+    let q = METRE.has(mat) && o.uv !== 'keep' ? metres(g, o.k ?? SCAN[mat === 'paint' ? 'brick' : mat][0], o.rot) : g.index ? g.toNonIndexed() : g; for (const n of Object.keys(q.attributes)) if (!/^(position|normal|uv|room.*)$/.test(n) && !(n === 'color' && o.painted)) q.deleteAttribute(n);
     if (!o.painted) { const c = new THREE.Color(color), n = q.attributes.position.count, a = new Float32Array(n * 3); if (o.bright) c.multiplyScalar(o.bright); for (let i = 0; i < n; i++) a[i * 3] = c.r, a[i * 3 + 1] = c.g, a[i * 3 + 2] = c.b; q.setAttribute('color', new THREE.BufferAttribute(a, 3)); }
     q.applyMatrix4(new THREE.Matrix4().compose(new V3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(o.rx ?? 0, o.ry ?? 0, o.rz ?? 0, 'YXZ')), new V3(1, 1, 1))).applyMatrix4(this.b.m);
     const key = `${mat}|${o.zone ?? this.zone}|${o.shadow ? 1 : 0}`; if (!this.parts.has(key)) this.parts.set(key, []); this.parts.get(key).push(q); return this;
@@ -96,6 +104,8 @@ export class Dress {
   floor(mat, w, d, x = 0, z = 0, o = {}) { return this.put(mat, new THREE.PlaneGeometry(w, d).rotateX(-PI / 2), o.color ?? '#ffffff', x, o.y ?? 0, z, o); }
   /** A picture from an atlas on a flat card facing +z. */
   card(mat, rect, w, h, x, y, z, o = {}) { const g = new THREE.PlaneGeometry(w, h), u = g.attributes.uv; if (o.flat) g.rotateX(-PI / 2); for (let i = 0; i < u.count; i++) u.setXY(i, rect[0] + (rect[2] - rect[0]) * u.getX(i), rect[1] + (rect[3] - rect[1]) * u.getY(i)); return this.put(mat, g, o.color ?? '#ffffff', x, y, z, o); }
+  /** A window with a photographed room behind it, in places with scanned surfaces; see rooms.js for o.room. False if there are no rooms to show. */
+  room(w, h, x, y, z, room, o = {}) { if (!this.real || !roomsReady()) return false; this.put('room', roomPane(w, h, room), o.color ?? '#ffffff', x, y, z, o); return true; }
   /** Painted sign. draw(g, w, h) fills it, or give text with colours. px: pixels per metre. */
   sign(t, w, h, x, y, z, o = {}) {
     const px = o.px ?? 110, W = Math.round(Math.min(1000, w * px)), H = Math.round(h * px), { bg = '#24473b', fg = '#f6f1e2', font = 'sans', edge } = o;
@@ -163,6 +173,7 @@ const LEAF = { summer: [0.6, 0.78, 0.34], autumn: [1.7, 0.95, 0.3] };
 /** Street trees. list: [x, z, size, y]. Winter trees keep only their branches. */
 export function streetTrees(D, list, season) {
   list = list.map(([x, z, s, ...a]) => [x, z, Math.max(s, 0.27), ...a]); // no smaller than lets people walk under the leaves
+  if (D.real && plantsReady()) { plantTrees(D.b, { spring: 'spring', autumn: 'maplegold', winter: 'bare' }[season] ?? 'elm', list.map(([x, z, s, y = 0]) => [x, z, s * 24, y - 0.04]), { clear: HEADROOM + 0.1, solid: false, ground: false }); for (const [x, z, , y = 0] of list) { D.b.solid(0.5, 0.5, x, z); D.blob(4.6, 4.6, x, z, { y: y + 0.014 }); } return; }
   const { T, GEO } = art(), M = new THREE.Matrix4(), q = new THREE.Quaternion(), S = [['trunk', GEO.tree.trunk, new THREE.MeshStandardMaterial({ map: T.bark_color, normalMap: D.low ? null : T.bark_normal, roughness: 0.95 })]];
   if (season === 'winter') S.push(['branch', winterBranches(), new THREE.MeshStandardMaterial({ color: '#6d6152', roughness: 1 })]); else S.push(['leaf', clearBelow(thinLeaves(), HEADROOM / Math.min(...list.map((t) => t[2]))), leaves(T.leaf, { color: new THREE.Color(...LEAF[season]), vertexColors: true }, 0.12)]);
   for (const [, g, m] of S) { const im = new THREE.InstancedMesh(g, m, list.length); list.forEach(([x, z, s, y = 0], i) => { const p = new V3(x, y - 0.04, z).applyMatrix4(D.b.m); im.setMatrixAt(i, M.compose(p, q.setFromAxisAngle(UP, x * 3.7 + z), new V3(s, s, s))); }); im.castShadow = im.receiveShadow = true; D.b.extras.add(im); }

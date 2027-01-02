@@ -1,4 +1,6 @@
 // Shared parts for every place: ground, buildings, stalls, furniture, vehicles. Everything still is merged by material, so a whole place draws in a few dozen calls.
+import { drawProps } from './props.js';
+import { surface, has } from './surfaces.js';
 import { firstAidTent } from './post.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -60,6 +62,7 @@ function byArea(list) {
 
 export class Build {
   constructor({ low = false, wet = 0, rnd }) { Object.assign(this, { low, wet, rnd, parts: new Map(), solids: [], extras: new THREE.Group(), heights: [], m: new THREE.Matrix4(), yaw: 0 }); }
+  // real: which of TEX to make from scanned surfaces instead, as { grass: ['lawn', { tint }] }. A place sets it, after loadSurfaces().
   /** Build something somewhere else: everything placed inside fn is moved and turned with it. */
   at(x, z, yaw, fn, y = 0) { const m = this.m.clone(), a = this.yaw; this.m.multiply(new THREE.Matrix4().makeRotationY(yaw).setPosition(x, y, z)); this.yaw += yaw; fn(this); this.m = m; this.yaw = a; return this; }
   put(g, color, x = 0, y = 0, z = 0, o = {}) {
@@ -106,10 +109,10 @@ export class Build {
   /** Trees people walk round. */
   grove(list, season) { for (const [x, z, k] of list) this.solid(k * 3, k * 3, x, z); return this.extras.add(trees(list, season)); }
   finish() {
-    const g = new THREE.Group(); g.add(this.extras);
+    drawProps(this); const g = new THREE.Group(); g.add(this.extras);
     for (const [key, list] of this.parts) {
       const [k, n] = key.split('|'), [t] = k.split(':'), tx = TEX[t] && pair(t), wet = this.wet && /asphalt|paving|concrete|boards|wood|gravel/.test(t);
-      const m = k === 'surface' ? surfaces() : k === 'shade' ? new THREE.MeshBasicMaterial({ color: '#000', alphaMap: shadeTex(), transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }) : tx ? vary(new THREE.MeshStandardMaterial({ map: tx[0], normalMap: this.low ? null : tx[1], roughness: wet ? 0.28 : TEX[t][1], vertexColors: true }), t) : plain(k, this.low); if (wet) m.color.setScalar(0.62); if (/^(ceiling|ribs)$/.test(t) && tx) Object.assign(m, { emissive: new THREE.Color('#fff6e8'), emissiveMap: tx[0], emissiveIntensity: t === 'ribs' ? 0.16 : 0.42 }); // a ceiling is lit by what bounces off the floor
+      const m = k === 'surface' ? surfaces() : k === 'shade' ? new THREE.MeshBasicMaterial({ color: '#000', alphaMap: shadeTex(), transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }) : tx && this.real?.[t] && has(this.real[t][0]) ? surface(this.real[t][0], { per: Number(k.split(':')[1]), wet, ...this.real[t][1] }) : tx ? vary(new THREE.MeshStandardMaterial({ map: tx[0], normalMap: this.low ? null : tx[1], roughness: wet ? 0.28 : TEX[t][1], vertexColors: true }), t) : k === 'cloth' && this.real?.cloth && !this.low ? surface('canvas', { per: 1, paint: 0.9, ...this.real.cloth[1], more: { side: THREE.DoubleSide } }) : plain(k, this.low); if (wet && !this.real?.[t]) m.color.setScalar(0.62); if (/^(ceiling|ribs)$/.test(t) && tx) Object.assign(m, { emissive: new THREE.Color('#fff6e8'), emissiveMap: tx[0], emissiveIntensity: t === 'ribs' ? 0.16 : 0.42 }); // a ceiling is lit by what bounces off the floor
       for (const some of byArea(list)) { const o = new THREE.Mesh(mergeGeometries(some), m); some.forEach((x) => x.dispose()); o.castShadow = !n && k !== 'glass'; o.receiveShadow = true; if (k === 'glass') o.renderOrder = 3; if (k === 'shade') { o.renderOrder = 1; o.receiveShadow = false; } g.add(o); }
     }
     return g;

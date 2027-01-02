@@ -20,7 +20,7 @@ async function make() {
 }
 // Meshes are gzipped in the repository and published unpacked.
 async function art() {
-  await cp(at('assets'), `${OUT}/assets`, { recursive: true, filter: (f) => !f.endsWith('.bin') && !f.startsWith(at('assets/models')) /* not used by the game yet */ });
+  await cp(at('assets'), `${OUT}/assets`, { recursive: true, filter: (f) => !/people[\\/].*\.bin$/.test(f) && !f.startsWith(at('assets/models')) /* not used by the game yet */ });
   for (const f of (await readdir(at('assets/people'))).filter((f) => f.endsWith('.bin'))) { const b = await readFile(at(`assets/people/${f}`)); await writeFile(`${OUT}/assets/people/${f}`, b[0] === 0x1f && b[1] === 0x8b ? gunzipSync(b) : b); }
 }
 await Promise.all([make(), art()]); if (!process.env.VIEW && !process.env.NOVOICES) await voices(OUT);
