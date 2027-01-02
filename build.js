@@ -21,12 +21,14 @@ async function make() {
   await mkdir(OUT, { recursive: true });
   await writeFile(`${OUT}/index.html`, page);
 }
+/** Claude with the player's own key, for pages outside claude.ai: fetched only when someone connects. */
+const claude = () => build({ entryPoints: { claude: at('src/claudeapi.js') }, outdir: `${OUT}/assets`, bundle: true, minify: true, format: 'esm', target: 'es2022', platform: 'browser', logLevel: 'error' });
 // Meshes are gzipped in the repository and published unpacked.
 async function art() {
   await cp(at('assets'), `${OUT}/assets`, { recursive: true, filter: (f) => !f.endsWith('.bin') && !f.startsWith(at('assets/models')) /* not used by the game yet */ });
   for (const f of (await readdir(at('assets/people'))).filter((f) => f.endsWith('.bin'))) { const b = await readFile(at(`assets/people/${f}`)); await writeFile(`${OUT}/assets/people/${f}`, b[0] === 0x1f && b[1] === 0x8b ? gunzipSync(b) : b); }
 }
-await Promise.all([make(), art()]); if (!process.env.VIEW && !process.env.NOVOICES) await voices(OUT);
+await Promise.all([make(), art(), ...(process.env.VIEW ? [] : [claude()])]); if (!process.env.VIEW && !process.env.NOVOICES) await voices(OUT);
 if (process.argv.includes('--serve')) {
   const TYPES = { '.html': 'text/html; charset=utf-8', '.json': 'application/json', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.png': 'image/png' };
   createServer(async (q, res) => {

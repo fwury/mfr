@@ -1,14 +1,13 @@
-// The microphone, Claude and the voices, where the page is allowed to use them. Each may be missing: then the game uses the browser's own microphone
+// The microphone and Claude, where the page is allowed to use them, and who has which voice. Each may be missing: then the game uses the browser's own microphone
 // and voices, works out plain words by itself (plain.js), or falls back to typing.
 import { parse } from './talk.js';
 import { fit, KEPT, stop as hush } from './localvoice.js';
-export const voice = { mic: null, ai: null, tts: null, allowed: false, listening: false };
+export const voice = { mic: null, ai: null, allowed: false, listening: false };
 const KEY = 'onscene.voice';
-/* Who is speaking. Claude's four voices come with no stated sex, so which two are the women's is a judgement by ear, and a setting swaps them. */
-const SETS = { female: ['airy', 'glassy'], male: ['rounded', 'buttery'] }, people = { 911: { sex: 'female', n: 1, own: KEPT[911] }, aed: { sex: 'female', n: 1, rate: 0.95, own: KEPT.aed }, medic: { sex: 'male', n: 0, own: KEPT.medic.male } }; let swapped = false, taken = new Set();
-export const swapVoices = (v) => { swapped = !!v; };
+/* Who is speaking. */
+const people = { 911: { sex: 'female', n: 1, own: KEPT[911] }, aed: { sex: 'female', n: 1, rate: 0.95, own: KEPT.aed }, medic: { sex: 'male', n: 0, own: KEPT.medic.male } }; let taken = new Set();
 /** Give someone on the scene a voice. n: 0 or 1, so two people of the same sex don't sound alike. */
-export const cast = (who, { sex, age = 40, n = 0, name = who }) => { if (who === 'patient') { taken = new Set(); for (const k of ['911', 'aed', 'medic']) delete people[k].by; } people[who] = { own: who === 'medic' ? KEPT.medic[sex] : fit({ sex, age, name }, taken), sex, age, n: n % 2, rate: age < 13 ? 1.14 : age > 70 ? 0.92 : 0.97 + ((who.length + age) % 4) * 0.03 }; };
+export const cast = (who, { sex, age = 40, n = 0, name = who }) => { if (who === 'patient') { taken = new Set(); } people[who] = { own: who === 'medic' ? KEPT.medic[sex] : fit({ sex, age, name }, taken), sex, age, n: n % 2, rate: age < 13 ? 1.14 : age > 70 ? 0.92 : 0.97 + ((who.length + age) % 4) * 0.03 }; };
 /** The made-in-the-page voices of whoever is here, most likely to speak first. */
 export const voicesHere = () => ['patient', 'n9', 'n0', 'n1', 'n2', '911', 'aed', 'medic', ...Object.keys(people)].filter((k) => k !== 'try' && people[k]?.own).slice(0, 14).map((k) => people[k].own.voice);
 export const castOf = (who) => people[who] ?? { sex: 'female', n: 0 };
@@ -41,7 +40,7 @@ let heard = '', guess = '', timer = 0, cur = null;
 export function init(changed) {
   const Rec = window.SpeechRecognition ?? window.webkitSpeechRecognition; if (!window.claude?.use && Rec) listenWith(browserMic(Rec));
   const use = (n, f) => window.claude?.use?.(n).then((x) => { if (x) { f(x); changed(); } }, () => {});
-  use('sample', (x) => (voice.ai = x)); use('tts', (x) => (voice.tts = x));
+  use('sample', (x) => (voice.ai = x));
   use('dictation', listenWith);
 }
 function listenWith(d) {
@@ -77,7 +76,7 @@ export async function ask(prompt, onReply) {
     const r = parse(text); tell(r); allow(); return r;
   } catch (e) {
     if (/not_granted|disabled|not_declared|removed/.test(e?.code)) voice.ai = null;
-    throw e;
+    throw e; // with their own key, claudelink.js turns it off if the key stops working
   }
 }
 /** Ask Claude to write something longer, such as a new call. Gives up after ms. */
@@ -86,16 +85,10 @@ export async function compose(prompt, ms) { // resolves with the text
   try { return await Promise.race([voice.ai(prompt, { cache: false, effort: 'low', signal: stop.signal }).then((r) => (allow(), r.text)), new Promise((_, no) => setTimeout(() => no(new Error('slow')), ms + 200))]); }
   catch (e) { if (/not_granted|disabled|not_declared|removed/.test(e?.code)) voice.ai = null; throw e; } finally { clearTimeout(t); }
 }
-/** Say a line in someone's own voice. Resolves when it has been heard. Returns null if there are no Claude voices here. */
-export function speak(text, who) {
-  if (!voice.tts) return voice.tts === false ? Promise.reject() : null; // turned off by the player: stay quiet
-  const c = castOf(who), v = SETS[(c.sex === 'male') !== swapped ? 'male' : 'female'][c.n];
-  return voice.tts.add([{ text, voice: v, language: 'en', ...(c.rate && { rate: c.rate }) }]).catch((e) => { if (e?.code === 'not_granted') voice.tts = false; if (e?.code !== 'stopped') throw e; });
-}
-export const quiet = () => { hush(); if (voice.tts) voice.tts.stop().catch(() => {}); };
+export const quiet = hush;
 /** From the start screen: ask for the microphone and Claude before the cursor is hidden. */
 export async function permit() {
   const mic = voice.mic?.start({ language: 'en' }).then(() => voice.mic.stop());
   await mic?.catch((e) => { if (/not_granted|unavailable/.test(e?.code)) voice.mic = null; });
-  if (voice.ai) await voice.ai('Reply with only the word: ready').then(allow, (e) => { if (/not_granted|disabled|not_declared|removed/.test(e?.code)) voice.ai = null; else throw e; });
+  if (voice.ai && !voice.ai.own) await voice.ai('Reply with only the word: ready').then(allow, (e) => { if (/not_granted|disabled|not_declared|removed/.test(e?.code)) voice.ai = null; else throw e; });
 }
