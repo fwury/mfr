@@ -2,7 +2,7 @@
 // The model is too big for the repository, so it's fetched once into .cache/voices from fixed versions, and checked against tools/voices.json.
 import { build } from 'esbuild';
 import { createHash } from 'node:crypto';
-import { readFile, writeFile, mkdir, copyFile, rename, stat } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, copyFile, rename, rm, stat } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 
 const ROOT = join(import.meta.dirname, '..'), CACHE = join(ROOT, '.cache/voices'), PKG = join(ROOT, 'node_modules/phonon-tts'), PARTS = 3; // a claude.ai page takes files up to 32 MB
@@ -28,12 +28,15 @@ const parts = { name: 'parts', setup(b) {
   b.onResolve({ filter: /wasm-threads/ }, (a) => ({ path: a.path, external: true })); // needs headers we can't set
 } };
 export async function voices(out) {
-  const list = JSON.parse(await readFile(join(ROOT, 'tools/voices.json'), 'utf8')), to = join(out, 'assets/voices'); await mkdir(join(to, 'voices'), { recursive: true });
+  const list = JSON.parse(await readFile(join(ROOT, 'tools/voices.json'), 'utf8')), to = join(out, 'assets/voices'); await rm(to, { recursive: true, force: true }); await mkdir(to, { recursive: true }); const pack = [];
   await build({ entryPoints: { phonon: join(PKG, 'index.js'), worker: join(PKG, 'worker.js') }, outdir: to, bundle: true, format: 'esm', minify: true, target: 'es2022', plugins: [parts], logLevel: 'error' });
   for (const f of ['phonon_tts_bg.wasm', 'phonon_tts_simd_bg.wasm']) await copyFile(join(PKG, 'wasm', f), join(to, f));
   await writeFile(join(to, 'LICENSES.txt'), (await Promise.all(['LICENSE-APACHE', 'LICENSE-MIT', 'THIRD_PARTY_LICENSES.md'].map((f) => readFile(join(PKG, f), 'utf8')))).join('\n\n' + '='.repeat(80) + '\n\n'));
   for (let i = 0; i < list.length; i += 6) await Promise.all(list.slice(i, i + 6).map(async (f) => {
-    const b = await fetched(f); if (!f.as.endsWith('.gguf')) return writeFile(join(to, f.as), b);
+    const b = await fetched(f); if (f.as.startsWith('voices/')) return void pack.push([f.as.slice(7, -4), b]); if (!f.as.endsWith('.gguf')) return writeFile(join(to, f.as), b);
     const size = Math.ceil(b.length / PARTS); for (let n = 0; n < PARTS; n++) await writeFile(join(to, `model.${n}.bin`), b.subarray(n * size, (n + 1) * size));
   }));
+  // Every voice in one file, because a claude.ai page can have 512 files: the length of a list, the list of [name, bytes], then the voices.
+  pack.sort((a, b) => (a[0] < b[0] ? -1 : 1)); const head = Buffer.from(JSON.stringify(pack.map(([n, b]) => [n, b.length]))), size = Buffer.alloc(4); size.writeUInt32LE(head.length);
+  await copyFile(join(ROOT, 'assets/voices/CREDITS.md'), join(to, 'CREDITS.md')); await writeFile(join(to, 'voices.bin'), Buffer.concat([size, head, ...pack.map(([, b]) => b)]));
 }

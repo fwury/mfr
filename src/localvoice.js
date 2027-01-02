@@ -1,5 +1,5 @@
 // People's voices made in the page itself, by Phonon (Gradium, Apache-2.0). Nothing leaves the device and there is no AI account behind it.
-// The model is about 70 MB and is kept by the browser after the first time. Until it's ready, or if this device is too slow for it, audio.js uses other voices.
+// They are about 80 MB and is kept by the browser after the first time. Until it's ready, or if this device is too slow for it, audio.js uses other voices.
 // tools/voices.mjs puts the files in assets/voices.
 
 /* name: [sex, when it suits, accent]. Only Canadians' nearest neighbours are on offer, so British voices are the ones heard less. */
@@ -53,15 +53,23 @@ export function shifter(pitch, speed = 1, rate = 24000) {
 /* ---------- the voice itself ---------- */
 /** state: none, loading, ready, slow (this device can't keep up) or failed. got: how much is here, 0 to 1. lag: seconds of work for a second of speech. */
 export const local = { state: 'none', got: 0, lag: 0 };
-let tts = null, line = Promise.resolve(), turn = 0, live = new Set(), warmed = new Set(['hadley']), slowLines = 0;
+let tts = null, line = Promise.resolve(), turn = 0, live = new Set(), warmed = new Set(['hadley']), slowLines = 0, sounds = new Map();
+const lines = (text, voice) => { const b = sounds.get(voice); if (b) { sounds.delete(voice); tts.addVoice(voice, b).catch(() => {}); } return tts.stream(text, { voice }); };
+/** Every voice, from the one file they come in, kept by the browser as the model is. Change the number when the voices change. */
+async function packed(url) {
+  const key = url + '?1'; let store = null, r = null, b; try { store = await caches.open('onscene-voices'); r = await store.match(key); } catch {}
+  if (r) b = await r.arrayBuffer(); else { r = await fetch(url); if (!r.ok) throw new Error(`voices: ${r.status}`); b = await r.arrayBuffer(); try { await store?.put(key, new Response(b.slice(0))); } catch {} }
+  const n = new DataView(b).getUint32(0, true); let at = 4 + n; return JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))).map(([name, size]) => [name, b.slice(at, (at += size))]);
+}
 export async function load(changed = () => {}) {
   local.unwanted = false; if (local.state !== 'none' && local.state !== 'failed') return; local.state = 'loading'; local.got = 0; changed();
   try {
-    const at = (f) => new URL(`assets/voices/${f}`, document.baseURI).href, { PhononTTS } = await import(at('phonon.js')), names = [...Object.keys(VOICES), 'hadley', 'harper', 'preston', 'maeve']; let shown = 0;
+    const at = (f) => new URL(`assets/voices/${f}`, document.baseURI).href, { PhononTTS } = await import(at('phonon.js')); let shown = 0; const pack = packed(at('voices.bin')); pack.catch(() => {});
     tts = await PhononTTS.load({ lang: 'en', threads: 1, device: 'cpu', cache: true, workerUrl: at('worker.js'), wasmUrl: at('phonon_tts_bg.wasm'), simdWasmUrl: at('phonon_tts_simd_bg.wasm'),
-      model: { weights: { q8: at('model') + '#parts=3' }, tokenizer: at('tokenizer.json'), config: at('config.json'), voices: Object.fromEntries(names.map((n) => [n, at(`voices/${n}.bin`)])), defaultVoice: 'hadley' },
+      model: { weights: { q8: at('model') + '#parts=3' }, tokenizer: at('tokenizer.json'), config: at('config.json') },
       onProgress: (p) => { if (p.file !== 'weights' || !p.total) return; local.got = p.loaded / p.total; if (local.got - shown > 0.02) { shown = local.got; changed(); } } });
-    for (const t of ['Hello.', 'I can hear you. What happened here?']) { const s = tts.stream(t, { voice: 'hadley' }); for await (const _ of s); note(await s.done); } // the first line is always slow, and the second says how fast this device is
+    sounds = new Map(await pack); // each takes about half a second to prepare, so only when someone needs it
+    for (const t of ['Hello.', 'I can hear you. What happened here?']) { const s = lines(t, 'hadley'); for await (const _ of s); note(await s.done); } // the first line is always slow, and the second says how fast this device is
     local.state = local.lag > 1.7 ? 'slow' : 'ready'; if (local.state === 'slow') drop();
   } catch (e) { local.state = 'failed'; local.why = String(e?.message ?? e); drop(); }
   if (local.unwanted) { local.unwanted = false; unload(); } changed();
@@ -76,12 +84,12 @@ export const ready = () => local.state === 'ready' && !!tts;
 
 /** Get people's voices ready, so their first line isn't late. Stops as soon as anyone has something to say. */
 export async function warm(names) {
-  const mine = turn; for (const voice of new Set(names)) { if (!ready() || mine !== turn || live.size || warmed.has(voice)) continue; warmed.add(voice); try { const s = tts.stream('Hi.', { voice }); for await (const _ of s) break; } catch {} }
+  const mine = turn; for (const voice of new Set(names)) { if (!ready() || mine !== turn || live.size || warmed.has(voice)) continue; warmed.add(voice); try { const s = lines('Hi.', voice); for await (const _ of s) break; } catch {} }
 }
 /** Say a line: who is { voice, pitch, speed }. into: where the sound goes. The line starts when the one before it has finished, but is made while that one plays. Resolves when it has been heard. */
 export function say(text, who, ctx, into) {
   const words = spoken(text); if (!/[a-z0-9]/i.test(words)) return Promise.resolve(); const mine = turn, rate = tts.sampleRate, sh = shifter(who.pitch ?? 1, who.speed ?? 1, rate), job = { q: [], over: false, on: false, next: 0, last: 0, nodes: new Set() }, some = new Promise((r) => { job.enough = r; }); live.add(job);
-  const s = tts.stream(words, { voice: who.voice }); job.stop = () => { s.cancel(); job.enough(); job.over = job.dead = true; job.nodes.forEach((n) => { try { n.stop(); } catch {} }); };
+  const s = lines(words, who.voice); job.stop = () => { s.cancel(); job.enough(); job.over = job.dead = true; job.nodes.forEach((n) => { try { n.stop(); } catch {} }); };
   const put = (pcm) => { if (job.dead || !pcm.length) return; if (!job.on) { job.q.push(pcm); if (job.q.length > 2) job.enough(); return; } const b = ctx.createBuffer(1, pcm.length, rate), n = ctx.createBufferSource(), now = ctx.currentTime; b.copyToChannel(pcm, 0); n.buffer = b; n.connect(into); if (job.next < now + 0.01) job.next = now + 0.05; n.start(job.next); job.nodes.add(n); n.onended = () => { job.nodes.delete(n); n.disconnect(); }; let top = pcm.length - 1; while (top > 0 && Math.abs(pcm[top]) < 0.012) top -= 8; if (top > 0) job.last = job.next + top / rate; job.next += pcm.length / rate; };
   const made = (async () => { try { for await (const c of s) put(sh.push(c)); put(sh.end()); note(await s.done.catch(() => null)); } finally { job.over = true; job.enough(); } })();
   const before = line, run = (async () => {
