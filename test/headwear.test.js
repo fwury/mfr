@@ -67,3 +67,29 @@ test('hands hang clear of a coat, where they can be examined', async () => {
     assert.ok(all > 40 && out / all > 0.97, `${sex} ${role} ${id}: ${out} of ${all}`); h.dispose();
   }
 });
+test('people who stand together are never dressed alike, whatever the weather', async () => {
+  const { alike, seenOf, setScene, nextPerson } = await import('../src/people.js');
+  for (const s of [{}, { place: 'site' }, { cold: true, weather: 'snow' }, { weather: 'rain' }, { season: 'autumn' }, { place: 'pool', swim: true }, { weather: 'indoor' }]) {
+    let top = 0, legs = 0, n = 0; for (let k = 0; k < 40; k++) { const g = Array.from({ length: 6 }, () => makePerson({ role: 'bystander', setting: s })); g.forEach((a, i) => g.slice(0, i).forEach((b) => { const d = alike(a.look, b.look); n++; top += d >= 3; legs += d >= 2; })); }
+    assert.equal(top, 0, JSON.stringify(s)); assert.ok(legs / n < 0.12, `${JSON.stringify(s)}: ${legs} of ${n}`);
+  }
+  for (const s of [{ place: 'fair' }, { cold: true, weather: 'snow' }]) { await setScene(s); const g = Array.from({ length: 7 }, () => nextPerson('bystander')); assert.equal(new Set(g.map((p) => p.look)).size, 7); g.forEach((a, i) => { new Human({ person: a }).dispose(); g.slice(0, i).forEach((b) => assert.ok(alike(a.look, b.look) < 3, `${a.short} and ${b.short}`)); }); assert.ok(seenOf(g[0].look).length); }
+  assert.ok(nextPerson('patient') !== nextPerson('patient')); assert.ok(nextPerson('medic') && nextPerson('medic') && nextPerson('medic'));
+});
+test('clothes do not split at the armpits when someone bends and reaches, near by or further off', async () => {
+  for (const [id, sex] of [['tee_jeans', 'male'], ['longsleeve_jeans', 'male'], ['business_suit', 'male'], ['w_tee_jeans', 'female'], ['sweater', 'female'], ['parka', 'male'], ['hivis_jacket', 'male']]) {
+    const p = makePerson({ role: 'bystander', sex, age: 30, look: { weight: 0.5, clothes: [...(/parka|hivis/.test(id) ? [{ id: 'sweater' }] : []), { id }, ...(/_jeans|suit/.test(id) ? [] : [{ id: 'jeans' }]), { id: 'worn_shoes' }] } }); await loadLook(p.look); const h = new Human({ person: p, pose: 'stand' }), c = h.cloth.find((m) => m.userData.id === id), g = c.geometry, R = g.attributes.aRest, n = R.count, at = () => { h.group.updateMatrixWorld(true); const o = new Float32Array(n * 3), v = new THREE.Vector3(); for (let i = 0; i < n; i++) { h.skinned(c, i, v); v.toArray(o, i * 3); } return o; }, seen = { t: 0 };
+    for (let t = 0; t < 3; t += 0.1) h.update(0.1); const a = at(); for (let t = 0; t < 3; t += 0.1) { h.act = { kind: 'holdHead', at: new THREE.Vector3(0, 0.12, 0.45), t }; h.update(0.1); } const b = at(), L = (q, i, j) => Math.hypot(q[i * 3] - q[j * 3], q[i * 3 + 1] - q[j * 3 + 1], q[i * 3 + 2] - q[j * 3 + 2]), T = h.tiers.find((x) => x.g === g).at;
+    for (const k of [0, 1]) { const ix = T[k].array; let worst = 0; for (let t = 0; t < ix.length; t++) { const i = ix[t], j = ix[t % 3 === 2 ? t - 2 : t + 1]; if (R.getY(i) < 1.1 || R.getY(i) > 1.4 || Math.abs(R.getX(i)) > 0.3) continue; worst = Math.max(worst, L(b, i, j) - L(a, i, j)); } seen[k] = worst; }
+    assert.ok(seen[0] < LIM[0] && seen[1] < LIM[1], `${id}: ${JSON.stringify(seen)}`); h.dispose();
+  }
+});
+const LIM = [0.06, 0.09]; // how far apart two neighbouring points may be pulled, in metres, in full detail and a few steps away
+test('grown hair and beards: nothing to download, inside the hairline, clear of the lips, and flat under a hat', async () => {
+  const { CUTS, BEARDS, grow, thick, bearded } = await import('../src/cuts.js'), { HAIR } = await import('../src/people.js'), { manifest } = await import('../src/assets.js'), M = manifest().items;
+  for (const s of [HAIR.woman, HAIR.olderWoman, HAIR.man, HAIR.olderMan, Object.keys(HAIR.curlyMan), Object.keys(HAIR.curlyWoman)].flat()) assert.ok(s === 'buzz' || CUTS[s] || M[s], `${s} exists`);
+  for (const k in BEARDS) for (const p of [[0, 1.4815, 0.15], [0.02, 1.4815, 0.145], [0, 1.507, 0.168], [0.031, 1.547, 0.14], [0, 1.39, 0.06]]) assert.equal(bearded(k, p), 0, `${k} at ${p}`);
+  assert.equal(thick([0, 1.58, 0.145]), 0); assert.equal(thick([0, 1.70, 0.02]), 1); for (const k in CUTS) assert.ok(grow(k, [0, 1.70, 0.02]).len > 0.01 && grow(k, [0, 1.70, 0.02]).len < 0.06, k);
+  const top = (h) => { const m = h.hair[0].geometry.attributes.position; let y = 0; for (let i = 0; i < m.count; i++) y = Math.max(y, m.getY(i)); return y; }, of = async (hat) => { const p = makePerson({ role: 'patient', sex: 'male', age: 30, kin: 'european', look: { face: [], tall: 0, height: 1.75, weight: 0.5, muscle: 0.5, hair: 'round_afro', bald: false, beard: 'short_beard', clothes: [{ id: 'plain_tee' }, { id: 'jeans' }, ...(hat ? [{ id: 'cap' }] : [])] } }); await loadLook(p.look); return new Human({ person: p }); };
+  const a = await of(false), b = await of(true); assert.ok(top(a) - top(b) > 0.03, 'pressed flat'); b.takeOff('head'); assert.ok(Math.abs(top(a) - top(b)) < 0.002, 'and springs back'); for (const t of [0, 1, 2]) { b.setTier(t); assert.ok(b.hair[0].geometry.index.count > 1000); } const g = b.hair[0].geometry; b.setTier(0); const full = g.index.count; b.setTier(2); assert.ok(g.index.count < full / 2); a.dispose(); b.dispose();
+});

@@ -1,5 +1,6 @@
 // Nathan Phillips Square, Toronto: x runs east and z south, in metres. City Hall and the blocks around it follow the City's own building footprints, brought closer and shrunk a little so they fit the sky.
 import * as THREE from 'three';
+import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { parts as P, water, CANVAS } from '../kit.js';
 import { Dress, needs as fetches, street, streetTrees, flowers, litter, stain, block, cnTower, dropFar, canvas, fit, join, stick } from './parts-downtown.js';
 import { foodTruck } from './parts-street.js';
@@ -63,7 +64,7 @@ function letter(ch) {
   const S = (p) => new THREE.Shape(p.map((q) => new V2(...q))), H = 3, w = 0.74, s = ch === 'T' ? S([[0.88, 0], [1.62, 0], [1.62, H - w], [2.5, H - w], [2.5, H], [0, H], [0, H - w], [0.88, H - w]]) : ch === 'N' ? S([[0, 0], [w, 0], [w, 1.75], [1.86, 0], [2.6, 0], [2.6, H], [2.6 - w, H], [2.6 - w, 1.25], [w, H], [0, H]]) : new THREE.Shape();
   if (ch === 'O') { s.absellipse(1.45, H / 2, 1.45, H / 2, 0, PI * 2); const o = new THREE.Path(); o.absellipse(1.45, H / 2, 0.68, 0.78, 0, PI * 2, true); s.holes.push(o); }
   if (ch === 'R') { s.moveTo(0, 0).lineTo(w, 0).lineTo(w, 1).lineTo(1.06, 1).lineTo(1.68, 0).lineTo(2.52, 0).lineTo(1.8, 1.16).absarc(1.45, 2.05, 0.95, -PI * 0.36, PI / 2, false).lineTo(0, H); const o = new THREE.Path(); o.moveTo(w, 1.66).lineTo(w, 2.38).lineTo(1.42, 2.38).absarc(1.42, 2.02, 0.36, PI / 2, -PI / 2, true).lineTo(w, 1.66); s.holes.push(o); }
-  return [new THREE.ExtrudeGeometry(s, { depth: 0.72, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.05, bevelSegments: 1, curveSegments: 14 }).translate(0, 0, -0.36), { T: 2.5, O: 2.9, R: 2.55, N: 2.6 }[ch]];
+  return [toCreasedNormals(new THREE.ExtrudeGeometry(s, { depth: 0.72, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.05, bevelSegments: 1, curveSegments: 22 }).translate(0, 0, -0.36), 0.5), { T: 2.5, O: 2.9, R: 2.55, N: 2.6 }[ch]];
 }
 const HUES = [0.99, 0.08, 0.15, 0.38, 0.52, 0.62, 0.82];
 function letters(D, z, uT) {

@@ -48,10 +48,10 @@ ITEMS = {  # id: (path, kind, logos to paint out as (u, v, half width, half heig
 }
 P_ = f'{SRC}/packs'
 MORE = {  # id: (path, kind, logos, options)   tris: simplify to about this many; plain: a new even cloth texture; drop: panels to leave out, as (u0, v0, u1, v1) of the image
-    'parka': (f'{P_}/suits03_cc-by/clothes/elvs_emt_uniform_jacket_male', 'coat', [], {'tris': 6500, 'plain': 'nylon', 'drop': 'badge'}),
-    'puffer': (f'{P_}/suits03_cc-by/clothes/elvs_emt_uniform_jacket_male', 'coat', [], {'tris': 6500, 'plain': 'quilt', 'drop': 'badge'}),
-    'hivis_jacket': (f'{P_}/suits03_cc-by/clothes/elvs_emt_uniform_jacket_male', 'coat', [], {'tris': 7000, 'plain': 'nylon', 'drop': 'badge', 'strips': 1}),
-    'rain_jacket': (f'{P_}/suits03_cc-by/clothes/elvs_emt_uniform_jacket_male', 'coat', [], {'tris': 6500, 'plain': 'smooth', 'drop': 'badge'}),
+    'parka': (f'{P_}/suits03_cc-by/clothes/elvs_emt_uniform_jacket_male', 'coat', [], {'tris': 9000, 'plain': 'nylon', 'drop': 'badge'}),
+    'puffer': (f'{P_}/suits03_cc-by/clothes/elvs_emt_uniform_jacket_male', 'coat', [], {'tris': 9000, 'plain': 'quilt', 'drop': 'badge'}),
+    'hivis_jacket': (f'{P_}/suits03_cc-by/clothes/elvs_emt_uniform_jacket_male', 'coat', [], {'tris': 9000, 'plain': 'nylon', 'drop': 'badge', 'strips': 1}),
+    'rain_jacket': (f'{P_}/suits03_cc-by/clothes/elvs_emt_uniform_jacket_male', 'coat', [], {'tris': 9000, 'plain': 'smooth', 'drop': 'badge'}),
     'hoodie': (f'{P_}/shirts02_ccby/clothes/elvs_hooded_sweat_jacket1', 'top', [], {'tris': 8500, 'plain': 'knit'}),
     'button_shirt': (f'{P_}/shirts02_ccby/clothes/elvs_male_shirt_untucked_bd1', 'top', [], {'tris': 5000, 'plain': 'weave'}),
     'cardigan': (f'{P_}/shirts02_ccby/clothes/mindfront_lusekofta', 'top', [], {}),
@@ -71,12 +71,11 @@ ITEMS.update(MORE)
 LENS = {'slim_glasses': [112], 'square_glasses': [52], 'round_glasses': [205, 225]}  # which pieces are lenses, by their number of points
 DRESS = ('suit', 'top', 'bottom', 'shoes', 'coat', 'hat', 'gloves', 'scarf')
 HP = f'{SRC}/packs/hair01_cc0/hair'
-for h in ['afro01', 'long01', 'ponytail01', 'short01', 'short02', 'short04']: ITEMS[h] = (f'{SYS}/hair/{h}', 'hair', [])
+for h in ['long01', 'ponytail01', 'short04']: ITEMS[h] = (f'{SYS}/hair/{h}', 'hair', [])
 for h in ['toigo_blunt_bob_with_bangs', 'toigo_inverted_bob']: ITEMS[h.split('_', 1)[1]] = (f'{HP}/{h}', 'hair', [])
 H2, H3 = f'{P_}/hair02_ccby/hair', f'{P_}/hair03_ccby/hair'
-for n, d, q in [('puffs', H2 + '/elvs_micky_afro', 0), ('updo', H2 + '/elvs_50s_updo', 0), ('layered_bob', H2 + '/elvs_short_daisy_hair', 0), ('spiky', H2 + '/elvs_maxwell_hair', 0), ('tousled', HP + '/culturalibre_hair_05', 0), ('half_up_long', H2 + '/elvs_keylth_hair', 0),
+for n, d, q in [('puffs', H2 + '/elvs_micky_afro', 0), ('updo', H2 + '/elvs_50s_updo', 0),
                 ('blunt_bob', HP + '/toigo_blunt_bob', 0), ('curled_bob', HP + '/toigo_curled_under_bob', 0), ('braid_bun', H2 + '/elvs_braid_bun', 5000), ('swept_back', H2 + '/elvs_grump_hair', 5000), ('cornrows', H2 + '/elvs_braided_rows', 7000), ('loose_long', H2 + '/elvs_that_80s_babe_hair', 0)]: ITEMS[n] = (d, 'hair', [], {'tris': q} if q else {})  # none of these covers an eye: pupils have to be seen
-for b in ['rehmanpolanski_beard_viking', 'rehmanpolanski_moustache_viking']: ITEMS[b.split('_', 1)[1]] = (f'{SRC}/packs/bodyparts05_cc0/clothes/{b}', 'beard', [], {'tris': 3600})
 for i in ['001', '003', '005', '008', '009', '012']: ITEMS['eyebrow' + i] = (f'{SYS}/eyebrows/eyebrow{i}', 'brow', [])
 ITEMS['eyelashes'] = (f'{SYS}/eyelashes/eyelashes02', 'lash', [])
 ITEMS['eyes'] = (f'{SYS}/eyes/high-poly', 'eyes', [])
@@ -287,10 +286,27 @@ def item(args):
             loop = [s0]
             while nxt.get(loop[-1], s0) != s0 and len(loop) < 5: loop.append(nxt[loop[-1]])
             if len(loop) == 4 and s0 == min(loop) and nxt.get(loop[-1]) == s0: n_ = len(r); r = np.r_[r, loop]; t = np.r_[t, [len(vt) - 1] * 4]; tr = np.r_[tr, n_, n_ + 1, n_ + 2, n_, n_ + 2, n_ + 3]
+    sc = [abs(BV[int(meta[k][0]), a] - BV[int(meta[k][1]), a]) / float(meta[k][2]) if k in meta else 1 for a, k in enumerate(('x_scale', 'y_scale', 'z_scale'))]
+    if kind == 'coat':  # the jacket was made with deep creases in the back and a seam that doesn't meet, which fold over when someone bends: iron it
+        body = (canon[idx] * bar[..., None]).sum(1); gv = body + off * sc * .1; T_ = r[tr].reshape(-1, 3); ed = np.sort(np.concatenate([T_[:, [0, 1]], T_[:, [1, 2]], T_[:, [2, 0]]]), 1); ue, cn = np.unique(ed, axis=0, return_counts=True)
+        rim = np.unique(ue[cn == 1]); S_ = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1)); mask = S_(.07, .0, gv[:, 2]) * S_(.25, .18, np.abs(gv[:, 0])) * S_(.70, .80, gv[:, 1]) * S_(1.41, 1.34, gv[:, 1])
+        he = {(int(q[a]), int(q[(a + 1) % 3])) for q in T_ for a in range(3) if q[a] != q[(a + 1) % 3]}; nxt = {b: a for a, b in he if (b, a) not in he}; done = set()
+        for s0 in list(nxt):  # slits in the back are closed with a patch
+            loop = [s0]
+            while nxt.get(loop[-1], s0) != s0 and len(loop) < 60 and nxt[loop[-1]] not in loop: loop.append(nxt[loop[-1]])
+            if s0 in done or nxt.get(loop[-1]) != s0: continue
+            done |= set(loop); print('open edge', len(loop), gv[loop].min(0).round(2), gv[loop].max(0).round(2), mask[loop].min().round(2), flush=True)
+            if mask[loop].min() > .05 and len(loop) < 30:
+                n_ = len(r); r = np.r_[r, loop]; t = np.r_[t, [t[np.where(r[:n_] == loop[0])[0][0]]] * len(loop)]; a, b = 0, len(loop) - 1
+                while b - a > 1: tr = np.r_[tr, n_ + b, n_ + a, n_ + a + 1]; a += 1; tr = np.r_[tr, *([n_ + b, n_ + a, n_ + b - 1] if b - a > 1 else [])].astype(int); b -= 1
+        T_ = r[tr].reshape(-1, 3); ed = np.sort(np.concatenate([T_[:, [0, 1]], T_[:, [1, 2]], T_[:, [2, 0]]]), 1); ue = np.unique(ed, axis=0); ue = ue[ue[:, 0] != ue[:, 1]]; A_ = np.r_[ue[:, 0], ue[:, 1]]; B_ = np.r_[ue[:, 1], ue[:, 0]]; deg = np.maximum(np.bincount(A_, minlength=len(v)), 1)[:, None]
+        for _ in range(24):
+            m_ = np.zeros_like(gv); np.add.at(m_, A_, gv[B_]); gv += (.6 * mask)[:, None] * (m_ / deg - gv) * (np.bincount(A_, minlength=len(v)) > 0)[:, None]
+        off = (gv - body) / np.array(sc) / .1
     if opt.get('tris') and len(tr) // 3 > opt['tris']:
         import ctypes as ct, meshoptimizer as mo; from meshoptimizer._loader import lib; q_, z_ = ct.c_void_p, ct.c_size_t
         lib.meshopt_simplifyWithAttributes.argtypes = [q_, q_, z_, q_, z_, z_, q_, z_, q_, z_, q_, z_, ct.c_float, ct.c_uint, q_]; lib.meshopt_simplifyWithAttributes.restype = z_  # the package leaves these out
-        q = ((canon[idx] * bar[..., None]).sum(1) + off * .1)[r].astype(np.float32); at = np.column_stack([vt[t], vnormals(q, tr)]).astype(np.float32); d = np.zeros(len(tr), np.uint32)
+        q = ((canon[idx] * bar[..., None]).sum(1) + off * (np.array(sc) if kind == 'coat' else 1) * .1)[r].astype(np.float32); at = np.column_stack([vt[t], vnormals(q, tr)]).astype(np.float32); d = np.zeros(len(tr), np.uint32)
         n = mo.simplify_with_attributes(d, tr.astype(np.uint32), q, at, np.array([.4, .4, .15, .15, .15], np.float32), target_index_count=opt['tris'] * 3, target_error=.03, options=0); tr = d[:n[0] if isinstance(n, tuple) else n].astype(int)
         used = np.unique(tr); m = np.zeros(len(r), int); m[used] = np.arange(len(used)); tr = m[tr]; r, t = r[used], t[used]
     root = np.array([find(i) for i in range(len(v))]); cy = (canon[idx, 1] * bar).sum(1); part = np.zeros(len(v), int)

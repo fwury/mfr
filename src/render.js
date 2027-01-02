@@ -2,13 +2,13 @@
 import * as THREE from 'three';
 
 /* ---------- presets ----------
-   pixels: the most that are drawn, whatever the screen. msaa: edge samples. ao: [directions, steps] of contact shading, at half size.
+   pixels: the most that are drawn, whatever the screen. msaa: edge samples. ao: [directions, steps, steps towards the light] of contact shading and small shadows, at half size.
    still: the shadow map for the place, drawn once. live: the one for people and cars, redrawn every `every` frames. */
 export const PRESETS = {
   low: { name: 'Low', note: 'for older laptops', ratio: 0.8, msaa: 4, still: 0, live: 0, every: 1, ao: null, bloom: 0, post: false },
-  medium: { name: 'Medium', pixels: 1.3e6, ratio: 1, msaa: 2, still: 2048, live: 1024, every: 2, ao: [1, 4], bloom: 0, post: true },
-  high: { name: 'High', pixels: 2.1e6, ratio: 1.5, msaa: 4, still: 4096, live: 2048, every: 1, ao: [2, 4], bloom: 4, post: true },
-  ultra: { name: 'Ultra', note: 'for a gaming computer', pixels: 5e6, ratio: 2, msaa: 4, still: 4096, live: 4096, every: 1, ao: [3, 6], bloom: 5, post: true },
+  medium: { name: 'Medium', pixels: 1.3e6, ratio: 1, msaa: 2, still: 2048, live: 1024, every: 2, ao: [1, 4, 6], bloom: 0, post: true },
+  high: { name: 'High', pixels: 2.1e6, ratio: 1.5, msaa: 4, still: 4096, live: 2048, every: 1, ao: [2, 4, 9], bloom: 4, post: true },
+  ultra: { name: 'Ultra', note: 'for a gaming computer', pixels: 5e6, ratio: 2, msaa: 4, still: 4096, live: 4096, every: 1, ao: [3, 6, 14], bloom: 5, post: true },
 };
 const DOWN = { ultra: 'high', high: 'medium', medium: 'low' };
 export const REACH = { live: 12, still: 34 }; // metres each shadow map covers, each way from the patient
@@ -41,7 +41,7 @@ const DEPTH = `uniform sampler2D tDepth; uniform vec4 uView; // tangent of half 
 float away(vec2 uv) { float d = textureLod(tDepth, uv, 0.0).r; return uView.z * uView.w / (uView.w - d * (uView.w - uView.z)); }
 vec3 at(vec2 uv) { float z = away(uv); return vec3((uv * 2.0 - 1.0) * uView.xy * z, -z); }`;
 // Contact shading: how much of the sky each point can see, from the depth buffer (after Jimenez et al., "Practical real-time strategies for accurate indirect occlusion").
-const AO_F = `varying vec2 vUv; uniform vec2 uTexel; ${DEPTH}
+const AO_F = `varying vec2 vUv; uniform vec2 uTexel; uniform vec4 uSun; ${DEPTH} // uSun: towards the light, as the camera sees it, and how strong its small shadows are
 void main() {
   vec3 p = at(vUv); float z = -p.z; if (z > 55.0) { gl_FragColor = vec4(1.0, z, 0.0, 1.0); return; }
   vec3 r = at(vUv + vec2(uTexel.x, 0.0)) - p, l = p - at(vUv - vec2(uTexel.x, 0.0)), u = at(vUv + vec2(0.0, uTexel.y)) - p, d = p - at(vUv - vec2(0.0, uTexel.y));
@@ -56,12 +56,17 @@ void main() {
     float h0 = -acos(clamp(h.y, -1.0, 1.0)), h1 = acos(clamp(h.x, -1.0, 1.0));
     seen += len * 0.25 * (2.0 * cn + 2.0 * (h0 + h1) * sin(gn) - cos(2.0 * h0 - gn) - cos(2.0 * h1 - gn));
   }
-  gl_FragColor = vec4(mix(pow(clamp(seen / float(SLICES), 0.0, 1.0), 1.25), 1.0, smoothstep(30.0, 55.0, z)), z, 0.0, 1.0);
+  // Small shadows the shadow map is too coarse for: hair on a brow, a chin on a collar, a hand on a chest, a shoe on the floor. A short walk towards the light.
+  float dark = 0.0, face = dot(n, uSun.xyz); if (uSun.w > 0.0 && z < 16.0 && face > 0.10) {
+    float len = mix(0.11, 0.34, smoothstep(0.8, 9.0, z)), far_ = float(RAY); for (int i = 0; i < RAY; i++) { float t = (float(i) + 0.35 + shift) / far_; vec3 q = p + uSun.xyz * len * t * t; q += n * 0.0015 * z; vec2 e = (q.xy / (-q.z * uView.xy)) * 0.5 + 0.5; if (e.x < 0.0 || e.y < 0.0 || e.x > 1.0 || e.y > 1.0) break; float gap = -q.z - away(e); if (gap > (0.0009 + 0.0014 * z) / clamp(1.6 * face, 0.16, 1.0) && gap < 0.05 + 0.5 * len * t) { dark = max(dark, 1.0 - 0.75 * t); break; } }
+    dark *= uSun.w * smoothstep(0.10, 0.34, face) * (1.0 - smoothstep(10.0, 16.0, z)); }
+  gl_FragColor = vec4(mix(pow(clamp(seen / float(SLICES), 0.0, 1.0), 1.45), 1.0, smoothstep(30.0, 55.0, z)), z, dark, 1.0);
 }`;
 const BLUR_F = `varying vec2 vUv; uniform sampler2D tAO; uniform vec2 uTexel;
-void main() { vec2 c = textureLod(tAO, vUv, 0.0).rg; float s = 0.0, w = 0.0;
-  for (int x = -2; x < 2; x++) for (int y = -2; y < 2; y++) { vec2 q = textureLod(tAO, vUv + (vec2(x, y) + 0.5) * uTexel, 0.0).rg; float k = max(0.002, 1.0 - abs(q.g - c.g) / (0.03 + 0.03 * c.g)); s += q.r * k; w += k; }
-  gl_FragColor = vec4(s / w, c.g, 0.0, 1.0); }`;
+void main() { vec2 c = textureLod(tAO, vUv, 0.0).rg; float s = 0.0, w = 0.0, d = 0.0; // a floor seen at a low angle runs away fast: compare with where the same flat surface would be
+  float r = textureLod(tAO, vUv + vec2(uTexel.x, 0.0), 0.0).g - c.g, l = c.g - textureLod(tAO, vUv - vec2(uTexel.x, 0.0), 0.0).g, u = textureLod(tAO, vUv + vec2(0.0, uTexel.y), 0.0).g - c.g, b = c.g - textureLod(tAO, vUv - vec2(0.0, uTexel.y), 0.0).g; vec2 g = vec2(abs(r) < abs(l) ? r : l, abs(u) < abs(b) ? u : b);
+  for (int x = -2; x < 2; x++) for (int y = -2; y < 2; y++) { vec3 q = textureLod(tAO, vUv + (vec2(x, y) + 0.5) * uTexel, 0.0).rgb; float k = max(0.002, 1.0 - abs(q.g - c.g - dot(g, vec2(x, y) + 0.5)) / (0.02 + 0.02 * c.g)); s += q.r * k; d += q.b * k; w += k; }
+  gl_FragColor = vec4(s / w, c.g, d / w, 1.0); }`;
 const DOWN_F = `varying vec2 vUv; uniform sampler2D tMap; uniform vec2 uTexel; uniform float uFirst, uExposure;
 vec3 s(float x, float y) { return textureLod(tMap, vUv + vec2(x, y) * uTexel, 0.0).rgb; }
 vec3 soft(vec3 c) { return c / (1.0 + max(c.r, max(c.g, c.b)) * 0.25); } // one bright pixel must not flicker
@@ -77,13 +82,13 @@ void main() { float s = 0.0, w = 0.0; for (int x = 0; x < 9; x++) for (int y = 0
   gl_FragColor = vec4(s / w, 0.0, 0.0, uRate); }`;
 const LAST_F = `varying vec2 vUv; uniform sampler2D tMap, tAO, tBloom, tMeter; uniform vec2 uTexel; uniform vec3 uShade, uLight; uniform float uSat, uCon, uVig, uBloom; ${DEPTH}
 #ifdef AO
-float shaded() { float z = away(vUv); if (z > 55.0) return 1.0; vec2 f = vUv / uTexel - 0.5, i = floor(f), t = f - i; float s = 0.0, w = 0.0; // the half-size shading, kept inside its own edges
-  for (int x = 0; x < 2; x++) for (int y = 0; y < 2; y++) { vec2 q = textureLod(tAO, (i + vec2(x, y) + 0.5) * uTexel, 0.0).rg; float k = (x == 0 ? 1.0 - t.x : t.x) * (y == 0 ? 1.0 - t.y : t.y) * max(0.001, 1.0 - abs(q.g - z) / (0.02 + 0.04 * z)) + 1e-5; s += q.r * k; w += k; } return s / w; }
+vec2 shaded() { float z = away(vUv); if (z > 55.0) return vec2(1.0, 0.0); vec2 f = vUv / uTexel - 0.5, i = floor(f), t = f - i; float w = 0.0; vec2 s = vec2(0.0); // the half-size shading, kept inside its own edges
+  for (int x = 0; x < 2; x++) for (int y = 0; y < 2; y++) { vec3 q = textureLod(tAO, (i + vec2(x, y) + 0.5) * uTexel, 0.0).rgb; float k = (x == 0 ? 1.0 - t.x : t.x) * (y == 0 ? 1.0 - t.y : t.y) * max(0.001, 1.0 - abs(q.g - z) / (0.02 + 0.04 * z)) + 1e-5; s += q.rb * k; w += k; } return s / w; }
 #endif
 void main() {
   vec3 c = max(texture2D(tMap, vUv).rgb, 0.0);
   #ifdef AO
-  float ao = shaded(), lit = smoothstep(0.35, 1.6, dot(c, vec3(0.3, 0.6, 0.1)) * toneMappingExposure); ao = mix(ao, 1.0, 0.45 * lit); c *= mix(vec3(ao), vec3(1.0), 0.12 * vec3(1.0, 0.75, 0.65) * (1.0 - ao)); // light bounces a little in the creases
+  vec2 sh = shaded(); float ao = sh.x, lit = smoothstep(0.35, 1.6, dot(c, vec3(0.3, 0.6, 0.1)) * toneMappingExposure); ao = mix(ao, 1.0, 0.35 * lit); c *= mix(vec3(1.0), vec3(0.50, 0.52, 0.56), sh.y); c *= mix(vec3(ao), vec3(1.0), 0.12 * vec3(1.0, 0.75, 0.65) * (1.0 - ao)); // light bounces a little in the creases
   #endif
   float eye = exp2(clamp((-2.6 - textureLod(tMeter, vec2(0.5), 0.0).r) * 0.42, -0.14, 0.8)); // dim places are opened up a little, bright ones held back
   gl_FragColor = vec4(c, 1.0);
@@ -99,7 +104,7 @@ void main() {
   gl_FragColor.rgb += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0; // hides bands in the sky
 }`;
 /** How a place is graded. Kept gentle: skin colour has to stay readable. */
-export const GRADE = { shade: [1, 1, 1], light: [1, 1, 1], sat: 1, con: 0.06, vig: 0.2, bloom: 0.5, exposure: 1 };
+export const GRADE = { shade: [1, 1, 1], light: [1, 1, 1], sat: 1, con: 0.11, vig: 0.2, bloom: 0.5, exposure: 1, contact: 0.85 };
 
 /** What the player chose last time. Read before the settings are, because smoothing has to be decided when drawing starts. */
 export function savedQuality() { try { const q = JSON.parse(localStorage.getItem('onscene.settings') ?? '{}').quality; return PRESETS[q] ? q : first(); } catch { return first(); } }
@@ -113,7 +118,7 @@ export function createView(canvas, saved) {
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), room = new THREE.Scene(); quad.frustumCulled = false; room.add(quad); room.matrixWorldAutoUpdate = false;
   const pass = (fragmentShader, uniforms, o = {}) => new THREE.ShaderMaterial({ vertexShader: QUAD_V, fragmentShader, uniforms: Object.fromEntries(Object.entries(uniforms).map(([k, v]) => [k, { value: v }])), depthTest: false, depthWrite: false, toneMapped: false, ...o });
   const V2 = () => new THREE.Vector2(), view = new THREE.Vector4(), M = {
-    ao: pass(AO_F, { tDepth: null, uView: view, uTexel: V2() }, { defines: { SLICES: 2, STEPS: 4 } }), blur: pass(BLUR_F, { tAO: null, uTexel: V2() }), down: pass(DOWN_F, { tMap: null, uTexel: V2(), uFirst: 0, uExposure: 1 }), up: pass(UP_F, { tMap: null, uTexel: V2() }, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, transparent: true }),
+    ao: pass(AO_F, { tDepth: null, uView: view, uTexel: V2(), uSun: new THREE.Vector4() }, { defines: { SLICES: 2, STEPS: 4, RAY: 8 } }), blur: pass(BLUR_F, { tAO: null, uTexel: V2() }), down: pass(DOWN_F, { tMap: null, uTexel: V2(), uFirst: 0, uExposure: 1 }), up: pass(UP_F, { tMap: null, uTexel: V2() }, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, transparent: true }),
     meter: pass(METER_F, { tMap: null, uRate: 1, uExposure: 1 }, { transparent: true }), last: pass(LAST_F, { tMap: null, tMeter: null, tAO: null, tBloom: null, tDepth: null, uView: view, uTexel: V2(), uShade: new THREE.Vector3(1, 1, 1), uLight: new THREE.Vector3(1, 1, 1), uSat: 1, uCon: 0.1, uVig: 0.2, uBloom: 0.5 }, { toneMapped: true }),
   };
   const run = (m, to) => { quad.material = m; renderer.setRenderTarget(to); renderer.render(room, cam); };
@@ -123,11 +128,11 @@ export function createView(canvas, saved) {
   function build() {
     free(); const s = renderer.getDrawingBufferSize(V2()), w = s.x, h = s.y; if (!posted()) return;
     main = target(w, h, { samples: P.msaa, depthBuffer: true, ...(P.ao && { depthTexture: new THREE.DepthTexture(w, h, THREE.UnsignedIntType) }) });
-    if (P.ao) { const a = Math.ceil(w / 2), b = Math.ceil(h / 2), o = { format: THREE.RGFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }; ao = [target(a, b, o), target(a, b, o)]; M.ao.uniforms.uTexel.value.set(1 / a, 1 / b); M.blur.uniforms.uTexel.value.set(1 / a, 1 / b); M.last.uniforms.uTexel.value.set(1 / a, 1 / b); Object.assign(M.ao.defines, { SLICES: P.ao[0], STEPS: P.ao[1] }); M.ao.needsUpdate = true; }
+    if (P.ao) { const a = Math.ceil(w / 2), b = Math.ceil(h / 2), o = { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }; ao = [target(a, b, o), target(a, b, o)]; M.ao.uniforms.uTexel.value.set(1 / a, 1 / b); M.blur.uniforms.uTexel.value.set(1 / a, 1 / b); M.last.uniforms.uTexel.value.set(1 / a, 1 / b); Object.assign(M.ao.defines, { SLICES: P.ao[0], STEPS: P.ao[1], RAY: P.ao[2] }); M.ao.needsUpdate = true; }
     for (let i = 0; i < P.bloom; i++) mips.push(target(w >> (i + 2), h >> (i + 2)));
     M.last.defines = { ...(P.ao && { AO: '' }), ...(P.bloom && { BLOOM: '' }) }; M.last.needsUpdate = true;
   }
-  let was = '';
+  let was = ''; const sunAt = new THREE.Vector3(), sunTo = new THREE.Vector3();
   function resize() {
     const w = innerWidth, h = innerHeight, key = [w, h, devicePixelRatio, name, sharp].join(); if (key === was) return; was = key; const r = name === 'low' ? P.ratio : Math.min(devicePixelRatio, P.ratio, Math.sqrt(P.pixels / Math.max(1, w * h)));
     renderer.setPixelRatio(r * sharp); renderer.setSize(w, h, false); build();
@@ -149,7 +154,7 @@ export function createView(canvas, saved) {
     if (!main) build();
     renderer.setRenderTarget(main); renderer.render(scene, camera); still?.forEach((o) => (o.castShadow = false));
     view.set(1 / camera.projectionMatrix.elements[0], 1 / camera.projectionMatrix.elements[5], camera.near, camera.far);
-    if (P.ao) { M.ao.uniforms.tDepth.value = M.last.uniforms.tDepth.value = main.depthTexture; run(M.ao, ao[0]); M.blur.uniforms.tAO.value = ao[0].texture; run(M.blur, ao[1]); M.last.uniforms.tAO.value = ao[1].texture; }
+    if (P.ao) { const l = W?.sun, u = M.ao.uniforms.uSun.value; if (l && l.intensity > 0) { sunAt.setFromMatrixPosition(l.matrixWorld).sub(sunTo.setFromMatrixPosition(l.target.matrixWorld)).normalize().transformDirection(camera.matrixWorldInverse); u.set(sunAt.x, sunAt.y, sunAt.z, G.contact); } else u.set(0, 0, 0, 0); M.ao.uniforms.tDepth.value = M.last.uniforms.tDepth.value = main.depthTexture; run(M.ao, ao[0]); M.blur.uniforms.tAO.value = ao[0].texture; run(M.blur, ao[1]); M.last.uniforms.tAO.value = ao[1].texture; }
     if (mips.length) {
       const D = M.down.uniforms, U = M.up.uniforms, auto = renderer.autoClear; let from = main; D.uExposure.value = renderer.toneMappingExposure;
       mips.forEach((m, i) => { D.tMap.value = from.texture; D.uTexel.value.set(1 / from.width, 1 / from.height); D.uFirst.value = i ? 0 : 1; run(M.down, m); from = m; });

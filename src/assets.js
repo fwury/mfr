@@ -1,4 +1,5 @@
 // Loads the files made by tools/build_people.py: meshes, shape targets and textures.
+import { BEARDS, CUTS } from './cuts.js';
 import * as THREE from 'three';
 
 let base = '', man, tex = new Map(), bins = new Map();
@@ -43,5 +44,5 @@ async function loadItem(id) {
 const VISOR = ['helmet_visor', 'helmet_visor_up'], WITH = { full_helmet: VISOR, full_helmet_cracked: VISOR, headscarf: ['headscarf_open'], parka: ['low_collar'], puffer: ['low_collar'], rain_jacket: ['low_collar'], hivis_jacket: ['low_collar'] };
 /** Everything one person needs; afterwards they can be built at once. */
 export async function loadLook(l) {
-  await Promise.all([loadTex(man.skins[l.skin].map), loadTex(man.eyes[l.eyes]), ...[l.hair, l.beard, l.brow, l.glasses, ...l.clothes.flatMap((c) => [c.id, ...(WITH[c.id] ?? [])])].filter(Boolean).map(loadItem)]);
+  await Promise.all([loadTex(man.skins[l.skin].map), loadTex(man.eyes[l.eyes]), ...[CUTS[l.hair] ? null : l.hair, BEARDS[l.beard] ? null : l.beard, l.brow, l.glasses, ...l.clothes.flatMap((c) => [c.id, ...(WITH[c.id] ?? [])])].filter(Boolean).map(loadItem)]);
 }
