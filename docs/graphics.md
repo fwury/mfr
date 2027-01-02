@@ -22,6 +22,8 @@ The rules every graphics change has to keep, and what the user has asked for. Th
 ## Clothes for the day
 `await setScene({ place, season, cold, weather, swim })` in `src/people.js` sets what everyone made afterwards dresses for, and gets new people ready. Call it before `nextPerson` or `makePerson` for a call.
 
+**Nobody nearby is dressed alike.** `makePerson` remembers the last dozen people and keeps away from their garments and colours; what still clashes is dyed. `nextPerson` never returns the same person twice: when nobody is left ready it puts a new one together from what is loaded. `alike(lookA, lookB)` says how similar two outfits are (3 or more means the same top in the same colour). For the crowd in the distance use `await crowdOf(setting, 12)`, which dresses twelve different people for the place and weather.
+
 Patients never wear hats, scarves, gloves, head coverings or tall boots, and their coats have a low collar. The game treats the head, neck and hands as always in view, and a rolled trouser leg as showing the shin. To put these on patients, the game first needs a way to take them off.
 
 After changing any mesh in `assets/people/`, run `node tools/light-bodies.mjs`, and `python3 tools/people-credits.py` for the CC BY list.
