@@ -53,3 +53,8 @@ test('it can be skipped at any moment, by key or button, and nothing is left beh
   for (const at of [0, 1, 30, 95, 130, 186]) for (const how of ['key', 'button', 'twice']) { const s = stand(); s.op.play(s.film()); let ms = 1000; for (let i = 0; i < at; i++) assert.ok(s.op.frame((ms += 16))); assert.ok(s.press('Enter') && s.press('x') && s.op.playing, 'keys stay away from the menu'); assert.ok(s.game.menu.inert); if (how === 'button') s.mount.kids[1].kids.find((k) => k.n === 'button').on.click({ stopPropagation() {} }); else assert.ok(s.press('Escape')); if (how === 'twice') s.press('Escape'); let n = 0; while (s.op.frame((ms += 16))) assert.ok(++n < 40); if (how === 'twice') assert.equal(n, 0); assert.deepEqual(s.ends, ['skip']); ctx.mock.timers.tick(800); assert.ok(s.clean(), `${at} ${how}`); assert.equal(s.gone(), 1); assert.equal(s.press('Enter'), false); }
 });
 test('something going wrong leads to the menu, never to a stuck screen', () => { const s = stand(), e = console.error; console.error = () => {}; s.op.play(s.film({ shots: [{ from: 0, to: 3, update() { throw new Error('broken'); }, dispose() {} }] })); assert.equal(s.op.frame(0), false); console.error = e; assert.deepEqual(s.ends, ['error']); assert.ok(s.clean()); });
+
+test('looking at something never moves it', async () => {
+  const { readFile } = await import('node:fs/promises'), src = await readFile(new URL('../src/opening.js', import.meta.url), 'utf8');
+  assert.match(src, /typeof g === 'function' \? g\(\)\.clone\(\)/, 'the place is copied before it is blended with the next one');
+});

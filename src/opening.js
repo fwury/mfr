@@ -93,7 +93,7 @@ export class Actor {
   update(t) {
     const h = this.h, T = (this.T = this.clock(t)), P = {};
     if (this.lying) { this.add = {}; Object.assign(P, { mood: [0, 0, 0, 0], mouth: [0], lids: [1], breath: [0] }); for (const f of this.layers) f(T, P, this, t); h.bones.forEach((b, i) => { b.quaternion.copy(this.still[i]); const a = this.add[h.names[i]]; if (a) b.quaternion.multiply(E(...a)); }); h.group.quaternion.copy(this.q); h.group.position.copy(h.J[0]).negate().applyQuaternion(this.q).add(this.pos); h.group.position.y += h.hipsY; this.face(P, T, P.breath[0]); h.group.updateMatrixWorld(true); this.after(); return; }
-    for (const k in LISTS) P[k] = this.tracks[k](T - (this.lag[k] ?? 0)); for (const k of ['handL', 'handR']) P[k] = this.hand(k, T - (this.lag[k] ?? 0)); for (const k of ['footL', 'footR']) P[k] = this.foot(k, T); { const q = this.tracks.gaze; if (q.length) { const [a, b, u] = between(q, T - (this.lag.gaze ?? 0)), at = (g) => (typeof g === 'function' ? g() : V(...g)); P.gaze = at(a).lerp(at(b), u); } }
+    for (const k in LISTS) P[k] = this.tracks[k](T - (this.lag[k] ?? 0)); for (const k of ['handL', 'handR']) P[k] = this.hand(k, T - (this.lag[k] ?? 0)); for (const k of ['footL', 'footR']) P[k] = this.foot(k, T); { const q = this.tracks.gaze; if (q.length) { const [a, b, u] = between(q, T - (this.lag.gaze ?? 0)), at = (g) => (typeof g === 'function' ? g().clone() : V(...g)); P.gaze = at(a).lerp(at(b), u); } }
     for (const f of this.layers) f(T, P, this, t); this.solve(P, T); this.face(P, T, 0.35 + 0.35 * Math.sin(T * 1.6 * P.breath[0] + this.seed)); h.group.updateMatrixWorld(true); this.after();
   }
   solve(P, T) {
@@ -191,7 +191,8 @@ export function createOpening({ view, home, mount = globalThis.document?.body, c
       try {
         if (leaving) { leaving.s += d; { const [v, c] = cover(), k = ease(leaving.s / 0.3); shade(Math.max(v, k), k > v ? '#000' : c); } film.fade?.(1 - leaving.s / 0.3); say(''); if (leaving.s >= 0.3) { close('skip'); return false; } }
         else { t = film.now ? film.now() : t + d; if (t >= film.length) { close('end'); return false; } shade(...cover()); wide(); { const c = film.captions?.find(([a, b]) => t >= a && t < b); say(c?.[2] ?? '', c?.[3]); } const m = film.menu ?? film.length - 1.5; dim(Math.min(0.999, ease((t - m) / (film.length - m)))); }
-        show(ms, d); keepLast(); melt(); return true;
+        show(ms, d); keepLast(); melt(); if (film.light) for (const s of film.shots) if (s.dispose && !s.done && t > (s.until ?? s.to) + 1.2) { s.done = true; const f = s.dispose; s.dispose = undefined; f.call(s); } // on a phone, give back each place once it's over
+        return true;
       } catch (e) { console.error(e); close('error'); return false; }
     },
     /** Draw every place once, so nothing has to be prepared while it plays. */
