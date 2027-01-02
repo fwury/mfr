@@ -1,5 +1,5 @@
 """Makes the stone textures for the station and the subway (assets/toronto/) from CC0 scans on ambientcg.com.
-   python3 tools/halls-textures.py <empty download folder>
+   python3 tools/halls-textures.py <empty download folder>      (then tools/pack-old.py: the game reads one pack)
 Blocks and slabs are laid out here, each cut from a different part of the scan, so that the pattern doesn't show."""
 import io, sys, zipfile, urllib.request
 from pathlib import Path

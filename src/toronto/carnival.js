@@ -1,12 +1,12 @@
 // The Caribbean carnival parade on Lake Shore Boulevard: x runs along the road (east is +x), the lake is to the south (+z), in metres. Costumes, bands and stalls are all made up.
 import * as THREE from 'three';
-import { parts as P, water } from '../kit.js';
+import { parts as P, water, scanned } from '../kit.js';
 import { stones } from '../nature.js';
-import { Dress, needs as fetches, street, streetTrees, litter, stain, block, cnTower, join, fit, dice } from './parts-downtown.js';
+import { Dress, needs as fetches, STREET, STREET_SURFACES, street, streetTrees, litter, stain, block, cnTower, join, fit, dice } from './parts-downtown.js';
 import { fresh, fence, booth, bunting, cable, canopy, Sheet, bulbs, treeline } from './village.js';
 
 const PI = Math.PI, V2 = THREE.Vector2, V3 = THREE.Vector3, EDGE = 8, Y = 0.12;
-export const needs = fetches(['concrete'], ['walk', 'road', 'formed', 'stone']);
+export const needs = fetches([], [], [...STREET_SURFACES, 'lawn:1k', 'limestone', 'path'], ['willow']);
 const HOT = ['#e8323c', '#f7a21b', '#ffd92e', '#17a398', '#c2348f', '#2b6fd6'];
 
 /* ---------- mas costumes ---------- */
@@ -73,7 +73,8 @@ function lake(D, v, moving) {
 export function turbine(D, x, z, h, moving) { D.cyl('gloss', h * 0.022, h, '#f0f1ee', x, 0, z, { top: h * 0.011, n: 14, zone: 'far' }); D.b.at(x, z, -0.25, () => { D.box('gloss', h * 0.034, h * 0.036, h * 0.11, '#f4f5f2', 0, h - h * 0.01, 0, { r: 0.2, zone: 'far' }); const B = [0, 1, 2].map((i) => { const s = new THREE.Shape([[-0.4, 0], [0.4, 0], [0.85, 3], [0.75, 6], [0.12, h * 0.36], [-0.1, h * 0.36], [-0.5, 5]].map((p) => new V2(p[0] * h * 0.022, p[1]))); return [new THREE.ExtrudeGeometry(s, { depth: 0.25, bevelEnabled: false }), '#f6f7f4', 0, 0, 0, 0, 0, (i * 2 * PI) / 3]; }); const m = new THREE.Mesh(join([...B, [new THREE.SphereGeometry(h * 0.02, 10, 8), '#f0f1ee']]), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4 })); D.b.add(m, 0, h + h * 0.008, h * 0.062); m.userData.tick = (t) => { m.rotation.z = t * 0.5; m.updateMatrix(); }; moving.push(m); }); }
 
 export function build(b, v, scene, { quality } = {}) {
-  const D = fresh(new Dress(b, v, { quality }), 'carnival'), r = b.rnd, moving = [], dim = D.night || D.dusk;
+  b.real = scanned('grass', 'concrete');
+  const D = fresh(new Dress(b, v, { quality, real: STREET }), 'carnival'), r = b.rnd, moving = [], dim = D.night || D.dusk;
   // the road, the grass on both sides, the path by the lake
   D.floor('road', 260, EDGE * 2, 0, 0, { y: 0 }); for (const s of [-1, 1]) D.box('formed', 260, Y + 0.02, 0.2, '#cfccc3', 0, -0.016, s * (EDGE + 0.1)); D.floor('walk', 260, 2.6, 0, -EDGE - 1.5, { y: Y, color: '#efebe1' }); b.height(260, 60, Y, 0, -EDGE - 30.1); b.floor('grass', 300, 60, 0, -EDGE - 32.8, { y: Y - 0.005 }); b.floor('grass', 260, 11.4, 0, EDGE + 5.9, { y: Y }); D.floor('walk', 260, 4, 0, 21.6, { y: Y + 0.004, color: '#e9e2d2' }); b.floor('grass', 260, 1.4, 0, 24.2, { y: Y }); b.height(260, 18, Y, 0, EDGE + 9.1); D.floor('road', 700, 200, 0, -168, { y: -0.1, k: 0.05, color: '#9fae7e', bright: 1.4 });
   for (let x = -110; x < 110; x += 9) { for (const z of [-4, 4]) D.box('matte', 3, 0.005, 0.12, '#e4e1d8', x, 0.001, z); } for (const z of [-0.18, 0.18]) D.box('matte', 260, 0.005, 0.1, '#d9b63a', 0, 0.001, z); for (const s of [-1, 1]) D.box('matte', 260, 0.005, 0.1, '#e4e1d8', 0, 0.001, s * 7.5);

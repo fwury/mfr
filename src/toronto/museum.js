@@ -1,11 +1,11 @@
 // The dinosaur hall: three mounted skeletons on angular plinths and a flying reptile overhead, in a room of slanting white planes cut by sharp windows, with the old museum's brick wall along one side.
 // x runs along the hall. z- is the long-necked skeleton, z+ the old wall and the way in. The west end is four steps up, with the glass cases.
 import * as THREE from 'three';
-import { F, line, words, quads, sheet, moulding } from './parts-halls.js';
+import { F, line, words, quads, sheet, moulding, HALL, hallNeeds } from './parts-halls.js';
 import { Hall, dice, frond } from './library.js';
 import { BUFF } from './cathedral.js';
 
-export const needs = ['../toronto/terrazzo', '../toronto/brick', '../toronto/limestone'];
+export const needs = hallNeeds(['../toronto/terrazzo', '../toronto/brick']);
 const PI = Math.PI, V3 = THREE.Vector3, X = 18, Z = 13, GX = -9.6, RUN = 0.4, STEP = 0.16, UP = STEP * 4, SW = 5;
 const ground = (x, z) => (x < GX ? UP : Math.abs(z) < SW && x < GX + RUN * 3 ? STEP * (3 - Math.floor((x - GX) / RUN)) : 0);
 
@@ -70,7 +70,7 @@ const mix4 = (P) => (u, w) => [0, 1, 2].map((k) => (P[0][k] * (1 - u) + P[1][k] 
 const RA = [-15, 9, -16.5], RB = [20, 7.6, -17], RC = [22, 12.5, 13.4], RD = [-15, 11.5, 13.4], RE = [-3, 15.2, -16.8], RF = [6, 13.4, 13.4];
 
 export function build(b, v, scene, o) {
-  const s = new Hall(b, o, { brick: BUFF, bone: { k: [1, 1], roughness: 0.62 } }), { low, fine } = s.g, r = b.rnd, time = ['morning', 'day', 'evening', 'night'].includes(v.time) ? v.time : 'day', dark = time === 'evening' || time === 'night', late = v.event && /late/.test(v.occasion), week = v.event && !late, WHITE = '#efeeea', BLUE = '#1d4f6a', M = { mirror: true };
+  const s = new Hall(b, { ...o, real: HALL }, { brick: BUFF, bone: { k: [1, 1], roughness: 0.62 } }), { low, fine } = s.g, r = b.rnd, time = ['morning', 'day', 'evening', 'night'].includes(v.time) ? v.time : 'day', dark = time === 'evening' || time === 'night', late = v.event && /late/.test(v.occasion), week = v.event && !late, WHITE = '#efeeea', BLUE = '#1d4f6a', M = { mirror: true };
   const SKYC = { morning: '#ffeedd', day: '#eaf2fc', evening: '#ffc8a0' }[time], GLOW = { morning: 1.4, day: 1.4, evening: 0.95, night: 0.7 }[time];
 
   /* ---- floor: pale terrazzo with dark lines running at odd angles, and boards up in the gallery ---- */

@@ -1,13 +1,13 @@
 // Cabbagetown in September. x runs east along Carlton Street, under old maples between two rows of Victorian houses, and ends at the shops of Parliament Street, which crosses it at x = 34. z- is north.
 import * as THREE from 'three';
-import { parts as P, CANVAS } from '../kit.js';
+import { parts as P, CANVAS, scanned } from '../kit.js';
 import { fallen } from '../nature.js';
-import { Dress, needs as fetches, street, block, cnTower, litter, stain, flowers, fit } from './parts-downtown.js';
+import { STREET, STREET_SURFACES, needs as fetches, Dress, street, block, cnTower, litter, stain, flowers, fit } from './parts-downtown.js';
 import { shopfront, homeWindow } from './parts-street.js';
 import { leafy, bushes } from './highpark.js';
 
 const PI = Math.PI, Y = 0.13, EDGE = 3.4, WALK = 4.9, FENCE = 6.7, FRONT = 10.9, CROSS = 34, { sin, cos, abs, min, max, hypot, floor } = Math; // half the road; the sidewalk's near edge; the garden fences; the house fronts; the middle of Parliament Street
-export const needs = fetches([], ['brick', 'walk', 'road', 'formed']);
+export const needs = fetches([], [], [...STREET_SURFACES, 'lawn:1k'], ['willow']);
 const BUFF = '#e9d3a0', RED = '#e39a80';
 
 /**
@@ -51,7 +51,7 @@ function float(D) {
 const SPOTS = { sidewalk: [-3.4, 5.75, 1.45, Y], street: [6.4, 0.5, 1.3, 0] };
 
 export function build(b, v, scene, { quality } = {}) {
-  v = { ...v, season: 'summer' }; const D = new Dress(b, v, { quality }), r = b.rnd, dim = D.night || D.dusk, sale = v.event || /yard/.test(v.occasion), parade = /parade/.test(v.occasion);
+  b.real = scanned('grass'); v = { ...v, season: 'summer' }; const D = new Dress(b, v, { quality, real: STREET }), r = b.rnd, dim = D.night || D.dusk, sale = v.event || /yard/.test(v.occasion), parade = /parade/.test(v.occasion);
   /* the street, its lawns and sidewalks */
   D.floor('road', 100, EDGE * 2, -22, 0, { bright: 1.05 }); D.floor('road', 13, 220, CROSS + 0.4, 0, { y: -0.004, color: '#e8e6e2' }); D.floor('road', 400, 300, 0, 0, { y: -0.14, k: 0.05, bright: 1.3 }); const X0 = -72, X1 = CROSS - 6.1, W = X1 - X0, M = (X0 + X1) / 2; for (const s of [-1, 1]) {
     D.box('formed', W, Y + 0.02, 0.16, '#cbc8bf', M, -0.02, s * (EDGE + 0.08)); b.floor('grass', W, WALK - EDGE - 0.16, M, s * ((WALK + EDGE + 0.16) / 2), { y: Y - 0.012, tint: '#dfe6bd' }); D.floor('walk', W, FENCE - WALK - 0.1, M, s * (WALK + (FENCE - WALK - 0.1) / 2), { y: Y, color: '#f2efe8' }); b.floor('grass', W, FRONT - FENCE + 0.2, M, s * (FENCE + (FRONT - FENCE) / 2), { y: Y - 0.006, tint: '#dce3b8' }); b.height(W, 30 - EDGE, Y, M, s * (EDGE + 30) / 2);

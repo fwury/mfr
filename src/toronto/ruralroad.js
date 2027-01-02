@@ -1,16 +1,16 @@
 // A two-lane concession road in late August, after a collision. x runs east along the road and z south. A gravel farm lane meets it from the south at x = -14: one car failed to stop there, was hit in the side and ended up in the ditch further east.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { parts as P, CANVAS } from '../kit.js';
+import { parts as P, CANVAS, real } from '../kit.js';
 import { canvasTex, foliage } from '../park.js';
 import { createCar } from '../car.js';
 import { surfaces } from '../vehicles.js';
-import { tallGrass, terrain, farHills, scatter } from '../nature.js';
+import { tallGrass, terrain, farHills, scatter, wild } from '../nature.js';
 import { Dress, dice, street } from './parts-downtown.js';
 import { ss, mix, levelled, drawn, ribbon, joined, bushes, leafy, board } from './highpark.js';
 
 const PI = Math.PI, V3 = THREE.Vector3, { sin, cos, abs, min, max, hypot, floor, exp } = Math;
-export const needs = ['asphalt', 'gravel', 'concrete'];
+export const needs = wild([], ['lawn', 'path', 'asphalt:1k', 'gravel:1k', 'timber:1k', 'brick:1k']);
 const kept = new Map(), once = (k, f) => { if (!kept.has(k)) kept.set(k, f()); return kept.get(k); };
 
 /* ---------- the land: road, shoulders, ditches, and fields that roll a little ---------- */
@@ -84,7 +84,7 @@ function house(b, dim) {
 /** A tank on wheels with folded booms, behind a tractor. */
 function sprayer(b) { P.tractor(b); b.at(-4.1, 0, 0, () => { b.put(new THREE.CapsuleGeometry(0.62, 1.1, 6, 16).rotateZ(PI / 2), '#e9e4cf', 0, 1.32, 0, { mat: 'gloss' }); b.cyl(0.2, 0.1, '#1d1f20', 0, 1.92, 0, { n: 12 }); b.box(2.2, 0.12, 0.9, '#c4372c', 0, 0.62, 0); b.bar([1.1, 0.6, 0], [2.7, 0.6, 0], 0.05, '#c4372c'); for (const s of [-1, 1]) { b.put(new THREE.TorusGeometry(0.42, 0.14, 8, 20), '#1a1b1b', 0, 0.56, s * 0.7); b.put(new THREE.CylinderGeometry(0.3, 0.3, 0.1, 14).rotateX(PI / 2), '#d9d4c2', 0, 0.56, s * 0.7); b.bar([-1.2, 0.7, s * 0.4], [-1.2, 2.7, s * 0.55], 0.04, '#c4372c'); b.bar([-1.2, 1.1, s * 0.4], [-1.05, 2.6, s * 1.2], 0.03, '#c4372c'); for (let i = 0; i < 5; i++) b.cyl(0.02, 0.1, '#1d1f20', -1.12 + i * 0.03, 1.2 + i * 0.32, s * (0.52 + i * 0.15), { n: 6 }); } b.solid(2.6, 1.8); }); }
 
-export function build(b, v, scene, { quality } = {}) {
+export function build(b, v, scene, { quality } = {}) { real(b, 'grass', 'asphalt', 'gravel', 'concrete', 'wood', 'brick');
   const D2 = new Dress(b, v, { quality }), r = b.rnd, low = b.low, pick = (a) => a[floor(r() * a.length)], H = (() => { const f = drawn(b, land, W, D, NX, NZ); return (x, z) => (abs(z) < D / 2 ? f(x, z) : land(x, z)); })(), G = (x, z) => (abs(z) < 5.05 ? 0 : H(x, z)), on = (x, z, a, f) => b.at(x, z, a, f, G(x, z)), wet = v.weather === 'rain', night = v.time === 'night';
   terrain(b, 'grass', W, D, land, { nx: NX, nz: NZ, color: '#dcdeb0' }); for (const e of [-1, 1]) terrain(b, 'grass', W, 84, land, { z: e * 68, nx: NX, nz: 14, color: '#d5d7a8' });
 

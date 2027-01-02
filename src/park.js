@@ -1,5 +1,6 @@
 // The park: photographed sky and light, scanned paving, grass, trees and street furniture, plus the props.
 // Drop-in for world.js, except that loadPark() must finish before buildWorld() is called.
+import { openPack } from './textures.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -22,7 +23,7 @@ export async function loadPark(base, renderer, onProgress = () => {}) {
   const total = COLOR.length + DATA.length + 1; let done = 0;
   const step = (p) => p.then((v) => { onProgress(++done / total); return v; });
   const file = async (f, as) => { const r = await fetch(base + f); if (!r.ok) throw new Error(`Could not load ${f} (${r.status})`); return r[as](); };
-  const image = (f) => new Promise((ok, no) => new THREE.TextureLoader().load(base + f, ok, undefined, () => no(new Error(`Could not load ${f}`))));
+  const pack = openPack(base + 'park.bin'), image = (f) => pack.then((p) => p.picture(f));
   const tex = {}, aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const [glb] = await Promise.all([
     step(file('park.glb', 'arrayBuffer')),

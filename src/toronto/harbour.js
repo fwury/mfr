@@ -1,10 +1,10 @@
 // Harbourfront. The lake lies towards -z and the city towards +z, so east is -x. See harbour.data.js for the facts.
 import * as THREE from 'three';
-import { parts as P, water, choose, CANVAS, CARS } from '../kit.js';
+import { parts as P, water, choose, CANVAS, CARS, real } from '../kit.js';
 import { Town, needs as need, line, cnTower, stadium, downtown, maples, repeat, farShore, sails, gulls } from './parts-harbour.js';
 
 const PI = Math.PI, LAKE = -1.35, EDGE = -8;
-export const needs = need(['sand', 'asphalt', 'concrete', 'gravel'], ['deck', 'granite', 'form']);
+export const needs = need([], ['granite'], ['lawn', 'sand:1k', 'timber:1k', 'path:1k', 'asphalt:1k', 'concrete:1k', 'gravel:1k', 'brick:1k']);
 
 /* The wave deck: a swell of timber steps that climbs towards the lake. Each step is a slab cut along a curve, 17 cm high. */
 const RISE = 0.17, W0 = -47, W1 = -19, swell = (x) => (x <= W0 || x >= W1 ? 0 : 2.4 * Math.sin((PI * (x - W0)) / (W1 - W0)) ** 1.5 * (0.86 + 0.14 * Math.sin(x * 0.55))), foot = (x) => 0.7 + 0.8 * Math.sin(x * 0.32), RUN = 6.4;
@@ -56,6 +56,7 @@ function streetcar(z, v) {
 const bike = (z) => z.model(z.low ? 'bike_cruiser' : 'bike_city');
 
 export function build(b, v) {
+  real(b, 'sand', 'asphalt', 'concrete', 'gravel', 'grass', 'wood', 'brick');
   const run = v.event && /run/.test(v.occasion), fest = v.event && !run; if (fest) v = { ...v, season: 'summer' }; const T = new Town(b, v), dim = v.dim, q = T.q; v = { ...v, quick: q < 1 };
 
   /* the ground, the dock wall and what stands along it */

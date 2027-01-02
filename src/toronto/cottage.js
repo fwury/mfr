@@ -1,13 +1,13 @@
 // A cottage on the granite of the Canadian Shield. x runs along the shore; the lake is to the north (z-), the cottage stands above it to the south, and pines grow wherever there is a pocket of soil.
 import * as THREE from 'three';
-import { parts as P, water, CANVAS, campfire } from '../kit.js';
+import { parts as P, water, CANVAS, campfire, real } from '../kit.js';
 import { canvasTex } from '../park.js';
-import { conifers, ferns, stones, terrain, farHills, fallen, scatter } from '../nature.js';
+import { conifers, ferns, stones, terrain, farHills, fallen, scatter, wild, bushy } from '../nature.js';
 import { dice } from './parts-downtown.js';
 import { ss, mix, levelled, drawn, joined, bushes, leafy, board } from './highpark.js';
 
 const PI = Math.PI, V3 = THREE.Vector3, { sin, cos, abs, min, max, hypot, floor, exp } = Math;
-export const needs = ['leaves', 'concrete'];
+export const needs = wild([], ['leaves', 'path:1k', 'timber']);
 const kept = new Map(), once = (k, f) => { if (!kept.has(k)) kept.set(k, f()); return kept.get(k); };
 
 /* ---------- the land: soil under pine needles, and bare rock that comes through it ---------- */
@@ -55,7 +55,7 @@ const DECK = 0.78, DZ = 4.4; function house(b, dim, hy) { // hy: how high the gr
 }
 function barbecue(b) { const k = '#1f2224'; b.box(0.62, 0.62, 0.5, '#33383a', 0, 0.12, 0, { mat: 'metal' }); b.box(0.02, 0.5, 0.42, '#55595b', 0.0, 0.17, 0.06, { mat: 'metal' }); b.box(0.78, 0.18, 0.56, k, 0, 0.74, 0, { mat: 'metal' }); b.box(0.74, 0.02, 0.5, '#8d9294', 0, 0.92, 0, { mat: 'metal' }); for (let i = 0; i < 12; i++) b.box(0.012, 0.012, 0.48, '#3a3f41', -0.33 + i * 0.06, 0.935, 0, { mat: 'metal' }); b.put(new THREE.CylinderGeometry(0.3, 0.3, 0.76, 18, 1, true, 0, PI).rotateZ(PI / 2).rotateX(-1.0), k, 0, 0.95, -0.25, { mat: 'cloth' }); b.bar([-0.24, 1.28, 0.06], [0.24, 1.28, 0.06], 0.014, '#c9ccce'); for (const e of [-1, 1]) { b.box(0.36, 0.03, 0.44, '#55595b', e * 0.58, 0.84, 0, { mat: 'metal' }); b.cyl(0.07, 0.03, '#151718', e * 0.28, 0.05, 0.2, { n: 10 }); } for (let i = 0; i < 3; i++) b.put(new THREE.CylinderGeometry(0.028, 0.028, 0.04, 12).rotateX(PI / 2), '#c9ccce', -0.2 + i * 0.2, 0.83, 0.3, { mat: 'metal' }); for (const [x, z] of [[-0.18, 0.05], [0.02, -0.06], [0.18, 0.08]]) b.cyl(0.055, 0.02, '#5a3524', x, 0.94, z, { n: 12 }); b.cyl(0.15, 0.32, '#e4e6e4', -0.55, 0.08, -0.05, { mat: 'gloss', n: 14 }); b.solid(1.4, 0.6); b.shade(2, 1.2); }
 
-export function build(b, v) {
+export function build(b, v) { real(b, 'leaves', 'concrete', 'wood');
   const r = b.rnd, low = b.low, S = drawn(b, soil, W, D, NX, NZ), rn = [low ? 44 : 78, low ? 28 : 48], R1 = drawn({ low: false }, (x, z) => rock(x, z + RZ), RW, RD, ...rn), inR = (x, z) => abs(x) < RW / 2 && abs(z - RZ) < RD / 2, H = (x, z) => max(S(x, z), inR(x, z) ? R1(x, z - RZ) : -99), on = (x, z, a, f) => b.at(x, z, a, f, H(x, z)), pick = (a) => a[floor(r() * a.length)], dim = v.dim, night = v.time === 'night';
   terrain(b, 'leaves', W, D, soil, { nx: NX, nz: NZ, color: '#c2ad92', k: 0.5 });
   { const g = new THREE.PlaneGeometry(RW, RD, ...rn).rotateX(-PI / 2), p = g.attributes.position, u = g.attributes.uv, C = new Float32Array(p.count * 3), c = new THREE.Color(), dark = new THREE.Color('#5a524e'); for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), y = rock(x, z + RZ); p.setY(i, y); u.setXY(i, x * 0.17, z * 0.17); c.set('#ffffff').lerp(dark, ss(0.3, -0.05, y - LAKE) * 0.75); c.toArray(C, i * 3); } g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: granite(), vertexColors: true, roughness: v.weather === 'rain' ? 0.35 : 0.85, color: v.weather === 'rain' ? '#a39c98' : '#ffffff' })); m.receiveShadow = true; b.add(m, 0, 0, RZ); }

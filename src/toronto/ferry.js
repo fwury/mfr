@@ -1,13 +1,13 @@
 // The island dock, with a double-ended ferry nosed up to it. x runs along the shore; the harbour and the city are to the north (z-), the island to the south. The dock and the ferry's main deck are level, at y = 0.
 import * as THREE from 'three';
-import { parts as P, water, CANVAS } from '../kit.js';
+import { parts as P, water, CANVAS, real } from '../kit.js';
 import { tallGrass } from '../nature.js';
 import { Dress, street } from './parts-downtown.js';
 import { Town, needs as need, line, cnTower, stadium, downtown, maples, farShore, sails, gulls } from './parts-harbour.js';
 import { willows, bushes, joined, ribbon } from './highpark.js';
 
 const PI = Math.PI, LAKE = -1.35, { sin, cos, abs, min, max, hypot, floor } = Math;
-export const needs = need(['concrete', 'gravel'], ['deck', 'granite']);
+export const needs = need([], ['granite'], ['lawn', 'path', 'timber:1k', 'gravel:1k', 'concrete:1k', 'asphalt:1k', 'brick:1k']);
 const SHIP = -22.4, L = 20.6, HW = 5.9, ROOF = 2.95; // middle of the ferry, half her length, half her width, height of the deck above
 /** Half the width of the deck, z metres from the middle: full amidships, rounded to a blunt end. */
 const beam = (z) => HW * (1 - 0.52 * (abs(z) / L) ** 5.5);
@@ -56,6 +56,7 @@ function dolphin(z, x, Z) { z.at(x, Z, x * 2, () => { for (let i = 0; i < 3; i++
 function lamp(z, dim) { const c = '#28433b'; z.cyl(0.12, 0.45, c, 0, 0, 0, { top: 0.08, n: 10, mat: 'metal', solid: true }); z.cyl(0.05, 3.5, c, 0, 0.3, 0, { n: 8, mat: 'metal' }); for (const s of [-1, 1]) { z.bar([0, 3.45, 0], [s * 0.42, 3.75, 0], 0.025, c); z.cyl(0.05, 0.08, c, s * 0.42, 3.72, 0, { n: 8, mat: 'metal' }); z.ball(0.17, dim ? '#ffe9c4' : '#f1efe6', s * 0.42, 3.96, 0, dim ? { mat: 'lit', gain: 1.5, n: 12 } : { mat: 'gloss', n: 12 }); } z.pool(4, 0, 0); z.ao(0.5, 0.5); }
 
 export function build(b, v, scene, { quality } = {}) {
+  real(b, 'grass', 'concrete', 'gravel', 'wood');
   v = { ...v, season: 'summer' }; const T = new Town(b, v), D = new Dress(b, v, { quality }), r = b.rnd, q = T.q, dim = v.dim, night = T.night, walkZ = (x) => 9.6 + 1.2 * sin(x * 0.06);
 
   /* across the harbour: condominiums, the tower, the dome, the banks */

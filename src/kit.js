@@ -1,6 +1,8 @@
 // Shared parts for every place: ground, buildings, stalls, furniture, vehicles. Everything still is merged by material, so a whole place draws in a few dozen calls.
-import { drawProps } from './props.js';
-import { surface, has } from './surfaces.js';
+import { picture as packed } from './textures.js';
+import { drawBeds, plantSeason } from './plants.js';
+import { drawProps, placeProps } from './props.js';
+import { surface, has, loadSurfaces } from './surfaces.js';
 import { firstAidTent } from './post.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -14,13 +16,13 @@ import { blaze } from './fire.js';
 import { vehicle, surfaces, FINISH, SIZE } from './vehicles.js';
 import { models, MODELS } from './scans.js';
 
-const PI2 = Math.PI / 2, V3 = THREE.Vector3, UP = new V3(0, 1, 0), loader = new THREE.TextureLoader(), tex = new Map();
-let base = 'assets/places/';
-export const setBase = (b) => (base = b);
+const PI2 = Math.PI / 2, V3 = THREE.Vector3, UP = new V3(0, 1, 0), tex = new Map();
+/** Kept for world.js: pictures now come from one pack, see picture() in textures.js. */
+export const setBase = () => {};
 /** Ground and wall textures, fetched only when a place uses them. */
 export async function loadGround(names) {
   await Promise.all(names.flatMap((n) => ['color', 'normal'].map(async (k) => {
-    const f = `${n}_${k}`; if (tex.has(f)) return; const t = await loader.loadAsync(`${base}${f}.jpg`);
+    const f = `${n}_${k}`; if (tex.has(f)) return; const t = await packed(f.startsWith('../') ? f.slice(3) : `places/${f}`);
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (k === 'color') t.colorSpace = THREE.SRGBColorSpace; tex.set(f, t);
   })));
 }
@@ -40,6 +42,13 @@ const DRAWN = {
 const pair = (n) => { if (DRAWN[n]) return drawn(n); const p = PARK[n]; return p ? p.map((x) => (x ? art().T[x] : null)) : [tex.get(n + '_color'), tex.get(n + '_normal')]; };
 /** Texture repeats per metre, roughness, and a tint that evens out how bright the photographs are. */
 const TEX = { grass: [0.42, 1, '#d9d2b0'], paving: [0.5, 0.95, '#ffffff'], brick: [0.55, 0.93, '#ffffff'], wood: [0.6, 0.6, '#ffffff'], asphalt: [0.22, 0.95, '#ffffff'], concrete: [0.35, 0.92, '#ffffff'], snow: [0.3, 0.8, '#ffffff'], sand: [0.6, 1, '#ffffff'], leaves: [0.4, 1, '#ffffff'], boards: [0.55, 0.5, '#ffffff'], tiles: [0.5, 0.35, '#ffffff'], gravel: [0.35, 1, '#ffffff'], plaster: [0.4, 0.95, '#ffffff'], ceiling: [1 / 1.2, 0.95, '#ffffff'], block: [1 / 1.6, 0.6, '#ffffff'], mosaic: [1 / 1.2, 0.3, '#ffffff'], rubber: [0.8, 0.8, '#ffffff'], ribs: [1 / 2, 0.5, '#ffffff'], carpet: [0.9, 1, '#ffffff'], straw: [1.1, 1, '#ffffff'] };
+/** Scanned surfaces to stand in for these, once a place has fetched them: b.real = scanned('grass', 'concrete'). */
+const SCANS = { grass: ['lawn', { tint: '#dfe6bd', bump: 1.2 }], concrete: ['path', { tint: '#c6c2b8' }], asphalt: ['asphalt', {}], gravel: ['gravel', { tint: '#f4ecdf' }], brick: ['brick', { tint: '#ffffff' }], cloth: ['canvas', {}], leaves: ['leaves', { tint: '#d0b090' }], snow: ['snow', {}], sand: ['sand', { tint: '#dbc7a0' }], wood: ['timber', { paint: 1 }], boards: ['boards', { more: { roughness: 0.8 } }], plaster: ['plaster', { paint: 0.4, dirt: 0.05 }] };
+export const scanned = (...names) => Object.fromEntries(names.map((n) => [n, SCANS[n]]));
+/** Turns a place over to scanned surfaces and grown plants. */
+export const real = (b, ...names) => { b.real = scanned(...names); b.planted = true; };
+/** What rooms built with parts.room() fetch. surfaces: more of them, such as 'asphalt:1k'. */
+export const roomNeeds = (kit = [], surfaces = []) => Object.assign([...kit], { flatMap: (f) => [...kit].flatMap(f).concat(loadSurfaces(['boards', 'plaster', 'scuffs', ...surfaces])) });
 const LIFT = { grass: 1.15, brick: 1.1, paving: 1.6 };
 const PLAIN = { matte: { roughness: 0.88 }, gloss: { roughness: 0.32, metalness: 0.05 }, metal: { roughness: 0.42, metalness: 0.75 }, cloth: { roughness: 0.95, side: THREE.DoubleSide, woven: true }, glass: { roughness: 0.05, metalness: 0.3, transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false }, dark: { roughness: 0.08, metalness: 0.7, envMapIntensity: 1.3 }, water: { roughness: 0.1, metalness: 0.1 } };
 
@@ -64,6 +73,7 @@ function byArea(list) {
 export class Build {
   constructor({ low = false, wet = 0, rnd }) { Object.assign(this, { low, wet, rnd, parts: new Map(), solids: [], extras: new THREE.Group(), heights: [], m: new THREE.Matrix4(), yaw: 0 }); }
   // real: which of TEX to make from scanned surfaces instead, as { grass: ['lawn', { tint }] }. A place sets it, after loadSurfaces().
+  // planted: this place has loadPlants() among its needs, so trees and beds are grown by plants.js.
   /** Build something somewhere else: everything placed inside fn is moved and turned with it. */
   at(x, z, yaw, fn, y = 0) { const m = this.m.clone(), a = this.yaw; this.m.multiply(new THREE.Matrix4().makeRotationY(yaw).setPosition(x, y, z)); this.yaw += yaw; fn(this); this.m = m; this.yaw = a; return this; }
   put(g, color, x = 0, y = 0, z = 0, o = {}) {
@@ -100,7 +110,7 @@ export class Build {
   ball(r, color, x, y, z, o = {}) { const g = new THREE.SphereGeometry(r, o.n ?? 14, Math.min(10, Math.ceil((o.n ?? 14) * 0.7))); g.scale(1, o.sy ?? 1, o.sz ?? 1); return this.put(g, color, x, y, z, o); }
   /** An outline in x and y, given thickness along z. */
   slab(pts, d, color, x = 0, y = 0, z = 0, o = {}) { return this.put(new THREE.ExtrudeGeometry(new THREE.Shape(pts.map((p) => new THREE.Vector2(...p))), { depth: d, bevelEnabled: !!o.bevel, bevelSize: o.bevel ?? 0, bevelThickness: o.bevel ?? 0, bevelSegments: 2 }).translate(0, 0, -d / 2), color, x, y, z, o); }
-  floor(t, w, d, x = 0, z = 0, o = {}) { return this.put(new THREE.PlaneGeometry(w, d, o.seg ?? 1, o.seg ?? 1).rotateX(-Math.PI / 2), o.tint ?? TEX[t][2], x, o.y ?? 0, z, { tex: t, noShadow: true, ...o }); }
+  floor(t, w, d, x = 0, z = 0, o = {}) { return this.put(new THREE.PlaneGeometry(w, d, o.seg ?? 1, o.seg ?? 1).rotateX(-Math.PI / 2), o.tint ?? (t === 'wood' && this.real?.wood ? '#b39470' : TEX[t][2]), x, o.y ?? 0, z, { tex: t, noShadow: true, ...o }); }
   /** Something people can't walk through, in this frame. */
   /** Light furniture: people walk round or past it, but nobody should end up lying under it. */
   soft(r = 0.3) { const p = new V3(0, 0, 0).applyMatrix4(this.m); (this.softs ??= []).push([p.x, p.z, r]); }
@@ -115,9 +125,9 @@ export class Build {
   }
   glow(w, h, d, color, x, y, z, k = 1.6) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k) })); return this.add(m, x, y, z); }
   /** Trees people walk round. */
-  grove(list, season) { for (const [x, z, k] of list) this.solid(k * 3, k * 3, x, z); return this.extras.add(trees(list, season)); }
+  grove(list, season) { for (const [x, z, k] of list) this.solid(k * 3, k * 3, x, z); if (this.planted) return plantSeason(this, list, season, { solid: false }); return this.extras.add(trees(list, season)); }
   finish() {
-    drawProps(this); const g = new THREE.Group(); g.add(this.extras); if (this.models) g.add(models(this.models, this.low));
+    drawProps(this); drawBeds(this); const g = new THREE.Group(); g.add(this.extras); if (this.models) g.add(models(this.models, this.low));
     for (const [key, list] of this.parts) {
       const [k, n] = key.split('|'), [t] = k.split(':'), tx = TEX[t] && pair(t), wet = this.wet && /asphalt|paving|concrete|boards|wood|gravel/.test(t);
       const m = k === 'surface' ? surfaces() : k === 'shade' ? new THREE.MeshBasicMaterial({ color: '#000', alphaMap: shadeTex(), transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }) : tx && this.real?.[t] && has(this.real[t][0]) ? surface(this.real[t][0], { per: Number(k.split(':')[1]), wet, ...this.real[t][1] }) : tx ? vary(new THREE.MeshStandardMaterial({ map: tx[0], normalMap: this.low ? null : tx[1], roughness: wet ? 0.28 : TEX[t][1], vertexColors: true }), t) : k === 'cloth' && this.real?.cloth && !this.low ? surface('canvas', { per: 1, paint: 0.9, ...this.real.cloth[1], more: { side: THREE.DoubleSide } }) : plain(k, this.low); if (wet && !this.real?.[t]) m.color.setScalar(0.62); if (/^(ceiling|ribs)$/.test(t) && tx) Object.assign(m, { emissive: new THREE.Color('#fff6e8'), emissiveMap: tx[0], emissiveIntensity: t === 'ribs' ? 0.16 : 0.42 }); // a ceiling is lit by what bounces off the floor
@@ -237,7 +247,7 @@ export const parts = {
   sleigh(b, color) { parts.sled(b, color); b.box(0.32, 0.5, 0.36, pick(b, ['#2b5c8a', '#6a3f73', '#2f6b4a', '#d9a02f']), -0.15, 0.08, 0, { mat: 'cloth' }); b.box(0.5, 0.16, 0.32, '#22282f', 0.18, 0.1, 0, { mat: 'cloth' }); b.ball(0.13, '#b3322b', -0.12, 0.72, 0); },
 /** A ring of stones with split logs and ash. The flames move, so they come from campfire() below. */
   fire(b) { for (let i = 0; i < 13; i++) { const a = i * 0.483, k = 0.15 + 0.05 * Math.sin(i * 2.7); parts.rock(b, k * 1.15, Math.cos(a) * 0.68, Math.sin(a) * 0.68, 0.03, ['#77736c', '#6a665f', '#858078'][i % 3]); } b.put(new THREE.CircleGeometry(0.58, 18).rotateX(-PI2), '#3a3633', 0, 0.03, 0); for (let i = 0; i < 5; i++) { const a = i * 1.257 + 0.3, c = Math.cos(a), s = Math.sin(a); b.bar([c * 0.5, 0.07, s * 0.5], [-c * 0.05, 0.4, -s * 0.05], 0.055, '#2b2019', { mat: 'matte', n: 7 }); b.bar([c * 0.52, 0.065, s * 0.52], [c * 0.5, 0.08, s * 0.5], 0.05, '#a98259', { mat: 'matte', n: 7 }); } for (let i = 0; i < 7; i++) b.ball(0.05, '#1b1715', Math.cos(i * 2.4) * 0.27, 0.05, Math.sin(i * 2.4) * 0.27, { n: 6, sy: 0.7 }); b.solid(1.4, 1.4); },
-  rock(b, r, x, z, y = 0, color = '#807a70') { const g = new THREE.IcosahedronGeometry(r, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = 0.82 + 0.3 * Math.abs(Math.sin(p.getX(i) * 7.1 + p.getY(i) * 5.3 + p.getZ(i) * 9.7 + r * 13)); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * 0.7, p.getZ(i) * k); } g.computeVertexNormals(); b.put(g, color, x, y + r * 0.2, z, { ry: b.rnd() * 6 }); if (r > 0.35 && y < 0.6) b.solid(r * 1.5, r * 1.5, x, z); },
+  rock(b, r, x, z, y = 0, color = '#807a70') { if (b.planted && placeProps(b, 'rock' + (1 + Math.floor(Math.abs(x * 7.1 + z * 3.3)) % 6), [[x, z, x * 5 + z, y - r * 0.5, r * 0.8]])) return; const g = new THREE.IcosahedronGeometry(r, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = 0.82 + 0.3 * Math.abs(Math.sin(p.getX(i) * 7.1 + p.getY(i) * 5.3 + p.getZ(i) * 9.7 + r * 13)); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * 0.7, p.getZ(i) * k); } g.computeVertexNormals(); b.put(g, color, x, y + r * 0.2, z, { ry: b.rnd() * 6 }); if (r > 0.35 && y < 0.6) b.solid(r * 1.5, r * 1.5, x, z); },
 };
 
 /* ---------- trees, water, distant things ---------- */

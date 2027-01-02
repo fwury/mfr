@@ -1,14 +1,14 @@
 // The Beaches. x runs east along Queen Street, z south: low painted shops on the north side, Kew Gardens opening on the south between two short rows of shops, a bandstand under old oaks, then the boardwalk, the sand and the lake.
 import * as THREE from 'three';
-import { parts as P, water, foam, sitters, CANVAS } from '../kit.js';
+import { parts as P, water, foam, sitters, CANVAS, scanned } from '../kit.js';
 import { terrain, tallGrass } from '../nature.js';
-import { Dress, needs as fetches, street, block, cnTower, flowers } from './parts-downtown.js';
+import { Dress, needs as fetches, STREET, STREET_SURFACES, street, block, cnTower, flowers } from './parts-downtown.js';
 import { foodTruck, shopfront } from './parts-street.js';
 import { fleet } from './parts-avenue.js';
 import { leafy, bushes, ribbon, joined, ss, mix } from './highpark.js';
 
 const PI = Math.PI, Y = 0.14, EDGE = 6.2, FRONT = 10.2, PARK = 31, LAKE = -2.05, WALK = [46.6, 50.2], { sin, cos, abs, min, max, hypot, floor } = Math; // height of the sidewalk, half the road, the shop fronts, half the width of the park, the boardwalk's edges
-export const needs = fetches(['sand', 'concrete'], ['brick', 'walk', 'road', 'formed']);
+export const needs = fetches(['sand'], [], [...STREET_SURFACES, 'lawn:1k', 'path:1k'], ['willow'], ['aircon']);
 const BX = 3.2, BZ = 26.5, BR = 3.7, BY = 0.85; // the bandstand
 const land0 = (x, z) => (z <= FRONT ? 0 : z < WALK[0] ? Y - 1.72 * ss(14, 45, z) + 0.12 * sin(x * 0.21 + 1) * sin(z * 0.24) * ss(12, 18, z) * ss(45, 40, z) : -1.58 - 0.95 * ss(51, 61, z) - 0.05 * sin(x * 0.5) * sin(z * 0.8) * ss(50.5, 53, z));
 const FLAT = [[BX, BZ, 5.6], [2.4, 18.6, 5.4], [-14.9, 22.6, 2]].map(([x, z, r]) => [x, z, r, land0(x, z)]), land = (x, z) => { let y = land0(x, z); if (z > FRONT) for (const [X, Z, r, h] of FLAT) y = mix(h, y, ss(r, r * 1.6, hypot(x - X, z - Z))); return y; };
@@ -62,7 +62,8 @@ function station(D, dim) {
 const SPOTS = { street: [-7.4, 3.8, 0.8, 0], sidewalk: [8.4, -8.3, 1.5, Y], lawn: [-6.6, 18.7, 0], stand: [BX + 6.4, BZ - 0.1, 0.5], oak: [-14.9, 22.6, 0.9], boardwalk: [9.6, 48.3, 1.5], shore: [-8.4, 55.6, PI * 0.96] };
 
 export function build(b, v, scene, { quality } = {}) {
-  v = { ...v, season: 'summer' }; const D = new Dress(b, v, { quality }), r = b.rnd, dim = D.night || D.dusk, on = (x, z, a, f) => b.at(x, z, a, f, land(x, z)), H = land;
+  b.real = scanned('grass', 'concrete');
+  v = { ...v, season: 'summer' }; const D = new Dress(b, v, { quality, real: STREET }), r = b.rnd, dim = D.night || D.dusk, on = (x, z, a, f) => b.at(x, z, a, f, land(x, z)), H = land;
   /* Queen Street East: tracks in the middle, wide sidewalks */
   D.floor('road', 260, EDGE * 2, 0, 0, { y: 0 }); for (const s of [-1, 1]) { D.box('formed', 260, 0.012, 0.4, '#a9a69e', 0, -0.004, s * (EDGE - 0.2)); D.box('formed', 260, Y + 0.02, 0.2, '#c9c6bd', 0, -0.016, s * (EDGE + 0.1)); D.floor('walk', 260, FRONT - EDGE - 0.2, 0, s * (EDGE + 0.2 + (FRONT - EDGE - 0.2) / 2), { y: Y, color: '#f6f3ec' }); b.height(260, FRONT - EDGE, Y, 0, s * (EDGE + FRONT) / 2); D.floor('walk', 260, 2.5, 0, s * 1.65, { y: 0.004, color: '#c9c6bf' }); for (const e of [-1, 1]) { D.box('metal', 260, 0.014, 0.07, '#a9adb0', 0, 0.002, s * 1.65 + e * 0.7475); D.box('matte', 260, 0.006, 0.05, '#17181a', 0, 0.004, s * 1.65 + e * 0.69); } D.wire([-125, 5.62, s * 1.65], [125, 5.62, s * 1.65], 0, 0.016, '#1a1c1e', 1); }
   D.floor('road', 500, 200, 0, -FRONT - 100, { y: -0.12, k: 0.05, bright: 1.3 }); for (const s of [-1, 1]) b.floor('grass', 150, 46, s * (PARK + 75), FRONT + 12, { y: -0.06 }); for (let k = 0; k < 7; k++) for (const x of [-24.6]) D.box('matte', 0.5, 0.007, 1.0, '#e4e1d8', x, 0.005, -5.4 + k * 1.8);

@@ -1,5 +1,5 @@
 """Downloads the CC0 textures for the harbour and building site, shrinks them into assets/toronto/, and draws the granite promenade.
-Only needed to rebuild those files; the game itself never runs this.   python3 tools/fetch-harbour.py [cache-dir]"""
+Only needed to rebuild those files; the game itself never runs this. The game reads them from one pack: run tools/pack-old.py afterwards.   python3 tools/fetch-harbour.py [cache-dir]"""
 import json, math, os, random, sys, tempfile, urllib.request
 from PIL import Image, ImageDraw, ImageFilter
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'toronto'); os.makedirs(OUT, exist_ok=True)

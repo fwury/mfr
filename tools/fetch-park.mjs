@@ -1,4 +1,4 @@
-// Downloads the CC0 park assets and converts them to small web files in assets/park/.
+// Downloads the CC0 park assets and converts them to small web files in assets/park/. Then: python3 tools/pack-old.py assets/park park.bin
 // Only needed to rebuild those files; the game itself never runs this.
 //   npm i --prefix <dir> @gltf-transform/core @gltf-transform/extensions meshoptimizer sharp
 //   PARK_DEPS=<dir> node tools/fetch-park.mjs [download-cache-dir]

@@ -1,15 +1,15 @@
 // A pick-your-own orchard in September. x runs along the rows of apple trees, which climb a gentle hill to the north (z-). To the south are the gravel yard, the farm shop with its porch, a barn, and the pumpkins.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { parts as P, CANVAS } from '../kit.js';
+import { parts as P, CANVAS, real } from '../kit.js';
 import { canvasTex, fadeClose } from '../park.js';
-import { tallGrass, terrain, farHills, scatter } from '../nature.js';
+import { tallGrass, terrain, farHills, scatter, wild, bushy } from '../nature.js';
 import { dice, leaves } from './parts-downtown.js';
 import { ss, mix, levelled, drawn, ribbon, joined, bushes, leafy, board } from './highpark.js';
 import { barn, silo } from './ruralroad.js';
 
 const PI = Math.PI, V3 = THREE.Vector3, { sin, cos, abs, min, max, hypot, floor } = Math;
-export const needs = ['gravel', 'concrete'];
+export const needs = wild([], ['lawn', 'path', 'gravel:1k', 'timber:1k'], ['crate', 'basket']);
 const kept = new Map(), once = (k, f) => { if (!kept.has(k)) kept.set(k, f()); return kept.get(k); };
 const W = 190, D = 150, NX = 92, NZ = 72, ROW = 5.6, FIRST = -8.4, STEP = 4.3; // metres between rows, where they begin, between trees
 
@@ -51,7 +51,7 @@ function shop(b, L, dim, hy) {
   if (dim) for (const x of [-3, 3]) b.glow(0.16, 0.2, 0.16, '#ffdf9e', x, 2.4, d / 2 + 1.2, 2); b.shade(w + 1.4, d + 5, 0, 1.1, { y: 0.03 });
 }
 
-export function build(b, v) {
+export function build(b, v) { real(b, 'grass', 'gravel', 'concrete', 'wood');
   const r = b.rnd, low = b.low, pick = (a) => a[floor(r() * a.length)], H = drawn(b, land, W, D, NX, NZ), on = (x, z, a, f) => b.at(x, z, a, f, H(x, z)), apples = [];
   terrain(b, 'grass', W, D, land, { nx: NX, nz: NZ, color: '#dbe0ae' });
   /* the yard and its lanes */

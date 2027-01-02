@@ -1,6 +1,6 @@
 # Place asset credits
 
-All of these are CC0 (public domain): no attribution is required, but here is where each came from. The files are shrunk by `tools/fetch-ground.py`.
+All of these are CC0 (public domain): no attribution is required, but here is where each came from. The pictures are shrunk by `tools/fetch-ground.py` and sit together in `pictures.bin`, with those listed for the Toronto places.
 
 | Files | Asset | Author | Source |
 |---|---|---|---|
@@ -8,7 +8,6 @@ All of these are CC0 (public domain): no attribution is required, but here is wh
 | `concrete_*` | Concrete Floor 02 | Rob Tuytel | https://polyhaven.com/a/concrete_floor_02 |
 | `snow_*` | Snow 02 | Rob Tuytel | https://polyhaven.com/a/snow_02 |
 | `sand_*` | Coast Sand 01 | Rob Tuytel | https://polyhaven.com/a/coast_sand_01 |
-| `leaves_*` | Forest Leaves 02 | Rob Tuytel | https://polyhaven.com/a/forest_leaves_02 |
 | `boards_*` | Wood Floor | Dimitrios Savva | https://polyhaven.com/a/wood_floor |
 | `tiles_*` | Floor Tiles 06 | Rob Tuytel | https://polyhaven.com/a/floor_tiles_06 |
 | `gravel_*` | Gravel Floor 02 | Jenelle van Heerden, Dimitrios Savva | https://polyhaven.com/a/gravel_floor_02 |
