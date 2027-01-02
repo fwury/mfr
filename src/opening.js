@@ -195,8 +195,12 @@ export function createOpening({ view, home, mount = globalThis.document?.body, c
         return true;
       } catch (e) { console.error(e); close('error'); return false; }
     },
-    /** Draw every place once, so nothing has to be prepared while it plays. */
-    warm(f) { film = f; glass ??= view.renderer?.copyFramebufferToTexture ? createLens(view.renderer, view.name) : null; for (const s of f.shots) { t = (s.from + s.to) / 2; try { show(0); } catch (e) { film = null; throw e; } s.leave?.(); } for (const s of f.shots) s.prime?.(); t = 0; drawn = null; film = null; },
+    /** Draw every place before it's needed, so nothing has to be prepared while it plays: with everything in it, whether or not the camera sees it, and at its start and its end too, as lights come and go. rest(): a pause between places, so the page doesn't seize up. */
+    async warm(f, rest = () => {}) {
+      glass ??= view.renderer?.copyFramebufferToTexture ? createLens(view.renderer, view.name) : null;
+      for (const s of f.shots) { const all = []; (s.set?.scene ?? home.scene)?.traverse?.((o) => { if (o.frustumCulled) { o.frustumCulled = false; all.push(o); } }); film = f; try { for (const k of [0.5, 0.01, 0.99]) { t = mix(s.from, s.to, k); show(0); } } finally { film = null; for (const o of all) o.frustumCulled = true; } s.leave?.(); drawn = null; if ((await rest()) === false) return; }
+      for (const s of f.shots) s.prime?.(); t = 0; drawn = null;
+    },
     /** One moment by itself, for the test page. */
     seek(x, ms = 0) { t = clamp(x, 0, film.length - 1e-6); show(ms); },
   };
