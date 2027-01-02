@@ -180,10 +180,15 @@ The modelled face scowls. `shape()` lets the brows and lids go for everyone, so 
 - **Stray hairs** (`strays()`) grow along the hairline and out of long styles, close up only, never on Low, and never near an eye.
 - **Strips and brow hairs** (`strips()`, `browHairs()`): about 600 thin strips of seven hairs each follow a modelled long style and stray past its edge; 150 single hairs grow in each pair of brows, at places found by `tools/brow-roots.py` (run it again after changing a brow). Close up only, never on Low.
 - **Folds in the shape** (`bulge()`): sleeves, trouser legs and waists really stand out in folds, always outwards, worked out once when someone is made. So bandages, splints and hands lie on top of them, and it costs nothing while playing. Finer folds are drawn on top (`SOFT_FOLDS`).
+- **Small pieces stay whole:** buttons, flaps and tabs (`groups` in `draped()`) are moved as one piece, or folds tear them apart. No test catches this: look at all four coats up close after changing the folds.
+- **Bent joints** (`CREASE`, and the same rings in `DRAPE`): cloth and bandages gather inside an elbow and behind a knee as it bends, and lie smooth over the point of it. Not on Low. A wrap over a splint is one smooth tube (`roundOff()`).
 - **Hands** (`under()`): tendons and faint veins on the back, stronger when lean or older, none on young children. Never put raised lines on the neck: there they mean swollen veins.
 - **Lines that aren't wounds:** `tilt()` leaves out relief where a triangle is folded away from its smoothed direction; without that every hand had a line like a cut between two knuckles. `softFace()` smooths a crease beside the eye that the contact shading turned into a bar like a bruise. Look at hands and cheeks under cloud after any change to relief or shading.
 - **Nobody is quite still:** heads drift, fingers of a resting hand stir, and bystanders nod or breathe deeper now and then. A patient does this only while awake (`patient.mind`), and stops while hands are on them or about to be (the glow), or when `mind.examined` is true.
-- **Hair** breaks up into single strands close up (`LOCKS`), left out on Low.
+- **Hair** breaks up into single strands close up (`LOCKS`), left out on Low. A modelled style ends strand by strand (`ENDS`), and the locks of loose wavy hair are rounded and fade only where strands end, not along their sides.
+- **Short hair against a bright background:** seen edge on, the layers close up into tufts that are whole from root to tip, and the far side of the hair is drawn too, or snow and sky show through as white specks. Don't level the tufts off: short hair then looks like a bathing cap.
+- **Sweat** has a dark rim round each bead (`src/pallor.js`), because under an even white sky there is nothing for it to mirror. Check it in snow.
+- **Babies and toddlers:** `evenBrow()` evens the light on the forehead, where the big head made a hard line.
 
 ## The first aid post (`src/post.js`) and what's carried from it (`src/carried.js`)
 
