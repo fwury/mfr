@@ -285,7 +285,9 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
   /** Whether standing here would be inside a danger that's switched on. */
   W.risky = (x, z) => { const p = into(x + W.shift.x, z + W.shift.z); return W.hazards.some((h) => h.on && Math.hypot(p.x - h.x, p.z - h.z) < h.r + 0.2); };
   /* the light from all around, measured now that everything stands where it will */
-  W.measure = () => { 
+  const haze = scene.fog, back = scene.background;
+  W.measure = () => {
+    const others = scene.children.filter((o) => o !== group && !own.includes(o) && o.visible); others.forEach((o) => (o.visible = false)); // the last place is still here while this one loads: its lamps don't belong in this light, and a different number of lamps would mean building every shader twice
     light?.dispose(); group.updateMatrixWorld(true); const cs = [[x0, z0], [x0, z1], [x1, z0], [x1, z1]].map(([x, z]) => out(x, z)), lim = d.indoor ? 48 : 64, pad = d.indoor ? 3 : 14, fit = (v, a) => Math.max(-lim, Math.min(lim, v + a)), box = [fit(Math.min(...cs.map((q) => q.x)), -pad), fit(Math.max(...cs.map((q) => q.x)), pad), fit(Math.min(...cs.map((q) => q.z)), -pad), fit(Math.max(...cs.map((q) => q.z)), pad)];
     let lo = 0, hi = 0; for (let x = box[0]; x <= box[1]; x += 4) for (let z = box[2]; z <= box[3]; z += 4) { const p = into(x, z); if (p.x < x0 || p.x > x1 || p.z < z0 || p.z > z1) continue; const y = level(x, z); lo = Math.min(lo, y); hi = Math.max(hi, y); }
     const ray = new THREE.Raycaster(), up = []; ray.camera = new THREE.PerspectiveCamera(); /* sprites, such as sparks and fumes, can't be cast at without one */ if (d.indoor) { ray.layers.enable(1); for (const [x, z] of [[0, 0], [1.6, 0.7], [-1.5, 1.1], [0.6, -2], [-2.2, -1.4]]) { ray.set(new V3(x, 1.9, z), new V3(0, 1, 0)); const h = ray.intersectObject(group, true).find((q) => q.object.visible && !q.object.isSprite); if (h) up.push(h.point.y); } up.sort((p, q) => p - q); } const roof = d.indoor ? Math.max(2.3, (up[up.length >> 1] ?? 3.2) - 0.45) : null;
@@ -293,10 +295,10 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
     if (d.indoor) fill(EVEN, E * 2.3, 0, 0, d.indoor.warm ? [1.05, 1, 0.91] : [0.99, 1, 1.01]); else fill(k.s.sh, k.up, k.turn, 0.65, k.tint);
     if (!low) for (const l of [W.sun, W.still]) { l.shadow.mapSize.setScalar(1024); l.shadow.autoUpdate = true; }
     light = measure(renderer, scene, W, { box, floor: lo - 0.3, top: Math.max(hi + (d.indoor ? Math.min(7, roof) : 9), lo + 3), lid: roof, over: d.indoor ? Math.min(roof - 0.2, 2.2) : hi + 2.3, bounce: [g, g * 0.985, g * 0.95], glows: dim || (d.indoor && !low) ? findGlows(group, d.indoor ? 24 : low ? 48 : 96) : [], lampK: d.indoor ? 0.5 : 0.3, fine: quality, hide: [W.falling], dark: [W.torch] });
-    if (!low) for (const l of [W.sun, W.still]) l.shadow.autoUpdate = false; if (light.env) scene.environment = light.env.texture; W.bake = true;
+    if (!low) for (const l of [W.sun, W.still]) l.shadow.autoUpdate = false; if (light.env) scene.environment = light.env.texture; W.bake = true; others.forEach((o) => (o.visible = true));
   };
   W.measure(); W.lit = LIT;
-  W.dispose = () => { scene.remove(group); own.forEach((o) => scene.remove(o)); for (const r of [group, ...own]) r.traverse((o) => { if (o.isSprite) return o.material.dispose(); o.geometry?.dispose(); [o.material].flat().forEach((m) => m?.dispose()); o.isInstancedMesh && o.dispose(); }); for (const l of [W.sun, W.still]) { l.shadow.map?.depthTexture?.dispose(); l.dispose(); } light?.dispose(); env?.dispose(); { const t = W.sky?.material.uniforms.tSky.value; t?.image?.close?.(); t?.dispose(); } scene.background = null; scene.fog = null; };
+  W.dispose = () => { scene.remove(group); own.forEach((o) => scene.remove(o)); for (const r of [group, ...own]) r.traverse((o) => { if (o.isSprite) return o.material.dispose(); o.geometry?.dispose(); [o.material].flat().forEach((m) => m?.dispose()); o.isInstancedMesh && o.dispose(); }); for (const l of [W.sun, W.still]) { l.shadow.map?.depthTexture?.dispose(); l.dispose(); } light?.dispose(); env?.dispose(); { const t = W.sky?.material.uniforms.tSky.value; t?.image?.close?.(); t?.dispose(); } if (scene.background === back) scene.background = null; if (scene.fog === haze) scene.fog = null; /* the next place may have set its own already */ };
   return W;
 }
 function segDist(x, z, a, b) { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); }
