@@ -46,11 +46,34 @@ export function oxygenOrder(device, flow) {
 }
 /** Arms tire: good for about two minutes, then steadily worse. secs is how long they've been going. */
 export const pushing = (secs) => Math.max(0.35, 0.95 - Math.max(0, secs - 120) / 260);
-/** What can be done without letting go of what they're holding: same hands, or only eyes and a voice. */
-const TOGETHER = { head: ['jaw', 'breathing'], tilt: ['breathing', 'pulse', 'radio'], jaw: ['head', 'breathing'], seal: ['tilt', 'jaw', 'head', 'breathing'], bvm: ['tilt', 'jaw', 'breathing'], press: ['breathing', 'pulse', 'radio'], roll: ['breathing'], cpr: [] };
+/** What can be done without letting go of what they're holding: same hands, a free hand that's already there, or only eyes and a voice. */
+const TOGETHER = {
+  head: ['jaw', 'breathing', 'radio'], tilt: ['breathing', 'pulse', 'radio', 'oxygen', 'opa', 'npa', 'suction', 'pupils', 'naloxone'], jaw: ['head', 'breathing', 'pulse', 'radio', 'oxygen'],
+  seal: ['tilt', 'jaw', 'head', 'breathing', 'radio'], bvm: ['tilt', 'jaw', 'breathing', 'radio'], press: ['breathing', 'pulse', 'radio', 'spo2'], roll: ['breathing', 'radio'], cpr: ['radio'],
+};
+/** What they're holding becomes part of the next job, so nothing is let go of: a tilted head, then a mask on the face. */
+const INTO = { tilt: ['bvm', 'seal', 'jaw'], jaw: ['bvm', 'seal', 'tilt'], head: ['seal'], bvm: ['seal'], seal: ['bvm'] };
+/** Jobs that keep a mask on the face. */
+export const MASKED = /^(seal|bvm)$/;
 const DROPPING = { head: 'Letting go of the head.', tilt: 'Letting go of the airway.', jaw: 'Letting go of the jaw.', seal: 'Mask’s coming off.', bvm: 'Putting the bag down.', press: 'Coming off the wound.', roll: 'Laying them flat.', cpr: 'Stopping compressions.' };
 /** A new order while they're holding something: 'with' it, or 'swap' to it. They never make you tell them to let go first. */
-export const fits = (job, id, device) => (TOGETHER[job]?.includes(id) || (job === 'bvm' && id === 'oxygen' && device === 'bvm') ? 'with' : 'swap');
+export const fits = (job, id, device) => (TOGETHER[job]?.includes(id) || (MASKED.test(job) && id === 'oxygen' && device === 'bvm') ? 'with' : 'swap');
+/** How a new order goes with what they're doing. now and next are jobs: { task, keep, o }.
+ *  start: nothing in the way. with: both at once. into: the new job takes the old one along. take: they start holding, and finish what they're in the middle of meanwhile.
+ *  after: once this is done. swap: they let go, and come back to it after a short job. drop: this can't wait. */
+export function plan(now, next) {
+  const id = next.task, d = next.o?.device; if (!now) return 'start';
+  if (now.keep) return fits(now.task, id, d) === 'with' ? 'with' : INTO[now.task]?.includes(id) ? 'into' : 'swap';
+  if (now.type !== 'do') return 'drop'; if (next.keep && fits(id, now.task, now.o?.device) === 'with') return 'take';
+  return !NOW.test(id) || (/^(opa|npa|suction|naloxone)$/.test(now.task) && /^(bvm|seal|tilt|jaw)$/.test(id)) ? 'after' : 'drop';
+}
+/** What they're still holding once they've gone over to a new job. */
+export const carriedOver = (now, id) => [now.task, ...(now.also ?? []), ...(now.join ?? [])].filter((x, i, a) => x !== id && a.indexOf(x) === i && TASKS[x]?.keep && fits(id, x) === 'with');
+/** Put a job in line. Short ones come before anything that goes on until they're told to stop, or they'd never be reached. */
+export function enqueue(queue, job) {
+  const k = queue.findIndex((q) => q.keep); if (k < 0) return [...queue, job]; if (!job.keep) return [...queue.slice(0, k), job, ...queue.slice(k)];
+  const q = queue[k], how = plan(q, job), put = (x) => [...queue.slice(0, k), x, ...queue.slice(k + 1)]; return how === 'with' ? put({ ...q, join: [...(q.join ?? []), job.task] }) : how === 'into' ? put({ ...job, join: carriedOver(q, job.task) }) : put(job);
+}
 export const dropping = (job) => DROPPING[job] ?? '';
 /** Orders that can't wait for what they're in the middle of. */
 export const NOW = /^(cpr|bvm|seal|press|head|tilt|jaw|roll|aedOn|suction)$/;

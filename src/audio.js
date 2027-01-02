@@ -4,7 +4,7 @@ export const setVolume = (v) => { vol = v; if (out) out.gain.setTargetAtTime(v, 
 /** How loud the places around you are, apart from everything else. */
 export const setAround = (v) => { amount = v; if (bed) bed.gain.setTargetAtTime(v * 1.6, ctx.currentTime, 0.1); };
 const gain = (v, to) => { const g = ctx.createGain(); g.gain.value = v; g.connect(to); return g; };
-export function start() {
+export function start() { try { speechSynthesis.getVoices(); } catch {} // browsers only begin to list their voices once asked
   if (ctx) return ctx.resume();
   try {
     ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'balanced' }); // a little slack, so a busy moment on screen doesn't break up the sound
@@ -168,11 +168,11 @@ export function speak(text, pitch = 1, who = '') { talking++; const p = aloud(te
 /** A line in another language, with the browser's own voice for it. If it has none, there's only time to read it. */
 export function speakIn(tag, text, who) {
   const read = () => new Promise((r) => setTimeout(r, Math.min(3500, 600 + text.length * 60))); if (!voiceOn) return read();
-  try { const list = speechSynthesis.getVoices(), two = tag.slice(0, tag.indexOf('-') < 0 ? undefined : tag.indexOf('-')), v = list.find((x) => x.lang.toLowerCase().startsWith(tag.toLowerCase())) ?? list.find((x) => x.lang.toLowerCase().split(/[-_]/)[0] === two || (two === 'fil' && /^tl/i.test(x.lang))); if (!v) return read(); const b = browserVoice(who, list), u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.pitch = b.pitch; u.rate = 1; u.volume = vol; talking++; const end = () => { talking--; }; speechSynthesis.speak(u); const p = Promise.race([new Promise((r) => { u.onend = u.onerror = r; }), new Promise((r) => setTimeout(r, 1800 + text.length * 130))]); p.then(end, end); return p; } catch { return read(); }
+  try { const b = browserVoice(who, speechSynthesis.getVoices(), tag), v = b.voice; if (!v) return read(); const u = new SpeechSynthesisUtterance(text); u.who = who; u.voice = v; u.lang = v.lang; u.pitch = b.pitch; u.rate = 1; u.volume = vol; talking++; const end = () => { talking--; }; speechSynthesis.speak(u); const p = Promise.race([new Promise((r) => { u.onend = u.onerror = r; }), new Promise((r) => setTimeout(r, 1800 + text.length * 130))]); p.then(end, end); return p; } catch { return read(); }
 }
 function aloud(text, pitch, who) {
   const read = () => new Promise((r) => setTimeout(r, Math.min(4500, 600 + text.length * 45))); // silent: allow time to read it
   if (!voiceOn) return read();
   const mine = ownVoice(text, who); if (mine) return mine.catch(read); if (own.local.state === 'loading' || own.local.state === 'ready') return read();
-  try { const u = new SpeechSynthesisUtterance(text.replace(/\(.*?\)/g, '')); const b = who ? browserVoice(who, speechSynthesis.getVoices()) : { pitch, rate: 1.04 }; if (b.voice) u.voice = b.voice; u.pitch = b.pitch; u.rate = b.rate; u.volume = vol; speechSynthesis.speak(u); return Promise.race([new Promise((r) => { u.onend = u.onerror = r; }), new Promise((r) => setTimeout(r, 1500 + text.length * 90))]); } catch { return read(); }
+  try { const u = new SpeechSynthesisUtterance(text.replace(/\(.*?\)/g, '')); const b = who ? browserVoice(who, speechSynthesis.getVoices()) : { pitch, rate: 1.04 }; u.who = who; if (b.voice) u.voice = b.voice; u.pitch = b.pitch; u.rate = b.rate; u.volume = vol; speechSynthesis.speak(u); return Promise.race([new Promise((r) => { u.onend = u.onerror = r; }), new Promise((r) => setTimeout(r, 1500 + text.length * 90))]); } catch { return read(); }
 }

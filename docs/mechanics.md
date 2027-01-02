@@ -211,6 +211,14 @@ Built, with the first aid post and three kits. See `environments.md` for what th
 - They mention changes they can directly see or feel, such as "I've lost the pulse". They never say you forgot a step.
 - They get tired in CPR, and compression quality falls unless you swap.
 
+**Jobs that go together** (`plan` in `src/partner.js`). An order never has to be preceded by "let go", and never costs something the same hands could keep:
+- A head tilt or jaw thrust stays on while they fit the bag-valve-mask, hold the mask, squeeze the bag or connect oxygen, in either order. OPA, NPA, suction and naloxone fit in during a head tilt.
+- Oxygen ordered for the bag ends with the bag on an unresponsive patient's face and your partner holding the mask, ready for you to squeeze. If they're on the chest, or you have the bag, it's only connected.
+- Several orders in one sentence are all carried out. Short jobs come before ones that go on until told to stop.
+- Anything that really needs other hands makes them swap, then go back to what they were holding.
+
+**Compressions and breaths.** While you push, a partner on the bag waits for you: stop after a set and they give 2 breaths, or press **R** and they give one each time. If they hold only the mask, **R** squeezes the bag yourself. Starting compressions while your partner is on the chest makes them switch to the bag. Taking the bag while they're bagging leaves them on the mask.
+
 ## 6. Hands-on skills
 
 Short interactions, used only where technique is part of the knowledge.

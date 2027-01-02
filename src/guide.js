@@ -35,7 +35,7 @@ export function createGuide(G) {
       splint: splint && { region: splint[0], ties: splint[1].ties }, splinted: !!splint, bag: S.bag, item: S.item, oxi: !!S.oxi, pressed: !!S.crowd?.in, filmer: (() => { const n = S.crowd?.filmed && G.npcs.find((x) => x.mood === 'film' && !x.job); return n && { id: n.id, name: G.nName(n) }; })(), panel: S.panel, maskOn: !!S.maskOn,
       onLeft: G.player.x >= 0, duty: S.duty, left: S.left, walked: S.walked, flat: G.flat(), tucked: S.pose === 'crumpled', onSide: /side|curled|recovery|prone|crumpled/.test(S.pose), hazards: G.world.hazards.filter((h) => h.on && h.kind !== 'blaze' && (h.kind !== 'fire' || h.control)), lanes: G.world.lanes.length > 0,
       call: S.call, calling: G.npcs.some((n) => n.job?.type === 'call' || n.job?.task === 'radio' || n.queue?.some((j) => j.task === 'radio')), aed: a && { on: a.on, state: a.state, pads: S.pads.length, prep: inTheWay(sit.chest, S.prep), plan: padPlan(sit.chest, { age: sit.age, child: (S.pads.length ? S.padKind : smallChest(sit.age) && (S.level === 'mfr' || sit.childPads) && 'child') === 'child' }) },
-      head: !!hold('head'), looking: /head|face/.test(hold('look')?.region ?? '') || hold('look')?.what === 'mouth', lookingAt: hold('look')?.region, mouthView: hold('look')?.what === 'mouth', mask: !!hold('mask'), cpr: hold('cpr') && { n: hold('cpr').total }, blow: hold('blow') && { how: hold('blow').tech === 'blows' ? 'back' : hold('blow').tech, n: hold('blow').n }, bagging: !!(hold('mask') || hold('bvm')),
+      head: !!hold('head'), looking: /head|face/.test(hold('look')?.region ?? '') || hold('look')?.what === 'mouth', lookingAt: hold('look')?.region, mouthView: hold('look')?.what === 'mouth', mask: !!hold('mask'), cpr: hold('cpr') && { n: hold('cpr').total, run: hold('cpr').run ?? 0 }, blow: hold('blow') && { how: hold('blow').tech === 'blows' ? 'back' : hold('blow').tech, n: hold('blow').n }, bagging: !!(hold('mask') || hold('bvm')),
       angry: S.angry && !S.angry.over && { id: S.angry.n.id, name: G.nName(S.angry.n), hostile: S.angry.temper === 'hostile', heat: S.angry.heat, heard: S.angry.heard, backed: S.angry.backed, police: S.angry.police }, lash: S.lash && !S.lash.done && { calm: S.lash.calm, hands: S.holds.some((h) => h.hands) },
       trauma: isTrauma(sit), gone: gone(sit), look: lookAt(sit), oriented: oriented(S.events), out: { aspirin: aspirinOut(sit), nitro: nitroOut(sit) }, standing: S.pose === 'stand', lungs: G.lungsOn?.() && S.level === 'mfr', sized: S.sized === 'opa', capped: !!hold('cap')?.pressed && !hold('cap').down,
       wrist: G.inCar() ? 'L' : ['L', 'R'].sort((a, b) => hurt(a) - hurt(b) || (G.player.x >= 0 ? 1 : -1) * (a === 'L' ? -1 : 1))[0], nitroWait: sit.before?.n && !did('nitro') ? 300 - sit.before.ago * 60 - (S.t - (S.events.find((e) => e.id === 'arrived')?.t ?? S.t)) : 0,
@@ -66,13 +66,14 @@ export function createGuide(G) {
   function target() {
     const at = step?.at, p = at && !$('ring').hidden && !$('ring').classList.contains('out') && place(at); if (!p) return null; const [what, id] = at.split(':'), t = { what, p, r: parseFloat($('ring').style.getPropertyValue('--r')) || 40 };
     if (/^(prop|control|bag)$/.test(what)) t.prop = true; else if (/^(partner|parent|bystander|who)$/.test(what)) t.npc = true; else if (what === 'cas') return null;
+    else if (what === 'pad') { t.rest = [...PAD_SPOTS.find(([n]) => n === id)[3]]; t.region = t.rest[2] < 0 ? 'back' : 'chest'; }
     else if (/^(spot|area)$/.test(what)) { const key = what === 'area' ? areaKeys(id)[0] : id, [, k, s] = SPOTS[key] ? [0, key] : /^(.*)([LR])$/.exec(key) ?? [0, key], m = MIDDLE[k] ?? LIMB_MIDDLE[k]; if (m) { t.rest = [m[0] * (s === 'R' ? -1 : 1), m[1], m[2]]; t.region = spotAt(t.rest).region; } }
     else { const s = what + (G.player.x >= 0 ? 'L' : 'R'); t.region = REGION_NAME[what] ? what : REGION_NAME[s] ? s : undefined; } return t;
   }
   /** By touch, whether the part that's chosen is the one this step means. */
   function onIt(s) {
     const h = tap.on && G.pin; if (!h) return true; const p = place(s.at); if (!p || h.region === s.at || h.region === s.at + h.region.at(-1)) return true;
-    return h.point.distanceTo(p) < (/^(mark|artery)/.test(s.at) ? 0.1 : 0.2);
+    return h.point.distanceTo(p) < (/^pad:/.test(s.at) ? 0.06 : /^(mark|artery)/.test(s.at) ? 0.1 : 0.2);
   }
   /** By touch, the part to feel is the one that's chosen, so what's left is to feel it. */
   function felt(s) { const at = tap.on && /^(spot|area):/.test(s.at ?? '') && G.pinPlace; if (!at) return false; const id = s.at.split(':')[1]; return at === id || at === id.replace(/[LR]$/, '') || at === partOfHead(id.replace(/[LR]$/, '')); }
