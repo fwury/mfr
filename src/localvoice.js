@@ -67,7 +67,8 @@ export async function load(changed = () => {}) {
     const at = (f) => new URL(`assets/voices/${f}`, document.baseURI).href, { PhononTTS } = await import(at('phonon.js')); let shown = 0; const pack = packed(at('voices.bin')); pack.catch(() => {});
     tts = await PhononTTS.load({ lang: 'en', threads: 1, device: 'cpu', cache: true, workerUrl: at('worker.js'), wasmUrl: at('phonon_tts_bg.wasm'), simdWasmUrl: at('phonon_tts_simd_bg.wasm'),
       model: { weights: { q8: at('model') + '#parts=3' }, tokenizer: at('tokenizer.json'), config: at('config.json') },
-      onProgress: (p) => { if (p.file !== 'weights' || !p.total) return; local.got = p.loaded / p.total; if (local.got - shown > 0.02) { shown = local.got; changed(); } } });
+      onProgress: (p) => { if (p.file !== 'weights') return; local.got = Math.min(1, p.loaded / 64512352); // the real size: a site may send it compressed, and say less
+        if (local.got - shown > 0.02) { shown = local.got; changed(); } } });
     sounds = new Map(await pack); // each takes about half a second to prepare, so only when someone needs it
     for (const t of ['Hello.', 'I can hear you. What happened here?']) { const s = lines(t, 'hadley'); for await (const _ of s); note(await s.done); } // the first line is always slow, and the second says how fast this device is
     local.state = local.lag > 1.7 ? 'slow' : 'ready'; if (local.state === 'slow') drop();
