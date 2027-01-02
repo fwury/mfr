@@ -1,0 +1,192 @@
+{
+ "vehicles": {
+  "sedan": {
+   "file": "carpack",
+   "part": "Sedan Body",
+   "long": 4.75,
+   "paint": "#9c8b2c"
+  },
+  "compact": {
+   "file": "carpack",
+   "part": "Compact Body",
+   "long": 3.75,
+   "paint": "#00d2ff"
+  },
+  "hatch": {
+   "file": "carpack",
+   "part": "Hatchback Body",
+   "long": 4.1,
+   "paint": "#ffe600"
+  },
+  "suv": {
+   "file": "carpack",
+   "part": "SUV Body",
+   "long": 4.95,
+   "paint": "#1c1c1c",
+   "grey": true
+  },
+  "wagon": {
+   "file": "carpack",
+   "part": "Wagon Body",
+   "long": 4.7,
+   "paint": "#5d97a3"
+  },
+  "pickup": {
+   "file": "carpack",
+   "part": "Pickup Body",
+   "long": 5.4,
+   "paint": "#006b2d"
+  },
+  "van": {
+   "file": "carpack",
+   "part": "minivan body",
+   "long": 5.0,
+   "paint": "#5c0000"
+  },
+  "ambulance": {
+   "file": "service",
+   "part": "ambulance_ambulance_0",
+   "long": 6.6,
+   "paint": "#d80000"
+  },
+  "bus": {
+   "file": "service",
+   "part": "citybus",
+   "long": 12.1
+  },
+  "firetruck": {
+   "file": "service",
+   "part": "fire_truck",
+   "long": 9.2
+  },
+  "police": {
+   "file": "service",
+   "part": "police_sedan",
+   "long": 5.3
+  },
+  "taxi": {
+   "file": "service",
+   "part": "taxi",
+   "long": 5.2
+  },
+  "garbage": {
+   "file": "service",
+   "part": "garbage_truck",
+   "long": 8.6
+  },
+  "schoolbus": {
+   "file": "service",
+   "part": "Object_38",
+   "long": 10.6
+  },
+  "delivery": {
+   "file": "service",
+   "part": "postvan",
+   "long": 5.7,
+   "paint": "#0a3f92",
+   "drop": "decal"
+  }
+ },
+ "street": {
+  "bike_city": {
+   "file": "bike1",
+   "long": 1.85,
+   "faces": 9000,
+   "far": 1500,
+   "small": "wheel|tire|tyre|spoke",
+   "nopaint": "zzz",
+   "paint": "#5a2a22"
+  },
+  "bike_blue": {
+   "file": "bike3",
+   "long": 1.8,
+   "faces": 9000,
+   "far": 1500,
+   "px": 512,
+   "nopaint": "zzz"
+  },
+  "bike_road": {
+   "file": "bike4",
+   "long": 1.75,
+   "faces": 9000,
+   "far": 1500,
+   "nopaint": "zzz"
+  },
+  "bike_cruiser": {
+   "file": "bike5",
+   "long": 1.8,
+   "faces": 9000,
+   "far": 1500,
+   "px": 512,
+   "nopaint": "zzz"
+  },
+  "bike_fixie": {
+   "file": "bike7",
+   "long": 1.72,
+   "faces": 9000,
+   "far": 1500
+  },
+  "bench_iron": {
+   "file": "bench1",
+   "long": 1.7,
+   "faces": 6000,
+   "far": 700
+  },
+  "bench_slat": {
+   "file": "bench2",
+   "long": 1.7,
+   "faces": 6000,
+   "far": 700,
+   "turn": 180
+  },
+  "bin_slat": {
+   "file": "bin1",
+   "round": true,
+   "high": 1.0,
+   "faces": 3000,
+   "far": 500
+  },
+  "bin_blue": {
+   "file": "bin2",
+   "round": true,
+   "high": 1.0,
+   "faces": 3000,
+   "far": 500
+  },
+  "bin_wheelie": {
+   "file": "wheelie",
+   "round": true,
+   "high": 1.07,
+   "faces": 2000,
+   "far": 400
+  },
+  "hydrant": {
+   "file": "hydrant2",
+   "round": true,
+   "high": 0.78,
+   "faces": 3000,
+   "far": 400
+  },
+  "cone": {
+   "file": "cone",
+   "round": true,
+   "high": 0.71,
+   "px": 512,
+   "far": 200
+  },
+  "bollard_post": {
+   "file": "tbollard",
+   "round": true,
+   "high": 1.1,
+   "px": 512,
+   "far": 200
+  },
+  "wheelchair": {
+   "file": "wheelchair",
+   "high": 0.92,
+   "round": true,
+   "faces": 6000,
+   "far": 900
+  }
+ }
+}
