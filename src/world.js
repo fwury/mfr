@@ -9,7 +9,7 @@ import { Human, POSES, EYE, SHADE, setDetail } from './body.js';
 import { REACH } from './render.js';
 import { maker, PLACES } from './situations.js';
 import { blaze as flames } from './fire.js';
-import { rain, snow, puddles, soak, findLamps, pools } from './weather.js';
+import { COVERS, rain, snow, puddles, soak, findLamps, pools } from './weather.js';
 import { cylinder } from './heavy.js';
 import { blazeLook, reach, START, SAFE, HOOD } from './extricate.js';
 import { createCar } from './car.js';
@@ -134,7 +134,7 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
   let chair = null; if (sit.chair) { chair = createWheelchair({ color: ['#2b4c7e', '#7a2430', '#2f3338'][sit.seed % 3], low }).around(yaw); const q = into(0, 0); chair.group.position.set(q.x, sy, q.z); group.add(chair.group); }
   const W = { group, sit, car, chair, sun: null, controls: [], hazards: [], hit: null, shift: new V3(), held: false };
 
-  const roofed = () => [...(b.covers ?? []), ...(d.covers ?? [])].slice(0, 8).map((q) => ({ ...q, ...out(q.x, q.z), c: Math.cos((q.yaw ?? 0) - yaw), s: Math.sin((q.yaw ?? 0) - yaw), y: (q.y ?? 3) - sy }));
+  const roofed = () => { const far = (q) => Math.hypot(q.x - sx, q.z - sz); return [...(b.covers ?? []), ...[...(d.covers ?? [])].sort((p, q) => far(p) - far(q))].slice(0, COVERS).map((q) => ({ ...q, ...out(q.x, q.z), c: Math.cos((q.yaw ?? 0) - yaw), s: Math.sin((q.yaw ?? 0) - yaw), y: (q.y ?? 3) - sy })); }; // the first aid tent, then whatever is nearest the patient
   /* light */
   let env = null; scene.fog = null; scene.environmentRotation.set(0, 0, 0);
   if (d.native) {

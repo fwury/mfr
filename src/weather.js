@@ -3,7 +3,7 @@ import * as THREE from 'three';
 
 const quads = (n, seeds) => { const q = new THREE.PlaneGeometry(1, 1), g = new THREE.InstancedBufferGeometry(); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('aSeed', new THREE.InstancedBufferAttribute(Float32Array.from({ length: n * seeds }, Math.random), seeds)); g.instanceCount = n; return g; };
 /** Roofs and bridges that keep the weather off. list: [{ x, z, hw, hd, c, s, y }], c and s the cosine and sine of its turn, y how high its underside is. */
-const COVERS = 8, roofs = (list = []) => ({ uCovA: { value: Array.from({ length: COVERS }, (_, i) => { const q = list[i]; return q ? new THREE.Vector4(q.x, q.z, q.hw, q.hd) : new THREE.Vector4(0, 0, -1, -1); }) }, uCovB: { value: Array.from({ length: COVERS }, (_, i) => new THREE.Vector3(list[i]?.c ?? 1, list[i]?.s ?? 0, list[i]?.y ?? 3)) }, uShift: { value: new THREE.Vector2() } });
+export const COVERS = 16; const roofs = (list = []) => ({ uCovA: { value: Array.from({ length: COVERS }, (_, i) => { const q = list[i]; return q ? new THREE.Vector4(q.x, q.z, q.hw, q.hd) : new THREE.Vector4(0, 0, -1, -1); }) }, uCovB: { value: Array.from({ length: COVERS }, (_, i) => new THREE.Vector3(list[i]?.c ?? 1, list[i]?.s ?? 0, list[i]?.y ?? 3)) }, uShift: { value: new THREE.Vector2() } });
 const DRY = `uniform vec4 uCovA[${COVERS}]; uniform vec3 uCovB[${COVERS}]; uniform vec2 uShift;
 float open(vec3 p) { for (int i = 0; i < ${COVERS}; i++) { if (uCovA[i].z < 0.0) break; vec2 d = p.xz + uShift - uCovA[i].xy; vec3 b = uCovB[i]; if (p.y < b.z && abs(d.x * b.x - d.y * b.y) < uCovA[i].z && abs(d.x * b.y + d.y * b.x) < uCovA[i].w) return 0.0; } return 1.0; }
 `;
