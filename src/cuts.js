@@ -16,13 +16,13 @@ export const BEARDS = {
   short_beard: { len: 0.0085, size: 0.0009, lip: 1, jaw: 1, curl: 0.25 }, full_beard: { len: 0.026, size: 0.0011, lip: 1, jaw: 1, curl: 0.35 }, moustache: { len: 0.0085, size: 0.0009, lip: 1, jaw: 0, curl: 0.05 }, goatee: { len: 0.011, size: 0.0009, lip: 1, jaw: 0.5, curl: 0.2 },
 };
 const ease = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-/** How thick the hair stands at a place on the head: 0 outside the hairline, 1 well inside it. Matches the scalp painted on the skin. */
+/** How thick the hair stands at a place on the head: 0 outside the hairline, 1 well inside it. It starts where the stubble painted on the skin has fully grown in, so the edge is soft. */
 export function thick([x, y, z]) {
-  const a = Math.abs(x), line = 1.462 + 0.155 * ease(-0.02, 0.095, z) - 0.034 * ease(0.042, 0.072, a); return ease(line - 0.008, line + 0.020, y) * (1 - ease(0.074, 0.080, a) * ease(1.588, 1.578, y));
+  const a = Math.abs(x), line = 1.462 + 0.155 * ease(-0.02, 0.095, z) - 0.034 * ease(0.042, 0.072, a) * ease(-0.035, 0.015, z); return ease(line + 0.004, line + 0.044, y) * (1 - ease(0.074, 0.080, a) * ease(1.588, 1.578, y));
 }
 /** The hair at a place on the head: how long it is, and which way it lies, before it is laid along the scalp. */
 export function grow(cut, [x, y, z]) {
-  const c = CUTS[cut], a = Math.abs(x), line = 1.462 + 0.155 * ease(-0.02, 0.095, z) - 0.034 * ease(0.042, 0.072, a), up = ease(...c.fade, y), len = (c.side + (c.top - c.side) * up) * (0.3 + 0.7 * ease(0, 0.022, y - line)); let way = c.way;
+  const c = CUTS[cut], a = Math.abs(x), line = 1.462 + 0.155 * ease(-0.02, 0.095, z) - 0.034 * ease(0.042, 0.072, a) * ease(-0.035, 0.015, z), up = ease(...c.fade, y), len = (c.side + (c.top - c.side) * up) * (0.12 + 0.88 * ease(0.004, 0.046, y - line)); let way = c.way;
   if (c.part != null) way = x > c.part ? [0.5, -0.8, 0.2] : [-c.way[0], c.way[1], c.way[2]]; // combed away from the parting
   const fall = [x * 6, -0.9, (z - 0.02) * 4 - 0.35]; return { len, way: way.map((v, j) => v * up + fall[j] * (1 - up)), lean: c.lean * (0.45 + 0.55 * up) + 0.5 * (1 - up) * (c.curl ? 0.2 : 1) };
 }
@@ -34,8 +34,8 @@ export function bearded(kind, [x, y, z]) {
 }
 export function growBeard(kind, [x, y, z]) { const b = BEARDS[kind], chin = ease(0.06, 0.13, z), up = y > 1.49; return { len: b.len * (up ? Math.min(1, 0.006 / b.len) : 0.45 + 0.55 * chin), way: up ? [x > 0 ? 1 : -1, -0.5, 0] : [x * 2, -1, 0.15], lean: up ? 1.1 : 1 }; }
 /** bearded() again for the shader, so the outline is exact however simple the mesh. Keep the two the same. */
-export const GLSL_BEARD = `float bearded(vec3 p, float lip, float jaw) {
+export const GLSL_BEARD = `float bearded(vec3 p, float lip, float jaw, float w) { // w: how far the stubble round it reaches
   float a = abs(p.x), y = p.y, z = p.z; if (z < 0.02 || y > 1.57 || y < 1.40) return 0.0; float clear = smoothstep(0.95, 1.2, length(vec2(a / 0.029, (y - 1.4815) / (y > 1.4815 ? 0.0095 : 0.0115))));
-  float top = y > 1.4815 && a < 0.033 && z > 0.1 ? lip * smoothstep(1.5095, 1.5035, y + 0.6 * max(0.0, a - 0.010)) * smoothstep(0.033, 0.026, a) * smoothstep(0.166, 0.160, z) : 0.0;
-  float high = 1.486 + 0.072 * smoothstep(0.112, 0.046, z), low = 1.424 + 0.036 * smoothstep(0.105, 0.04, z), j = smoothstep(high + 0.006, high - 0.008, y) * smoothstep(low - 0.006, low + 0.008, y) * smoothstep(0.030, 0.046, z) * smoothstep(0.078, 0.073, a) * (jaw > 0.9 ? 1.0 : jaw * 2.0 * smoothstep(0.034, 0.024, a) * smoothstep(0.105, 0.122, z));
+  float top = y > 1.4815 && a < 0.033 + 0.3 * w && z > 0.1 ? lip * smoothstep(1.5095 + 0.5 * w, 1.5035, y + 0.6 * max(0.0, a - 0.010)) * smoothstep(0.033 + 0.3 * w, 0.026, a) * smoothstep(0.166, 0.160, z) : 0.0;
+  float high = 1.486 + 0.072 * smoothstep(0.112, 0.046, z), low = 1.424 + 0.036 * smoothstep(0.105, 0.04, z), j = smoothstep(high + 0.006 + w, high - 0.008, y) * smoothstep(low - 0.006 - w, low + 0.008, y) * smoothstep(0.030, 0.046, z) * smoothstep(0.078, 0.073, a) * (jaw > 0.9 ? 1.0 : jaw * 2.0 * smoothstep(0.034 + 0.6 * w, 0.024, a) * smoothstep(0.105, 0.122, z));
   return max(top, j) * clear; }`;
