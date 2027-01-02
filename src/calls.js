@@ -9,7 +9,7 @@ export const GROUPS = [
   ['brain', 'Stroke, seizures and diabetes', 'stroke tia seizure longSeizure focalSeizure aura absence febrile sugar highSugar'],
   ['belly', 'Belly and fever', 'bellyPain giBleed kidFever infantFever'],
   ['bleed', 'Bleeding and wounds', 'bleed cut gash scrape embedded amputation limbLost limbPartly scalp skinFlap nailFoot splinter fishHook nailPinch bruising nose earBleed stuckIn tooth'],
-  ['bones', 'Bones and joints', 'wrist colles elbow humerus shoulder scapula dislocShoulder dislocElbow dislocFinger handBreak finger hip pelvis femur leg openBreak knee kneecap dislocKneecap ankle footBreak toe sprain doubtful'],
+  ['bones', 'Bones and joints', 'wrist colles elbow humerus shoulder scapula dislocShoulder dislocElbow dislocFinger handBreak finger hip pelvis femur leg openBreak knee kneecap dislocKneecap ankle footBreak toe sprain'],
   ['head', 'Head, face and spine', 'concussion skull icp helmetCrack helmetAirway jaw cheek noseBreak spine cordNeck cordBack backStrain'],
   ['chest', 'Chest and belly injuries', 'ribs flail sternum pneumo tension hemo openChest belly evisceration'],
   ['crash', 'Crashes, falls and trapped people', 'crash struck walkedAway height stairs sled dive crush pinLeg pinChest blast'],
@@ -28,11 +28,10 @@ export const EXTRAS = [
   ['kids', 'Children and infants', 'Turning this off also removes the calls that only happen to children.'],
   ['trap', 'Fires that spread, and gas leaks', 'You may have to drag someone clear, or shut something off. Car crashes stay under “Crashes”.'],
   ['evac', 'Carrying people out', 'Medical First Responder only: the backboard, extrication vest and stair chair.'],
-  ['refuse', 'People who refuse help', 'Some say no at first, some mean it, and some change their mind.'],
 ];
 const young = (c) => CONDITIONS[c].age?.[1] < 18 || CONDITIONS[c].infant;
 /** Whether a call can come up at this level at all, whatever is switched on. */
-export const possible = (id, level) => !(level === 'sfa' && CONDITIONS[id].mfr);
+export const possible = (id, level) => !(level === 'sfa' && CONDITIONS[id].mfr) && !CONDITIONS[id].worry; // the one about a child's story belongs to People skills
 /** Whether you'd get this call. set: { off: [conditions], without: [extras], birth, mind }. */
 export const wanted = (id, set, level) => possible(id, level) && !set.off?.includes(id) && (!CONDITIONS[id].pack || !!set[CONDITIONS[id].pack]) && !(set.without?.includes('kids') && young(id));
 export const pool = (set, level) => Object.keys(CONDITIONS).filter((c) => wanted(c, set, level));

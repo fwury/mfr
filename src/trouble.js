@@ -6,15 +6,14 @@ import { MORE } from './more/index.js';
 /* ---------- what will happen ---------- */
 /** Confused people can lash out when they're touched. */
 const CONFUSED = new Set(['sugar', 'seizure', 'aura', 'concussion', 'skull', 'drunk', 'opioid', 'heatstroke', 'highSugar']);
-const ROUGH = new Set(['assault', 'stab', 'gunshot', 'drunk']);
 const RATE = { easy: 0, standard: 1, hard: 3 }, LATE = { stove: 'fire', electric: 'electric', machine: 'machine' };
+/** Someone who is angry only comes with a people skill (skills.js), or when asked for. */
 /** sit: a rolled call. r: its own random numbers. Returns { angry, lash, late }, each with a time in seconds after you arrive, or null. */
 export function plan(sit, r, want = {}) {
-  const k = RATE[sit.difficulty] ?? 1, a = r(), b = r(), c = r(), t = 50 + r() * 150, u = 40 + r() * 110, v = 60 + r() * 140, bad = r() < (ROUGH.has(sit.condition) ? 0.8 : 0.35), h = (sit.hazards ?? []).find((x) => LATE[x]);
-  const angry = want.angry !== undefined ? want.angry && { at: t, temper: want.angry, ...(want.deaf && { deaf: true }) } : a < (ROUGH.has(sit.condition) ? 0.13 : 0.06) * k ? { at: t, temper: bad ? 'hostile' : 'worried' } : null;
+  const k = RATE[sit.difficulty] ?? 1, _ = r(), b = r(), c = r(), t = 50 + r() * 150, u = 40 + r() * 110, v = 60 + r() * 140, h = (sit.hazards ?? []).find((x) => LATE[x]);
+  const angry = want.angry !== undefined ? want.angry && { at: t, temper: want.angry, ...(want.deaf && { deaf: true }) } : null;
   const lash = want.lash !== undefined ? want.lash && { at: u } : (CONFUSED.has(sit.condition) || MORE[sit.condition]?.confused) && /[AV]/.test(sit.base.loc) && !sit.arrest && b < 0.13 * k ? { at: u } : null;
   const late = h && !['burn', 'smoke', 'electric', 'electricBurn', 'crush'].includes(sit.condition) && (want.late ?? c < 0.25 * k) ? { at: v, hazard: h, kind: LATE[h] } : null;
-  if (angry?.temper === 'hostile' && want.deaf === undefined && r() < 0.18) angry.deaf = true; // a few can't be reached by anything you say
   return angry || lash || late ? { ...(angry && { angry }), ...(lash && { lash }), ...(late && { late }) } : null;
 }
 

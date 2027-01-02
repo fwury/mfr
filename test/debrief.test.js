@@ -24,6 +24,7 @@ function ideal(sit) {
   else if (sit.fluid) add('move', 16, { text: 'Moved the patient: on their side' });
   if (sit.load === 'chest') add('lift', 9); if (sit.solid) { for (const id of ['compressions', 'breath', 'shock', 'aedAnalyse', 'move']) while (ev.some((e) => e.id === id)) ev.splice(ev.findIndex((e) => e.id === id), 1); add('solidFelt', 22); add('crowd', 40); }
   if (sit.trap?.kind === 'car') { add('ignition', 9); if (sit.arrest) add('move', 21, { text: 'Moved them out of the car', car: true }); } // no fire in this record, so anyone else stays in the seat
+  if (sit.worry) { add('worryMedic', 390, { after: true }); add('worryCAS', 391, { after: true }); }
   if (CONDITIONS[sit.condition].pack === 'mind') ['mindNotice', 'mindOpen', 'mindListen', 'mindValidate', 'mindAsk', 'mindSafe', 'mindWho', 'mindHelp', 'mindStay', 'mindReal'].forEach((k, i) => add(k, 60 + i));
   let turns; if (sit.weeks) {
     for (const [i, k] of ['pregWeeks', 'pregApart', 'pregPush', 'privacy'].entries()) add(k, 60 + i); if (sit.condition === 'lateBleed') add('move', 130, { text: 'Moved the patient: recovery position', left: true });
