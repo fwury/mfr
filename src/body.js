@@ -137,21 +137,33 @@ function bodyGeometry(P, coverage, minor, k = 1) {
   if (k !== 1) for (const m of [o.blink, o.jaw, o.wince]) for (let i = 0; i < m.length; i++) m[i] *= k; const g = pack(o); if (minor) g.userData.trim = (t) => collar(only(t)); return g;
 }
 /** Fit a garment, hair, eyes… to the shaped body through its three-point bindings. */
+const DRAPED = new Map();
+/** How a garment follows the bones, the same for everyone. Taken straight from the skin it tears and folds through itself where an arm or a leg meets the trunk, so each point shares a little with the cloth round it. */
+function draped(id) {
+  if (DRAPED.has(id)) return DRAPED.get(id); const m = manifest().items[id], I = getBin(id), B = getBin('base'), n = m.nv, C = chart().C, soft = /top|suit|coat|bottom/.test(m.kind), used = [...new Set(B.wi)].sort((a, b) => a - b), at = new Int16Array(256).fill(-1), K = used.length; used.forEach((b, i) => (at[b] = i));
+  const bi = I.bi.slice(), bb = I.bb.slice(), at3 = (src, i, k) => { let t = 0; for (let j = 0; j < 3; j++) t += src[bi[i * 3 + j] * 3 + k] * bb[i * 3 + j]; return t; }, ease = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  let W = new Float32Array(n * K), O = Float32Array.from(I.bo);
+  if (id === 'camisole') for (let i = 0; i < n; i++) O[i * 3 + 1] -= 0.55 * ease(1.13, 1.0, at3(C, i, 1)); // long enough to stay tucked in when she bends
+  for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) { const v = bi[i * 3 + j] * 4, b = Math.max(0, bb[i * 3 + j]); for (let k = 0; k < 4; k++) W[i * K + at[B.wi[v + k]]] += b * B.ww[v + k]; }
+  if (soft) {
+    const seen = new Map(), one = Int32Array.from({ length: n }, (_, i) => { const q = [bi[i * 3], bi[i * 3 + 1], bi[i * 3 + 2], bb[i * 3], bb[i * 3 + 1], O[i * 3], O[i * 3 + 1], O[i * 3 + 2]].join(); if (!seen.has(q)) seen.set(q, i); return seen.get(q); }); // points in the same place stay together
+    const near = Array.from({ length: n }, () => new Set()); for (let t = 0; t < I.tri.length; t += 3) for (let j = 0; j < 3; j++) { const a = one[I.rv[I.tri[t + j]]], b = one[I.rv[I.tri[t + ((j + 1) % 3)]]]; if (a !== b) { near[a].add(b); near[b].add(a); } }
+    const N = near.map((x) => Int32Array.from(x)), relax = (src, w, share) => { const o = Float32Array.from(src); for (let i = 0; i < n; i++) { const L = N[i], f = L.length ? share(i) : 0; if (!f) continue; for (let k = 0; k < w; k++) { let t = 0; for (const j of L) t += src[j * w + k]; o[i * w + k] += f * (t / L.length - src[i * w + k]); } } return o; };
+    const skirt = /skirt/.test(id), much = Float32Array.from({ length: n }, (_, i) => 0.6 * (skirt ? ease(0.96, 1.06, at3(C, i, 1)) : 1)); for (let q = 0; q < 10; q++) W = relax(W, K, (i) => much[i]); // a skirt still has to follow each thigh for (let i = 0; i < n; i++) if (one[i] !== i) W.copyWithin(i * K, one[i] * K, (one[i] + 1) * K);
+  }
+  const si = new Uint8Array(n * 4), sw = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { const e = []; for (let k = 0; k < K; k++) if (W[i * K + k] > 0) e.push([used[k], W[i * K + k]]); e.sort((a, b) => b[1] - a[1]); e.length = Math.min(4, e.length); const t = e.reduce((a, x) => a + x[1], 0) || 1; let left = 255; e.forEach(([b, x], k) => { const q = k === e.length - 1 ? left : Math.min(left, Math.round((x / t) * 255)); si[i * 4 + k] = b; sw[i * 4 + k] = q; left -= q; }); }
+  const d = { si, sw, bi, bb, bo: O }; DRAPED.set(id, d); return d;
+}
 function fitted(id, P, push = 0, k = 1, { warp, drop, slim = 1 } = {}) {
-  const m = manifest().items[id], I = getBin(id), B = getBin('base'), c = chart(), n = m.nv, face = /hair|beard|brow|lash|teeth|glasses/.test(m.kind);
+  const m = manifest().items[id], I = getBin(id), c = chart(), n = m.nv, D = draped(id), face = /hair|beard|brow|lash|teeth|glasses/.test(m.kind);
   const s = m.scale.map(([a, b, d], k) => (d ? Math.abs(P[a * 3 + k] - P[b * 3 + k]) / d : 0.1));
-  const mix = (src) => { const o = new Float32Array(n * 3); for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) { const v = I.bi[i * 3 + j] * 3, w = I.bb[i * 3 + j]; o[i * 3] += src[v] * w; o[i * 3 + 1] += src[v + 1] * w; o[i * 3 + 2] += src[v + 2] * w; } return o; };
-  const pos = mix(P), rest = mix(c.C); for (let i = 0; i < pos.length; i++) { pos[i] += I.bo[i] * s[i % 3] * slim; }
+  const mix = (src) => { const o = new Float32Array(n * 3); for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) { const v = D.bi[i * 3 + j] * 3, w = D.bb[i * 3 + j]; o[i * 3] += src[v] * w; o[i * 3 + 1] += src[v + 1] * w; o[i * 3 + 2] += src[v + 2] * w; } return o; };
+  const pos = mix(P), rest = mix(c.C); for (let i = 0; i < pos.length; i++) { pos[i] += D.bo[i] * s[i % 3] * slim; }
   if (warp) warp(pos, rest); let idx = I.tri;
 const trim = drop && ((tri) => { const o = []; for (let t = 0; t < tri.length; t += 3) { const q = [tri[t], tri[t + 1], tri[t + 2]]; if (!q.every((v) => { const b = I.rv[v] * 3; return drop(rest[b], rest[b + 1], rest[b + 2]); })) o.push(...q); } return tri.constructor.from(o); }); if (trim) idx = trim(idx);
   const tri = Uint32Array.from(I.tri, (i) => I.rv[i]), N = normals(pos, tri);
   if (push) for (let i = 0; i < pos.length; i++) pos[i] += N[i] * push;
-  const si = new Uint8Array(n * 4), sw = new Uint8Array(n * 4);
-  for (let i = 0; i < n; i++) {
-    const w = {}; for (let j = 0; j < 3; j++) { const v = I.bi[i * 3 + j] * 4, b = Math.max(0, I.bb[i * 3 + j]); for (let k = 0; k < 4; k++) w[B.wi[v + k]] = (w[B.wi[v + k]] ?? 0) + b * B.ww[v + k]; }
-    const e = Object.entries(w).sort((a, b) => b[1] - a[1]).slice(0, 4), t = e.reduce((a, x) => a + x[1], 0) || 1; let left = 255;
-    e.forEach(([b, x], k) => { const q = k === e.length - 1 ? left : Math.min(left, Math.round((x / t) * 255)); si[i * 4 + k] = +b; sw[i * 4 + k] = q; left -= q; });
-  }
+  const { si, sw } = D;
   const r = (a, k) => pick3(a, I.rv, k), mv = face ? { blink: r(mix(c.blink)), jaw: r(mix(c.jaw)), wince: r(mix(c.wince)) } : {};
   if (k !== 1) for (const m of Object.values(mv)) for (let i = 0; i < m.length; i++) m[i] *= k;
   const geo = pack({ pos: r(pos), nor: r(N), uv: Float32Array.from(I.uv), rest: r(rest), si: r(si, 4), sw: r(sw, 4), part: r(Float32Array.from(I.part), 1), idx, ...mv }); if (trim) geo.userData.trim = trim; return geo;
@@ -209,7 +221,7 @@ function underHat(id, P) {
 const VERT_HEAD = `
 attribute vec3 aRest, aBlink, aJaw, aWince; attribute vec3 aCover; attribute float aPart;
 varying vec3 vRest, vCover; varying float vPart;
-uniform vec4 uMood; uniform float uAnkle; uniform vec2 uKnee, uStill; uniform float uSize, uBreath, uPress, uMouth, uShut, uWince, uBelly; uniform vec4 uInj, uFlail; uniform vec3 uInjDir, uInjAx; uniform float uExposed[23];
+uniform vec4 uMood; uniform float uAnkle, uTuck; uniform vec2 uKnee, uStill; uniform float uSize, uBreath, uPress, uMouth, uShut, uWince, uBelly; uniform vec4 uInj, uFlail; uniform vec3 uInjDir, uInjAx; uniform float uExposed[23];
 ${GLSL_REGION}
 uniform float uCutTop, uCutBottom;
 // Is this layer out of the way here? 0 shirt, 1 trousers or skirt, 2 shoes. A shirt lifts without the waistband.
@@ -246,7 +258,7 @@ vRest = aRest; vCover = aCover; vPart = aPart;
     float t = dot(q, uInjAx); transformed += uInjDir * exp(-t * t / 0.0012) * smoothstep(0.12, 0.08, d);
   }
 #ifndef HAIR
-  if ((aCover.x > 0.5 && !openAt(aRest, 0)) || (aCover.y > 0.5 && !openAt(aRest, 1)) || (aCover.z > 0.5 && !openAt(aRest, 2))) transformed -= objectNormal * 0.007;
+  if ((aCover.x > 0.5 && !openAt(aRest, 0)) || (aCover.y > 0.5 && !openAt(aRest, 1)) || (aCover.z > 0.5 && !openAt(aRest, 2))) transformed -= objectNormal * uTuck; // skin under clothes sits a little lower, and lower still on the simpler bodies further off
 #endif
   transformed = mix(still, transformed, uSize); // a child's chest rises less than a grown-up's
 }
@@ -256,10 +268,11 @@ const GROUND = `
 vec4 wp = modelMatrix * vec4(transformed, 1.0); wp.y = max(wp.y, 0.004 + 0.12 * min(0.0, 0.03 * wp.y));
 vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;
 #ifdef TOP_LAYER // a shirt always hangs outside the trousers: same place on screen, drawn a little nearer
-#ifdef ONE_PIECE // the shirt half of an outfit made in one piece
-if (aPart < 0.5)
+float over = TOP_LAYER * smoothstep(1.24, 1.03, aRest.y) * smoothstep(0.28, 0.24, abs(aRest.x)); // eased in, or the contact shading sees a step and draws a dirty line across the back
+#ifdef ONE_PIECE // only the shirt half of an outfit made in one piece
+over *= step(aPart, 0.5);
 #endif
-if (aRest.y < 1.06 && abs(aRest.x) < 0.24) { vec4 near = projectionMatrix * vec4(mvPosition.xyz * (1.0 - TOP_LAYER / max(0.2, length(mvPosition.xyz))), 1.0); gl_Position.z = near.z / near.w * gl_Position.w; }
+if (over > 0.0) { vec4 near = projectionMatrix * vec4(mvPosition.xyz * (1.0 - over / max(0.2, length(mvPosition.xyz))), 1.0); gl_Position.z = near.z / near.w * gl_Position.w; }
 #endif
 `;
 const FRAG_HEAD = `
@@ -550,7 +563,7 @@ export class Human {
       uCutTop: minor ? NEVER : { value: 0 }, uCutBottom: minor ? NEVER : { value: 0 }, uBra: { value: !minor && this.person.sex === 'female' ? 1 : 0 }, uWound: { value: V3(0, 9, 0) }, uWoundR: { value: 0 }, uSoak: { value: 0 }, uBand: { value: new THREE.Vector4(0, 0, 0, 0) }, uPad: { value: new THREE.Vector4(0, 0, 0, 0) }, uBO: { value: V3(0, 0, 0) }, uBD: { value: V3(0, 1, 0) }, uBN: { value: V3(0, 0, 1) },
       uExposed: { value: new Array(23).fill(0) }, uMouth: { value: 0 }, uShut: { value: 0 }, uWince: { value: 0 }, uMood: { value: new THREE.Vector4(0, 0, 0, 0) }, uBruise: { value: new THREE.Vector4(0, 0, 0, 0) }, uMark: { value: new THREE.Vector4(0, 0, 0, 0) }, uMarkK: { value: 0 }, uInj: { value: new THREE.Vector4(0, 0, 0, 0) }, uInjDir: { value: V3(0, 0, 0) }, uInjAx: { value: V3(0, 1, 0) }, uFlail: { value: new THREE.Vector4(0, 0, 0, 0) }, uBelly: { value: 0 }, uVein: { value: 0 }, uTime: { value: 0 }, uFoam: { value: 0 }, uSoiled: { value: 0 }, uMouthK: { value: V3(0, 0, 0) }, uEyeA: { value: new THREE.Vector4(0, 0, 0, 0) }, uEyeB: { value: new THREE.Vector4(0, 0, 0, 0) }, uEyeC: { value: V3(0, 0, 0) }, uKnee: { value: new THREE.Vector2() }, uStill: { value: new THREE.Vector2() }, uLost: { value: new THREE.Vector4(0, 0, 0, 0) }, uShin: { value: new THREE.Vector2() },
       uMk: { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }, uMt: { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }, uMe: { value: Array.from({ length: 12 }, () => V3(0, 0, 0)) },
-      uHair: { value: col(l.hairColor) }, uScalp: { value: l.bald ? 0 : /short04|cornrows/.test(l.hair ?? '') ? 2 : 1 }, uGrey: { value: l.grey ?? 0 }, uPupil: { value: new THREE.Vector2(0.036, 0.036) }, uAnkle: { value: 0 }, uFrost: { value: 0 }, uGaze: { value: new THREE.Vector2() }, uLip: { value: V3(0, 0, 0) },
+      uTuck: { value: 0.007 }, uHair: { value: col(l.hairColor) }, uScalp: { value: l.bald ? 0 : /short04|cornrows/.test(l.hair ?? '') ? 2 : 1 }, uGrey: { value: l.grey ?? 0 }, uPupil: { value: new THREE.Vector2(0.036, 0.036) }, uAnkle: { value: 0 }, uFrost: { value: 0 }, uGaze: { value: new THREE.Vector2() }, uLip: { value: V3(0, 0, 0) },
       uMeanA: { value: V3(0.2, 0.2, 0.2) }, uMeanB: { value: V3(0.2, 0.2, 0.2) }, uTintA: { value: V3(-1, 0, 0) }, uTintB: { value: V3(-1, 0, 0) },
     };
     const lite = (this.lite = opt.lite ?? /bystander|medic/.test(opt.person.role ?? '')); this.tiers = []; this.near_ = [];
@@ -670,7 +683,7 @@ export class Human {
     PATCH_AT.forEach(([n, r], i) => { this.bone(n).getWorldPosition(v); const h = Math.max(0, v.y - this.pos.y - r * 0.5), s = r * 1.7 + h * 0.5; M.makeScale(s, 1, s).setPosition(v.x, this.pos.y + 0.006, v.z); m.setMatrixAt(i, M); c.setScalar((plain ? 0.85 : 0.5) * Math.max(0, 1 - h / 0.7)); m.setColorAt(i, c); }); m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true;
   }
   /** Choose how much of a bystander to draw. tier: 0 in full, 1 lighter, 2 lightest. */
-  setTier(t) { if (t === this.tier) return; this.tier = t; for (const x of this.tiers) { x.g.setIndex(x.at[t]); if (x.shown) x.g.setDrawRange(0, x.shown[t]); } for (const m of this.near_) m.visible = t < 1; }
+  setTier(t) { if (t === this.tier) return; this.tier = t; this.u.uTuck.value = [0.007, 0.011, 0.018][t]; for (const x of this.tiers) { x.g.setIndex(x.at[t]); if (x.shown) x.g.setDrawRange(0, x.shown[t]); } for (const m of this.near_) m.visible = t < 1; }
   /** Invisible capsules used for pointing, sized from the body itself. */
   picking(P) {
     const { reg } = chart(), by = REGIONS.map(() => []); for (let i = 0; i < 13380; i++) by[reg[i]].push(i);

@@ -76,3 +76,12 @@ test('people who stand together are never dressed alike, whatever the weather', 
   for (const s of [{ place: 'fair' }, { cold: true, weather: 'snow' }]) { await setScene(s); const g = Array.from({ length: 7 }, () => nextPerson('bystander')); assert.equal(new Set(g.map((p) => p.look)).size, 7); g.forEach((a, i) => { new Human({ person: a }).dispose(); g.slice(0, i).forEach((b) => assert.ok(alike(a.look, b.look) < 3, `${a.short} and ${b.short}`)); }); assert.ok(seenOf(g[0].look).length); }
   assert.ok(nextPerson('patient') !== nextPerson('patient')); assert.ok(nextPerson('medic') && nextPerson('medic') && nextPerson('medic'));
 });
+test('clothes do not split at the armpits when someone bends and reaches, near by or further off', async () => {
+  for (const [id, sex] of [['tee_jeans', 'male'], ['longsleeve_jeans', 'male'], ['business_suit', 'male'], ['w_tee_jeans', 'female'], ['sweater', 'female'], ['parka', 'male'], ['hivis_jacket', 'male']]) {
+    const p = makePerson({ role: 'bystander', sex, age: 30, look: { weight: 0.5, clothes: [...(/parka|hivis/.test(id) ? [{ id: 'sweater' }] : []), { id }, ...(/_jeans|suit/.test(id) ? [] : [{ id: 'jeans' }]), { id: 'worn_shoes' }] } }); await loadLook(p.look); const h = new Human({ person: p, pose: 'stand' }), c = h.cloth.find((m) => m.userData.id === id), g = c.geometry, R = g.attributes.aRest, n = R.count, at = () => { h.group.updateMatrixWorld(true); const o = new Float32Array(n * 3), v = new THREE.Vector3(); for (let i = 0; i < n; i++) { h.skinned(c, i, v); v.toArray(o, i * 3); } return o; }, seen = { t: 0 };
+    for (let t = 0; t < 3; t += 0.1) h.update(0.1); const a = at(); for (let t = 0; t < 3; t += 0.1) { h.act = { kind: 'holdHead', at: new THREE.Vector3(0, 0.12, 0.45), t }; h.update(0.1); } const b = at(), L = (q, i, j) => Math.hypot(q[i * 3] - q[j * 3], q[i * 3 + 1] - q[j * 3 + 1], q[i * 3 + 2] - q[j * 3 + 2]), T = h.tiers.find((x) => x.g === g).at;
+    for (const k of [0, 1]) { const ix = T[k].array; let worst = 0; for (let t = 0; t < ix.length; t++) { const i = ix[t], j = ix[t % 3 === 2 ? t - 2 : t + 1]; if (R.getY(i) < 1.1 || R.getY(i) > 1.4 || Math.abs(R.getX(i)) > 0.3) continue; worst = Math.max(worst, L(b, i, j) - L(a, i, j)); } seen[k] = worst; }
+    assert.ok(seen[0] < LIM[0] && seen[1] < LIM[1], `${id}: ${JSON.stringify(seen)}`); h.dispose();
+  }
+});
+const LIM = [0.06, 0.09]; // how far apart two neighbouring points may be pulled, in metres, in full detail and a few steps away

@@ -26,6 +26,8 @@ The rules every graphics change has to keep, and what the user has asked for. Th
 
 Patients never wear hats, scarves, gloves, head coverings or tall boots, and their coats have a low collar. The game treats the head, neck and hands as always in view, and a rolled trouser leg as showing the shin. To put these on patients, the game first needs a way to take them off.
 
+**Clothes bend by `draped(id)`**, not straight from the skin: each point shares its movement with the cloth round it, so armpits don't split or fold through. The simpler meshes for people further off are made with the same thing in mind, and skin under clothes sinks deeper there (`uTuck`). Tops are drawn slightly nearer than trousers (`TOP_LAYER`); that has to stay eased in, because a sudden step shows up as a dirty line in the contact shading.
+
 After changing any mesh in `assets/people/`, run `node tools/light-bodies.mjs`, and `python3 tools/people-credits.py` for the CC BY list.
 
 ## Hair and head coverings
