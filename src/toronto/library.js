@@ -1,11 +1,12 @@
 // The reference library: a tall atrium with four curved white balconies, each set further back than the one below, warm carpet, a glass elevator with little bridges, a curved stair, book stacks, long reading tables with green lamps, and a skylight.
 // x runs from the stacks (west) to the reading tables (east). The street doors are to the south, z+. Only the ground floor can be walked on; everything above is there to be looked at.
+import { has } from '../surfaces.js';
 import { sitters } from '../kit.js';
 import * as THREE from 'three';
 import { canvasTex } from '../park.js';
-import { Shell, F, line, words, choose, quads } from './parts-halls.js';
+import { Shell, F, line, words, choose, quads, HALL, hallNeeds } from './parts-halls.js';
 
-export const needs = ['plaster'];
+export const needs = hallNeeds([]);
 const PI = Math.PI, V3 = THREE.Vector3, X = 21, Z = 15.5, H = 3.9, TOP = 4;
 
 /* ---------- shared with the other halls: surfaces of one's own, and shapes that follow a curve ---------- */
@@ -13,7 +14,7 @@ const PI = Math.PI, V3 = THREE.Vector3, X = 21, Z = 15.5, H = 3.9, TOP = 4;
 export class Hall extends Shell {
   constructor(b, o, own = {}) { super(b, o); this.own = own; }
   put(mat, g, color, x, y, z, o = {}) { const w = this.own[mat]; return super.put(mat, g, color, x, y, z, w ? { k: w.k, ...o } : o); }
-  material(name, mirror) { const w = this.own[name]; if (!w) return super.material(name, mirror); const { k, tex, tune, ...q } = w, t = { ...tex?.() }; if (this.g.low) delete t.normalMap; const m = new THREE.MeshStandardMaterial({ vertexColors: true, ...q, ...t }); tune?.(m); return m; }
+  material(name, mirror) { const w = this.own[name]; if (!w || (this.real?.[name] && has(this.real[name][0]))) return super.material(name, mirror); const { k, tex, tune, ...q } = w, t = { ...tex?.() }; if (this.g.low) delete t.normalMap; const m = new THREE.MeshStandardMaterial({ vertexColors: true, ...q, ...t }); tune?.(m); return m; }
 }
 const kept = new Map();
 /** Something made once and kept for good. */
@@ -53,7 +54,7 @@ const wallAt = (p, k = 1) => { const t = Math.min(X / Math.abs(p.x || 1e-6), Z /
 const LIFT = [8.15, -2.35], FOOT = 2.42, HEAD = 3.42; // the elevator, and the angles where the stair begins and ends
 
 export function build(b, v, scene, o) {
-  const s = new Hall(b, o, { pile: { k: [2.2, 2.2], tex: carpet, roughness: 0.98 }, book: { k: [1 / 4, 1 / 2], tex: spines, roughness: 0.6 }, plaster: { k: [0.4, 0.4], roughness: 0.92 } }), { low, fine } = s.g, r = b.rnd, time = SKY[v.time] ? v.time : 'day', dim = time === 'evening' || time === 'night', talk = v.event && /talk/.test(v.occasion), sale = v.event && !talk;
+  const s = new Hall(b, { ...o, real: HALL }, { pile: { k: [2.2, 2.2], tex: carpet, roughness: 0.98 }, book: { k: [1 / 4, 1 / 2], tex: spines, roughness: 0.6 }, plaster: { k: [0.4, 0.4], roughness: 0.92 } }), { low, fine } = s.g, r = b.rnd, time = SKY[v.time] ? v.time : 'day', dim = time === 'evening' || time === 'night', talk = v.event && /talk/.test(v.occasion), sale = v.event && !talk;
   const N = low ? 48 : 96, WHITE = '#f3eee4', RUST = '#8d4229', DEEP = '#65301f', GOLD = '#b98d56', OAK = '#a8713f', BRASS = '#b98f4a';
 
   /* ---- balconies: each level is a ring from its curved edge out to the walls ---- */

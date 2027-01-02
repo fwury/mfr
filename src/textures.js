@@ -62,3 +62,8 @@ export function openPack(url) {
     const pack = { names: Object.keys(head.files), info: head.info ?? {}, has: (k) => k in head.files, bytes: (k) => { const q = at(k); return new Uint8Array(a, base + q.at, q.size); }, json: (k) => head.info?.[k], /** An ordinary texture, left uncompressed, for what was made before this loader: set flipY, wrapping and so on yourself. */ picture: async (k) => { const b = await createImageBitmap(new Blob([pack.bytes(k)], { type: at(k).type }), { colorSpaceConversion: 'none' }), c = Object.assign(document.createElement('canvas'), { width: b.width, height: b.height }); c.getContext('2d').drawImage(b, 0, 0); b.close(); const t = new THREE.Texture(c); t.needsUpdate = true; return t; }, /** Each picture is made once for each size asked for. */ texture(k, o = {}) { const key = `${k}:${o.max ?? 0}:${o.kind ?? 'color'}:${o.flip ?? true}`; if (!made.has(key)) made.set(key, loadTexture(new Blob([pack.bytes(k)], { type: at(k).type }), o)); return made.get(key); } }; return pack;
   }).catch((e) => { packs.delete(url); throw e; })); return packs.get(url);
 }
+
+/** A picture from the days before surfaces.js, still used here and there, such as 'toronto/slabs_color' or 'places/tiles_normal'. All of them are in one pack (tools/pack-old.py). */
+export const picture = (name) => openPack('assets/places/pictures.bin').then((p) => p.picture(name));
+/** The same as a texture to use at once; it fills in when it arrives. ready: when it has. */
+export function pictureSoon(name) { const t = new THREE.Texture(), ready = picture(name).then((q) => { t.image = q.image; t.needsUpdate = true; }).catch((e) => console.warn(e.message)); return { t, ready }; }

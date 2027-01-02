@@ -1,11 +1,11 @@
 // The Eaton Centre's galleria: 64 m of it. Three levels of shops face each other across an open middle; the upper two have railed galleries joined by bridges and escalators, and a ribbed glass vault runs over everything.
 // x runs along the galleria: the department store is at x-, the street doors at x+. Only the ground level can be walked on.
 import * as THREE from 'three';
-import { F, line, words, choose, quads, sheet } from './parts-halls.js';
+import { F, line, words, choose, quads, sheet, HALL, hallNeeds } from './parts-halls.js';
 import { sitters } from '../kit.js';
 import { Hall, dice, frond, street } from './library.js';
 
-export const needs = ['../toronto/terrazzo'];
+export const needs = hallNeeds(['../toronto/terrazzo']);
 const PI = Math.PI, X = 32, SHOP = 9, LV = 5, VOID = [0, 5.2, 6.3], SPR = 14.6, TOP = 21.5, VZ = 9.8, BAY = 8;
 const WHITE = '#f0efeb', STEEL = '#c3c8ca', DARK = '#2b3034', TEAL = '#1f5f66', BRASS = '#b98f4a';
 const vault = (t) => { const a = PI * t; return [SPR + (TOP - SPR) * Math.sin(a) ** 0.92, -Math.cos(a) * VZ]; };
@@ -20,7 +20,7 @@ function goose(s, b, x, y, z, yaw, flap, pitch, k = 1) {
 }
 
 export function build(b, v, scene, o) {
-  const s = new Hall(b, o, { slab3: { roughness: 0.4 }, slab2: { roughness: 0.45 } }), { low, fine } = s.g, r = b.rnd, time = ['morning', 'day', 'evening', 'night'].includes(v.time) ? v.time : 'day', night = time === 'night', dim = night || time === 'evening', xmas = v.event, sale = v.event && /Boxing/.test(v.occasion), DAY = { morning: '#ffefd8', day: '#eff4fb', evening: '#ffc9a0' }[time], M = { mirror: true };
+  const s = new Hall(b, { ...o, real: HALL }, { slab3: { roughness: 0.4 }, slab2: { roughness: 0.45 } }), { low, fine } = s.g, r = b.rnd, time = ['morning', 'day', 'evening', 'night'].includes(v.time) ? v.time : 'day', night = time === 'night', dim = night || time === 'evening', xmas = v.event, sale = v.event && /Boxing/.test(v.occasion), DAY = { morning: '#ffefd8', day: '#eff4fb', evening: '#ffc9a0' }[time], M = { mirror: true };
 
   /* ---- floor: pale stone with teal and rust bands ---- */
   { const mix = new Map(), n = 64, zs = [-SHOP, -7, -5.2, -3.4, -3.1, 3.1, 3.4, 5.2, 7, SHOP]; for (let i = 0; i < n; i++) for (let j = 0; j < zs.length - 1; j++) { const x = -X + i, m = i % 8, edge = j === 3 || j === 5, c = edge ? '#3f5c60' : j === 4 && (m === 0 || m === 7) ? '#8f5a48' : j === 4 ? '#c9cac8' : (m === 0 && (j === 2 || j === 6)) ? '#8f5a48' : '#b5b7b6'; if (!mix.has(c)) mix.set(c, []); mix.get(c).push([[x, 0, zs[j]], [x + 1, 0, zs[j]], [x + 1, 0, zs[j + 1]], [x, 0, zs[j + 1]]]); } for (const [c, q] of mix) s.put('terrazzo', quads(q, (x, y, z) => [x, 9, z]), c); if (fine) s.floor('glow', X * 2, SHOP * 2, night ? '#5a564e' : '#a2a4a2', 0, 0, -12, { cell: 99, lit: 0.85 }); }

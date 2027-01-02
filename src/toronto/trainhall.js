@@ -2,10 +2,10 @@
 import { sitters } from '../kit.js';
 import * as THREE from 'three';
 import { canvasTex } from '../park.js';
-import { F, line, words, choose, quads, sheet, moulding } from './parts-halls.js';
+import { F, line, words, choose, quads, sheet, moulding, HALL, hallNeeds } from './parts-halls.js';
 import { Hall, dice, keep, repeat, street, frond } from './library.js';
 
-export const needs = ['../toronto/marble', '../toronto/ashlar', '../toronto/limestone'];
+export const needs = hallNeeds([], ['brick:1k']);
 const PI = Math.PI, X = 16, Z = 8, BAY = 8, SP = 7, RISE = 5.6, R0 = 17, R1 = 32, DOWN = 1.5, RW = 3.6, PX = 41.4, PZ = 13, CX = 46;
 const ground = (x) => (x < R0 ? 0 : x > R1 ? -DOWN : (-DOWN * (x - R0)) / (R1 - R0));
 const vault = (x, z) => { const u = ((((x + X) % BAY) + BAY) % BAY) / (BAY / 2) - 1, w = z / Z; return SP + RISE * Math.sqrt(Math.max(0, 1 - Math.min(Math.abs(u), Math.abs(w)) ** 2)); };
@@ -20,7 +20,7 @@ const board = (c, w, h) => { c.fillStyle = '#1a201d'; c.fillRect(0, 0, w, h); co
 const poster = (k) => (c, w, h) => { const [a, m, d, t, u] = [['#2f6f86', '#f3d9a0', '#24473b', 'THE LAKES', 'by the morning train'], ['#c4642f', '#f6e3b8', '#5a2a22', 'AUTUMN', 'in the hills'], ['#23374f', '#dfe8ee', '#8fa9b8', 'NORTHWARD', 'through the snow']][k], g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, a); g.addColorStop(0.65, m); c.fillStyle = g; c.fillRect(0, 0, w, h); c.fillStyle = m; c.beginPath(); c.arc(w * 0.68, h * 0.36, w * 0.13, 0, 7); c.fill(); for (let i = 0; i < 3; i++) { c.globalAlpha = 0.5 + i * 0.25; c.fillStyle = d; c.beginPath(); c.moveTo(0, h); for (let x = 0; x <= w; x += 4) c.lineTo(x, h * (0.5 + i * 0.09 + 0.06 * Math.sin((x / w) * (5 + i * 2) + i * 2))); c.lineTo(w, h); c.fill(); } c.globalAlpha = 1; c.fillStyle = '#17191a'; c.fillRect(w * 0.12, h * 0.7, w * 0.5, h * 0.045); c.fillRect(w * 0.12, h * 0.665, w * 0.12, h * 0.05); c.fillRect(w * 0.55, h * 0.65, w * 0.035, h * 0.06); for (let i = 0; i < 6; i++) { c.beginPath(); c.arc(w * (0.17 + i * 0.08), h * 0.752, w * 0.02, 0, 7); c.fill(); } c.fillStyle = '#f6efdc'; c.fillRect(0, h * 0.8, w, h * 0.2); c.save(); c.translate(0, h * 0.8); words(c, t, w, h * 0.12, { bg: null, fg: d, font: 700, size: 0.8 }); c.translate(0, h * 0.11); words(c, u, w, h * 0.07, { bg: null, fg: '#2a2622', ...serif }); c.restore(); };
 
 export function build(b, v, scene, o) {
-  const s = new Hall(b, o, { zig: { k: [1 / 1.6, 1 / 1.6], tex: zigzag, roughness: 0.34 } }), { low, fine } = s.g, r = b.rnd, time = TIME[v.time] ? v.time : 'day', night = time === 'night', dim = night || time === 'evening', heritage = v.event && /heritage/.test(v.occasion), sendoff = v.event && !heritage, M = { mirror: true };
+  const s = new Hall(b, { ...o, real: HALL }, { zig: { k: [1 / 1.6, 1 / 1.6], tex: zigzag, roughness: 0.34 } }), { low, fine } = s.g, r = b.rnd, time = TIME[v.time] ? v.time : 'day', night = time === 'night', dim = night || time === 'evening', heritage = v.event && /heritage/.test(v.occasion), sendoff = v.event && !heritage, M = { mirror: true };
   const STONE = '#e6e3da', GREEN = '#2f4a40', OAK = '#8f5c32', DARK = '#5a3820', BRASS = '#b98f4a', GLOW = { morning: 1.55, day: 1.4, evening: 1.0, night: 0.55 }[time], SKY = { morning: '#ffeacb', day: '#eef4fb', evening: '#ffc592' }[time];
 
   /* ---- floor: cream and dark green squares set cornerwise, with a border ---- */

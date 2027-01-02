@@ -2,10 +2,10 @@
 // z runs along the nave: the doors are at z+, the altar at z-. The nave is 10 m wide, with a lower aisle on each side.
 import * as THREE from 'three';
 import { fetched, sitters } from '../kit.js';
-import { F, line, words, choose, quads, sheet, moulding } from './parts-halls.js';
+import { F, line, words, choose, quads, sheet, moulding, HALL, hallNeeds } from './parts-halls.js';
 import { Hall, dice, keep, repeat } from './library.js';
 
-export const needs = ['../toronto/limestone', '../toronto/ashlar', '../toronto/brick', '../toronto/slabs', 'boards'];
+export const needs = hallNeeds(['../toronto/brick', '../toronto/slabs']);
 const PI = Math.PI, NX = 5, AX = 9.6, Z0 = -8, Z1 = 17, END = -19, BAY = 5, EAVES = 11.4, RIDGE = 16.6, A = 1.95, SPRING = 3.9, LOFT = 4.2, LZ = 13.2;
 const STEP = 0.16, ground = (x, z) => (Math.abs(x) < NX && z < Z0 ? STEP * Math.min(3, Math.ceil((Z0 - z) / 0.42)) + (z < -14.6 ? STEP : 0) : 0), CH = STEP * 3;
 /** Photographs shared by halls: buff brick and paving slabs. */
@@ -54,7 +54,7 @@ export function grand(s, b, { shut = false } = {}) {
 }
 
 export function build(b, v, scene, o) {
-  const s = new Hall(b, o, { brick: BUFF, flags: FLAGS }), { low, fine } = s.g, r = b.rnd, time = ['morning', 'day', 'evening', 'night'].includes(v.time) ? v.time : 'day', night = time === 'night', dim = night || time === 'evening', wed = v.event && /wedding/.test(v.occasion), choir = v.event && !wed, lunch = !v.event && /lunch/.test(v.occasion);
+  const s = new Hall(b, { ...o, real: HALL }, { brick: BUFF, flags: FLAGS }), { low, fine } = s.g, r = b.rnd, time = ['morning', 'day', 'evening', 'night'].includes(v.time) ? v.time : 'day', night = time === 'night', dim = night || time === 'evening', wed = v.event && /wedding/.test(v.occasion), choir = v.event && !wed, lunch = !v.event && /lunch/.test(v.occasion);
   const WALL = '#d3c6ac', STONE = '#dedad0', OAK = '#6f4526', DARK = '#4a2d18', BRASS = '#b98f4a', GLOW = { morning: 1.45, day: 1.3, evening: 1.0, night: 0.3 }[time], sun = { morning: 1, day: 0, evening: -1 }[time] ?? 0;
 
   /* ---- floors: stone flags, boards under the pews, coloured tiles up the middle ---- */

@@ -4,9 +4,9 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvasTex } from '../park.js';
 import { parts as P, water, choose, sitters } from '../kit.js';
-import { Shell, words, sheet } from './parts-halls.js';
+import { Shell, words, sheet, HALL, hallNeeds } from './parts-halls.js';
 
-const PI = Math.PI, { sin, cos } = Math, W = 34, D = 24, H = 5, V3 = THREE.Vector3; export const needs = ['boards', 'concrete', '../toronto/terrazzo'];
+const PI = Math.PI, { sin, cos } = Math, W = 34, D = 24, H = 5, V3 = THREE.Vector3; export const needs = hallNeeds(['concrete', '../toronto/terrazzo']);
 const TOPC = new THREE.Color('#7fd8f0'), MID = new THREE.Color('#1f86b8'), LOW = new THREE.Color('#0a3c60');
 /** The blue at a height, 0 at the sand and 1 at the surface. */
 const blue = (t, c) => (t > 0.5 ? c.copy(MID).lerp(TOPC, (t - 0.5) * 1.7) : c.copy(LOW).lerp(MID, Math.max(0, t) * 2));
@@ -45,7 +45,7 @@ function shoal(b, geo, n, color, size, way) { const m = new THREE.InstancedMesh(
 const caustic = () => canvasTex(256, 256, (c, n) => { const P0 = Array.from({ length: 26 }, (_, i) => [(i * 97.3) % 256, (i * 57.7 + i * i * 13) % 256]), im = c.createImageData(n, n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let a = 1e9, b2 = 1e9; for (const [X, Y] of P0) { let dx = Math.abs(x - X), dy = Math.abs(y - Y); dx = Math.min(dx, n - dx); dy = Math.min(dy, n - dy); const d = Math.sqrt(dx * dx + dy * dy); if (d < a) { b2 = a; a = d; } else if (d < b2) b2 = d; } const k = Math.max(0, 1 - (b2 - a) / 9) ** 2 * 255, i = (y * n + x) * 4; im.data[i] = k * 0.75; im.data[i + 1] = k * 0.95; im.data[i + 2] = k; im.data[i + 3] = 255; } c.putImageData(im, 0, 0); });
 
 export function build(b, v, scene, o = {}) {
-  const s = new Shell(b, o), { low } = s.g, r = b.rnd, moving = [], X = W / 2, Z = D / 2, NAVY = '#2c4257', X0 = -13, X1 = 5.5, TZ = 8.1, R = 1.85, TOP = 4.5;
+  const s = new Shell(b, { ...o, real: HALL }), { low } = s.g, r = b.rnd, moving = [], X = W / 2, Z = D / 2, NAVY = '#2c4257', X0 = -13, X1 = 5.5, TZ = 8.1, R = 1.85, TOP = 4.5;
   /* ---------- the hall ---------- */
   s.floor('cloth', W, D, '#4f6b86', 0, 0); for (let i = 0; i < 9; i++) { const g = new THREE.RingGeometry(1.6 + i * 1.7, 1.66 + i * 1.7, 48, 1, 0.12, PI - 0.24).rotateX(PI / 2).translate(0, 0.004, -10); s.put('cloth', g, i % 2 ? '#7fb8c8' : '#5a86a0', 0, 0, 0); } s.floor('concrete', W, D, '#39434e', 0, 0, H, { down: true });
   const wall = (w, x, z, ry, c = NAVY, h = H) => { s.wall('plain', w, h, c, x, 0, z, { ry }); s.box('ink', w, 0.14, 0.03, '#141b22', x + sin(ry) * 0.015, 0, z + cos(ry) * 0.015, { ry }); b.solid(w, 0.24, x - sin(ry) * 0.12, z - cos(ry) * 0.12, ry); }; wall(9.5, -X, -7.25, PI / 2); wall(9.5, -X, 7.25, PI / 2); wall(9.5, X, -7.25, -PI / 2); wall(9.5, X, 7.25, -PI / 2);

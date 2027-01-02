@@ -1,10 +1,10 @@
 // Harbourfront. The lake lies towards -z and the city towards +z, so east is -x. See harbour.data.js for the facts.
 import * as THREE from 'three';
-import { parts as P, water, choose, CANVAS, CARS } from '../kit.js';
+import { parts as P, water, choose, CANVAS, CARS, real } from '../kit.js';
 import { Town, needs as need, line, cnTower, stadium, downtown, maples, repeat, farShore, sails, gulls } from './parts-harbour.js';
 
 const PI = Math.PI, LAKE = -1.35, EDGE = -8;
-export const needs = need(['sand', 'asphalt', 'concrete', 'gravel'], ['deck', 'granite', 'form']);
+export const needs = need([], ['granite'], ['lawn', 'sand:1k', 'timber:1k', 'path:1k', 'asphalt:1k', 'concrete:1k', 'gravel:1k', 'brick:1k']);
 
 /* The wave deck: a swell of timber steps that climbs towards the lake. Each step is a slab cut along a curve, 17 cm high. */
 const RISE = 0.17, W0 = -47, W1 = -19, swell = (x) => (x <= W0 || x >= W1 ? 0 : 2.4 * Math.sin((PI * (x - W0)) / (W1 - W0)) ** 1.5 * (0.86 + 0.14 * Math.sin(x * 0.55))), foot = (x) => 0.7 + 0.8 * Math.sin(x * 0.32), RUN = 6.4;
@@ -56,6 +56,7 @@ function streetcar(z, v) {
 const bike = (z, c) => { for (const x of [-0.52, 0.52]) { z.put(new THREE.TorusGeometry(0.33, 0.022, 5, 18), '#1b1d1e', x, 0.35, 0); z.cyl(0.05, 0.05, '#9ba0a2', x, 0.33, 0, { mat: 'metal', n: 6 }); } const f = { n: 5, mat: 'gloss' }; z.bar([-0.52, 0.35, 0], [-0.12, 0.42, 0], 0.02, c, f); z.bar([-0.12, 0.42, 0], [0.36, 0.78, 0], 0.028, c, f); z.bar([-0.12, 0.42, 0], [-0.24, 0.85, 0], 0.024, c, f); z.bar([0.52, 0.35, 0], [0.36, 0.98, 0], 0.024, c, f); z.box(0.24, 0.06, 0.13, '#1b1d1e', -0.25, 0.85, 0); z.bar([0.34, 0.98, -0.27], [0.34, 0.98, 0.27], 0.016, '#1b1d1e', { n: 5 }); z.box(0.3, 0.16, 0.24, '#2a2d2e', 0.58, 0.8, 0); };
 
 export function build(b, v) {
+  real(b, 'sand', 'asphalt', 'concrete', 'gravel', 'grass', 'wood', 'brick');
   const run = v.event && /run/.test(v.occasion), fest = v.event && !run; if (fest) v = { ...v, season: 'summer' }; const T = new Town(b, v), dim = v.dim, q = T.q; v = { ...v, quick: q < 1 };
 
   /* the ground, the dock wall and what stands along it */

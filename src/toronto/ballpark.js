@@ -1,14 +1,14 @@
 // A domed ballpark downtown. Home plate is at the origin; the third base line runs along +x and the first base line along +z, so centre field is towards (+x, +z). Metres.
 // The stand people can walk in is on the third base side (z-): field, dugout, rows, then the open concourse at the top of them (5.6 m up), and a piece of the upper deck west of it (9.2 m up).
 import * as THREE from 'three';
-import { parts as P } from '../kit.js';
-import { Dress, needs as fetches, street, litter, block, cnTower, join, fit, stick, dice, canvas } from './parts-downtown.js';
+import { parts as P, scanned } from '../kit.js';
+import { Dress, needs as fetches, STREET, STREET_SURFACES, street, litter, block, cnTower, join, fit, stick, dice, canvas } from './parts-downtown.js';
 import { fresh, Sheet } from './village.js';
 import { turfTex, seatTex, fanTex, BOARDS } from './stadium.js';
 
 const PI = Math.PI, V2 = THREE.Vector2, V3 = THREE.Vector3, Z0 = -15.11, WALL = -15, UP = 5.6, CF = -24.95, CB = -38, HI = 9.2, AX = 44, B = 23.4; // first row, wall, concourse height, its front and back, upper deck height, the stairs, distance between bases
 const DUG = { x0: 17, x1: 33, z0: -18.4, z1: -14.95, y: -0.7 }, HIGH = { x0: -26, x1: -5, z0: -31.2, z1: -28 }, TEAL = '#0f5e63', SEAT = '#1c5a78', ORANGE = '#e8722a';
-export const needs = fetches(['concrete'], ['walk', 'formed', 'slabs']);
+export const needs = fetches([], ['slabs'], [...STREET_SURFACES, 'path:1k']);
 
 /** How high the floor is: the dugout, the stairs through the seats, the concourse, the stairs to the upper deck, and the upper deck. */
 function ground(x, z) {
@@ -83,7 +83,8 @@ function upperDeck(D, fans) {
 }
 
 export function build(b, v, scene, { quality } = {}) {
-  const D = fresh(new Dress(b, v, { quality }), 'ballpark'), dim = D.night || D.dusk, open = v.weather === 'clear', game = v.event, F = game ? 0.45 + v.crowd * 0.55 : 0; D.own.seats = () => new THREE.MeshStandardMaterial({ map: seatTex(), vertexColors: true, roughness: 0.6 }); for (const k of [0, 1]) D.own['fans' + k] = () => new THREE.MeshStandardMaterial({ map: fanTex(1 - k), vertexColors: true, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.9 }); D.material = (k) => { const m = Dress.prototype.material.call(D, k); if (k === 'formed') m.color.multiplyScalar(1.35); if (dim && /^(turf|clay|seats|fans)/.test(k)) Object.assign(m, { emissive: new THREE.Color('#ffffff'), emissiveMap: m.map, emissiveIntensity: (k === 'turf' ? 0.15 : 0.17) * (D.night ? 1 : 0.4) }); return m; }; // the park's own lights reach everywhere
+  b.real = scanned('concrete');
+  const D = fresh(new Dress(b, v, { quality, real: STREET }), 'ballpark'), dim = D.night || D.dusk, open = v.weather === 'clear', game = v.event, F = game ? 0.45 + v.crowd * 0.55 : 0; D.own.seats = () => new THREE.MeshStandardMaterial({ map: seatTex(), vertexColors: true, roughness: 0.6 }); for (const k of [0, 1]) D.own['fans' + k] = () => new THREE.MeshStandardMaterial({ map: fanTex(1 - k), vertexColors: true, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.9 }); D.material = (k) => { const m = Dress.prototype.material.call(D, k); if (k === 'formed') m.color.multiplyScalar(1.35); if (dim && /^(turf|clay|seats|fans)/.test(k)) Object.assign(m, { emissive: new THREE.Color('#ffffff'), emissiveMap: m.map, emissiveIntensity: (k === 'turf' ? 0.15 : 0.17) * (D.night ? 1 : 0.4) }); return m; }; // the park's own lights reach everywhere
   D.floor('road', 500, 500, 30, 30, { y: -1.2, k: 0.05 }); field(D, game); dugout(D); near(D, v, game); concourse(D, v, game); upperDeck(D, F); outfield(D, game); dome(D, open);
   const at = (i, j) => LOOP.slice(i, j); bowl(D, at(0, 4), { rows: 14, rise: 0.4, run: 0.7, y: 1.3, fans: F, front: TEAL }); bowl(D, at(3, 9), { rows: 9, rise: 0.45, run: 0.75, y: 3.4, fans: F, front: TEAL, back: 1.4 }); bowl(D, at(8, 16), { rows: 14, rise: 0.4, run: 0.7, y: 1.3, fans: F, front: TEAL });
   const U = offset(LOOP, 13.4); bowl(D, [[4.2, -26.4], [62, -26.4], ...U.slice(1, 5)], { rows: 15, rise: 0.58, run: 0.8, y: UP + 5.3, wall: UP + 4.9, fans: F, under: true, front: '#e9e6de', back: 2.4 }); bowl(D, U.slice(8, 15), { rows: 15, rise: 0.58, run: 0.8, y: UP + 5.3, wall: UP + 4.9, fans: F, under: true, front: '#e9e6de', back: 2.4 });

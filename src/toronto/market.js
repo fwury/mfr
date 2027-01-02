@@ -1,16 +1,16 @@
 // An old market hall: a long brick room with an arched window at each end, steel trusses, a glass strip along the ridge, two rows of island stalls and more against the walls.
 import * as THREE from 'three';
 import { parts as P, choose } from '../kit.js';
-import { Shell, words, line } from './parts-halls.js';
+import { Shell, words, line, HALL, hallNeeds } from './parts-halls.js';
 
-const PI = Math.PI, W = 38, D = 23, EAVE = 6.2, TOP = 10.4; export const needs = ['../toronto/terrazzo', 'boards', 'concrete'];
+const PI = Math.PI, W = 38, D = 23, EAVE = 6.2, TOP = 10.4; export const needs = hallNeeds(['../toronto/terrazzo', 'concrete'], ['brick:1k']);
 const roofY = (z) => TOP - (TOP - EAVE) * Math.abs(z) / (D / 2);
 const SKY = { morning: ['#ffe9c8', '#fff0da', 1.15], day: ['#eaf4ff', '#eef4ff', 1.35], evening: ['#ffb37a', '#ffc79a', 0.75] };
 // kind, sign, stripes
 const STALL = { cheese: ['WHEEL & RIND', 'CHEESE', '#1f4f49', '#f3ead2'], fish: ['NORTH SHORE', 'FRESH FISH', '#1d4e7a', '#f2f6f8'], bread: ['CRUMB & CO.', 'BAKERY', '#8a4a22', '#fbf0d8'], fruit: ['ORCHARD ROW', 'FRUIT & VEGETABLES', '#2f6b35', '#f6f1d8'], meat: ['HOLLIS & DAUGHTERS', 'BUTCHER', '#8e2420', '#f8ece0'], spice: ['SEVEN SPICES', 'TEAS, SPICES & NUTS', '#7a3f6a', '#ffe9b8'], flowers: ['STEM BY STEM', 'FLOWERS', '#4a5f2f', '#fbe4e8'], deli: ['BACK BACON BAR', 'HOT SANDWICHES', '#c4641f', '#fff4dc'] };
 
 export function build(b, v, scene, o = {}) {
-  const s = new Shell(b, o), { low } = s.g, r = b.rnd, [glass, sun, day] = SKY[v.time] ?? SKY.day, X = W / 2, Z = D / 2, M = { mirror: true }, some = (n) => (low ? Math.ceil(n * 0.45) : n);
+  const s = new Shell(b, { ...o, real: HALL }), { low } = s.g, r = b.rnd, [glass, sun, day] = SKY[v.time] ?? SKY.day, X = W / 2, Z = D / 2, M = { mirror: true }, some = (n) => (low ? Math.ceil(n * 0.45) : n);
   const ball = (R, c, x, y, z, sy = 1, sz = 1) => s.put('plain', new THREE.IcosahedronGeometry(R, 1).scale(1, sy, sz), c, x, y, z, { vary: 0.25 });
 
   /* ---------- the hall ---------- */

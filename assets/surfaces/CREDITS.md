@@ -8,7 +8,7 @@ All scans are by [Poly Haven](https://polyhaven.com), licence CC0. Prepared by `
 | brick | red_brick |
 | paintedbrick | painted_worn_brick |
 | concrete | concrete_wall_008 |
-| grunge | dirty_concrete |
+| grunge, scuffs | dirty_concrete |
 | deck | weathered_planks |
 | blocks, limestone | sandstone_blocks_08 |
 | floor | marble: Marble 020 by [ambientCG](https://ambientcg.com/a/Marble020), licence CC0, laid out as a herringbone |
@@ -21,6 +21,7 @@ All scans are by [Poly Haven](https://polyhaven.com), licence CC0. Prepared by `
 | timber | wood_planks_grey |
 | boards | wood_floor |
 | plaster | painted_plaster_wall |
+| veneer | oak_veneer_01 |
 | canvas | rough_linen |
 | gravel | gravel_floor_02 |
 

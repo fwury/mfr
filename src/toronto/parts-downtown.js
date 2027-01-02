@@ -1,5 +1,6 @@
 // Shared by the downtown Toronto places: photographed materials, painted signs and windows, trees, street furniture, towers on the skyline.
 // Everything still is merged by material (class Dress) and repeats are instanced, so a whole street draws in a few dozen calls.
+import { picture } from '../textures.js';
 import * as THREE from 'three';
 import { loadSurfaces, surface, worn, has } from '../surfaces.js';
 import { loadProps } from '../props.js';
@@ -13,9 +14,9 @@ const V3 = THREE.Vector3, PI = Math.PI, UP = new V3(0, 1, 0);
 /* ---------- textures ---------- */
 // name: how many times it repeats per metre, roughness when dry
 const SCAN = { brick: [1 / 1.4, 0.92], stone: [1 / 3, 0.95], formed: [1 / 3, 0.88], slabs: [1 / 4.8, 0.86], walk: [1 / 4.8, 0.92], road: [1 / 6, 0.94], deck: [1, 0.8] };
-const tex = new Map(), waiting = new Map(), loader = new THREE.TextureLoader();
+const tex = new Map(), waiting = new Map();
 function load(n) {
-  if (!waiting.has(n)) waiting.set(n, Promise.all(['color', 'normal'].map((k) => loader.loadAsync(`assets/toronto/${n}_${k}.jpg`).then((t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (k === 'color') t.colorSpace = THREE.SRGBColorSpace; tex.set(`${n}_${k}`, t); }))).catch((e) => { waiting.delete(n); throw e; }));
+  if (!waiting.has(n)) waiting.set(n, Promise.all(['color', 'normal'].map((k) => picture(`toronto/${n}_${k}`).then((t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (k === 'color') t.colorSpace = THREE.SRGBColorSpace; tex.set(`${n}_${k}`, t); }))).catch((e) => { waiting.delete(n); throw e; }));
   return waiting.get(n);
 }
 /** What a place has to fetch: kit textures by name, and scans from assets/toronto/. loadGround() waits for whatever its list's flatMap returns, so ours go along with it. */
@@ -66,7 +67,8 @@ const blobTex = () => canvas('blob', 64, 64, (g, n) => { const r = g.createRadia
 
 /** Collects what a place is built from. Uses the same frame as the Build it belongs to, so it works inside b.at(). */
 export class Dress {
-  constructor(b, v, { quality = 'high', real = null } = {}) {
+  constructor(b, v, { quality = 'high', real = null, wear = 1 } = {}) { // wear: how stained and scuffed painted things are
+    this.wear = wear;
     const q = b.quality ?? quality; this.lod = { low: 0, medium: 1, high: 2, ultra: 3 }[q] ?? 2; Object.assign(this, { b, v, low: b.low || q === 'low', parts: new Map(), sets: new Map(), zone: '', night: v.time === 'night', dusk: v.time === 'evening', wet: v.weather === 'rain', real }); if (real) b.planted = true;
     const k = this.low ? 0.5 : 1; this.signs = atlas('signs', 2048, k); this.shops = atlas('shops', 2048, k); this.art = atlas('art', 2048, k);
   }
@@ -81,7 +83,7 @@ export class Dress {
       if (k === 'paint') { m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '{ vec3 t = texture2D(map, vMapUv).rgb; float l = dot(t, vec3(0.33)); diffuseColor.rgb *= clamp(0.62 + l * 2.6, 0.55, 1.08); }'); }; m.customProgramCacheKey = () => 'paintedBrick'; m.roughness = 0.7; }
       return m;
     }
-    if (PLAIN[k]) { const m = new THREE.MeshStandardMaterial({ vertexColors: true, ...PLAIN[k] }); return this.real && !this.low && /^(matte|gloss|metal)$/.test(k) ? worn(m, k === 'matte' ? 0.45 : 0.3) : m; }
+    if (PLAIN[k]) { const m = new THREE.MeshStandardMaterial({ vertexColors: true, ...PLAIN[k] }); return this.real && !this.low && /^(matte|gloss|metal)$/.test(k) ? worn(m, (k === 'matte' ? 0.45 : 0.3) * this.wear) : m; }
     if (k === 'room') return roomGlass({ glow: this.night ? 0.85 : this.dusk ? 0.7 : 0.42 });
     if (k === 'glow') return new THREE.MeshBasicMaterial({ vertexColors: true });
     if (k === 'signs') return new THREE.MeshStandardMaterial({ map: this.signs.t, vertexColors: true, roughness: 0.55, alphaTest: 0.5, side: THREE.DoubleSide, ...(glow && { emissive: '#ffffff', emissiveMap: this.signs.t, emissiveIntensity: glow * 0.32 }) });

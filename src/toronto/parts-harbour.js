@@ -1,5 +1,8 @@
 // Shared parts for the waterfront and the building site: textures, city backdrop, landmarks, trees, soft shadows and signs.
 // Everything still is merged by material inside a zone. Zones are small enough that the ones behind you, or outside the sun's shadow, aren't drawn.
+import { pictureSoon } from '../textures.js';
+import { surface, has, loadSurfaces } from '../surfaces.js';
+import { plantSeason, plantTrees, loadPlants } from '../plants.js';
 import * as THREE from 'three';
 import { leaves, clearBelow, HEADROOM } from './parts-downtown.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -9,12 +12,13 @@ import { art, canvasTex, metres } from '../park.js';
 const V3 = THREE.Vector3, PI = Math.PI, UP = new V3(0, 1, 0);
 export const line = (n, f) => Array.from({ length: n }, (_, i) => f(i));
 /* ---------- textures ---------- */
-const files = new Map(), loader = new THREE.TextureLoader();
-const file = (f, color) => { if (!files.has(f)) { const o = {}; o.ready = new Promise((ok) => { o.t = loader.load(`assets/toronto/${f}.webp`, ok, undefined, ok); }); o.t.wrapS = o.t.wrapT = THREE.RepeatWrapping; o.t.anisotropy = 8; if (color) o.t.colorSpace = THREE.SRGBColorSpace; files.set(f, o); } return files.get(f); };
+const files = new Map();
+const file = (f, color) => { if (!files.has(f)) { const o = pictureSoon(`toronto/${f}`); o.t.wrapS = o.t.wrapT = THREE.RepeatWrapping; o.t.anisotropy = 8; if (color) o.t.colorSpace = THREE.SRGBColorSpace; files.set(f, o); } return files.get(f); };
 /** Repeats per metre, roughness, whether rain darkens it, normal map or not. */
 const MINE = { deck: [0.5, 0.78, 1, 1], granite: [0.25, 0.8, 1, 1], dirt: [0.24, 1, 1, 1], mud: [0.3, 1, 1, 1], form: [0.21, 0.85, 1, 1], ply: [0.41, 0.8, 0, 0], corr: [0.5, 0.55, 0, 1] };
 /** The ground textures of a place that world.js should wait for (own) and those from this folder (mine). */
-export function needs(own, mine) { const l = [...own]; l.flatMap = (f) => [...own.map(f).flat(), ...mine.flatMap((n) => [file(n + '_color', true).ready, MINE[n][3] && file(n + '_normal').ready])]; return l; }
+/** surfaces: scanned ones, for a place that calls real() from kit.js. */
+export function needs(own, mine, surfaces) { const l = [...own]; l.flatMap = (f) => [...own.map(f).flat(), ...(surfaces ? [loadSurfaces(surfaces), loadPlants(['willow'])] : []), ...mine.flatMap((n) => [file(n + '_color', true).ready, MINE[n][3] && file(n + '_normal').ready])]; return l; }
 const blob = (draw, n = 128) => { const t = canvasTex(n, n, draw); return t; };
 const kept = {}, keep = (k, f) => (kept[k] ??= f());
 const soft = () => keep('soft', () => blob((c, s) => { const r = c.createRadialGradient(s / 2, s / 2, 2, s / 2, s / 2, s / 2); for (const [a, o] of [[0, 1], [0.35, 0.72], [0.7, 0.2], [1, 0]]) r.addColorStop(a, `rgba(255,255,255,${o})`); c.fillStyle = r; c.fillRect(0, 0, s, s); }));
@@ -38,7 +42,7 @@ export class Town {
   zone(fn) { const z = new Zone(this); this.zones.push(z); fn(z); return this; }
   /** Materials are shared by the whole place. far: how much of the air's colour lies in front (0 to 1); such things don't use the scene's own fog, which would swallow them. */
   mat(name, far = 0) {
-    const key = `${name}:${far}`; if (this.mats.has(key)) return this.mats.get(key); const M = MINE[name], low = this.q < 1, wet = this.b.wet; let m;
+    const key = `${name}:${far}`; if (this.mats.has(key)) return this.mats.get(key); const S = { deck: ['timber', { paint: 0.9, more: { color: '#bd9f7c' } }], form: ['concrete', { tint: '#ffffff' }] }[name]; if (S && this.b.planted && has(S[0]) && MINE[name]) { const m = surface(S[0], { per: MINE[name][0], wet: this.b.wet && !!MINE[name][2], ...S[1] }); this.mats.set(key, m); return m; } const M = MINE[name], low = this.q < 1, wet = this.b.wet; let m;
     if (M) { m = new THREE.MeshStandardMaterial({ map: file(name + '_color', true).t, normalMap: M[3] && !low ? file(name + '_normal').t : null, roughness: wet && M[2] ? 0.3 : M[1], metalness: name === 'corr' ? 0.35 : 0, vertexColors: true, side: name === 'corr' ? THREE.DoubleSide : THREE.FrontSide }); if (wet && M[2]) m.color.setScalar(0.62); }
     else if (FACE[name]) { const f = face(name), dim = this.v.dim; m = new THREE.MeshStandardMaterial({ map: f.map, roughness: name === 'punched' ? 0.7 : 0.28, metalness: name === 'punched' ? 0 : 0.25, vertexColors: true, ...(dim && { emissive: '#ffffff', emissiveMap: f.lit, emissiveIntensity: this.night ? 0.85 : 0.5 }) }); if (dim) { m.color.setScalar(this.night ? 0.45 : 0.9); m.userData.lit = true; } }
     else if (name === 'lit') m = new THREE.MeshBasicMaterial({ vertexColors: true, fog: !far });
@@ -61,7 +65,7 @@ export class Town {
   noRing() { const e = this.b.extras; let done = 0; return { userData: { tick() { if (done++ > 2) return; const g = e.parent?.parent; g?.children.forEach((o) => { const p = o.geometry?.parameters; if (p?.openEnded && p.radiusTop > 80) o.visible = false; }); } } }; }
 }
 class Zone extends Build {
-  constructor(T) { super({ low: T.b.low, wet: T.b.wet, rnd: T.b.rnd }); this.T = T; this.quality = T.b.quality; this.own = new Map(); this.solids = T.b.solids; this.heights = T.b.heights; this.softs = T.b.softs ??= []; }
+  constructor(T) { super({ low: T.b.low, wet: T.b.wet, rnd: T.b.rnd }); this.T = T; this.quality = T.b.quality; this.real = T.b.real; this.planted = T.b.planted; this.own = new Map(); this.solids = T.b.solids; this.heights = T.b.heights; this.softs = T.b.softs ??= []; }
   /** Also takes this folder's textures, tex: 'deck', and materials, mat: 'lit'. o.far: see Town.mat. o.uv: keep the shape's own texture coordinates. */
   put(g, color, x = 0, y = 0, z = 0, o = {}) {
     const n = o.tex ?? o.mat; if (!MINE[n] && !FACE[n] && !/^(lit|ao|pool|puddle|plain|paint)$/.test(n) && !o.far) return super.put(g, color, x, y, z, o);
@@ -132,6 +136,7 @@ const lean = (n) => keep('lean' + n, () => { const g = art().GEO.tree.leaf.clone
 const LEAVES = { summer: [0.55, 0.72, 0.42], autumn: [1.9, 0.5, 0.2], willow: [0.75, 0.88, 0.45], dark: [0.42, 0.56, 0.38] };
 /** list: [x, z, size, y]. Drawn in small groups, so those out of view, or out of reach of the sun's shadow, cost nothing. solid: people walk round them. */
 export function maples(z, list, colour = 'summer', o = {}) {
+  if (z.T.b.planted) { const b = z.T.b, was = b.m, L = list.map(([x, Z, s, y = 0]) => { const p = new V3(x, y, Z).applyMatrix4(z.m ?? was); return [p.x, p.z, s, p.y]; }); b.m = new THREE.Matrix4(); if (colour === 'willow') plantTrees(b, 'willow', L.map(([x, Z, s, y]) => [x, Z, s * 15, y - 0.05]), { clear: HEADROOM, solid: false, far: o.far ? 1 : undefined, ground: false }); else plantSeason(b, L, z.T.v.season === 'autumn' ? 'autumn' : 'summer', { solid: false, ground: false, ...(o.far && { far: 1 }) }); b.m = was; for (const [x, Z, s, y = 0] of list) { if (!o.far && !o.free) z.solid(0.5, 0.5, x, Z); z.ao(s * 9, s * 9, x, Z, y); } return; }
   const { T, GEO } = art(), low = z.T.q < 1, k = LEAVES[z.T.v.season === 'autumn' && colour === 'summer' ? 'autumn' : colour], M = new THREE.Matrix4(), q = new THREE.Quaternion();
   const mats = (z.T.treeMats ??= { trunk: new THREE.MeshStandardMaterial({ map: T.bark_color, normalMap: low ? null : T.bark_normal, roughness: 0.95 }), branch: new THREE.MeshStandardMaterial({ color: '#6d6152', roughness: 1 }) }), leaf = (z.T.leafMats ??= {})[k] ??= leaves(T.leaf, { color: new THREE.Color(...k) }, 0.12), left = [...list].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   while (left.length) { const some = left.splice(0, o.group ?? 3); for (const [geo, m] of [[GEO.tree.trunk, mats.trunk], ...(z.T.q > 1 && !o.far ? [[GEO.tree.branch, mats.branch]] : []), [o.far ? lean(low ? 9 : 7) : clearBelow(lean(low ? 9 : z.T.q > 1 ? 3 : 5), HEADROOM / Math.min(...some.map((t) => t[2]))), leaf]]) { const im = new THREE.InstancedMesh(geo, m, some.length); some.forEach(([x, Z, s, y = 0], i) => { q.setFromAxisAngle(UP, x * 3.7 + Z); im.setMatrixAt(i, M.compose(new V3(x, y - 0.06, Z).applyMatrix4(z.m), q, new V3(s, s, s))); }); im.castShadow = !o.far; im.receiveShadow = !o.far; im.computeBoundingSphere(); z.extras.add(im); } }

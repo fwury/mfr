@@ -1,10 +1,10 @@
 // The Distillery District: x runs along the main lane, z south. Red brick warehouses with arched windows, a limestone mill at the west end, a tall chimney behind, brick paving under trodden snow, and lights overhead.
 import * as THREE from 'three';
-import { parts as P, choose, CANVAS, campfire } from '../kit.js';
+import { parts as P, choose, CANVAS, campfire, scanned } from '../kit.js';
 import { conifers, scatter } from '../nature.js';
 import { Dress, needs as fetches, STREET, STREET_SURFACES, street, litter, fit, block, cnTower } from './parts-downtown.js';
 
-const PI = Math.PI, FRONT = 6.4; export const needs = fetches(['snow'], [], [...STREET_SURFACES, 'limestone'], ['willow'], ['aircon']);
+const PI = Math.PI, FRONT = 6.4; export const needs = fetches([], [], [...STREET_SURFACES, 'limestone', 'snow:1k'], ['willow'], ['aircon']);
 /** A warehouse facing +z: arched windows in bays between brick piers, a corbelled top, loading doors, snow on every ledge. */
 function warehouse(D, W, o = {}) {
   const { b } = D, { floors = 2, tint = '#d9a08a', name, door = '#2f4a3f', stone = false, i = 0, gable = false } = o, m = stone ? 'stone' : 'brick', FH = 3.5, H = floors * FH + 1.3, n = Math.max(2, Math.round(W / 2.9)), w = W / n, dim = D.night || D.dusk, c = stone ? '#d8cbb2' : tint; D.box(m, W, H, 9, c, 0, 0, -4.6); D.shade(W, H, 8, 0, 0, -4.6); b.solid(W, 9, 0, -4.6); D.ao(W, 1.1, 0, 0, { y: 0.02 });
@@ -21,7 +21,7 @@ function hut(D, name, color) {
   const G = ['#b8392e', '#e2a52d', '#3f7f5b', '#e9e2d2', '#7a4526', '#2f5f8a']; for (const y of [1.2, 1.62]) { D.box('matte', W - 0.3, 0.035, 0.24, '#6f4c30', 0, y - 0.04, -0.78); for (let i = 0; i < 12; i++) D.cyl('gloss', 0.055 + r() * 0.03, 0.12 + r() * 0.16, G[Math.floor(r() * 6)], -1.35 + i * 0.245, y, -0.78, { n: 8 }); } for (let i = 0; i < 13; i++) i % 3 ? D.cyl('gloss', 0.06, 0.13, G[i % 6], -1.4 + i * 0.235, 1.13, 1 + (i % 2) * 0.12, { n: 9 }) : D.put('gloss', new THREE.SphereGeometry(0.085, 10, 7), G[(i / 3) % 6], -1.4 + i * 0.235, 1.2, 1.05); D.box('glow', W - 0.5, 0.03, 0.08, '#ffdf9e', 0, 2.36, 0.7, { bright: D.night || D.dusk ? 2.4 : 1 }); b.solid(W + 0.2, 2.2); D.blob(4.6, 3.6, 0, 0.1, { y: 0.03 });
 }
 export function build(b, v, scene, { quality } = {}) {
-  const D = new Dress(b, v, { quality, real: STREET }), r = b.rnd, dim = D.night || D.dusk; // brick setts under snow, with a trodden way down the middle
+  const D = (b.real = scanned('snow'), new Dress(b, v, { quality, real: STREET })), r = b.rnd, dim = D.night || D.dusk; // brick setts under snow, with a trodden way down the middle
   b.floor('snow', 150, 60, 0, 0, { y: -0.03 }); D.floor('brick', 84, 5.2, 0, 0, { y: 0, color: (D.wet || dim ? '#a5a29c' : '#c9a898'), rot: true, k: 1 / 0.9 }); D.floor('brick', 9, 13, -12, 0, { y: 0.001, color: (D.wet || dim ? '#a5a29c' : '#c9a898'), k: 1 / 0.9 }); { const n = b.low ? 30 : 90; for (let i = 0; i < n; i++) { const x = -40 + r() * 80, z = (r() < 0.5 ? -1 : 1) * (2 + r() * 1.3), g = new THREE.CircleGeometry(0.35 + r() * 0.9, 20).rotateX(-PI / 2); g.scale(1.6, 1, 0.6); b.put(g, '#ffffff', x, 0.006 + (i % 7) * 0.0006, z, { tex: 'snow', noShadow: true, ry: (r() - 0.5) * 0.4 }); } }
   for (const [x, w, o] of [[-31, 15, { floors: 2, name: 'CASK & COPPER', tint: '#cf9680', i: 1 }], [-12, 17, { floors: 3, name: 'THE RACK HOUSE', tint: '#d9a08a', gable: true, i: 2 }], [6.5, 15, { floors: 2, name: 'TANK HOUSE THEATRE', tint: '#c98b76', i: 3 }], [24.5, 17, { floors: 2, name: 'POTTERS’ GUILD', tint: '#d6a48e', i: 4 }]]) b.at(x, -FRONT, 0, () => warehouse(D, w, o)); for (const [x, w, o] of [[-32, 13, { floors: 2, stone: true, name: 'THE STONE MILL', door: '#5a2f2a', i: 5, at: 2 }], [-14.5, 15, { floors: 2, name: 'BREWERS’ HALL', tint: '#d09a84', i: 6 }], [3.4, 14, { floors: 2, name: 'COOPERAGE CAFÉ', tint: '#c98d78', gable: true, i: 7 }], [22, 16, { floors: 3, name: 'MALTING HOUSE LOFTS', tint: '#dba890', i: 8 }]]) b.at(x, FRONT, PI, () => warehouse(D, w, o));
   for (const e of [-1, 1]) b.at(e * 45, 0, -e * PI / 2, () => warehouse(D, 13, { floors: 2, tint: '#cf9680', i: 9 + e })); // the ends of the lane

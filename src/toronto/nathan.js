@@ -7,7 +7,7 @@ import { foodTruck } from './parts-street.js';
 
 const PI = Math.PI, V2 = THREE.Vector2, V3 = THREE.Vector3;
 export const needs = fetches([], ['slabs'], [...STREET_SURFACES, 'lawn:1k', 'limestone'], ['willow']);
-export const needsWinter = fetches(['snow', 'asphalt'], ['slabs', 'walk', 'road', 'formed', 'stone']);
+export const needsWinter = fetches([], ['slabs'], [...STREET_SURFACES, 'snow:1k', 'limestone'], ['willow']);
 
 /* ---------- City Hall ---------- */
 // The two curved towers, from the footprints, round the middle of the council chamber: outer wall then inner wall, west to east.
@@ -94,7 +94,7 @@ function stairs(D, snow) { // up from +z to -z, with a landing you can stand on
 
 /* ---------- the square ---------- */
 export function square(b, v, quality, winter) {
-  b.real = scanned('grass', 'asphalt');
+  b.real = scanned('grass', 'asphalt', 'snow');
   const D = new Dress(b, v, { quality, real: STREET }), uT = { value: 0 }, dim = D.night || D.dusk, r = b.rnd; D.own = {}; const moving = []; let tick = null;
   // ground: paving in four pieces round the pool, then the streets
   const X = 24, Z0 = 10, Z1 = 34, wet = winter ? '#e4e8ea' : '#ffffff'; D.floor('slabs', 94, 72 + Z0, 0, (Z0 - 72) / 2, { color: wet }); D.floor('slabs', 94, 45 - Z1, 0, (Z1 + 45) / 2, { color: wet }); for (const s of [-1, 1]) D.floor('slabs', 47 - X, Z1 - Z0, s * (X + 47) / 2, (Z0 + Z1) / 2, { color: wet });

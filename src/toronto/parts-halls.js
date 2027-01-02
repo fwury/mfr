@@ -1,7 +1,8 @@
 // Shared by the big indoor places: tiled and stone surfaces with their light worked out beforehand, signs drawn into one picture, and station furniture.
 // Light: `Shell` multiplies every corner's colour by how much light reaches it from the lamps and windows it's told about, so a hall has pools of light and dark corners without real lamps.
+import { pictureSoon } from '../textures.js';
 import { roomPane, roomGlass, roomsReady } from '../rooms.js';
-import { surface, worn, has } from '../surfaces.js';
+import { surface, worn, has, loadSurfaces } from '../surfaces.js';
 import * as THREE from 'three';
 import { canvasTex } from '../park.js';
 import { fetched } from '../kit.js';
@@ -13,9 +14,8 @@ export const line = (n, f) => Array.from({ length: n }, (_, i) => f(i));
 
 /* ---------- textures: a few files, the rest drawn once and kept ---------- */
 const kept = new Map(), once = (k, f) => { if (!kept.has(k)) kept.set(k, f()); return kept.get(k); };
-const loader = new THREE.TextureLoader();
 /** The place asks for these by name first ('../toronto/marble'), so by now they are ready to draw. */
-const file = (f, color = true) => fetched(f.replace('places/', '').replace('toronto/', '../toronto/')) ?? once(f, () => { const t = loader.load(`assets/${f}.jpg`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (color) t.colorSpace = THREE.SRGBColorSpace; return t; });
+const SCANNED = /ashlar|limestone|marble|boards/, file = (f, color = true) => (SCANNED.test(f) ? null : fetched(f.replace('places/', '').replace('toronto/', '../toronto/')) ?? once(f, () => { const { t } = pictureSoon(f); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (color) t.colorSpace = THREE.SRGBColorSpace; return t; })); // SCANNED: always from surfaces.js now
 const tiling = (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
 const noise = (s) => { let a = s; return () => ((a = (a * 16807) % 2147483647) - 1) / 2147483646; };
 /** A drawing in greys, as heights, turned into a normal map. */
@@ -88,7 +88,9 @@ export function quads(list, to) {
 export const sheet = (f, nu, nv, to) => quads(line(nu * nv, (n) => { const i = n % nu, j = Math.floor(n / nu); return [f(i / nu, j / nv), f((i + 1) / nu, j / nv), f((i + 1) / nu, (j + 1) / nv), f(i / nu, (j + 1) / nv)]; }), to);
 
 /** Scanned stone for halls: new Shell(b, { ...o, real: HALL }), after loadSurfaces(HALL_SURFACES). */
-export const HALL = { ashlar: ['blocks'], stone: ['limestone'], marble: ['floor', { more: { roughness: 0.4 } }], slab: ['floor', { more: { roughness: 0.55 } }] }, HALL_SURFACES = ['blocks', 'limestone', 'floor', 'grunge'];
+export const HALL = { ashlar: ['blocks'], stone: ['limestone'], marble: ['floor', { more: { roughness: 0.4 } }], slab: ['floor', { more: { roughness: 0.55 } }], boards: ['boards', { more: { roughness: 0.75 } }], plaster: ['plaster', { paint: 0.4, dirt: 0.05 }], oak: ['veneer', { paint: 0.75, more: { roughness: 0.8 } }], brickwork: ['brick', { tint: '#ffffff' }] }, HALL_SURFACES = ['blocks', 'limestone', 'floor', 'boards', 'plaster', 'veneer', 'scuffs'];
+/** What a hall fetches: pictures it still uses as they were, and more surfaces. */
+export const hallNeeds = (kit = [], surfaces = [], more = () => []) => Object.assign([...kit], { flatMap: (f) => [...kit].flatMap(f).concat(loadSurfaces([...HALL_SURFACES, ...surfaces]), more()) });
 export class Shell {
   constructor(b, o) { this.b = b; this.real = o?.real ?? null; this.g = grade(b, o); this.parts = new Map(); this.shelf = null; this.lamps = []; }
   /** Any shape, in the builder's present frame. o: rx ry rz, s (scale), uv: 'keep' | 'own' (metres in its own frame) | metres in the room, k, rot, lit: extra brightness, cast */
@@ -126,6 +128,7 @@ export class Shell {
   lamp(a, c, color, power, o = {}) { const n = c ? Math.max(1, Math.round(Math.hypot(c[0] - a[0], c[1] - a[1], c[2] - a[2]) / (o.step ?? 2))) : 1, q = new THREE.Color(color), at = new V3(); for (let i = 0; i < n; i++) { const t = c ? (i + 0.5) / n : 0; at.set(...a); if (c) at.lerp(new V3(...c), t); at.applyMatrix4(this.b.m); this.lamps.push({ x: at.x, y: at.y, z: at.z, r: q.r * power / n, g: q.g * power / n, b: q.b * power / n, reach: (o.reach ?? 14) ** 2, soft: o.soft ?? 1.2, down: !!o.down }); } return this; }
   /** Merge everything, with the light worked in. ambient(x, y, z) says how much light there is anyway. calm: how much of the lamps' colour to take out, 0 to 1. */
   finish({ ambient = () => 0.5, max = 2.1, mirror = null, calm = 0 } = {}) {
+    mirror = null; // polished floors mirror by themselves now: see mirror() in light.js
     const out = new THREE.Group(), L = this.lamps, cell = 4, grid = new Map(); // lamps by the strip of the hall they reach
     for (const l of L) { const r = Math.sqrt(l.reach); for (let i = Math.floor((l.x - r) / cell); i <= Math.floor((l.x + r) / cell); i++) { if (!grid.has(i)) grid.set(i, []); grid.get(i).push(l); } }
     const mats = new Map();
@@ -145,7 +148,7 @@ export class Shell {
     if (name === 'soft') { const m = new THREE.MeshBasicMaterial({ color: '#000', alphaMap: once('soft', () => canvasTex(64, 64, (c) => { const im = c.createImageData(64, 64); for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) { const f = (v) => { const t = Math.min(1, (1 - Math.abs(v / 31.5 - 1)) * 2.2); return t * t * (3 - 2 * t); }, v = 255 * f(x) * f(y), i = (y * 64 + x) * 4; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; } c.putImageData(im, 0, 0); }, false)), transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }); return m; }
     if (name === 'mark') { const t = this.paint.finish(), m = new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.4, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }); m.addEventListener('dispose', () => t.dispose()); return m; }
     if (/^(bill|lit|banner)$/.test(name)) { const t = this.shelf.finish(), m = name === 'banner' ? new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }) : name === 'lit' ? new THREE.MeshBasicMaterial({ map: t, vertexColors: true }) : new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.45 }); m.addEventListener('dispose', () => t.dispose()); return m; }
-    const R = this.real?.[name], see = (m) => { if (mirror?.on && mirror.floor === name) { m.transparent = true; m.opacity = mirror.opacity ?? 0.88; } return m; }; if (R && has(R[0])) return see(surface(R[0], { per: STUFF[name]().k[0], ...R[1] })); if (this.real && !low && /^(bronze|gloss|plain|steel)$/.test(name) && !STUFF[name]().map) return worn(new THREE.MeshStandardMaterial({ vertexColors: true, ...STUFF[name]() }), 0.35);
+    const R = this.real?.[name], see = (m) => { if (mirror?.on && mirror.floor === name) { m.transparent = true; m.opacity = mirror.opacity ?? 0.88; } return m; }; if (R && has(R[0])) return see(surface(R[0], { per: this.own?.[name]?.k?.[0] ?? STUFF[name]().k[0], ...R[1] })); if (this.real && !low && /^(bronze|gloss|plain|steel)$/.test(name) && !STUFF[name]().map) return worn(new THREE.MeshStandardMaterial({ vertexColors: true, ...STUFF[name]() }), /bronze|steel/.test(name) ? 0.3 : 0.1);
     const { k, ...s } = STUFF[name](); if (low) delete s.normalMap; const m = new THREE.MeshStandardMaterial({ vertexColors: true, ...s }); if (mirror?.on && mirror.floor === name) { m.transparent = true; m.opacity = mirror.opacity ?? 0.88; } return m;
   }
 }

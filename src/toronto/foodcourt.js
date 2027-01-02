@@ -1,15 +1,15 @@
 // A food court under the office towers: counters round three sides, tables in the middle, a planter under a lightwell, escalators at the west end and a shopping walkway along the south.
 import * as THREE from 'three';
 import { parts as P, choose, sitters } from '../kit.js';
-import { Shell, words, line } from './parts-halls.js';
+import { Shell, words, line, HALL, hallNeeds } from './parts-halls.js';
 
-const PI = Math.PI, W = 34, D = 22, H = 3.9; export const needs = ['../toronto/terrazzo', 'boards', 'concrete'];
+const PI = Math.PI, W = 34, D = 22, H = 3.9; export const needs = hallNeeds(['../toronto/terrazzo', 'concrete']);
 const FOOD = [['DRAGON WOK', '#a3231b', '#ffd98a'], ['PITA PALACE', '#2f6b4a', '#f6ecc8'], ['CURRY LEAF', '#c4722a', '#fff2d6'], ['SEOUL BOWL', '#1f2a33', '#ff8a6a'], ['ROLL & NORI', '#23303f', '#cfe8d8'], ['LITTLE KINGSTON', '#1f7a4a', '#ffe14a'], ['PASTA PRONTO', '#7a1f2a', '#f4ead2'], ['GREEN FORK', '#5f8f3f', '#ffffff']];
 /** A lit menu board with drawn dishes. */
 const menu = (n, bg, fg) => (c, w, h) => { let q = n.length * 131 + 7; const r = () => ((q = (q * 16807) % 2147483647) - 1) / 2147483646; c.fillStyle = '#17191b'; c.fillRect(0, 0, w, h); for (let i = 0; i < 4; i++) { const x = w * (0.02 + i * 0.245), W2 = w * 0.225; c.fillStyle = i % 2 ? '#24282b' : bg; c.fillRect(x, h * 0.08, W2, h * 0.84); if (i % 2 === 0) { const X = x + W2 / 2, Y = h * 0.42, R = Math.min(W2, h) * 0.3; c.fillStyle = '#f4efe4'; c.beginPath(); c.ellipse(X, Y, R, R * 0.82, 0, 0, 7); c.fill(); for (let k = 0; k < 26; k++) { const a = r() * 6.3, d = r() * R * 0.68; c.fillStyle = ['#c4622a', '#7f9a4e', '#e0b13e', '#a3382a', '#f0e0b8', '#5a3a24'][k % 6]; c.beginPath(); c.ellipse(X + Math.cos(a) * d, Y + Math.sin(a) * d * 0.8, R * 0.17, R * 0.1, r() * 3, 0, 7); c.fill(); } c.fillStyle = fg; c.font = `700 ${h * 0.12}px Archivo, Arial`; c.textAlign = 'center'; c.fillText(['COMBO 1', 'COMBO 2'][i / 2], X, h * 0.84); } else for (let k = 0; k < 6; k++) { c.fillStyle = k ? '#e9e4d6' : fg; c.fillRect(x + W2 * 0.08, h * (0.17 + k * 0.12), W2 * (0.4 + r() * 0.25), h * 0.04); c.fillRect(x + W2 * 0.8, h * (0.17 + k * 0.12), W2 * 0.13, h * 0.04); } } };
 
 export function build(b, v, scene, o) {
-  const s = new Shell(b, o), { low } = s.g, r = b.rnd, X0 = -W / 2, Z0 = -D / 2, M = { mirror: true };
+  const s = new Shell(b, { ...o, real: HALL }), { low } = s.g, r = b.rnd, X0 = -W / 2, Z0 = -D / 2, M = { mirror: true };
   s.floor('polished', W, D, '#e6e3dc', 0, 0); for (const z of [-5.4, 5.4]) s.floor('polished', W, 0.5, '#8f8578', 0, z, 0.002); for (const x of [-9.5, 9.5]) s.floor('polished', 0.5, D, '#8f8578', x, 0, 0.002); s.floor('polished', 18.5, 10.3, '#cfc0a8', 0, 0, 0.001);
   s.floor('ceiling', W, D, '#f4f2ec', 0, 0, H, { down: true }); const wall = (w, x, z, ry, c = '#e4ddd0') => { s.wall('small', w, H, c, x, 0, z, { ry, ...M }); b.solid(w, 0.2, x - Math.sin(ry) * 0.1, z - Math.cos(ry) * 0.1, ry); }; wall(W, 0, Z0, 0); wall(D, X0 + W, 0, -PI / 2); wall(D - 8, X0, 4, PI / 2);
   // counters along the north and east

@@ -1,14 +1,14 @@
 // Fir woods under deep snow. x runs along the groomed ski trail; the frozen pond is to the north (z-), the warming cabin, the fire and a steep slope to the south. A creek leaves the pond's east end and goes under a footbridge.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { parts as P, CANVAS, campfire } from '../kit.js';
+import { parts as P, CANVAS, campfire, real } from '../kit.js';
 import { canvasTex } from '../park.js';
-import { conifers, tallGrass, stones, terrain, farHills, scatter, soften } from '../nature.js';
+import { conifers, tallGrass, stones, terrain, farHills, scatter, soften, wild } from '../nature.js';
 import { dice, leaves } from './parts-downtown.js';
 import { ss, mix, levelled, drawn, ribbonShape, joined, board } from './highpark.js';
 
 const PI = Math.PI, V3 = THREE.Vector3, { sin, cos, abs, min, max, hypot, floor, exp } = Math;
-export const needs = ['snow', 'concrete'];
+export const needs = wild([], ['snow', 'timber', 'path:1k']);
 const kept = new Map(), once = (k, f) => { if (!kept.has(k)) kept.set(k, f()); return kept.get(k); };
 
 /* ---------- the land ---------- */
@@ -62,7 +62,7 @@ function cabin(b, dim, hy) {
   for (let i = 0; i < 34; i++) { const c = floor(i / 6), y = 0.14 + c * 0.17; b.put(new THREE.CylinderGeometry(0.085, 0.085, 0.42, 7).rotateZ(PI / 2), i % 3 ? '#8f7455' : '#a58a66', w / 2 + 0.42, y, -1.6 + (i % 6) * 0.19 + (c % 2) * 0.09, { tex: 'wood', k: 1.4 }); } b.solid(0.6, 1.4, w / 2 + 0.42, -1.05);
 }
 
-export function build(b, v) {
+export function build(b, v) { real(b, 'snow', 'concrete', 'wood');
   const r = b.rnd, low = b.low, H = drawn(b, land, W, D, NX, NZ), on = (x, z, a, f) => b.at(x, z, a, f, H(x, z)), pick = (a) => a[floor(r() * a.length)], snowing = v.weather === 'snow', tone = v.time === 'morning' ? '#e6eef7' : v.time === 'evening' ? '#e8ecf6' : '#e9eff5';
   terrain(b, 'snow', W, D, land, { nx: NX, nz: NZ, color: tone, k: 0.44 });
   { const pts = Array.from({ length: 37 }, (_, i) => { const x = -74 + i * 4.1; return [x, trail(x)]; }), one = pts.filter(([x]) => x < 13.6), two = pts.filter(([x]) => x > 22), bx = creek(trail(18)); one.push([bx - 3.2, trail(bx - 3.2)]); two.unshift([bx + 3.2, trail(bx + 3.2)]); const g = mergeGeometries([one, two].map((p) => { const q = ribbonShape(p, 3.2, H, { lift: 0.028, across: 8, ragged: 0.05, step: 0.55, low }); q.attributes.uv.array.forEach((n, i, a) => { if (i % 2 === 0) a[i] = n / 1.6; }); return q; })), m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: comb(), color: tone, roughness: 0.82 })); m.receiveShadow = true; b.extras.add(m); }

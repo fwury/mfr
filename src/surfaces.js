@@ -11,9 +11,9 @@ import * as THREE from 'three';
 import { openPack, loadTexture } from './textures.js';
 import { savedQuality } from './render.js';
 
-const SET = { asphalt: 'street', sidewalk: 'street', brick: 'street', paintedbrick: 'street', concrete: 'street', grunge: 'street', deck: 'street', blocks: 'hall', limestone: 'hall', floor: 'hall', lawn: 'nature', path: 'nature', cherry: 'bark', willow: 'bark', leaves: 'earth', snow: 'earth', sand: 'earth', timber: 'earth', boards: 'hall', plaster: 'hall', canvas: 'camp', gravel: 'camp' };
+const SET = { asphalt: 'street', sidewalk: 'street', brick: 'street', paintedbrick: 'street', concrete: 'street', grunge: 'street', deck: 'street', blocks: 'hall', limestone: 'hall', floor: 'hall', lawn: 'nature', path: 'nature', cherry: 'bark', willow: 'bark', leaves: 'earth', snow: 'earth', sand: 'earth', timber: 'earth', boards: 'hall', plaster: 'hall', veneer: 'hall', scuffs: 'hall', canvas: 'camp', gravel: 'camp' };
 /** How each is laid unless told otherwise. mix: patches of the second layer (not for things with a pattern to keep). */
-const LAID = { asphalt: { mix: 1, dirt: 0.5 }, sidewalk: { dirt: 0.55 }, brick: { dirt: 0.5, tint: '#d3a08a' }, paintedbrick: { dirt: 0.35 }, concrete: { mix: 1, dirt: 0.6, tint: '#c9c6bd' }, grunge: { mix: 1 }, deck: { dirt: 0.3, tint: '#c9a27a' }, blocks: { dirt: 0.3 }, limestone: { mix: 1, dirt: 0.25 }, floor: { dirt: 0.3 }, lawn: { mix: 1, dirt: 0.5 }, path: { mix: 1, dirt: 0.55 }, gravel: { mix: 1, dirt: 0.4 }, leaves: { mix: 1, dirt: 0.35 }, snow: { mix: 1, dirt: 0.12 }, sand: { mix: 1, dirt: 0.3 }, timber: { dirt: 0.3 }, boards: { dirt: 0.25 }, plaster: { dirt: 0.2 } };
+const LAID = { asphalt: { mix: 1, dirt: 0.5 }, sidewalk: { dirt: 0.55 }, brick: { dirt: 0.5, tint: '#d3a08a' }, paintedbrick: { dirt: 0.35 }, concrete: { mix: 1, dirt: 0.6, tint: '#c9c6bd' }, grunge: { mix: 1 }, deck: { dirt: 0.3, tint: '#c9a27a' }, blocks: { dirt: 0.3 }, limestone: { mix: 1, dirt: 0.25 }, floor: { dirt: 0.3 }, lawn: { mix: 1, dirt: 0.5 }, path: { mix: 1, dirt: 0.55 }, gravel: { mix: 1, dirt: 0.4 }, leaves: { mix: 1, dirt: 0.35 }, snow: { mix: 1, dirt: 0.12 }, sand: { mix: 1, dirt: 0.3 }, timber: { dirt: 0.3 }, boards: { dirt: 0.25 }, veneer: { dirt: 0.25, paint: 1 }, plaster: { dirt: 0.2 } };
 const GROUND = /^(asphalt|lawn|path|gravel|leaves|snow|sand)$/; // only these are laid twice: walls are seen in pieces
 const made = new Map();
 /** The setting to load for. Tests and viewers can set globalThis.surfaceQuality. */
@@ -69,6 +69,6 @@ export function surface(name, o = {}) {
 }
 /** Wear over plain painted things: gives an existing material faint stains, scuffs and uneven shine. amount 0 to 1. */
 export function worn(m, amount = 0.35, o = {}) {
-  const s = made.get('grunge'); if (!s || m.map) return m; m.map = s.map; if (s.arm) { m.roughnessMap = m.aoMap = s.arm; } return dress(m, 'worn', { wrap: true, paint: amount, dirt: amount * 0.6, ...o }, s);
+  const s = made.get('grunge') ?? made.get('scuffs'); if (!s || m.map) return m; m.map = s.map; if (s.arm) { m.roughnessMap = m.aoMap = s.arm; } return dress(m, 'worn', { wrap: true, paint: amount, dirt: amount * 0.6, ...o }, s);
 }
 export { openPack, loadTexture };

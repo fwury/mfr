@@ -2,10 +2,10 @@
 // This floor is one storey up: the airfield is at -APRON. The moving walkway is switched off and fenced, so nothing here moves underfoot.
 import * as THREE from 'three';
 import { parts as P, sitters } from '../kit.js';
-import { F, line, words, choose, quads, sheet } from './parts-halls.js';
+import { F, line, words, choose, quads, sheet, HALL, hallNeeds } from './parts-halls.js';
 import { Hall, carpet, dice, frond, screen } from './library.js';
 
-export const needs = ['../toronto/terrazzo', 'asphalt', 'concrete'];
+export const needs = hallNeeds(['../toronto/terrazzo', 'asphalt', 'concrete']);
 const PI = Math.PI, X = 26, N = -13, S = 12, APRON = 2.5, JX = 11.5, roof = (z) => 6.4 + 4.2 * Math.sin((PI * (z + 15.5)) / 30);
 const NAVY = '#1c3550', TEAL = '#1f7f86', SUN = '#e0a02c', WHITE = '#f1f1ee', GREY = '#c9cccc', STEEL = '#c5cacc';
 const SKY = { morning: ['#7fa9d6', '#ffdcae', '#b9b3a6'], day: ['#5f9ad6', '#dcebf5', '#a9b0b0'], evening: ['#46588f', '#f39a5a', '#6d6468'], night: ['#070c1a', '#1d2a45', '#1b2027'] };
@@ -36,7 +36,7 @@ const tail = (pts, d, e) => { const g = new THREE.ExtrudeGeometry(new THREE.Shap
 function flat(g, twice) { const q = g.index ? g.toNonIndexed() : g, p = q.attributes.position; if (!twice) for (let i = 0; i < p.count; i += 3) { const a = [p.getX(i + 1), p.getY(i + 1), p.getZ(i + 1)]; p.setXYZ(i + 1, p.getX(i + 2), p.getY(i + 2), p.getZ(i + 2)); p.setXYZ(i + 2, ...a); } q.computeVertexNormals(); return q; }
 
 export function build(b, v, scene, o) {
-  const s = new Hall(b, o, { pile: { k: [2.2, 2.2], tex: carpet, roughness: 0.98 } }), { low, fine } = s.g, r = b.rnd, time = SKY[v.time] ? v.time : 'day', night = time === 'night', dim = night || time === 'evening', rush = v.event && /holiday/.test(v.occasion), team = v.event && !rush, late = /delayed/.test(v.occasion ?? '') || rush, M = { mirror: true };
+  const s = new Hall(b, { ...o, real: HALL }, { pile: { k: [2.2, 2.2], tex: carpet, roughness: 0.98 } }), { low, fine } = s.g, r = b.rnd, time = SKY[v.time] ? v.time : 'day', night = time === 'night', dim = night || time === 'evening', rush = v.event && /holiday/.test(v.occasion), team = v.event && !rush, late = /delayed/.test(v.occasion ?? '') || rush, M = { mirror: true };
   const DAY = { morning: '#ffeed6', day: '#eef4fc', evening: '#ffc592' }[time], air = { morning: 0.92, day: 1, evening: 0.62, night: 0.26 }[time], tint = (c) => new THREE.Color(c).multiplyScalar(air);
 
   /* ---- outside: sky, airfield, the jet and what's round it ---- */

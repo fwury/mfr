@@ -1,16 +1,16 @@
 // A mosque's prayer hall: square, with a dome on four piers. z- is the direction of prayer. East of the hall is the washing room; south are the entrance with shoe shelves, and stairs to the gallery that runs along the back.
 import * as THREE from 'three';
 import { parts as P, choose, sitters } from '../kit.js';
-import { Shell, words, sheet, line } from './parts-halls.js';
+import { Shell, words, sheet, line, HALL, hallNeeds } from './parts-halls.js';
 
-const PI = Math.PI, { sin, cos } = Math, W = 24, D = 22, H = 6.6, R = 5.1; export const needs = ['boards', '../toronto/marble', '../toronto/terrazzo', '../toronto/limestone'];
+const PI = Math.PI, { sin, cos } = Math, W = 24, D = 22, H = 6.6, R = 5.1; export const needs = hallNeeds(['../toronto/terrazzo']);
 const LIGHT = { morning: ['#ffe6c4', '#ffeed8', 1.1], day: ['#eaf3ff', '#f4f6ff', 1.25], evening: ['#ff9f63', '#ffc79a', 0.7], night: ['#141c33', '#7f8fc0', 0.1] };
 const GOLD = '#c9a24e', TEAL = '#1f6470', IVORY = '#f3ecdc', V2 = THREE.Vector2;
 /** A pointed arch as an outline: half width w, straight up to y, tip at y + h. */
 const pointed = (S, w, y, h, first) => { S[first ? 'moveTo' : 'lineTo'](-w, 0); S.lineTo(-w, y); S.bezierCurveTo(-w, y + h * 0.55, -w * 0.45, y + h * 0.82, 0, y + h); S.bezierCurveTo(w * 0.45, y + h * 0.82, w, y + h * 0.55, w, y); S.lineTo(w, 0); return S; };
 
 export function build(b, v, scene, o = {}) {
-  const s = new Shell(b, o), { low } = s.g, r = b.rnd, X = W / 2, Z = D / 2, [glass, sun, day] = LIGHT[v.time] ?? LIGHT.day, dark = v.time === 'night' || v.time === 'evening';
+  const s = new Shell(b, { ...o, real: HALL }), { low } = s.g, r = b.rnd, X = W / 2, Z = D / 2, [glass, sun, day] = LIGHT[v.time] ?? LIGHT.day, dark = v.time === 'night' || v.time === 'evening';
   const arch = (w, y, h, mat, c, x, Y, z, ry, d = 0.14, k = 0.16) => { const S = pointed(new THREE.Shape(), w + k, y, h + k * 1.3, true), q = pointed(new THREE.Path(), w, y, h, true); S.holes.push(q); s.put(mat, new THREE.ExtrudeGeometry(S, { depth: d, bevelEnabled: false, curveSegments: 10 }), c, x, Y, z, { ry }); };
   const fill = (w, y, h, mat, c, x, Y, z, ry, o2) => s.put(mat, new THREE.ShapeGeometry(pointed(new THREE.Shape(), w, y, h, true), 10), c, x, Y, z, { ry, ...o2 });
 
