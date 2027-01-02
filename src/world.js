@@ -136,7 +136,7 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
     W.still = new THREE.DirectionalLight('#000000', 1); fit(W.sun, REACH.live, 26); W.sun.shadow.camera.layers.enable(SHADE); fit(W.still, wide, 64); W.still.shadow.camera.layers.set(1); W.sun.castShadow = W.still.castShadow = !low; own.push(W.still);
     const fixed = []; group.traverse((o) => { if (o.castShadow) { fixed.push(o); o.castShadow = false; o.layers.enable(1); } }); W.fixed = () => fixed; W.bake = true;
   }
-  if (sit.time === 'night' && !d.indoor) { W.torch = new THREE.PointLight('#fff5e8', 0.65, 3.4, 1.5); own.push(W.torch); } // the player's own small white light, so skin can be read up close in the dark
+  if (sit.time === 'night' && !d.indoor) { W.torch = new THREE.PointLight('#fff5e8', 1.15, 9, 0.8); own.push(W.torch); } // the player's own small white light, so skin can be read in the dark: reaches a few metres, without glaring up close
   if (dim) for (const [x, y, z, col, k = 22] of (d.lights ?? []).slice(0, 3)) { const l = new THREE.PointLight(col, k * (PLACES[sit.place].cold && !d.indoor ? 0.35 : 1), 26, 1.7); /* snow throws back nearly all of it */ l.position.set(x, y, z); group.add(l); }
   own.forEach((o) => scene.add(o));
 
