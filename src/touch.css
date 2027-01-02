@@ -104,3 +104,4 @@
 /* a short phone held upright: the card keeps to what to do while there are buttons below it. Tap it for the rest. */
 @media (max-height:620px){.upright.smallscreen #hud:has(#opts:not([hidden])) #guide:not(.more) :is(ol,s,.why){display:none}.upright.smallscreen #hud:has(#opts:not([hidden])) #guide:not(.more) h2{font-size:15px;margin-bottom:3px}}
 .smallscreen .cases{grid-template-columns:1fr}
+.sideways.smallscreen .kits{grid-template-columns:repeat(6,1fr);gap:8px}.sideways.smallscreen .kit{padding:8px 6px 10px}.sideways.smallscreen .kit small{display:none}.sideways.smallscreen .kit .pic{max-width:100%}

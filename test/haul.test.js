@@ -1,0 +1,4 @@
+import { test } from 'node:test'; import assert from 'node:assert/strict'; import { STORE, HANDS, pace, isGear, called } from '../src/haul.js';
+test('the post keeps the three kits and the three things for moving people', () => { assert.deepEqual(STORE.map((k) => k.id), ['bag', 'oxygen', 'aed', 'board', 'ked', 'chair']); assert.equal(HANDS, 2); assert.ok(isGear('board') && !isGear('bag')); });
+test('more, and heavier, slows you down, but never to a crawl', () => { assert.equal(pace([]), 1); assert.ok(pace(['bag']) < 1); assert.ok(pace(['chair']) < pace(['bag'])); assert.ok(pace(['board', 'chair']) < pace(['board'])); assert.ok(pace(STORE.map((k) => k.id)) >= 0.5); assert.ok(pace(['bag', 'oxygen'], true) > pace(['bag', 'oxygen'])); });
+test('everything has a name to say', () => { for (const k of STORE) assert.ok(called(k.id).length > 2); assert.equal(called('wall'), 'AED'); });
