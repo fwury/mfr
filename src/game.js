@@ -124,7 +124,7 @@ const THROAT = { ...POSES.sit, b: { ...POSES.sit.b, ...Object.fromEntries(['uppe
 async function stage(sit) {
   const at = sit ?? PRACTICE, setting = { place: at.place, cold: !!PLACES[at.place].cold, weather: at.weather, season: seasonOf(at), swim: /drowning|dive/.test(at.condition ?? '') }; await setScene(setting); if (dressedFor && sit && location.hash !== '#test') farCrowd({ ...setting, swim: false }); // what everyone wears, near and far. The far ones appear when they're ready
   const person = sit ? await dressed(sit) : nextPerson(), next = await createWorld(scene, renderer, at, { quality: view.name }), old = world; view.settle();
-  hush(); hidePanels(); medics.forEach((m) => m.h.dispose()); medics = []; npcs.forEach((n) => n.h.dispose()); old?.dispose(); props.filter((p) => p.use || p.id === 'aed' || p.kit).forEach((p) => p.group.removeFromParent()); props = props.filter((p) => !p.use && p.id !== 'aed' && !p.kit);
+  hush(); hidePanels(); medics.forEach((m) => m.h.dispose()); medics = []; npcs.forEach((n) => n.h.dispose()); old?.dispose(); props.filter((p) => p.use || p.id === 'aed' || p.kit).forEach((p) => letGo(p.group)); props = props.filter((p) => !p.use && p.id !== 'aed' && !p.kit);
   guide.reset(); world = next; S.sit = sit; Object.assign(S, { events: [], notes: '', call: null, ems: null, due: null, kept: false, ended: false, over: false, handing: null, greeted: null, under: null, coming: false, turns: [], was: null, aed: null, gloves: false, draft: null, touch: 'quick', touchSet: false, walked: !sit, preset: null, fast: false, said: {}, spoke: 0 }); document.body.classList.remove('down'); yawSeen = new Set(); sec = 0;
   S.level = sit?.level ?? S.set.level; S.duty = sit?.level === 'mfr' && !!world.packs; S.kit = new Set(S.duty ? [] : S.level === 'mfr' ? KIT.map((k) => k.id) : ['bag']); S.left = !S.duty; partner = null; haul.reset();
   S.t = { morning: 9, evening: 19, night: 21 }[at.time] ? { morning: 9, evening: 19, night: 21 }[at.time] * 3600 + Math.floor((at.seed % 3000) + 120) : sit ? START + (at.seed % 5400) : START;
@@ -156,7 +156,7 @@ async function dressed(sit) {
 }
 /** On the practice ground, everything your level carries is already laid out. */
 function practiceKit() {
-  S.level = S.set.level; S.bag = supply(S.level); gear.reset(); for (const q of props.filter((q) => q.kit || q.id === 'aed')) q.group.removeFromParent(); props = props.filter((q) => !q.kit && q.id !== 'aed'); S.aed = null; bagProp.name = S.level === 'mfr' ? 'First aid kit' : 'First aid bag';
+  S.level = S.set.level; S.bag = supply(S.level); gear.reset(); for (const q of props.filter((q) => q.kit || q.id === 'aed')) letGo(q.group); props = props.filter((q) => !q.kit && q.id !== 'aed'); S.aed = null; bagProp.name = S.level === 'mfr' ? 'First aid kit' : 'First aid bag';
   S.kit = new Set(S.level === 'mfr' ? KIT.map((k) => k.id) : ['bag']); for (const k of S.kit) if (k !== 'bag') unpack(k);
 }
 /** On foot, the bag is in your hand. It goes down beside you when you reach the patient. */
@@ -299,7 +299,7 @@ const fixed = () => (evac.fixed() && !no('They have to come off that first.')) |
 function stiff(text) { no(text); sfx.thud(); log('solidFelt', 'Found that their body was rigid'); return true; }
 /** The beam across them. Its near end rests on them and its far end on the ground. */
 function theLoad(region) {
-  { const old = props.find((x) => x.id === 'load'); if (old) { old.group.removeFromParent(); props.splice(props.indexOf(old), 1); } }
+  { const old = props.find((x) => x.id === 'load'); if (old) { letGo(old.group); props.splice(props.indexOf(old), 1); } }
   patient.update(0.001); patient.group.updateMatrixWorld(true); const p = patient.surfaceWorld(P.injury.pt).clone(), on = world.tops(p.x, p.z, 2.5), h = BEAM.thick / 2, over = 0.55, { way, yaw, long } = wayFor(p, region.endsWith('R') ? -1 : 1, (x, z, r, d) => world.free(x, z, r) && on(x, z, r) < 0.03 + 0.10 * Math.max(0, 1 - d / 2), { over }), run = long - over, dx = Math.cos(yaw) * way, dz = -Math.sin(yaw) * way,
     top = restOn((f) => { const q = new V3(), y0 = world.height(p.x, p.z); for (const m of [patient.skin, ...patient.cloth.filter((c) => c.visible)]) for (let i = 0; i < m.geometry.attributes.position.count; i += 2) { patient.skinned(m, i, q); q.y -= y0; f(q); } }, p, { yaw, way, run, over }), a = Math.asin(Math.min(0.6, Math.max(0, top) / run)), mid = long / 2 - over;
   const g = new THREE.Group(), b = beam(S.sit.place === 'site', long); b.rotation.z = -way * a; b.position.set(way * mid * Math.cos(a), h * Math.cos(a) - mid * Math.sin(a), 0); g.add(b); g.updateMatrixWorld(true);
@@ -365,6 +365,10 @@ function handMaterial(blood) {
 function drawTex(size, draw) { const c = document.createElement('canvas'); c.width = c.height = size; draw(c.getContext('2d'), size); return new THREE.CanvasTexture(c); }
 const softDot = () => drawTex(128, (g, n) => { const q = g.createRadialGradient(n / 2, n / 2, 4, n / 2, n / 2, n / 2); q.addColorStop(0, 'rgba(255,255,255,.85)'); q.addColorStop(0.45, 'rgba(255,255,255,.35)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, n, n); });
 const poolShape = () => drawTex(256, (g, n) => { g.fillStyle = '#000'; g.fillRect(0, 0, n, n); g.fillStyle = '#fff'; g.filter = 'blur(2px)'; g.beginPath(); for (let i = 0; i <= 90; i++) { const a = (i / 90) * Math.PI * 2, d = n * (0.37 + 0.05 * Math.sin(a * 3 + 1) + 0.035 * Math.sin(a * 5) + 0.02 * Math.sin(a * 11 + 2)); g.lineTo(n / 2 + Math.cos(a) * d, n / 2 + Math.sin(a) * d); } g.fill(); });
+/** Take something out of the scene for good, and give its memory back. Anything shared is simply loaded again the next time it's drawn. */
+function letGo(group) {
+  group.removeFromParent(); group.traverse((o) => { if (!o.isMesh) return; o.geometry.dispose(); for (const m of [o.material].flat()) { for (const k of ['map', 'normalMap', 'roughnessMap', 'alphaMap', 'emissiveMap']) if (m[k]?.isCanvasTexture) m[k].dispose(); m.dispose(); } });
+}
 function prop(id, name, group, x, z, yaw = 0, y = 0) {
   group.position.set(x, y, z); group.rotation.y = yaw; scene.add(group);
   const p = { id, name, group }; group.traverse((o) => (o.userData.prop = p)); props.push(p); return p;
