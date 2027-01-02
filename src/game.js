@@ -1868,7 +1868,7 @@ async function toHome(tab) { endSay(); S.practice = null;
   try { await setUp(null, () => n === calling); } catch (e) { console.error(e); } if (n === calling) $('start').classList.remove('dim');
 }
 /** One place is set up at a time, however quickly someone clicks. */
-function setUp(sit, still) { const wait = staging; return (staging = (async () => { try { await wait; } catch {} if (still()) await stage(sit); })()); }
+function setUp(sit, still) { const wait = staging; return (staging = (async () => { try { await wait; } catch {} if (still()) { loading++; try { await stage(sit); } finally { loading--; } } })()); }
 const toPractice = () => (S.sit || $('start').classList.contains('dim') ? practise() : (S.level !== S.set.level && practiceKit(), begin()));
 const voiceNote = () => ({ loading: `Getting them ready: ${Math.round(local.got * 100)}%. Until then, what people say is only written.`, ready: 'Every person has a voice that fits their age and sex. They’re made on this device.', slow: 'This device is too slow for them, so you hear your browser’s own voices.', failed: 'They didn’t load, so you hear your browser’s own voices. Turn this off and on to try again.' })[local.state] ?? 'A voice that fits each person’s age and sex. Downloads about 80 MB once, then stays on this device.';
 /** Outside claude.ai: the player's own Claude, by key. */
@@ -2053,7 +2053,7 @@ function away() {
 }
 
 /* ================= taking a call ================= */
-let calling = 0, staging = null;
+let calling = 0, staging = null, loading = 0;
 /** Get a situation (from Claude if it's available, otherwise the game's own), set the place up, and show the radio call. */
 /** A list that belongs to an optional pack is only there with that pack, or on a call from it. */
 const shown = (t) => !t.pack || S.set[t.pack] || CONDITIONS[S.sit?.condition]?.pack === t.pack;
@@ -2521,7 +2521,7 @@ V.init(offerVoice);
 LINK.init(() => { if (S.running) { if (S.panel === 'Esc') openPause('O'); } else if (atHome()) drawHome(); });
 /** Photograph a dozen people for the distant crowds, dressed for the season. Done again only when that changes. */
 let dressedFor = '', shooting = Promise.resolve();
-const farCrowd = (setting = {}) => (shooting = shooting.then(async () => { const k = setting.cold || setting.weather === 'snow' ? 'winter' : setting.season ?? 'summer'; if (k === dressedFor) return; dressedFor = k; noCrowd(); try { await shootCrowd(renderer, await crowdOf(setting)); } catch (e) { dressedFor = ''; console.warn('No crowd', e); } }));
+const farCrowd = (setting = {}) => (shooting = shooting.then(async () => { const k = setting.cold || setting.weather === 'snow' ? 'winter' : setting.season ?? 'summer'; if (k === dressedFor) return; dressedFor = k; noCrowd(); try { await shootCrowd(renderer, await crowdOf(setting), async () => { while (loading) await new Promise((r) => setTimeout(r, 150)); }); /* a call that's loading goes first */ } catch (e) { dressedFor = ''; console.warn('No crowd', e); } }));
 audio.setEars((who) => { // voices come from where people are
   const h = who === 'patient' ? patient : who === 'medic' ? medics[0]?.h : who?.[0] === 'c' ? mci.list[+who.slice(1)]?.h : npcs.find((n) => n.id === who)?.h ?? (who === 'aed' ? props.find((p) => p.id === 'aed') : null); if (!h || !S.running) return null;
   const p = h.pos ?? h.group.position, dx = p.x - camera.position.x, dz = p.z - camera.position.z, d = Math.hypot(dx, dz) || 1, right = (dx * Math.cos(camera.rotation.y) - dz * Math.sin(camera.rotation.y)) / d; return { pan: right * 0.65 * Math.min(1, d / 1.2), near: 1 / (1 + Math.max(0, d - 2.5) * 0.11) };

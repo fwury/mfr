@@ -41,9 +41,9 @@ let atlas = null, shot = null;
 /** How high the ground is at a point of a place: the land itself, or whatever is built on it. */
 const floorAt = (d, b, x, z) => { let y = d.ground ? d.ground(x, z) : 0; for (const h of b.heights) { const dx = x - h.x, dz = z - h.z, X = dx * Math.cos(h.yaw) - dz * Math.sin(h.yaw), Z = dx * Math.sin(h.yaw) + dz * Math.cos(h.yaw); if (Math.abs(X) > h.hw || Math.abs(Z) > h.hd) continue; y = Math.max(y, Array.isArray(h.h) ? h.h[0] + (h.h[1] - h.h[0]) * (h.along === 'x' ? (X / h.hw + 1) / 2 : (Z / h.hd + 1) / 2) : h.h); } return y; };
 /** Photograph a dozen people from three sides, in the background; the crowd appears when it's ready. */
-export async function shootCrowd(renderer, people) {
-  const on = off();
-  const sc = new THREE.Scene(), cam = new THREE.OrthographicCamera(-WIDE / 2, WIDE / 2, TALL, 0, 0.1, 20), rt = new THREE.WebGLRenderTarget(CW * N, CH * 3, { type: THREE.HalfFloatType, samples: 4 }); sc.environment = surround(renderer, null, 0).texture; sc.environmentIntensity = 0.8; const l = new THREE.DirectionalLight('#fff', 1.6); l.position.set(1, 3, 3); sc.add(l);
+export async function shootCrowd(renderer, people, turn = null) { // turn: wait for this before each person, so that something more urgent can go first
+  let on = off(); // the place's own light, off only while a picture is taken: frames of the place, or a whole new place, can come between two people
+  const sc = new THREE.Scene(), cam = new THREE.OrthographicCamera(-WIDE / 2, WIDE / 2, TALL, 0, 0.1, 20), rt = new THREE.WebGLRenderTarget(CW * N, CH * 3, { type: THREE.HalfFloatType, samples: 4 }); sc.environment = surround(renderer, null, 0).texture; sc.environmentIntensity = 0.8; const l = new THREE.DirectionalLight('#fff', 1.6); l.position.set(1, 3, 3); sc.add(l); on();
   rt.texture.generateMipmaps = true; rt.texture.minFilter = THREE.LinearMipmapLinearFilter; const clear = renderer.getClearColor(new THREE.Color()), alpha = renderer.getClearAlpha(), auto = renderer.autoClear;
   const flat = people.filter((p) => !p.look.clothes.some((c) => /skirt/.test(c.id))), sitters = flat.length ? flat : people; // skirts don't sit well
   for (let i = 0; i < N; i++) {
@@ -52,10 +52,10 @@ export async function shootCrowd(renderer, people) {
     if (k === 'walk' || k === 'run') { const a = k === 'run' ? 0.8 : 0.42, f = i % 2 ? 1 : -1; h.over = { thighL: [-f * a, 0, 0], thighR: [f * a, 0, 0], shinL: [f > 0 ? 0.25 : a * 1.5, 0, 0], shinR: [f > 0 ? a * 1.5 : 0.25, 0, 0], upperArmL: [f * a * 0.8, 0, -0.25], upperArmR: [-f * a * 0.8, 0, 0.25], forearmL: [k === 'run' ? -1.5 : -0.4, 0, 0], forearmR: [k === 'run' ? -1.5 : -0.4, 0, 0] }; }
     if (k === 'cheer') h.over = { upperArmL: [-2.3, 0, -0.5], upperArmR: [-2.5, 0, 0.4], forearmL: [-0.6, 0, 0], forearmR: [-0.4, 0, 0] }; if (k === 'watch') h.over = { upperArmL: [-0.55, 0, 0.15], upperArmR: [-0.55, 0, -0.15], forearmL: [-1.5, 0, 0.9], forearmR: [-1.5, 0, -0.9] };
     for (let t = 0; t < 4; t++) h.update(0.4); 
-    [0.25, PI / 2, PI].forEach((a, r) => { cam.position.set(Math.sin(a) * 6, 0, Math.cos(a) * 6); cam.lookAt(0, 0, 0); rt.viewport.set(i * CW, r * CH, CW, CH); rt.scissor.set(i * CW, r * CH, CW, CH); rt.scissorTest = true; renderer.setRenderTarget(rt); renderer.setClearColor(0x808080, 0); renderer.autoClear = true; renderer.render(sc, cam); });
-    renderer.setRenderTarget(null); h.dispose(); await new Promise((r) => setTimeout(r, 30));
+    on = off(); [0.25, PI / 2, PI].forEach((a, r) => { cam.position.set(Math.sin(a) * 6, 0, Math.cos(a) * 6); cam.lookAt(0, 0, 0); rt.viewport.set(i * CW, r * CH, CW, CH); rt.scissor.set(i * CW, r * CH, CW, CH); rt.scissorTest = true; renderer.setRenderTarget(rt); renderer.setClearColor(0x808080, 0); renderer.autoClear = true; renderer.render(sc, cam); });
+    renderer.setRenderTarget(null); renderer.setClearColor(clear, alpha); renderer.autoClear = auto; on(); h.dispose(); await new Promise((r) => setTimeout(r, 30)); await turn?.();
   }
-  renderer.setClearColor(clear, alpha); renderer.autoClear = auto; shot?.dispose(); shot = rt; atlas = rt.texture; on(); return atlas;
+  renderer.setClearColor(clear, alpha); renderer.autoClear = auto; shot?.dispose(); shot = rt; atlas = rt.texture; return atlas;
 }
 /** Nobody in the distance until there are new pictures. */
 export const noCrowd = () => { atlas = null; };
