@@ -1,10 +1,10 @@
 // Harbourfront. The lake lies towards -z and the city towards +z, so east is -x. See harbour.data.js for the facts.
 import * as THREE from 'three';
-import { parts as P, water, choose, CANVAS, CARS } from '../kit.js';
+import { parts as P, water, choose, CANVAS, CARS, real } from '../kit.js';
 import { Town, needs as need, line, cnTower, stadium, downtown, maples, repeat, farShore, sails, gulls } from './parts-harbour.js';
 
 const PI = Math.PI, LAKE = -1.35, EDGE = -8;
-export const needs = need(['sand', 'asphalt', 'concrete', 'gravel'], ['deck', 'granite', 'form']);
+export const needs = need([], ['granite'], ['lawn', 'sand:1k', 'timber:1k', 'path', 'asphalt:1k', 'concrete:1k', 'gravel:1k', 'brick:1k']);
 
 /* The wave deck: a swell of timber steps that climbs towards the lake. Each step is a slab cut along a curve, 17 cm high. */
 const RISE = 0.17, W0 = -47, W1 = -19, swell = (x) => (x <= W0 || x >= W1 ? 0 : 2.4 * Math.sin((PI * (x - W0)) / (W1 - W0)) ** 1.5 * (0.86 + 0.14 * Math.sin(x * 0.55))), foot = (x) => 0.7 + 0.8 * Math.sin(x * 0.32), RUN = 6.4;
@@ -53,9 +53,10 @@ function streetcar(z, v) {
   for (let i = 0; i < 5; i++) { const x = (i - 2) * 6, w = 5.7; z.box(w, 1.15, 2.5, '#b3221f', x, 0.35, 0, { mat: 'gloss' }); z.box(w, 1.25, 2.46, v.dim ? '#ffe3b0' : '#1d2a31', x, 1.5, 0, v.dim ? { mat: 'lit', gain: 0.8 } : { mat: 'dark' }); z.box(w, 0.5, 2.5, '#eceae4', x, 2.75, 0, { mat: 'gloss' }); z.box(w * 0.7, 0.32, 1.7, '#8f9698', x, 3.25, 0); for (let k = -2; k <= 2; k++) z.box(0.16, 1.25, 2.52, k % 2 ? '#1a1d1f' : '#b3221f', x + k * 1.4, 1.5, 0); if (i < 4) z.box(0.36, 2.7, 2.2, '#26292b', x + 3, 0.5, 0); }
   for (const s of [-1, 1]) { z.box(0.5, 1.7, 2.3, '#1d2a31', s * 15, 1.2, 0, { mat: 'dark' }); z.box(0.7, 0.8, 2.4, '#b3221f', s * 15.05, 0.38, 0, { mat: 'gloss' }); if (v.dim) for (const q of [-0.8, 0.8]) z.glow(0.06, 0.16, 0.3, s > 0 ? '#ff4030' : '#fff2d0', s * 15.42, 0.85, q, 2.4); } z.bar([2, 3.5, 0], [0.4, 4.9, 0], 0.04, '#26292b', { n: 5 });
 }
-const bike = (z, c) => { for (const x of [-0.52, 0.52]) { z.put(new THREE.TorusGeometry(0.33, 0.022, 5, 18), '#1b1d1e', x, 0.35, 0); z.cyl(0.05, 0.05, '#9ba0a2', x, 0.33, 0, { mat: 'metal', n: 6 }); } const f = { n: 5, mat: 'gloss' }; z.bar([-0.52, 0.35, 0], [-0.12, 0.42, 0], 0.02, c, f); z.bar([-0.12, 0.42, 0], [0.36, 0.78, 0], 0.028, c, f); z.bar([-0.12, 0.42, 0], [-0.24, 0.85, 0], 0.024, c, f); z.bar([0.52, 0.35, 0], [0.36, 0.98, 0], 0.024, c, f); z.box(0.24, 0.06, 0.13, '#1b1d1e', -0.25, 0.85, 0); z.bar([0.34, 0.98, -0.27], [0.34, 0.98, 0.27], 0.016, '#1b1d1e', { n: 5 }); z.box(0.3, 0.16, 0.24, '#2a2d2e', 0.58, 0.8, 0); };
+const bike = (z) => z.model(z.low ? 'bike_cruiser' : 'bike_city');
 
 export function build(b, v) {
+  real(b, 'sand', 'asphalt', 'concrete', 'gravel', 'grass', 'wood', 'brick');
   const run = v.event && /run/.test(v.occasion), fest = v.event && !run; if (fest) v = { ...v, season: 'summer' }; const T = new Town(b, v), dim = v.dim, q = T.q; v = { ...v, quick: q < 1 };
 
   /* the ground, the dock wall and what stands along it */
@@ -113,7 +114,7 @@ export function build(b, v) {
     for (const [x, d] of [[-13.4, 2.6], [-9.2, 3.6], [-1.6, 3.4], [1.6, 2.2]]) z.at(x, 3.35, 0, () => { z.box(d, 0.5, 0.42, '#3a3f41', 0, 0, 0, { solid: true, mat: 'metal' }); z.box(d - 0.08, 0.03, 0.34, '#3a2f26', 0, 0.48, 0); for (let i = 0; i < d * (q > 1 ? 64 : 24); i++) { const k = i % 4 === 3, y = z.rnd(); z.lump(k ? 0.026 : 0.038 + z.rnd() * 0.036, k ? choose(z, ['#c4576a', '#e8dfe6', '#d98a9c']) : choose(z, ['#4c6a35', '#5b7a40', '#6d8c49', '#42602f']), -d / 2 + 0.12 + z.rnd() * (d - 0.24), 0.52 + y * 0.2 + (k ? 0.08 : 0), (z.rnd() - 0.5) * 0.36 * (1.2 - y)); } z.ao(d, 0.6); });
     const table = (x, Z, a, chairs = [0, PI], um) => z.at(x, Z, a, () => { z.cyl(0.38, 0.03, '#e8e4da', 0, 0.71, 0, { n: 18, mat: 'gloss' }); z.cyl(0.03, 0.7, '#33383a', 0, 0.02, 0, { n: 8, mat: 'metal' }); z.cyl(0.24, 0.03, '#33383a', 0, 0, 0, { n: 14, mat: 'metal' }); z.solid(0.6, 0.6); z.ao(0.9, 0.9); z.cyl(0.1, 0.015, '#ffffff', 0.12, 0.742, 0.1, { n: 12 }); z.cyl(0.032, 0.11, '#b5803f', -0.14, 0.742, -0.05, { n: 8, mat: 'glass' }); if (um) umbrella(z, '#24506b', 1.4, 2.5); for (const c of chairs) z.at(Math.sin(c) * 0.86, Math.cos(c) * 0.86, c + PI, () => { P.chair(z, '#b98f5e'); z.ao(0.5, 0.5); }); });
     table(-5.14, 5.9, PI / 2, [PI, 0], 1); table(-9.6, 5.3, 0.4, [0, PI], 0); table(-10.8, 7.4, 1.2, [0, PI], 1); table(-1, 5.2, -0.5, [0, 2.1, 4.2], 1); table(0.6, 7.4, 0.8, [0, PI], 0); table(-12.4, 5, 0, [0.5, 3.6], 0);
-    z.at(-14.6, 7.6, 0.3, () => P.bin(z)); z.at(3.2, 6.8, 0, () => { P.bin(z); z.at(0.7, 0, 0, () => P.bin(z, '#2b5c8a')); }); z.at(9.4, 14.2, PI / 2, () => {}); repeat(z, line(8, (i) => [5.6 + i * 0.75, 15.1, PI / 2]), (t) => bike(t, '#2b7a5a')); z.box(6.4, 0.14, 0.12, '#8f9698', 8.2, 0.3, 14.55, { mat: 'metal' }); b.solid(6.4, 1.9, 8.2, 15.1);
+    z.at(-14.6, 7.6, 0.3, () => P.bin(z)); z.at(3.2, 6.8, 0, () => { P.bin(z); z.at(0.7, 0, 0, () => P.bin(z, '#2b5c8a')); }); z.at(9.4, 14.2, PI / 2, () => {}); repeat(z, line(8, (i) => [5.6 + i * 0.75, 15.1, PI / 2]), (t) => bike(t)); z.box(6.4, 0.14, 0.12, '#8f9698', 8.2, 0.3, 14.55, { mat: 'metal' }); b.solid(6.4, 1.9, 8.2, 15.1);
     // hedge towards the road, with an opening for vehicles
     for (const [x0, x1] of [[-50, -17], [-13, 11], [18, 50]]) { const w = x1 - x0; z.box(w, 0.42, 1, '#d2d0c8', (x0 + x1) / 2, 0, 16.7, { tex: 'form' }); for (let i = 0; i < w / 0.55; i++) z.lump(0.44 + z.rnd() * 0.14, choose(z, ['#465f33', '#50693a', '#3f572f']), x0 + 0.3 + i * 0.55, 0.64, 16.7 + (z.rnd() - 0.5) * 0.2, { fine: q > 0 }); b.solid(w, 1.2, (x0 + x1) / 2, 16.7); }
     if (!v.event) z.at(8.4, 9.6, PI, () => { z.box(2.3, 2.3, 2, '#f0eee6', 0, 0, 0, { solid: true }); z.box(2.7, 0.14, 2.5, '#24506b', 0, 2.3, 0.1); z.box(1.5, 0.95, 0.04, '#26343b', 0, 1.05, 1.0, { mat: 'dark' }); z.box(1.7, 0.05, 0.35, '#b98f5e', 0, 1, 1.12); z.sign('HARBOUR INFO · FIRST AID', 2.1, 0.3, 0, 2.12, 1.02, { bg: '#24506b' }); z.sign('ISLAND FERRY  ←  5 MIN\nTALL SHIP  →', 0.6, 0.4, -0.86, 1.3, 1.02, { bg: '#f2f2ee', fg: '#26343b' }); z.ao(2.6, 2.3); });

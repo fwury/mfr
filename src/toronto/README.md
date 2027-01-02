@@ -17,7 +17,7 @@ Optional fields of `place`:
 | `helpers: 1` | Room for only one bystander near the patient (default 2) |
 | `group: 'Toronto'` | Set for you: the heading it's listed under |
 
-Real shops, brands, team names and transit logos are left out or made up. Buildings and public squares are recognizable by their shape.
+The shops on the streets are mostly real ones, by name only, with signs after photographs where we had any: `stores.js`. No logos. Brands, team names and transit logos are left out or made up. Buildings and public squares are recognizable by their shape.
 
 `build` can also return:
 
@@ -45,6 +45,8 @@ Real shops, brands, team names and transit logos are left out or made up. Buildi
 | `../fittings.js` | indoor things, as `P.…` from kit.js: `counter`, `plank`, `bleachers`, `prep`, `stove`, `fridge`, `hood`, `clock`, `exit`, `extinguisher`, `radiator`, `duct`, `pipe`, `notices`, `poster`, `trophies`, `hooks`, `kickboards`, `startBlock`, `skates`, `kitbag`, `resurfacer`, `iceMap`, `generator`, `hay` (round), `bale` (square), `tractor` |
 | `../market.js` | `tent`, `stall`, `table`, `curtain`, `festoon`, `feather`, `snowman` |
 | `parts-downtown.js` | `Dress` (materials, painted signs, soft shadows, `many` for repeats), `street` furniture, `streetTrees`, `block` (towers), `cnTower`, `litter`, `stain` |
+| `signs.js` | `shopSign`, `lookFor`, `line`, `loadLetters`: lettering and where a sign hangs |
+| `stores.js` | `STORES`, `dressed`: real shops and how their signs look. After adding Chinese, Greek, Hindi or Tamil text, run `tools/build-fonts.py` again |
 | `parts-street.js` | `shopfront`, `shopWindow`, `streetcar`, `foodTruck`, `mural`, `bill`, `parasol` |
 | `parts-halls.js` | `Shell` (indoor surfaces, lamps, signs, posters), `F` (station furniture), `moulding`, `chamfer` |
 
@@ -71,4 +73,4 @@ Queen West, High Park, the Great Hall and the fair use these; other places still
 | `src/rooms.js` | photographed rooms with depth behind windows | `D.room(…)`, `s.room(…)`; `shopfront` does it by itself |
 | `src/props.js` | chairs, tables, planters, rocks | `loadProps([names])`, `placeProps(b, name, list)` |
 
-On Low, surfaces are one 1K picture with no extra shading, trees are the light version and furniture has about a quarter of its triangles. The packs are made by `tools/surfaces.py`, `leaves.py`, `plants.mjs`, `plants.py` and `props.mjs`.
+On Low, surfaces are one 1K picture with no extra shading, trees are the light version and furniture has about a quarter of its triangles. Keep what one place fetches from `assets/surfaces` under 18 MB on High: take the 2K pack for the ground people stand on most and `:1k` for the rest; `snow:1k`, `timber:1k`, `sand:1k` and `limestone:1k` all come from one small pack. The packs are made by `tools/surfaces.py`, `leaves.py`, `plants.mjs`, `plants.py` and `props.mjs`.

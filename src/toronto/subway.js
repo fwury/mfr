@@ -2,9 +2,9 @@
 // x runs along the tracks, the platform is at y = 0 and the concourse at y = UP. The numbers follow the real ones: platform 1.1 m above the rail, cars 23 m long, escalator at 30 degrees.
 import * as THREE from 'three';
 import { Build } from '../kit.js';
-import { Shell, F, line, station, stationWidth, words, choose, grade } from './parts-halls.js';
+import { Shell, F, line, station, stationWidth, words, choose, grade, HALL, hallNeeds } from './parts-halls.js';
 
-export const needs = ['../toronto/terrazzo', 'concrete', 'gravel'];
+export const needs = hallNeeds(['../toronto/terrazzo', 'concrete', 'gravel']);
 const PI = Math.PI, UP = 4.1, FOOT = 12.5, TOP = 19.5, LOW = 3.3, HIGH = 7.2, WEST = -46, EAST = 42, WALL = 8.9, EDGE = 5, RUN = TOP - FOOT;
 const NAME = 'TADDLE CREEK', CREAM = '#ede6d4', GREEN = '#1b5f56', SLAT = '#d8c6a4';
 const ground = (x, z) => (x >= TOP ? UP : x > FOOT && Math.abs(z) < 2.7 ? ((x - FOOT) / RUN) * UP : 0);
@@ -52,7 +52,7 @@ function timetable(t, out) {
 }
 
 export function build(b, v, scene, o) {
-  const s = new Shell(b, o), { low, fine } = s.g, late = v.event, mid = (TOP + EAST) / 2;
+  const s = new Shell(b, { ...o, real: HALL }), { low, fine } = s.g, late = v.event, mid = (TOP + EAST) / 2;
 
   /* ---- platform ---- */
   s.floor('polished', TOP - WEST, 7.4, '#ffffff', (WEST + TOP) / 2, 0); for (const z of [-1, 1]) { s.floor('polished', TOP - WEST, 0.7, '#7f8d86', (WEST + TOP) / 2, z * 4.05, 0, { cell: 0.7 }); s.floor('tactile', TOP - WEST, 0.6, '#e9b21c', (WEST + TOP) / 2, z * 4.7, 0.002, { cell: 0.6 }); s.box('concrete', TOP - WEST, 0.12, 0.08, '#d9d4c8', (WEST + TOP) / 2, -0.122, z * (EDGE - 0.02)); s.wall('concrete', TOP - WEST, 1.2, '#7d776c', (WEST + TOP) / 2, -1.25, z * (EDGE - 0.06), { ry: z > 0 ? 0 : PI, cell: 1.6 }); }

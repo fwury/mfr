@@ -7,6 +7,8 @@ import * as OWN from './places.js';
 import { TORONTO_BUILD, TORONTO_NEEDS } from './toronto/build.js';
 import { Human, POSES, EYE, SHADE, setDetail, setSnow } from './body.js';
 import { REACH } from './render.js';
+import { settled } from './scans.js';
+import { loadLetters } from './toronto/signs.js';
 import { maker, PLACES } from './situations.js';
 import { blaze as flames } from './fire.js';
 import { COVERS, rain, snow, puddles, soak, findLamps, pools } from './weather.js';
@@ -94,7 +96,7 @@ function hazardLook(kind, h, group) {
 /** The season of a call, known before its place is built, so people can dress for it. */
 export const seasonOf = (sit) => (PLACES[sit.place].cold ? 'winter' : PLACES[sit.place].season ?? (maker(sit.seed ^ 0x5f3759df)() < 0.25 ? 'autumn' : 'summer'));
 export async function createWorld(scene, renderer, sit, { quality = 'high' } = {}) {
-  globalThis.surfaceQuality = quality; /* what's in use now, which after stepping down isn't what was saved */ setDetail(quality); setSnow(!!PLACES[sit.place]?.cold); await loadGround(NEEDS[sit.place]);
+  globalThis.surfaceQuality = quality; /* what's in use now, which after stepping down isn't what was saved */ setDetail(quality); setSnow(!!PLACES[sit.place]?.cold); await Promise.all([loadGround(NEEDS[sit.place]), TORONTO_BUILD[sit.place] && loadLetters()]);
   const rnd = maker(sit.seed ^ 0x5f3759df), low = quality === 'low', dim = sit.time === 'night' || sit.time === 'evening', b = new Build({ low, rnd, wet: sit.weather === 'rain' }); b.night = sit.time === 'night'; b.day = b.night ? 0.05 : sit.time === 'evening' ? 0.16 : sit.weather === 'clear' ? 0.42 : 0.28;
   const v = { event: sit.event, occasion: sit.occasion, time: sit.time, weather: sit.weather, crowd: sit.crowd, dim, season: (rnd(), seasonOf(sit)), live: sit.trap?.kind === 'car' }, d = BUILD[sit.place](b, v, scene, { quality });
   let [sx, sz, yaw, sy = 0] = d.spots[sit.spot];
@@ -108,7 +110,7 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
   }
   const c = Math.cos(yaw), s = Math.sin(yaw), group = new THREE.Group(), own = [];
   const out = (x, z) => ({ x: (x - sx) * c - (z - sz) * s, z: (x - sx) * s + (z - sz) * c }), into = (x, z) => ({ x: x * c + z * s + sx, z: -x * s + z * c + sz });
-  group.add(b.finish()); group.rotation.y = -yaw; { const o = out(0, 0); group.position.set(o.x, -sy, o.z); } scene.add(group);
+  group.add(b.finish()); await settled([sx, sz]); group.rotation.y = -yaw; { const o = out(0, 0); group.position.set(o.x, -sy, o.z); } scene.add(group);
   let car = null; if (v.live) { // the driver's seat is where the patient is, so the car goes round them
     car = createCar({ color: '#4f6d86', damage: 0.7, low }); car.around('FL', 0); const q = into(car.group.position.x, car.group.position.z); car.group.position.set(q.x, sy, q.z); car.group.rotation.y = yaw; group.add(car.group); group.updateMatrixWorld(true);
   }
@@ -134,7 +136,7 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
     W.still = new THREE.DirectionalLight('#000000', 1); fit(W.sun, REACH.live, 26); W.sun.shadow.camera.layers.enable(SHADE); fit(W.still, wide, 64); W.still.shadow.camera.layers.set(1); W.sun.castShadow = W.still.castShadow = !low; own.push(W.still);
     const fixed = []; group.traverse((o) => { if (o.castShadow) { fixed.push(o); o.castShadow = false; o.layers.enable(1); } }); W.fixed = () => fixed; W.bake = true;
   }
-  if (sit.time === 'night' && !d.indoor) { W.torch = new THREE.PointLight('#fff5e8', 0.65, 3.4, 1.5); own.push(W.torch); } // the player's own small white light, so skin can be read up close in the dark
+  if (sit.time === 'night' && !d.indoor) { W.torch = new THREE.PointLight('#fff5e8', 1.15, 9, 0.8); own.push(W.torch); } // the player's own small white light, so skin can be read in the dark: reaches a few metres, without glaring up close
   if (dim) for (const [x, y, z, col, k = 22] of (d.lights ?? []).slice(0, 3)) { const l = new THREE.PointLight(col, k * (PLACES[sit.place].cold && !d.indoor ? 0.35 : 1), 26, 1.7); /* snow throws back nearly all of it */ l.position.set(x, y, z); group.add(l); }
   own.forEach((o) => scene.add(o));
 
@@ -283,7 +285,9 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
   /** Whether standing here would be inside a danger that's switched on. */
   W.risky = (x, z) => { const p = into(x + W.shift.x, z + W.shift.z); return W.hazards.some((h) => h.on && Math.hypot(p.x - h.x, p.z - h.z) < h.r + 0.2); };
   /* the light from all around, measured now that everything stands where it will */
-  W.measure = () => { 
+  const haze = scene.fog, back = scene.background;
+  W.measure = () => {
+    const others = scene.children.filter((o) => o !== group && !own.includes(o) && o.visible); others.forEach((o) => (o.visible = false)); // the last place is still here while this one loads: its lamps don't belong in this light, and a different number of lamps would mean building every shader twice
     light?.dispose(); group.updateMatrixWorld(true); const cs = [[x0, z0], [x0, z1], [x1, z0], [x1, z1]].map(([x, z]) => out(x, z)), lim = d.indoor ? 48 : 64, pad = d.indoor ? 3 : 14, fit = (v, a) => Math.max(-lim, Math.min(lim, v + a)), box = [fit(Math.min(...cs.map((q) => q.x)), -pad), fit(Math.max(...cs.map((q) => q.x)), pad), fit(Math.min(...cs.map((q) => q.z)), -pad), fit(Math.max(...cs.map((q) => q.z)), pad)];
     let lo = 0, hi = 0; for (let x = box[0]; x <= box[1]; x += 4) for (let z = box[2]; z <= box[3]; z += 4) { const p = into(x, z); if (p.x < x0 || p.x > x1 || p.z < z0 || p.z > z1) continue; const y = level(x, z); lo = Math.min(lo, y); hi = Math.max(hi, y); }
     const ray = new THREE.Raycaster(), up = []; ray.camera = new THREE.PerspectiveCamera(); /* sprites, such as sparks and fumes, can't be cast at without one */ if (d.indoor) { ray.layers.enable(1); for (const [x, z] of [[0, 0], [1.6, 0.7], [-1.5, 1.1], [0.6, -2], [-2.2, -1.4]]) { ray.set(new V3(x, 1.9, z), new V3(0, 1, 0)); const h = ray.intersectObject(group, true).find((q) => q.object.visible && !q.object.isSprite); if (h) up.push(h.point.y); } up.sort((p, q) => p - q); } const roof = d.indoor ? Math.max(2.3, (up[up.length >> 1] ?? 3.2) - 0.45) : null;
@@ -291,10 +295,10 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
     if (d.indoor) fill(EVEN, E * 2.3, 0, 0, d.indoor.warm ? [1.05, 1, 0.91] : [0.99, 1, 1.01]); else fill(k.s.sh, k.up, k.turn, 0.65, k.tint);
     if (!low) for (const l of [W.sun, W.still]) { l.shadow.mapSize.setScalar(1024); l.shadow.autoUpdate = true; }
     light = measure(renderer, scene, W, { box, floor: lo - 0.3, top: Math.max(hi + (d.indoor ? Math.min(7, roof) : 9), lo + 3), lid: roof, over: d.indoor ? Math.min(roof - 0.2, 2.2) : hi + 2.3, bounce: [g, g * 0.985, g * 0.95], glows: dim || (d.indoor && !low) ? findGlows(group, d.indoor ? 24 : low ? 48 : 96) : [], lampK: d.indoor ? 0.5 : 0.3, fine: quality, hide: [W.falling], dark: [W.torch] });
-    if (!low) for (const l of [W.sun, W.still]) l.shadow.autoUpdate = false; if (light.env) scene.environment = light.env.texture; W.bake = true;
+    if (!low) for (const l of [W.sun, W.still]) l.shadow.autoUpdate = false; if (light.env) scene.environment = light.env.texture; W.bake = true; others.forEach((o) => (o.visible = true));
   };
   W.measure(); W.lit = LIT;
-  W.dispose = () => { scene.remove(group); own.forEach((o) => scene.remove(o)); for (const r of [group, ...own]) r.traverse((o) => { if (o.isSprite) return o.material.dispose(); o.geometry?.dispose(); [o.material].flat().forEach((m) => m?.dispose()); o.isInstancedMesh && o.dispose(); }); for (const l of [W.sun, W.still]) { l.shadow.map?.depthTexture?.dispose(); l.dispose(); } light?.dispose(); env?.dispose(); { const t = W.sky?.material.uniforms.tSky.value; t?.image?.close?.(); t?.dispose(); } scene.background = null; scene.fog = null; };
+  W.dispose = () => { scene.remove(group); own.forEach((o) => scene.remove(o)); for (const r of [group, ...own]) r.traverse((o) => { if (o.isSprite) return o.material.dispose(); o.geometry?.dispose(); [o.material].flat().forEach((m) => m?.dispose()); o.isInstancedMesh && o.dispose(); }); for (const l of [W.sun, W.still]) { l.shadow.map?.depthTexture?.dispose(); l.dispose(); } light?.dispose(); env?.dispose(); { const t = W.sky?.material.uniforms.tSky.value; t?.image?.close?.(); t?.dispose(); } if (scene.background === back) scene.background = null; if (scene.fog === haze) scene.fog = null; /* the next place may have set its own already */ };
   return W;
 }
 function segDist(x, z, a, b) { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); }

@@ -11,3 +11,8 @@ def pack(path, files, info=None):
         f.write(struct.pack('<II', 0x314B4150, len(h))); f.write(h + b'\0' * ((4 - len(h) % 4) % 4))
         for b in body: f.write(b)
     return at
+
+def unpack(path):
+    """What pack() was given: files and info."""
+    b = open(path, 'rb').read(); n = struct.unpack('<I', b[4:8])[0]; h = json.loads(b[8:8 + n]); o = 8 + n + (-n % 4)
+    return {k: (v['type'], b[o + v['at']:o + v['at'] + v['size']]) for k, v in h['files'].items()}, h['info']

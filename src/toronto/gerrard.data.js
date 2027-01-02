@@ -1,4 +1,4 @@
-// The Gerrard India Bazaar: a narrow street with streetcar tracks, sari shops, jewellers and sweet shops, and a painted side lot. The shops are made up; the bazaar and its festival are real.
+// The Gerrard India Bazaar: a narrow street with streetcar tracks, sari shops, jewellers and sweet shops, and a painted side lot. The shops: see stores.js; the bazaar and its festival are real.
 const s = (d, tags, act, seat) => ({ d, tags: tags.split(' '), act, seat });
 export const place = {
   name: 'the Gerrard India Bazaar', season: 'summer', lanes: { hazard: 'traffic', spots: ['tracks'] }, event: ['the Festival of South Asia'], daily: ['an ordinary day at the bazaar'], where: 'on Gerrard Street East in the India Bazaar, by the side lot with the peacock wall', aed: 'there is one in the dental office, across from the side lot', aedSay: 'The dental office has one. I’ll run.',

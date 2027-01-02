@@ -1,16 +1,16 @@
 // The Rouge valley in October. x runs along the trail; the marsh and the river are to the north (z-), the campsite and the woods to the south.
 import * as THREE from 'three';
-import { parts as P, trees, shrubs, water, CANVAS, campfire } from '../kit.js';
-import { conifers, tallGrass, ferns, fallen, stones, terrain, strip, farHills } from '../nature.js';
+import { parts as P, trees, shrubs, water, CANVAS, campfire, real } from '../kit.js';
+import { conifers, tallGrass, ferns, fallen, stones, terrain, strip, farHills, wild, bushy } from '../nature.js';
 import { dropFar } from './parts-downtown.js';
 
 const PI = Math.PI, ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-export const needs = ['leaves', 'gravel', 'concrete'];
+export const needs = wild([], ['leaves', 'gravel:1k', 'path:1k', 'timber']);
 const trail = (x) => 1.2 * Math.sin(x * 0.09) + 0.5 * Math.sin(x * 0.21 + 1), river = (x) => -13.5 + 1.6 * Math.sin(x * 0.075 + 0.6), clearing = (x, z) => Math.exp(-(((x - 9) / 6) ** 2 + ((z - 9.5) / 4.5) ** 2) * 1.2);
 /** Flat along the trail and in the clearing; the banks fall to the river, and hills rise behind. */
 const land = (x, z) => { const away = Math.max(0, Math.abs(z - trail(x)) - 2.2), bank = -1.05 * ss(6.4, 1.4, Math.abs(z - river(x))), hill = 7 * ss(13, 48, z) + 5 * ss(-20, -46, z), bumps = (0.35 * Math.sin(x * 0.31 + 1) * Math.sin(z * 0.27) + 0.12 * Math.sin(x * 0.9) * Math.sin(z * 0.8 + 2)) * ss(0.6, 6, away) * (1 - clearing(x, z)); return bank + hill + bumps * (z < -4 && z > -23 ? 0.3 : 1); };
 
-export function build(b, v) {
+export function build(b, v) { real(b, 'leaves', 'gravel', 'concrete', 'wood');
   const r = b.rnd, low = b.low, pick = (a) => a[Math.floor(r() * a.length)], H = (x, z) => land(x, z);
   terrain(b, 'leaves', 170, 130, land, { nx: 120, nz: 100, color: '#dcb98f', k: 0.36 }); strip(b, 'gravel', -70, 70, 1.7, trail, land, { color: '#b9a482', n: 110 });
   // river and marsh water
@@ -25,7 +25,7 @@ export function build(b, v) {
   fallen(b, [-24, 24, -5, 14], 1500, H);
   // the woods: maples in red, orange and gold, firs between them
   const T = { red: [], autumn: [], gold: [] }, E = [], clear = (x, z, m) => Math.abs(z - trail(x)) > m && clearing(x, z) < 0.12 && Math.abs(z - river(x)) > 5.4 && !(z < 0 && Math.abs(x + 3) < 3) && Math.hypot(x + 14, z - 5) > 3; let far = 0; for (let i = 0; i < 700 && far < (low ? 34 : 62); i++) { const x = -62 + r() * 124, z = -46 + r() * 92; if (!clear(x, z, 2.8)) continue; if ([...T.red, ...T.autumn, ...T.gold, ...E].some((t) => Math.hypot(t[0] - x, t[1] - z) < 4.4)) continue; far++; if (r() < 0.42) E.push([x, z, 6 + r() * 7, H(x, z)]); else T[pick(['red', 'autumn', 'autumn', 'gold', 'gold'])].push([x, z, 0.34 + r() * 0.2, H(x, z)]); }
-  T.autumn.push([-14.4, 7.2, 0.6, H(-14.4, 7.2)]); for (const k in T) if (T[k].length) b.grove(T[k], k); { const W = []; for (let i = 0; i < (low ? 30 : 90); i++) { const x = -66 + r() * 132, z = r() < 0.6 ? 20 + r() * 30 : -26 - r() * 26; W.push([x, z, 7 + r() * 8, H(x, z)]); } conifers(b, E); conifers(b, W, { solid: false }); } b.extras.add(shrubs(Array.from({ length: low ? 5 : 14 }, () => [-30 + r() * 60, 5 + r() * 12]).filter(([x, z]) => clear(x, z, 2.2)).map(([x, z]) => [x, z, 0.5 + r() * 0.5, H(x, z)])));
+  T.autumn.push([-14.4, 7.2, 0.6, H(-14.4, 7.2)]); for (const k in T) if (T[k].length) b.grove(T[k], k); { const W = []; for (let i = 0; i < (low ? 30 : 90); i++) { const x = -66 + r() * 132, z = r() < 0.6 ? 20 + r() * 30 : -26 - r() * 26; W.push([x, z, 7 + r() * 8, H(x, z)]); } conifers(b, E); conifers(b, W, { solid: false }); } bushy(b, Array.from({ length: low ? 5 : 14 }, () => [-30 + r() * 60, 5 + r() * 12]).filter(([x, z]) => clear(x, z, 2.2)).map(([x, z]) => [x, z, 0.5 + r() * 0.5, H(x, z)]), shrubs);
   farHills(b, { r: 88, h: 13, colors: ['#8a5a34', '#9c7a56', '#a99a88'] });
   // the log, a trail sign, a rope swing on the big tree
   b.at(4.6, trail(4.6) - 1.75, 0.08, () => { const y = H(4.6, trail(4.6) - 1.75); b.put(new THREE.CylinderGeometry(0.2, 0.23, 2.5, 14).rotateZ(PI / 2), '#8a7458', 0, y + 0.19, 0, { tex: 'wood', k: 1.1 }); for (const e of [-1.252, 1.252]) b.put(new THREE.CircleGeometry(0.2, 14).rotateY(e > 0 ? PI / 2 : -PI / 2), '#cdb184', e, y + 0.19, 0); b.soft(0.3); });

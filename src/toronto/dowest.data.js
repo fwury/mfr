@@ -1,4 +1,4 @@
-// Do West Fest on Dundas Street West, in Little Portugal: streetcar tracks, blue and white tile, patios out on the street. The shops are made up.
+// Do West Fest on Dundas Street West, in Little Portugal: streetcar tracks, blue and white tile, patios out on the street. The shops: see stores.js.
 const s = (d, tags, act, seat) => ({ d, tags: tags.split(' '), act, seat });
 export const place = {
   name: 'Dundas West, Little Portugal', season: 'summer', lanes: { hazard: 'traffic', spots: ['tracks'] }, event: ['Do West Fest'], daily: ['an ordinary evening on Dundas West'], where: 'on Dundas Street West in Little Portugal, by the wall of blue tiles', aed: 'there is one in the social club beside the tiled wall', aedSay: 'The social club has one. I’ll run.',

@@ -1,13 +1,13 @@
 // Cabbagetown in September. x runs east along Carlton Street, under old maples between two rows of Victorian houses, and ends at the shops of Parliament Street, which crosses it at x = 34. z- is north.
 import * as THREE from 'three';
-import { parts as P, CANVAS } from '../kit.js';
+import { parts as P, CANVAS, scanned } from '../kit.js';
 import { fallen } from '../nature.js';
-import { Dress, needs as fetches, street, block, cnTower, litter, stain, flowers, fit } from './parts-downtown.js';
+import { STREET, STREET_SURFACES, needs as fetches, Dress, street, block, cnTower, litter, stain, flowers, fit } from './parts-downtown.js';
 import { shopfront, homeWindow } from './parts-street.js';
 import { leafy, bushes } from './highpark.js';
 
 const PI = Math.PI, Y = 0.13, EDGE = 3.4, WALK = 4.9, FENCE = 6.7, FRONT = 10.9, CROSS = 34, { sin, cos, abs, min, max, hypot, floor } = Math; // half the road; the sidewalk's near edge; the garden fences; the house fronts; the middle of Parliament Street
-export const needs = fetches([], ['brick', 'walk', 'road', 'formed']);
+export const needs = fetches([], [], [...STREET_SURFACES, 'lawn:1k'], ['willow']);
 const BUFF = '#e9d3a0', RED = '#e39a80';
 
 /**
@@ -51,7 +51,7 @@ function float(D) {
 const SPOTS = { sidewalk: [-3.4, 5.75, 1.45, Y], street: [6.4, 0.5, 1.3, 0] };
 
 export function build(b, v, scene, { quality } = {}) {
-  v = { ...v, season: 'summer' }; const D = new Dress(b, v, { quality }), r = b.rnd, dim = D.night || D.dusk, sale = v.event || /yard/.test(v.occasion), parade = /parade/.test(v.occasion);
+  b.real = scanned('grass'); v = { ...v, season: 'summer' }; const D = new Dress(b, v, { quality, real: STREET }), r = b.rnd, dim = D.night || D.dusk, sale = v.event || /yard/.test(v.occasion), parade = /parade/.test(v.occasion);
   /* the street, its lawns and sidewalks */
   D.floor('road', 100, EDGE * 2, -22, 0, { bright: 1.05 }); D.floor('road', 13, 220, CROSS + 0.4, 0, { y: -0.004, color: '#e8e6e2' }); D.floor('road', 400, 300, 0, 0, { y: -0.14, k: 0.05, bright: 1.3 }); const X0 = -72, X1 = CROSS - 6.1, W = X1 - X0, M = (X0 + X1) / 2; for (const s of [-1, 1]) {
     D.box('formed', W, Y + 0.02, 0.16, '#cbc8bf', M, -0.02, s * (EDGE + 0.08)); b.floor('grass', W, WALK - EDGE - 0.16, M, s * ((WALK + EDGE + 0.16) / 2), { y: Y - 0.012, tint: '#dfe6bd' }); D.floor('walk', W, FENCE - WALK - 0.1, M, s * (WALK + (FENCE - WALK - 0.1) / 2), { y: Y, color: '#f2efe8' }); b.floor('grass', W, FRONT - FENCE + 0.2, M, s * (FENCE + (FRONT - FENCE) / 2), { y: Y - 0.006, tint: '#dce3b8' }); b.height(W, 30 - EDGE, Y, M, s * (EDGE + 30) / 2);
@@ -65,9 +65,9 @@ export function build(b, v, scene, { quality } = {}) {
       D.floor('walk', 1.15, FRONT - FENCE - q.z1 + 0.3, gx, s * ((FENCE + FRONT - q.z1) / 2), { y: Y + 0.008, color: '#d9d0c0' }); const open = (mine.sale?.cx === cx && s > 0 && sale) || (mine.ladder?.cx === cx && s < 0); if (!far || k % 2) { if (!open) { fence(x - w, gx - 0.6, s * (FENCE + 0.02), near); fence(gx + 0.6, x, s * (FENCE + 0.02), near); } for (const e of [-1, 1]) D.box('metal', 0.07, 1.1, 0.07, '#1b1e20', gx + e * 0.62, Y, s * (FENCE + 0.02)); } if (!far && !open) { const X = cx + (cx - gx) * 0.75; b.at(X, s * (FRONT - (o.wide ? 3.3 : 1.7)), 0, () => flowers(D, 1.9, 0.9, Y, null)); } gates.push([gx, s]); if (abs(cx) < 40) { b.at(x, s * 8.8, PI / 2, () => fence(-2.0, 2.0, 0, false)); } x -= w + (k % 3 === 2 ? 0.7 : 0.02); } }
 
   /* the corner shops and the row across Parliament Street */
-  D.zone = 'E'; const shops = [[7.0, 'THE LEAFY LADLE', 'cafe', { front: '#2f5a44', awning: '#2f5a44', stripe: '#f1ead8', font: 'serif' }], [6.4, 'CARLTON BOOKS', 'books', { tint: '#e7c3a6', front: '#1d3f4f', font: 'serif' }], [6.2, 'THE BUTTON BOX', 'odds', { tint: '#d79a80', front: '#7a2f45', awning: '#7a2f45', stripe: '#f1ead8', top: 'gable', font: 'slab' }], [6.8, 'STILL LIFE ANTIQUES', 'odds', { tint: '#e9d3a0', front: '#2b2d30', font: 'serif', style: 'italic', fg: '#e9c46a' }], [6.2, 'DAILY LOAF', 'bakery', { tint: '#e0a98c', front: '#6b3f2a', awning: '#b8392e', stripe: '#f1ead8' }], [6.6, 'FERN & CO', 'plants', { tint: '#cf8168', front: '#3f5a40', font: 'slab' }], [6.4, 'PARLIAMENT RECORDS', 'records', { tint: '#ead0a4', front: '#23272b', font: 'narrow', fg: '#ff9f43' }]];
+  D.zone = 'E'; const shops = [[7.0, 'Jet Fuel', 'cafe', { front: '#2f5a44', awning: '#2f5a44', stripe: '#f1ead8', font: 'serif' }], [6.4, 'Chew Chew’s Diner', 'cafe', { tint: '#e7c3a6', front: '#1d3f4f', font: 'serif' }], [6.2, 'Jamestown Milk', 'odds', { tint: '#d79a80', front: '#7a2f45', awning: '#7a2f45', stripe: '#f1ead8', top: 'gable', font: 'slab' }], [6.8, 'Cascading Coin Laundry', 'odds', { tint: '#e9d3a0', front: '#2b2d30', font: 'serif', style: 'italic', fg: '#e9c46a' }], [6.2, 'Daniel et Daniel', 'bakery', { tint: '#e0a98c', front: '#6b3f2a', awning: '#b8392e', stripe: '#f1ead8' }], [6.6, 'Epicure', 'plants', { tint: '#cf8168', front: '#3f5a40', font: 'slab' }], [6.4, 'Le Yen', 'records', { tint: '#ead0a4', front: '#23272b', font: 'narrow', fg: '#ff9f43' }]];
   { let z = -23; shops.slice(1).forEach(([w, name, goods, o], i) => { b.at(CROSS + 11.3, z + w / 2, -PI / 2, () => shopfront(D, w, { name, goods, i, ...o, far: abs(z + w / 2) > 15 })); z += w; }); for (const [Z, k] of [[-31, 3], [z + 5, 1], [z + 13, 5]]) b.at(CROSS + 11.3, Z, -PI / 2, () => shopfront(D, 8, { name: shops[k][1], goods: shops[k][2], i: k + 4, ...shops[k][3], far: true })); }
-  for (const s of [-1, 1]) { b.at(X1 - 4.3, s * (FRONT + 2.6), PI / 2, () => shopfront(D, 7.0, { ...(s > 0 ? { name: shops[0][1], goods: shops[0][2], ...shops[0][3] } : { name: 'CORNER PHARMACY', goods: 'odds', tint: '#d98c74', front: '#1f5f4a', arched: true, blade: ['+', '#1f7a45'] }), i: s > 0 ? 1 : 2, depth: 5.4 })); b.at(X1 - 4.3, s * (FRONT + 10.2), PI / 2, () => shopfront(D, 8.0, { name: s > 0 ? 'SPOKE & WHEEL' : 'THE VELVET CHAIR', goods: s > 0 ? 'odds' : 'clothes', i: 4 + s, tint: '#e3b796', front: s > 0 ? '#a3231b' : '#3a2440', far: true, depth: 5.4 })); }
+  for (const s of [-1, 1]) { b.at(X1 - 4.3, s * (FRONT + 2.6), PI / 2, () => shopfront(D, 7.0, { ...(s > 0 ? { name: shops[0][1], goods: shops[0][2], ...shops[0][3] } : { name: 'CORNER PHARMACY', goods: 'odds', tint: '#d98c74', front: '#1f5f4a', arched: true, blade: ['+', '#1f7a45'] }), i: s > 0 ? 1 : 2, depth: 5.4 })); b.at(X1 - 4.3, s * (FRONT + 10.2), PI / 2, () => shopfront(D, 8.0, { name: s > 0 ? 'House on Parliament' : 'Maya Bay', goods: 'cafe', i: 4 + s, tint: '#e3b796', front: s > 0 ? '#a3231b' : '#3a2440', far: true, depth: 5.4 })); }
   D.zone = ''; for (const s of [-1, 1]) { block(D, 'stone', 60, 11, 10, -20, s * 34, { color: '#c98d78' }); block(D, 'stone', 12, 12, 60, CROSS + 28, s * 34, { color: '#c4836c' }); } for (const [k, w, h, d, x, z, c] of [['band', 22, 46, 22, -60, 104, '#d8d2c6'], ['glass', 22, 74, 22, -96, 92, '#c9d9e2'], ['black', 20, 88, 20, -124, 70, '#ffffff'], ['grid', 24, 40, 22, -20, 118, '#d5cfc2'], ['grid', 20, 34, 20, 92, -70, '#c9bba6']]) block(D, k, w, h, d, x, z, { color: c }); cnTower(D, -138, 100, 92);
 
   /* old maples over the road, lamps with the cabbage flag, cars, hydrant, bins */

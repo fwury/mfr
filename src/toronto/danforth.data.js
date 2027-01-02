@@ -1,4 +1,4 @@
-// Greektown on the Danforth: a wide avenue of tavernas and bakeries, with a small park round a fountain and a domed church up a side street. The shops are made up; the festival is real.
+// Greektown on the Danforth: a wide avenue of tavernas and bakeries, with a small park round a fountain and a domed church up a side street. The shops: see stores.js; the festival is real.
 const s = (d, tags, act, seat) => ({ d, tags: tags.split(' '), act, seat });
 export const place = {
   name: 'Greektown on the Danforth', season: 'summer', lanes: { hazard: 'traffic', spots: ['road'] }, event: ['Taste of the Danforth'], daily: ['an ordinary day on the Danforth'], where: 'on Danforth Avenue in Greektown, by the little park with the fountain', aed: 'there is one in the pharmacy, beside the little park', aedSay: 'The pharmacy has one. I’ll run.',

@@ -1,16 +1,16 @@
 // The inside of a long, low, five-section streetcar, stopped at a raised platform. x runs along the car (nose at x+), the doors and the platform are on z+. The floor of the car and the platform are level, at y = 0; the road is ROAD below.
 import * as THREE from 'three';
-import { Dress, needs as fetches, street, streetTrees, block, cnTower, dropFar, fit, litter } from './parts-downtown.js';
+import { Dress, needs as fetches, STREET, STREET_SURFACES, street, streetTrees, block, cnTower, dropFar, fit, litter } from './parts-downtown.js';
 import { shopfront } from './parts-street.js';
 import { parts as P, sitters } from '../kit.js';
 
-const PI = Math.PI, ROAD = -0.34, W = 1.24, HI = 2.24, DOORS = [-10.6, -3.6, 3.6, 10.6], JOINT = [-7.1, 0, 7.1], END = 14.2; export const needs = fetches([], ['brick', 'walk', 'road', 'formed']);
-const NORTH = [[7, 'LAKEVIEW LUNCH', 'cafe', { tint: '#d9a98c', front: '#1f4f49', font: 'slab', fg: '#ffe6b0' }], [6.4, 'CORNER PHARMACY', 'odds', { wall: 'paint', tint: '#e7e0cf', front: '#1d5f8a', font: 'sans' }], [6.8, 'BLUE JAR RECORDS', 'records', { tint: '#c98d78', front: '#22324a', awning: '#2c4f7a', font: 'narrow' }], [7.2, 'DUFFERIN HARDWARE', 'odds', { tint: '#d7b08f', front: '#8f2d1f', font: 'heavy' }], [6.4, 'PAPER LANTERN', 'books', { wall: 'paint', tint: '#a9bdb4', front: '#3a2a22', font: 'serif' }], [6.8, 'SUNRISE BAKERY', 'bakery', { tint: '#e2b89a', front: '#a3531f', awning: '#e0a13a', stripe: '#fff3dc', font: 'serif' }], [6.6, 'NEEDLE & THREAD', 'clothes', { tint: '#c48a74', front: '#4a2f4f', font: 'serif' }], [7, 'THE LONG TABLE', 'cafe', { wall: 'paint', tint: '#2a3034', front: '#15181a', font: 'type', fg: '#ffb45e' }]];
+const PI = Math.PI, ROAD = -0.34, W = 1.24, HI = 2.24, DOORS = [-10.6, -3.6, 3.6, 10.6], JOINT = [-7.1, 0, 7.1], END = 14.2; export const needs = fetches([], [], STREET_SURFACES, ['willow'], ['aircon']);
+const NORTH = [[7, 'The Rivoli', 'cafe', { tint: '#d9a98c', front: '#1f4f49', font: 'slab', fg: '#ffe6b0' }], [6.4, 'CORNER PHARMACY', 'odds', { wall: 'paint', tint: '#e7e0cf', front: '#1d5f8a', font: 'sans' }], [6.8, 'Rotate This', 'records', { tint: '#c98d78', front: '#22324a', awning: '#2c4f7a', font: 'narrow' }], [7.2, 'DUFFERIN HARDWARE', 'odds', { tint: '#d7b08f', front: '#8f2d1f', font: 'heavy' }], [6.4, 'Type Books', 'books', { wall: 'paint', tint: '#a9bdb4', front: '#3a2a22', font: 'serif' }], [6.8, 'Vienna Home Bakery', 'bakery', { tint: '#e2b89a', front: '#a3531f', awning: '#e0a13a', stripe: '#fff3dc', font: 'serif' }], [6.6, 'Black Market', 'clothes', { tint: '#c48a74', front: '#4a2f4f', font: 'serif' }], [7, 'The Rex', 'cafe', { wall: 'paint', tint: '#2a3034', front: '#15181a', font: 'type', fg: '#ffb45e' }]];
 const row = (D, list, x, far) => { list.forEach(([w, name, goods, o], i) => { D.b.at(x + w / 2, 0, 0, () => shopfront(D, w, { name, goods, i: i + 1, ...o, far })); x += w; }); };
 const AD = [['LEARN TO SKATE\nLAKESHORE RINK', '#1d4e7a', '#f2f6f8'], ['READ MORE.\nIT’S FREE.', '#8e2420', '#f8ece0'], ['PLANT A TREE\nTHIS SPRING', '#2f6b35', '#f4f0d0'], ['HOLD ON.\nWE STOP OFTEN.', '#e0b13e', '#1d1f20'], ['HARBOUR\nFILM NIGHTS', '#23203a', '#ffcf5a']];
 
 export function build(b, v, scene, o = {}) {
-  const D = new Dress(b, v, o), r = b.rnd, night = v.time === 'night', dim = D.night || D.dusk, snow = v.weather === 'snow', PANEL = '#e9e8e2', FLOOR = '#6b7074', RED = '#8a2623', STEEL = '#c9cdcf', far = D.at(2) ? 0 : 1;
+  const D = new Dress(b, v, { ...o, real: STREET, wear: 0.2 }), r = b.rnd, night = v.time === 'night', dim = D.night || D.dusk, snow = v.weather === 'snow', PANEL = '#e9e8e2', FLOOR = '#6b7074', RED = '#8a2623', STEEL = '#c9cdcf', far = D.at(2) ? 0 : 1;
 
   /* ---------- the car ---------- */
   const E = { r: 0.012 }, open = (x) => DOORS.some((d) => Math.abs(d - x) < 0.72);

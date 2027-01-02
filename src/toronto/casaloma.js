@@ -1,12 +1,12 @@
 // Casa Loma: the great hall (dark timber roof, tall leaded windows, a stone fireplace, an oak stair), a door east to the conservatory (stained-glass dome, green and cream marble, bronze doors, palms), and doors south to the terrace with its fountain, below the castle's front and its two towers.
 // x+ is east, z+ is south and downhill to the city. The hall is x ±HX, z ±HZ. The terrace is two steps lower. Sky and city are drawn here, because the light is worked out for indoors.
 import * as THREE from 'three';
-import { F, line, words, choose, quads, sheet, moulding } from './parts-halls.js';
+import { F, line, words, choose, quads, sheet, moulding, HALL, hallNeeds } from './parts-halls.js';
 import { sitters } from '../kit.js';
 import { Hall, dice, frond, sweep, outward } from './library.js';
 import { grand, FLAGS } from './cathedral.js';
 
-export const needs = ['../toronto/limestone', '../toronto/ashlar', '../toronto/marble', '../toronto/slabs', 'boards'];
+export const needs = hallNeeds(['../toronto/slabs']);
 const PI = Math.PI, HX = 9, HZ = 7, EAVE = 9, RIDGE = 13.6, T = 0.6, CX0 = 11.4, CX1 = 25.4, CZ = 6.4, CM = 18.4, DR = 4.3, LOW = -0.48, TX0 = -12, TX1 = 27, TZ = 23.5, FX = 5.5, FZ = 16.2, DOOR = 1.5;
 const STEP = 0.16, ground = (x, z) => (z < HZ + T ? 0 : Math.abs(x) < 3.2 && z < HZ + T + 1.6 ? -STEP * Math.min(3, Math.floor((z - HZ - T - 0.4) / 0.4) + 1) : LOW);
 const OAK = '#5a3820', OAKL = '#7d5230', STONE = '#dcd3bf', WARM = '#d6c39c', PLASTER = '#e6dcc6', BRONZE = '#8a6a3a';
@@ -31,7 +31,7 @@ const wedge = (c, w, h) => { c.fillStyle = '#efe6c0'; c.fillRect(0, 0, w, h); co
 const crown = (R, k) => { const g = new THREE.IcosahedronGeometry(R, 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i) / R, y = p.getY(i) / R, z = p.getZ(i) / R, q = 0.86 + 0.13 * Math.sin(x * 6.1 + k) * Math.sin(y * 5.3 + k * 2) + 0.12 * Math.sin(z * 7.7 + x * 4.1 + k * 3) * Math.cos(y * 6.7); p.setXYZ(i, x * R * q, y * R * q, z * R * q); } g.computeVertexNormals(); return g; };
 
 export function build(b, v, scene, o) {
-  const s = new Hall(b, o, { flags: FLAGS }), { low, fine } = s.g, r = b.rnd, time = SKY[v.time] ? v.time : 'day', night = time === 'night', dim = night || time === 'evening', wed = v.event && /wedding/.test(v.occasion), winter = v.event && !wed, DAY = { morning: '#ffeed4', day: '#eff4fb', evening: '#ffc592' }[time], air = { morning: 0.92, day: 1, evening: 0.58, night: 0.2 }[time], tint = (c, k = 1) => new THREE.Color(c).multiplyScalar(air * k);
+  const s = new Hall(b, { ...o, real: HALL }, { flags: FLAGS }), { low, fine } = s.g, r = b.rnd, time = SKY[v.time] ? v.time : 'day', night = time === 'night', dim = night || time === 'evening', wed = v.event && /wedding/.test(v.occasion), winter = v.event && !wed, DAY = { morning: '#ffeed4', day: '#eff4fb', evening: '#ffc592' }[time], air = { morning: 0.92, day: 1, evening: 0.58, night: 0.2 }[time], tint = (c, k = 1) => new THREE.Color(c).multiplyScalar(air * k);
   const lathe = (p, n) => new THREE.LatheGeometry(p.map((q) => new THREE.Vector2(...q)), low ? Math.ceil(n * 0.6) : n), run = (p, L, x, z, ry, c = STONE, mat = 'stone', y = 0) => s.put(mat, moulding(p, L, Math.max(1, Math.round(L / 1.5))), c, x, y, z, { ry });
 
   /* ================= the great hall ================= */

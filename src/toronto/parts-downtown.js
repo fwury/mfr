@@ -1,27 +1,35 @@
 // Shared by the downtown Toronto places: photographed materials, painted signs and windows, trees, street furniture, towers on the skyline.
 // Everything still is merged by material (class Dress) and repeats are instanced, so a whole street draws in a few dozen calls.
+import { picture } from '../textures.js';
 import * as THREE from 'three';
 import { loadSurfaces, surface, worn, has } from '../surfaces.js';
 import { loadProps } from '../props.js';
-import { loadPlants, plantsReady, plantTrees } from '../plants.js';
+import { loadPlants, plantsReady, plantTrees, plantBox } from '../plants.js';
 import { loadRooms, roomsReady, roomPane, roomGlass } from '../rooms.js';
+import { parts as P } from '../kit.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { art, foliage, metres } from '../park.js';
+import { LETTERS } from './signs.js';
 
 const V3 = THREE.Vector3, PI = Math.PI, UP = new V3(0, 1, 0);
 
 /* ---------- textures ---------- */
 // name: how many times it repeats per metre, roughness when dry
 const SCAN = { brick: [1 / 1.4, 0.92], stone: [1 / 3, 0.95], formed: [1 / 3, 0.88], slabs: [1 / 4.8, 0.86], walk: [1 / 4.8, 0.92], road: [1 / 6, 0.94], deck: [1, 0.8] };
-const tex = new Map(), waiting = new Map(), loader = new THREE.TextureLoader();
+const tex = new Map(), waiting = new Map();
 function load(n) {
-  if (!waiting.has(n)) waiting.set(n, Promise.all(['color', 'normal'].map((k) => loader.loadAsync(`assets/toronto/${n}_${k}.jpg`).then((t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (k === 'color') t.colorSpace = THREE.SRGBColorSpace; tex.set(`${n}_${k}`, t); }))).catch((e) => { waiting.delete(n); throw e; }));
+  if (!waiting.has(n)) waiting.set(n, Promise.all(['color', 'normal'].map((k) => picture(`toronto/${n}_${k}`).then((t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (k === 'color') t.colorSpace = THREE.SRGBColorSpace; tex.set(`${n}_${k}`, t); }))).catch((e) => { waiting.delete(n); throw e; }));
   return waiting.get(n);
 }
 /** What a place has to fetch: kit textures by name, and scans from assets/toronto/. loadGround() waits for whatever its list's flatMap returns, so ours go along with it. */
 export const needs = (kit, scans, surfaces, barks, props) => Object.assign([...kit], { flatMap: (f) => [...kit].flatMap(f).concat(scans.map(load), surfaces ? [loadSurfaces(surfaces), ...(surfaces.includes('brick') ? [loadRooms()] : [])] : [], barks ? [loadPlants(barks)] : [], props ? [loadProps(props)] : []) });
 /** What the street materials are made of in places that use the scanned surfaces: new Dress(b, v, { quality, real: STREET }). Their names are in surfaces.js. */
-export const STREET = { brick: 'brick', paint: 'paintedbrick', road: 'asphalt', walk: 'sidewalk', formed: 'concrete' }, STREET_SURFACES = ['brick', 'paintedbrick', 'asphalt', 'sidewalk', 'concrete', 'grunge'];
+export const STREET = { brick: 'brick', paint: 'paintedbrick', road: 'asphalt', walk: 'sidewalk', formed: 'concrete', stone: 'limestone' }, STREET_SURFACES = ['brick', 'paintedbrick', 'asphalt', 'sidewalk', 'concrete', 'grunge'];
+
+/** Stands in for a cell of drawn windows: give it to D.card() and a photographed room appears there. room: as for rooms.js. */
+export const roomRect = (D, room, draw) => (D.real && roomsReady() ? Object.assign([0, 0, 1, 1], { room }) : draw());
+/** What a street of shops fetches: scans it still draws the older way (slabs), more surfaces, more things. */
+export const streetNeeds = (scans = [], surfaces = [], props = []) => needs([], scans, [...STREET_SURFACES, ...surfaces], ['willow'], ['aircon', 'table', 'chair', 'croissant', ...props]);
 
 /* ---------- drawing on canvases ---------- */
 export const dice = (s) => () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
@@ -41,7 +49,7 @@ const atlas = (name, size, scale) => { const k = `${name}:${scale}`; if (!atlase
 let sheetsFor = null;
 export function freshSheets(id) { if (id === sheetsFor) return; sheetsFor = id; for (const a of atlases.values()) { a.cells.clear(); a.rows = []; a.y = 0; a.g.clearRect(0, 0, a.n, a.n); a.t.needsUpdate = true; } }
 const once = new Map(), canvas = (key, w, h, draw, repeat = true, color = true) => { if (once.has(key)) return once.get(key); const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.anisotropy = 8; if (color) t.colorSpace = THREE.SRGBColorSpace; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; once.set(key, t); return t; };
-export const FONTS = { sans: 'Archivo, "Helvetica Neue", Arial, sans-serif', heavy: '"Arial Black", Archivo, Impact, sans-serif', serif: 'Georgia, "Times New Roman", serif', type: '"Courier New", monospace', slab: 'Rockwell, "Roboto Slab", Georgia, serif', narrow: 'Impact, "Arial Narrow", Archivo, sans-serif' };
+export const FONTS = { ...LETTERS, sans: 'Archivo, "Helvetica Neue", Arial, sans-serif', heavy: '"Arial Black", Archivo, Impact, sans-serif', serif: 'Georgia, "Times New Roman", serif', type: '"Courier New", monospace', slab: 'Rockwell, "Roboto Slab", Georgia, serif', narrow: 'Impact, "Arial Narrow", Archivo, sans-serif' };
 /** Text that shrinks to fit. */
 export function fit(g, t, x, y, w, size, font = 'sans', o = {}) { g.font = `${o.style ?? ''} ${o.weight ?? 700} ${size}px ${FONTS[font]}`; if (o.space) g.letterSpacing = `${o.space * size}px`; const m = g.measureText(t).width; if (m > w) { size *= w / m; g.font = `${o.style ?? ''} ${o.weight ?? 700} ${size}px ${FONTS[font]}`; if (o.space) g.letterSpacing = `${o.space * size}px`; } g.textAlign = o.align ?? 'center'; g.textBaseline = 'middle'; g.fillText(t, x, y); g.letterSpacing = '0px'; return size; }
 const grime = (g, w, h, k = 0.12, s = 5) => { const r = dice(s); for (let i = 0; i < (w * h) / 900; i++) { g.fillStyle = `rgba(${r() < 0.7 ? '20,16,10' : '255,250,240'},${r() * k})`; g.fillRect(r() * w, r() * h, 1 + r() * 3, 1 + r() * 9); } };
@@ -61,9 +69,10 @@ const blobTex = () => canvas('blob', 64, 64, (g, n) => { const r = g.createRadia
 
 /** Collects what a place is built from. Uses the same frame as the Build it belongs to, so it works inside b.at(). */
 export class Dress {
-  constructor(b, v, { quality = 'high', real = null } = {}) {
-    const q = b.quality ?? quality; this.lod = { low: 0, medium: 1, high: 2, ultra: 3 }[q] ?? 2; Object.assign(this, { b, v, low: b.low || q === 'low', parts: new Map(), sets: new Map(), zone: '', night: v.time === 'night', dusk: v.time === 'evening', wet: v.weather === 'rain', real });
-    const k = this.low ? 0.5 : 1; this.signs = atlas('signs', 2048, k); this.shops = atlas('shops', 2048, k); this.art = atlas('art', 2048, k);
+  constructor(b, v, { quality = 'high', real = null, wear = 1 } = {}) { // wear: how stained and scuffed painted things are
+    this.wear = wear;
+    const q = b.quality ?? quality; this.lod = { low: 0, medium: 1, high: 2, ultra: 3 }[q] ?? 2; Object.assign(this, { b, v, low: b.low || q === 'low', parts: new Map(), sets: new Map(), zone: '', night: v.time === 'night', dusk: v.time === 'evening', wet: v.weather === 'rain', real }); if (real) b.planted = true;
+    const k = this.low ? 0.5 : 1; this.signs = atlas('signs', 2048, k); this.shops = atlas('shops', 2048, k); this.art = atlas('art', 2048, k); this.names = atlas('names', 2720, k);
   }
   /** Skip clutter on slower machines: 1 = medium and up, 2 = high and up. */
   at(l) { return this.lod >= l; }
@@ -76,10 +85,13 @@ export class Dress {
       if (k === 'paint') { m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '{ vec3 t = texture2D(map, vMapUv).rgb; float l = dot(t, vec3(0.33)); diffuseColor.rgb *= clamp(0.62 + l * 2.6, 0.55, 1.08); }'); }; m.customProgramCacheKey = () => 'paintedBrick'; m.roughness = 0.7; }
       return m;
     }
-    if (PLAIN[k]) { const m = new THREE.MeshStandardMaterial({ vertexColors: true, ...PLAIN[k] }); return this.real && !this.low && /^(matte|gloss|metal)$/.test(k) ? worn(m, k === 'matte' ? 0.45 : 0.3) : m; }
+    if (PLAIN[k]) { const m = new THREE.MeshStandardMaterial({ vertexColors: true, ...PLAIN[k] }); return this.real && !this.low && /^(matte|gloss|metal)$/.test(k) ? worn(m, (k === 'matte' ? 0.45 : 0.3) * this.wear) : m; }
     if (k === 'room') return roomGlass({ glow: this.night ? 0.85 : this.dusk ? 0.7 : 0.42 });
     if (k === 'glow') return new THREE.MeshBasicMaterial({ vertexColors: true });
     if (k === 'signs') return new THREE.MeshStandardMaterial({ map: this.signs.t, vertexColors: true, roughness: 0.55, alphaTest: 0.5, side: THREE.DoubleSide, ...(glow && { emissive: '#ffffff', emissiveMap: this.signs.t, emissiveIntensity: glow * 0.32 }) });
+    if (k === 'names') return new THREE.MeshStandardMaterial({ map: this.names.t, vertexColors: true, roughness: 0.5, alphaTest: 0.4, ...(glow && { emissive: '#ffffff', emissiveMap: this.names.t, emissiveIntensity: glow * 0.3 }) });
+    if (k === 'nameslit') return new THREE.MeshStandardMaterial({ map: this.names.t, vertexColors: true, roughness: 0.3, alphaTest: 0.4, emissive: '#ffffff', emissiveMap: this.names.t, emissiveIntensity: glow ? glow * 0.95 : 0.16 });
+    if (k === 'neon') return new THREE.MeshBasicMaterial({ map: this.names.t, vertexColors: true, alphaTest: 0.35 });
     if (k === 'shops') return new THREE.MeshStandardMaterial({ map: this.shops.t, vertexColors: true, roughness: 0.09, metalness: 0.12, ...(glow ? { emissive: '#ffffff', emissiveMap: this.shops.t, emissiveIntensity: glow * 1.1 } : { emissive: '#ffffff', emissiveMap: this.shops.t, emissiveIntensity: 0.12 }) });
     if (k === 'art') return new THREE.MeshStandardMaterial({ map: this.art.t, vertexColors: true, roughness: 0.8 });
     if (k.startsWith('win:')) return new THREE.MeshStandardMaterial({ map: windowsTex(k.slice(4), 0), vertexColors: true, roughness: k === 'win:glass' ? 0.18 : 0.6, metalness: k === 'win:glass' ? 0.5 : 0.1, ...(glow && { emissive: '#ffffff', emissiveMap: windowsTex(k.slice(4), 1), emissiveIntensity: glow * 0.9 }) });
@@ -103,7 +115,7 @@ export class Dress {
   slab(mat, pts, d, color, x = 0, y = 0, z = 0, o = {}) { const s = pts instanceof THREE.Shape ? pts : new THREE.Shape(pts.map((p) => new THREE.Vector2(...p))); return this.put(mat, new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: !!o.bevel, bevelSize: o.bevel ?? 0, bevelThickness: o.bevel ?? 0, bevelSegments: 1, curveSegments: o.seg ?? 6 }).translate(0, 0, -d / 2), color, x, y, z, o); }
   floor(mat, w, d, x = 0, z = 0, o = {}) { return this.put(mat, new THREE.PlaneGeometry(w, d).rotateX(-PI / 2), o.color ?? '#ffffff', x, o.y ?? 0, z, o); }
   /** A picture from an atlas on a flat card facing +z. */
-  card(mat, rect, w, h, x, y, z, o = {}) { const g = new THREE.PlaneGeometry(w, h), u = g.attributes.uv; if (o.flat) g.rotateX(-PI / 2); for (let i = 0; i < u.count; i++) u.setXY(i, rect[0] + (rect[2] - rect[0]) * u.getX(i), rect[1] + (rect[3] - rect[1]) * u.getY(i)); return this.put(mat, g, o.color ?? '#ffffff', x, y, z, o); }
+  card(mat, rect, w, h, x, y, z, o = {}) { if (rect.room && this.room(w, h, x, y, z, { width: Math.max(w + 2.4, 4.4), y: 0.6 + h / 2, ...rect.room }, { ry: o.ry })) return this; const g = new THREE.PlaneGeometry(w, h), u = g.attributes.uv; if (o.flat) g.rotateX(-PI / 2); for (let i = 0; i < u.count; i++) u.setXY(i, rect[0] + (rect[2] - rect[0]) * u.getX(i), rect[1] + (rect[3] - rect[1]) * u.getY(i)); return this.put(mat, g, o.color ?? '#ffffff', x, y, z, o); }
   /** A window with a photographed room behind it, in places with scanned surfaces; see rooms.js for o.room. False if there are no rooms to show. */
   room(w, h, x, y, z, room, o = {}) { if (!this.real || !roomsReady()) return false; this.put('room', roomPane(w, h, room), o.color ?? '#ffffff', x, y, z, o); return true; }
   /** Painted sign. draw(g, w, h) fills it, or give text with colours. px: pixels per metre. */
@@ -184,28 +196,22 @@ export function streetTrees(D, list, season) {
 export const street = {
   /** Post and ring, as cast for Toronto's sidewalks. */
   ring(D) { return D.many('ring', () => [['metal', join([[new THREE.CylinderGeometry(0.032, 0.04, 0.95, 8), '#5a5f62', 0, 0.475, 0], [new THREE.SphereGeometry(0.045, 8, 6), '#5a5f62', 0, 0.97, 0], [new THREE.TorusGeometry(0.2, 0.022, 5, 14), '#5a5f62', 0, 0.66, 0]]), { shadow: true }]]); },
-  bike(D) {
-    return D.many('bike', () => {
-      const w = [], f = []; for (const x of [-0.52, 0.52]) { w.push([new THREE.TorusGeometry(0.33, 0.02, 5, 18), '#17181a', x, 0.35, 0], [new THREE.TorusGeometry(0.31, 0.008, 4, 16), '#a9adb0', x, 0.35, 0], [new THREE.CylinderGeometry(0.03, 0.03, 0.09, 6), '#8c9092', x, 0.35, 0, PI / 2]); for (let i = 0; i < 6; i++) { const a = (i * PI) / 6; w.push([stick([x - Math.cos(a) * 0.31, 0.35 - Math.sin(a) * 0.31, 0], [x + Math.cos(a) * 0.31, 0.35 + Math.sin(a) * 0.31, 0], 0.002, 3), '#b9bdbf']); } }
-      w.push([new THREE.BoxGeometry(0.25, 0.05, 0.13), '#1d1d1f', -0.22, 0.95, 0], [stick([0.36, 1.02, -0.26], [0.36, 1.02, 0.26], 0.012), '#1d1d1f'], [new THREE.CylinderGeometry(0.09, 0.09, 0.012, 12), '#2a2c2e', -0.08, 0.3, 0.05, PI / 2], [stick([-0.08, 0.3, 0.05], [-0.02, 0.17, 0.1], 0.01), '#55585a'], [stick([-0.21, 0.72, 0], [-0.22, 0.93, 0], 0.011), '#8c9092']);
-      for (const [a, b] of [[[-0.52, 0.35, 0.03], [-0.21, 0.72, 0]], [[-0.52, 0.35, 0.03], [-0.08, 0.3, 0]], [[-0.21, 0.74, 0], [-0.08, 0.3, 0]], [[-0.08, 0.3, 0], [0.33, 0.72, 0]], [[-0.21, 0.72, 0], [0.33, 0.8, 0]], [[0.31, 0.88, 0], [0.52, 0.35, 0]], [[0.36, 1.02, 0], [0.31, 0.86, 0]]]) f.push([stick(a, b, 0.016), '#ffffff']);
-      return [['metal', join(w), { shadow: true }], ['gloss', join(f), { tint: true, shadow: true }]];
-    });
-  },
+  /** Answers a function that stands a bicycle there, wheels along x. Which one depends on the spot. */
+  bike(D) { const KINDS = ['bike_cruiser', 'bike_road', 'bike_blue', 'bike_city', 'bike_fixie']; return (x, y, z, ry = 0, k = 1, color) => { D.b.at(x, z, ry, () => D.b.model(KINDS[Math.floor(D.b.dice(x) * (D.b.low ? 3 : 5) /* the last two don't simplify well */)], { color, k }), y); return D; }; },
   /** Newspaper and flyer boxes. */
   box(D) { return D.many('news', () => [['gloss', join([[new THREE.BoxGeometry(0.46, 0.78, 0.4), '#ffffff', 0, 0.62, 0], [new THREE.BoxGeometry(0.48, 0.05, 0.42), '#dddddd', 0, 1.03, 0], [new THREE.BoxGeometry(0.1, 0.24, 0.1), '#777777', 0, 0.12, 0], [new THREE.BoxGeometry(0.4, 0.03, 0.34), '#777777', 0, 0.015, 0]]), { tint: true, shadow: true }], ['dark', join([[new THREE.BoxGeometry(0.36, 0.42, 0.02), '#1a2226', 0, 0.72, 0.2]])]]); },
-  hydrant(D, x, z, y = 0) { D.b.at(x, z, 0, () => { const c = '#c9a227'; D.cyl('gloss', 0.15, 0.05, c, 0, 0, 0); D.cyl('gloss', 0.1, 0.52, c, 0, 0, 0, { solid: true, shadow: true }); D.put('gloss', new THREE.SphereGeometry(0.115, 10, 6), '#1f6f43', 0, 0.54, 0); D.cyl('gloss', 0.035, 0.07, c, 0, 0.62, 0, { n: 5 }); D.bar([-0.19, 0.4, 0], [0.19, 0.4, 0], 0.05, c, 'gloss', { n: 8 }); D.bar([0, 0.36, 0], [0, 0.36, 0.18], 0.06, c, 'gloss', { n: 8 }); D.blob(0.8, 0.8, 0, 0); }, y); },
+  hydrant(D, x, z, y = 0) { D.b.at(x, z, 0, () => { D.b.solid(0.3, 0.3); D.b.model('hydrant', {}, (b) => b.cyl(0.12, 0.7, '#c9a227', 0, 0, 0, { mat: 'gloss' })); D.blob(0.8, 0.8, 0, 0); }, y); },
   /** Litter and recycling, two flaps and a bill on the side. */
   bin(D, x, z, ry = 0, y = 0) { D.b.at(x, z, ry, () => { D.box('gloss', 1.0, 1.22, 0.62, '#5b6468', 0, 0.06, 0, { solid: true, r: 0.05, shadow: true }); D.box('gloss', 1.04, 0.06, 0.66, '#3d4447', 0, 1.27, 0, { r: 0.02 }); for (const [i, c] of [[-1, '#2b5c8a'], [1, '#3a3f42']]) { D.box('matte', 0.38, 0.18, 0.02, c, i * 0.24, 0.98, 0.315); D.box('matte', 0.3, 0.09, 0.02, '#0f1112', i * 0.24, 1.02, 0.322); } D.sign('RECYCLE     LITTER', 0.88, 0.09, 0, 0.88, 0.318, { bg: '#5b6468', px: 180 }); D.box('metal', 0.42, 0.72, 0.012, '#8d9497', -0.24, 0.12, 0.314); D.box('metal', 0.42, 0.72, 0.012, '#8d9497', 0.24, 0.12, 0.314); D.blob(1.6, 1.2, 0, 0); }, y); },
   planter(D, x, z, w = 1.6, d = 1.6, y = 0, o = {}) { D.b.at(x, z, 0, () => { D.box('formed', w, 0.55, d, '#ffffff', 0, 0, 0, { solid: true, r: 0.03, shadow: true }); D.box('matte', w - 0.2, 0.02, d - 0.2, o.snow ? '#eef2f5' : '#3b2f25', 0, 0.55, 0); D.blob(w * 1.7, d * 1.7, 0, 0); if (!o.snow) flowers(D, w - 0.3, d - 0.3, 0.56); }, y); },
   /** Slatted bench on concrete feet. */
-  bench(D, o = {}) { const w = 1.9; for (let i = 0; i < 5; i++) D.box('matte', w, 0.035, 0.085, i % 2 ? '#8a6242' : '#94694a', 0, 0.4, -0.2 + i * 0.1, { r: 0.008, shadow: true }); if (o.back !== false) for (const y of [0.56, 0.68, 0.8]) D.box('matte', w, 0.085, 0.03, '#8f6546', 0, y, -0.27 - (y - 0.56) * 0.22, { r: 0.008, rx: -0.2 }); for (const x of [-0.72, 0.72]) { D.box('metal', 0.05, 0.4, 0.42, '#3b4144', x, 0, 0, { shadow: true }); if (o.back !== false) D.bar([x, 0.4, -0.22], [x, 0.9, -0.36], 0.018, '#3b4144'); } D.blob(2.5, 1.1, 0, 0); },
+  bench(D, o = {}) { if (o.back !== false) { D.b.model('bench_slat', { long: 1.9 / 1.7 }, (b) => P.plainBench(b, 1.9)); D.blob(2.5, 1.1, 0, 0); return; } const w = 1.9; for (let i = 0; i < 5; i++) D.box('matte', w, 0.035, 0.085, i % 2 ? '#8a6242' : '#94694a', 0, 0.4, -0.2 + i * 0.1, { r: 0.008, shadow: true }); if (o.back !== false) for (const y of [0.56, 0.68, 0.8]) D.box('matte', w, 0.085, 0.03, '#8f6546', 0, y, -0.27 - (y - 0.56) * 0.22, { r: 0.008, rx: -0.2 }); for (const x of [-0.72, 0.72]) { D.box('metal', 0.05, 0.4, 0.42, '#3b4144', x, 0, 0, { shadow: true }); if (o.back !== false) D.bar([x, 0.4, -0.22], [x, 0.9, -0.36], 0.018, '#3b4144'); } D.blob(2.5, 1.1, 0, 0); },
   /** A tall pole with an arm; the lamp is lit after dark. */
   pole(D, x, z, ry, o = {}) { D.b.at(x, z, ry, () => { const h = o.h ?? 8.2, c = o.color ?? '#6e7579'; D.cyl('metal', 0.13, h, c, 0, 0, 0, { top: 0.075, n: 10, solid: true, shadow: true }); D.cyl('metal', 0.19, 0.5, c, 0, 0, 0, { top: 0.15, n: 10 }); if (o.arm !== 0) { const a = o.arm ?? 2.2; D.bar([0, h - 0.5, 0], [0, h + 0.05, a * 0.5], 0.035, c); D.bar([0, h + 0.05, a * 0.5], [0, h + 0.1, a], 0.03, c); D.box('gloss', 0.26, 0.09, 0.62, '#53595c', 0, h + 0.05, a + 0.2, { r: 0.03 }); D.box('glow', 0.18, 0.02, 0.44, D.night || D.dusk ? '#ffe3b5' : '#d8dcdc', 0, h + 0.035, a + 0.2, { bright: D.night || D.dusk ? 3 : 0.7 }); } D.blob(0.9, 0.9, 0, 0); }, o.y ?? 0); },
   patchwork(D, x, z, y) { D.cyl('metal', 0.33, 0.012, '#4a4e50', x, y, z, { n: 20 }); D.cyl('metal', 0.27, 0.014, '#393c3e', x, y, z, { n: 16 }); },
 };
 /** A bed of leaves and small flowers, as crossed cards. */
-export function flowers(D, w, d, y, color = null) {
+export function flowers(D, w, d, y, color = null) { if (D.real) { D.box('matte', w * 0.94, 0.1, d * 0.94, '#33291f', 0, y - 0.04, 0); return plantBox(D.b, w, d, y + 0.04, { tall: 0.4 }); }
   if (!D.at(1)) return D.box('matte', w, 0.16, d, '#5d7a45', 0, y, 0); const r = D.b.rnd, n = Math.round(w * d * (D.lod > 1 ? 11 : 6)); D.box('matte', w * 0.94, 0.1, d * 0.94, '#43592f', 0, y, 0);
   for (let i = 0; i < n; i++) { const x = (r() - 0.5) * w * 0.9, z = (r() - 0.5) * d * 0.9, h = 0.14 + r() * 0.2, c = color ?? ['#d8465a', '#e9b53c', '#f3eee6', '#8c5fb5', '#e2733c'][Math.floor(r() * 5)]; D.put('matte', new THREE.ConeGeometry(0.11, h, 5).rotateX(PI), ['#57793f', '#6b8a48', '#48692f'][i % 3], x, y + h / 2 + 0.02, z); if (i % 2) D.put('matte', new THREE.IcosahedronGeometry(0.05 + r() * 0.03, 0), c, x + 0.03, y + h + 0.03, z); }
 }

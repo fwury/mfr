@@ -1,9 +1,9 @@
 // A climbing gym in an old brick warehouse: faceted plywood walls covered in coloured holds, deep mats, timber posts and steel sash windows. The boulders are along the north and west walls, the tall rope wall is in the east.
 import * as THREE from 'three';
-import { parts as P, choose } from '../kit.js';
+import { parts as P, choose, roomNeeds, scanned } from '../kit.js';
 import { scatter, soften } from '../nature.js';
 
-const PI = Math.PI, V3 = THREE.Vector3, HOLD = ['#f2c230', '#e2422e', '#2f7fd0', '#3faa5a', '#f08ac0', '#f4f2ea', '#8a4fc0', '#f07a28', '#1d1f22', '#36c0b8']; export const needs = ['boards', 'concrete', 'plaster'];
+const PI = Math.PI, V3 = THREE.Vector3, HOLD = ['#f2c230', '#e2422e', '#2f7fd0', '#3faa5a', '#f08ac0', '#f4f2ea', '#8a4fc0', '#f07a28', '#1d1f22', '#36c0b8']; export const needs = roomNeeds(['concrete']);
 /** A wall of flat panels. cols: [x, [z at each height]], all with the same heights. Gives a function for a point on it, and its normal, by panel. */
 function facets(b, xs, ys, z, tint) { const P3 = (i, j) => new V3(xs[i], ys[j], z(i, j)), pos = [], tri = []; for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < ys.length - 1; j++) { const [p, q, r, s] = [P3(i, j), P3(i + 1, j), P3(i + 1, j + 1), P3(i, j + 1)], T = (i + j) % 2 ? [[p, q, r], [p, r, s]] : [[p, q, s], [q, r, s]]; T.forEach((t, k) => { tri.push(t); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(t.flatMap((v) => v.toArray()), 3)); g.computeVertexNormals(); b.put(g, tint[(i * 3 + j * 5 + k) % tint.length], 0, 0, 0, { tex: 'plaster', k: 0.6 }); }); } return tri; }
 /** Holds bolted on in rows of one colour, each line of holds climbing its own way up. */
@@ -12,7 +12,7 @@ function route(b, tri, n, lo = 0.4, hi = 9) { const by = HOLD.map(() => []), r =
 /** Big wedge-shaped volumes. */
 const volume = (b, x, y, z, s, c, ry = 0) => { const g = new THREE.ConeGeometry(s, s * 0.62, 3, 1).toNonIndexed(); g.computeVertexNormals(); b.put(g.rotateX(PI / 2), c, x, y, z + s * 0.28, { ry, mat: 'gloss', rz: x * 2 }); };
 
-export function build(b, v) {
+export function build(b, v) { b.real = scanned('boards', 'plaster');
   const r = b.rnd, comp = v.event, H = 9.2; b.floor('concrete', 34, 22, 0, 0, { tint: '#d9d5cb' }); P.room(b, 34, 22, H, { wall: 'brick', tint: '#e6c4ae', ceil: '#cfc6b6', ceilTex: 'ribs', trim: '#4a3a2e', door: '#2f3d46', doors: [['s', -11, 2.4]] });
   for (let x = -12; x <= 12; x += 6) { b.box(0.34, 0.5, 22, '#a87a4c', x, 8.1, 0, { noShadow: true }); for (const z of [2.2]) if (x < 8) { b.box(0.32, 8.1, 0.32, '#a87a4c', x, 0, z, { solid: true }); b.round(0.5, 1.6, 0.5, 0.05, '#2f3d46', x, 0, z, { mat: 'cloth' }); b.box(0.5, 0.35, 0.5, '#33383b', x, 7.75, z, { mat: 'metal' }); } for (const z of [-5, 4.4]) { b.bar([x + 3, 8.4, z], [x + 3, 6.6, z], 0.008, '#17191b'); b.cyl(0.32, 0.28, '#26292b', x + 3, 6.35, z, { top: 0.12, mat: 'metal', n: 18 }); b.glow(0.36, 0.04, 0.36, '#fff4de', x + 3, 6.34, z, 2.2); } } b.put(new THREE.CylinderGeometry(0.4, 0.4, 34, 20, 1, true).rotateZ(PI / 2), '#c9cdcf', 0, 7.2, 7.6, { mat: 'metal', noShadow: true });
   for (let i = 0; i < 5; i++) b.at(-6 + i * 4.6, 11, PI, () => P.window(b, 3, 3, 3.6, { view: 'city', frame: '#33403f' }));

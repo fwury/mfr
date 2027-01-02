@@ -1,8 +1,8 @@
 // A community centre: the gym (x -14 to 14, z -8.5 to 8.5), with the lobby to the east and the weight room off it.
 import * as THREE from 'three';
-import { parts as P, choose, CANVAS } from '../kit.js';
+import { parts as P, choose, CANVAS, roomNeeds, scanned } from '../kit.js';
 
-const PI = Math.PI; export const needs = ['boards', 'plaster', 'concrete'];
+const PI = Math.PI; export const needs = roomNeeds(['concrete']);
 /** A lacquered court with its lines drawn on: x is its length. */
 const court = (c, W, H) => { const X = (m) => ((m + 14) / 28) * W, Z = (m) => ((m + 8.5) / 17) * H, k = W / 28; const r = (() => { let q = 7; return () => ((q = (q * 16807) % 2147483647) - 1) / 2147483646; })(); for (let z = 0; z < H; z += k * 0.23) for (let x = -r() * k * 2; x < W; ) { const l = k * (1.2 + r() * 1.6), v = r() * 0.09; c.fillStyle = `rgb(${Math.round(222 - v * 260)},${Math.round(178 - v * 260)},${Math.round(122 - v * 240)})`; c.fillRect(x, z, l - 0.6, k * 0.23 - 0.5); x += l; }
   const blue = '#23527f', line = (col, w) => { c.strokeStyle = col; c.lineWidth = w * k; }; c.fillStyle = blue; c.globalAlpha = 0.86; for (const s of [-1, 1]) c.fillRect(Math.min(X(s * 13), X(s * 7.2)), Z(-2.45), 5.8 * k, 4.9 * k); c.beginPath(); c.arc(X(0), Z(0), 1.8 * k, 0, 7); c.fill(); c.fillRect(0, 0, W, Z(-7.5)); c.fillRect(0, Z(7.5), W, H); c.fillRect(0, 0, X(-13), H); c.fillRect(X(13), 0, W, H); c.globalAlpha = 1;
@@ -13,7 +13,7 @@ function hoop(b) { const m = '#c9ccce'; for (const x of [-0.9, 0.9]) { b.bar([x,
 const ball = (b, x, z, y = 0) => { b.ball(0.12, '#c8662b', x, y + 0.12, z, { n: 16 }); for (const r of [0, PI / 2]) b.put(new THREE.TorusGeometry(0.1205, 0.003, 4, 24), '#2a1a12', x, y + 0.12, z, { ry: r + x }); };
 const plate = (b, x, y, z, r, c) => { b.put(new THREE.CylinderGeometry(r, r, 0.045, 22).rotateZ(PI / 2), c, x, y, z, { mat: 'gloss' }); b.put(new THREE.CylinderGeometry(r * 0.3, r * 0.3, 0.05, 14).rotateZ(PI / 2), '#b9bdbf', x, y, z, { mat: 'metal' }); };
 
-export function build(b, v) {
+export function build(b, v) { b.real = scanned('boards', 'plaster');
   const clinic = v.event && /donor/.test(v.occasion), pickle = v.event && /pickle/.test(v.occasion), hoops = v.event && !clinic && !pickle;
   b.picture('court', 28, 17, court, 0, 0, 0, { flat: true, px: 36, rough: 0.28 }); P.room(b, 28, 17, 7.4, { wall: 'block', tint: '#f1efe6', dado: [2.1, '#e0a63a'], trim: '#23384a', door: '#23527f', ceil: '#dfe2e2', ceilTex: 'ribs', doors: [['e', 5.6, 2, 1], ['n', -11, 1.8]] });
   for (let x = -11.2; x < 12; x += 5.6) { for (const y of [6.3, 7.1]) b.box(0.12, 0.1, 17, '#e9ece8', x, y, 0, { noShadow: true }); for (let i = 0; i < 14; i++) b.bar([x, 6.35, -8.4 + i * 1.2], [x, 7.1, -7.8 + i * 1.2], 0.025, '#e9ece8', { n: 5, mat: 'matte' }); for (const z of [-4.6, 0, 4.6]) { b.glow(1.3, 0.05, 0.42, '#ffffff', x + 2.8, 6.72, z, 1.9); b.box(1.4, 0.07, 0.5, '#c9ccce', x + 2.8, 6.76, z); } } b.put(new THREE.CylinderGeometry(0.32, 0.32, 28, 18, 1, true).rotateZ(PI / 2), '#cfd3d5', 0, 6.55, -7.2, { mat: 'metal', noShadow: true });

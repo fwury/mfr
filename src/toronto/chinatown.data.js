@@ -1,4 +1,4 @@
-// Chinatown: a wide avenue with streetcar tracks down the middle, and a side street behind a painted gate where the night market is held. The shops are made up.
+// Chinatown: a wide avenue with streetcar tracks down the middle, and a side street behind a painted gate where the night market is held. The shops: see stores.js.
 const s = (d, tags, act, seat) => ({ d, tags: tags.split(' '), act, seat });
 export const place = {
   name: 'Chinatown', event: ['a summer night market', 'a lantern festival'], daily: ['an ordinary evening in Chinatown'], where: 'in Chinatown, on Spadina Avenue, by the big painted gate', aed: 'there is one in the pharmacy, two doors from the gate', aedSay: 'The pharmacy has one. I’ll run.',
