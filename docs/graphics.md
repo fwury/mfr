@@ -31,7 +31,7 @@ Patients never wear hats, scarves, gloves, head coverings or tall boots, and the
 After changing any mesh in `assets/people/`, run `node tools/light-bodies.mjs`, and `python3 tools/people-credits.py` for the CC BY list.
 
 ## Hair and head coverings
-- **Under a hat**, `makePerson` gives ponytails or short cuts: long loose hair looks torn. Hats are drawn a touch nearer than the hair (`HAT_LAYER`). A headscarf is tucked into a coat.
+- **Under a hat**, `makePerson` gives ponytails or short cuts: long loose hair looks torn. Hats are drawn a touch nearer than the hair (`uOver.x`). A headscarf is tucked into a coat.
 - **Glasses** stay out of the depth picture, or the contact shading turns the skin inside the frame brown.
 - **The mouth** has its own dark red lining (in the skin shader, before pallor and blueness, so both still change it).
 - **Short hair and beards are grown, not modelled** (`src/cuts.js`): the scalp is drawn again in 16 thin layers (5 a few steps away, 3 far off; fewer on Low), each holding the next slice of every strand. A new cut is one line of numbers: length on top and at the sides, how high the fade goes, which way it's combed, and how tight the curl is. No download. Keep the hairline in `thick()` the same as the painted scalp in the skin shader.
@@ -182,6 +182,7 @@ The modelled face scowls. `shape()` lets the brows and lids go for everyone, so 
 - **Folds in the shape** (`bulge()`): sleeves, trouser legs and waists really stand out in folds, always outwards, worked out once when someone is made. So bandages, splints and hands lie on top of them, and it costs nothing while playing. Finer folds are drawn on top (`SOFT_FOLDS`).
 - **Small pieces stay whole:** buttons, flaps and tabs (`groups` in `draped()`) are moved as one piece, or folds tear them apart. No test catches this: look at all four coats up close after changing the folds.
 - **Bent joints** (`CREASE`, and the same rings in `DRAPE`): cloth and bandages gather inside an elbow and behind a knee as it bends, and lie smooth over the point of it. Not on Low. A wrap over a splint is one smooth tube (`roundOff()`).
+- **One shader for all cloth:** whatever differs between garments (how near it is drawn, collar cut away, creases) is a uniform (`uOver`, `uNeck`, `uCrease`), never a define. Eight mixed people need 18 programs on Low and 28 on High, down from 33 and 45; a define per garment brings that back and slows loading.
 - **Hands** (`under()`): tendons and faint veins on the back, stronger when lean or older, none on young children. Never put raised lines on the neck: there they mean swollen veins.
 - **Lines that aren't wounds:** `tilt()` leaves out relief where a triangle is folded away from its smoothed direction; without that every hand had a line like a cut between two knuckles. `softFace()` smooths a crease beside the eye that the contact shading turned into a bar like a bruise. Look at hands and cheeks under cloud after any change to relief or shading.
 - **Nobody is quite still:** heads drift, fingers of a resting hand stir, and bystanders nod or breathe deeper now and then. A patient does this only while awake (`patient.mind`), and stops while hands are on them or about to be (the glow), or when `mind.examined` is true.
