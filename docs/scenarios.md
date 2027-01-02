@@ -90,7 +90,6 @@ Heart attack, angina, cardiac arrest, electrocution, stroke, TIA, asthma, COPD, 
 | Injected poison | Needle mark, scene | Both |
 | Alcohol poisoning | Slow breathing, vomit, can't be woken | Both |
 | Stimulants, cannabis edibles | Fast pulse or anxious and drowsy | Both |
-| Poison ivy | A blistered streak | Both |
 
 ### Batch 6: cardiac arrest and choking, all the variations
 - ~~Agonal breathing~~ in the game, at the start, in roughly 4 witnessed arrests in 10 (marking and tutorial in the current work)
@@ -106,7 +105,7 @@ Heart attack, angina, cardiac arrest, electrocution, stroke, TIA, asthma, COPD, 
 
 - CPR and AED for a child and an infant, with the right ratio for one or two rescuers
 - Choking child; choking infant
-- Fever, febrile seizure, absence seizure, croup
+- Fever, febrile seizure, absence seizure
 - Swallowed button battery or medicine
 - Broken bones and burns in a child
 - ~~Possible abuse, and the duty to report~~ in the game as one rare case, by your ruling (`src/worry.js`): a broken forearm and a parent whose story keeps changing. Nobody is shown or named as having hurt them. You treat the arm, accuse no one, tell the paramedics privately and call Children’s Aid yourself. It follows the child in need of protection standard in Ontario’s Basic Life Support standards

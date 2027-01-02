@@ -47,8 +47,9 @@ Target length: 5–10 minutes of play.
   - *Bandages and AED pads:* pictures of each way to use them
   - *AED:* the front of the machine, with its screen and buttons
   - *Phone:* only when picking from lists. Out loud, a small card shows the call instead
-- **Menu (Esc):** the same pages as the main menu: your next call, kinds of call, places, your case log, your results, settings and keys. It opens from anywhere, including the handover and the debrief, and always has a way back to the main menu. Time stands still while it's open.
-- **Case log** (`src/caselog.js`): every call you pass goes in the log under its injury or illness. Three different calls of a kind master it. Calls named for what happened, like a crash or a fall, go under the injuries themselves. A second or third injury only counts if you found it and dealt with it. Playing the same call again counts once. Mass casualty calls aren't in it.
+- **Menu (Esc):** the same pages as the main menu: your next call, Learn, your results, settings and keys. It opens from anywhere, including the handover and the debrief, and always has a way back to the main menu. Time stands still while it's open.
+- **Your next call:** everything that shapes the next call is on one page. Kinds of call and Place are long lists, so they stay folded up, show what's chosen, and open in place, one at a time. Choosing a place folds the list again. A reset button appears once either is narrowed down.
+- **Learn** (`src/caselog.js`, `src/learn.js`): lessons by topic, and the log of what you've passed. Every call you pass is logged under its injury or illness. Three different calls of a kind master it. Calls named for what happened, like a crash or a fall, go under the injuries themselves. A second or third injury only counts if you found it and dealt with it. Playing the same call again counts once. Mass casualty calls aren't in it.
 - **Kinds of call:** turn any kind on or off, one by one or by group, plus children, people who are trapped, carrying people out, and refusals. A change applies from the next call.
 - No health bar, objective list, or highlighted "next" item
 

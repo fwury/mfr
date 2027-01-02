@@ -16,7 +16,7 @@ const U = {
 {
   const C = THREE.ShaderChunk, was = C.envmap_physical_pars_fragment, cut = (s, from, to) => { const i = s.indexOf(from), j = s.indexOf(to, i); if (i < 0 || j < 0) throw new Error('Three.js changed its surround light: look at light.js again'); return [i, j]; };
   let s = was; { const [i, j] = cut(s, 'vec4 envMapColor = textureLod( envMap, envMapRotation * worldNormal', 'return PI * envMapColor.rgb'); s = `${s.slice(0, i)}\n#ifdef STANDARD\nif ( uLitOn > 0.5 ) return litFill( worldNormal ) * envMapIntensity;\n#endif\n${s.slice(i, j)}${s.slice(j)}`; }
-  { const [i, j] = cut(s, 'vec4 envMapColor = textureLod( envMap, envMapRotation * reflectVec', 'return envMapColor.rgb'); s = `${s.slice(0, i)}\n#ifdef STANDARD\nif ( uLitOn > 1.5 && roughness > 0.6 && gLitHas ) return gLitE * envMapIntensity; // rough things on Low: what they reflect is as good as the light that falls on them\n#endif\n${s.slice(i, j)}\n#ifdef STANDARD\nif ( uLitOn > 0.5 ) return litShine( envMapColor.rgb, reflectVec, roughness ) * envMapIntensity;\n#endif\n${s.slice(j)}`; }
+  { const [i, j] = cut(s, 'vec4 envMapColor = textureLod( envMap, envMapRotation * reflectVec', 'return envMapColor.rgb'); s = `${s.slice(0, i)}\n#ifdef STANDARD\nif ( uLitOn > 0.5 && roughness > ( uLitOn > 1.5 ? 0.6 : 0.78 ) && gLitHas ) return gLitE * envMapIntensity; // rough things: what they reflect is as good as the light that falls on them\n#endif\n${s.slice(i, j)}\n#ifdef STANDARD\nif ( uLitOn > 0.5 ) return litShine( envMapColor.rgb, reflectVec, roughness ) * envMapIntensity;\n#endif\n${s.slice(j)}`; }
   C.envmap_physical_pars_fragment = `
 #if defined( USE_ENVMAP ) && defined( ENVMAP_TYPE_PMREM ) && defined( STANDARD )
 uniform float uLitOn, uLitLampK; uniform vec3 uLitSH[9]; uniform highp sampler3D uLitVis, uLitLamp, uLitLampC; uniform vec4 uLitA, uLitB; uniform vec2 uLitShift; uniform sampler2D uLitBounce; uniform vec3 uLitG, uLitTone;
@@ -31,7 +31,7 @@ vec3 litFill( vec3 n ) {
   e += 1.092548 * ( uLitSH[4] * n.x * n.y + uLitSH[5] * n.y * n.z + uLitSH[7] * n.x * n.z ) + uLitSH[6] * 0.315392 * ( 3.0 * n.z * n.z - 1.0 ) + uLitSH[8] * 0.546274 * ( n.x * n.x - n.y * n.y );
   e = max( e, vec3( 0.0 ) ) * open / max( full, 0.06 ) + litBounce( p + n * 0.9 ) * ( 1.0 - open ) * mix( 1.0, 0.55, full );
   if ( uLitLampK > 0.0 ) { vec4 l = texture( uLitLamp, q ); e += uLitLampK * texture( uLitLampC, q ).rgb * max( 0.0, l.x + dot( l.yzw, n ) ); }
-  return e; }
+  gLitE = e * 0.3; return e; }
 uniform sampler2D uMirC; uniform highp sampler2D uMirZ; uniform mat4 uMirM; uniform int uMirN;
 // What lies along a reflected ray, found in the last frame. a: how sure it is.
 vec4 mirror( vec3 p, vec3 r, float rough ) { float reach = 14.0, last = 0.0, t = 0.0, n = float( uMirN ), j = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ); p += r * 0.02;
@@ -41,7 +41,7 @@ vec4 mirror( vec3 p, vec3 r, float rough ) { float reach = 14.0, last = 0.0, t =
       vec2 e = smoothstep( vec2( 0.0 ), vec2( 0.12 ), min( uv, 1.0 - uv ) ); return vec4( textureLod( uMirC, uv, clamp( log2( 1.0 + rough * rough * b * 260.0 / c.w ), 0.0, 5.0 ) ).rgb, e.x * e.y * ( 1.0 - smoothstep( 0.6, 1.0, b / reach ) ) ); }
     last = t; }
   return vec4( 0.0 ); }
-vec3 litShine( vec3 env, vec3 r, float rough ) { if ( uLitOn > 1.5 && gLitHas ) return mix( uLitG * 0.22, env, r.y < -0.2 ? 1.0 : smoothstep( 0.02, 0.34, gLitV.x ) ); vec3 p = litP(); vec4 v = texture( uLitVis, litCell( p + r * 0.5 ) ); float open = smoothstep( 0.02, 0.34, v.x + 0.5 * dot( v.yzw, r ) * step( 0.0, r.y ) ); open = mix( 1.0, open, smoothstep( -0.5, 0.1, r.y ) ); env = mix( litBounce( p ) * 0.22, env, open ); if ( uMirN > 0 && rough < 0.42 && vViewPosition.z < 30.0 ) { vec4 m = mirror( p - vec3( uLitShift.x, 0.0, uLitShift.y ), r, rough ); env = mix( env, m.rgb, m.a * smoothstep( 0.42, 0.26, rough ) ); } return env; }
+vec3 litShine( vec3 env, vec3 r, float rough ) { if ( uLitOn > 1.5 && gLitHas ) return mix( uLitG * 0.22, env, r.y < -0.2 ? 1.0 : smoothstep( 0.02, 0.34, gLitV.x ) ); vec3 p = litP(); vec4 v = texture( uLitVis, litCell( p + r * 0.5 ) ); float open = smoothstep( 0.02, 0.34, v.x + 0.5 * dot( v.yzw, r ) * step( 0.0, r.y ) ); open = mix( 1.0, open, smoothstep( -0.5, 0.1, r.y ) ); env = mix( litBounce( p ) * 0.22, env, open ); float side = 1.0 - sqrt( max( 0.0, 0.5 - 0.5 * dot( r, normalize( transpose( mat3( viewMatrix ) ) * - vViewPosition ) ) ) ); /* seen straight on, next to nothing is mirrored: not worth looking for */ if ( uMirN > 0 && rough < 0.42 && side > 0.3 && vViewPosition.z < 30.0 ) { vec4 m = mirror( p - vec3( uLitShift.x, 0.0, uLitShift.y ), r, rough ); env = mix( env, m.rgb, m.a * smoothstep( 0.42, 0.26, rough ) * smoothstep( 0.3, 0.42, side ) ); } return env; }
 #endif
 ${s}`;
   // Every material hands the shared values to its shader, whatever else it changes there.

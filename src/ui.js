@@ -16,7 +16,7 @@ export const ui = {
   /** Open something with buttons in it. make(b) returns the HTML; b({label, run, ...}) registers a button and gives it the next key: the number row, then letters that nothing else uses. */
   open(el, { title, sub, make, close, back, bare, cls = '' }) {
     const keyed = []; let k = 0;
-    const b = (r) => { const key = r.nokey ? null : KEYS[k++]; keyed.push({ ...r, key }); return `<button class="${r.cls ?? 'row'} ${r.off ? 'off' : ''} ${r.on ? 'on' : ''}" data-i="${keyed.length - 1}" ${r.id ? `id="${r.id}"` : ''} ${r.dis ? 'disabled' : ''} ${/\b(ritem|opt|level|place|cond|sw)\b/.test(r.cls ?? '') && 'on' in r ? `aria-pressed="${!!r.on}"` : ''} ${r.tip ? `title="${esc(r.tip)}"` : ''}>${r.html ?? `${key ? kbd(key) : ''}${r.icon ? icon(r.icon) : ''}<span>${esc(r.label)}</span>${r.note ? `<em>${esc(r.note)}</em>` : ''}`}${r.html && key ? kbd(key) : ''}</button>`; };
+    const b = (r) => { const key = r.nokey ? null : KEYS[k++]; keyed.push({ ...r, key }); return `<button class="${r.cls ?? 'row'} ${r.off ? 'off' : ''} ${r.on ? 'on' : ''}" data-i="${keyed.length - 1}" ${r.id ? `id="${r.id}"` : ''} ${r.dis ? 'disabled' : ''} ${/\b(ritem|opt|level|place|cond|sw)\b/.test(r.cls ?? '') && 'on' in r ? `aria-pressed="${!!r.on}"` : ''} ${'open' in r ? `aria-expanded="${!!r.open}"` : ''} ${r.tip ? `title="${esc(r.tip)}"` : ''}>${r.html ?? `${key ? kbd(key) : ''}${r.icon ? icon(r.icon) : ''}<span>${esc(r.label)}</span>${r.note ? `<em>${esc(r.note)}</em>` : ''}`}${r.html && key ? kbd(key) : ''}</button>`; };
     const body = make(b), was = ui.active;
     el.innerHTML = (bare ? '' : `<header><h2>${esc(title)}</h2>${sub ? `<small>${esc(sub)}</small>` : ''}<button class="x" data-a="${back ? 'back' : 'close'}">${back ? 'Back' : 'Close'} ${kbd('Esc')}</button></header>`) + body;
     el.className = `panel ${cls}`; el.hidden = false;
@@ -34,6 +34,7 @@ export const ui = {
     if (k === 'Backspace' && p.back) { p.back(); return true; }
     if (k === 'Tab' && p.tab) { p.tab(); return true; }
     if (k === 'Enter' && (p.keyed[p.sel] || p.enter)) { (p.keyed[p.sel]?.run ?? p.enter)(); return true; }
+    if (p.arrows?.(k)) return true;
     if (k.startsWith('Arrow') && p.keyed.length) {
       const all = [...p.el.querySelectorAll('[data-i]')], c = (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, from = all.find((e) => +e.dataset.i === p.sel);
       if (!from) p.sel = 0; else { const [x, y] = c(from), v = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[k]; let best = Infinity; for (const e of all) { const [u, w] = c(e), dx = u - x, dy = w - y, along = dx * v[0] + dy * v[1], off = Math.abs(dx * v[1]) + Math.abs(dy * v[0]); if (along > 4 && along + off * 2.2 < best) { best = along + off * 2.2; p.sel = +e.dataset.i; } } }

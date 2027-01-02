@@ -190,7 +190,7 @@ export const TRAUMA = {
   },
   scalp: {
     c: ['Scalp torn loose', 'machine alley fall road boards', [[3, 'A', 'floorHold sit floorSit'], [1, 'V', 'curled supine']], { w: 2, hr: [94, 112], wound: [['head'], 105, 165], symptom: 'There’s blood in my eyes. I can’t see.', pain: 'The top of my head.', score: 'Seven.', story: { machine: 'My hair got caught in it.', '': 'My head scraped right along the edge.' }, hit: 'Yes. It caught my head.', saw: 'Their scalp’s hanging loose. There’s so much blood.' }],
-    d: ['A flap of scalp torn loose. Scalps bleed a lot. The flap is laid back in place and pressed gently.', 'machine', true, 'cspine bleed dressing', { spine: true }],
+    d: ['A flap of scalp torn loose. Scalps bleed a lot. A thick dressing is bandaged firmly over it, with no pushing or probing in case the skull is broken.', 'machine', true, 'cspine bleed dressing', { spine: true }],
     see: (v, h) => v.marks.unshift({ kind: 'flap', at: h.wound.pt.rest, r: h.size('flap'), k: 1 }),
   },
   skinFlap: {

@@ -2,7 +2,7 @@
 // b.posts gets { m, yaw, slots, stand, start } for each: m and yaw place this frame in the place. slots: { bag, oxygen, aed, board, ked, chair }, each { x, y, z, yaw, tilt?, roll? } in this frame, turned in the order YXZ.
 import * as THREE from 'three';
 
-const PI = Math.PI, GREEN = '#17633a', WHITE = '#eceae2', STEEL = '#c3c9cc', V = (x, y, z) => new THREE.Vector3(x, y, z);
+const PI = Math.PI, GREEN = '#17633a', WHITE = '#d6d5cf', STEEL = '#c3c9cc', V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 /* ---------- drawings ---------- */
 const cross = (c, x, y, s, fill = '#fff') => { c.fillStyle = fill; const t = s * 0.3; c.fillRect(x - t / 2, y - s / 2, t, s); c.fillRect(x - s / 2, y - t / 2, s, t); };
@@ -100,7 +100,7 @@ export function firstAidTent(b) {
   const truss = (A, B) => { const n = 4, p = (t, y) => [A[0] + (B[0] - A[0]) * t, y, A[1] + (B[1] - A[1]) * t]; for (let i = 0; i < n; i++) { b.bar(p(i / n, h - 0.02), p((i + 1) / n, h - 0.24), 0.008, STEEL); b.bar(p(i / n, h - 0.24), p((i + 1) / n, h - 0.02), 0.008, STEEL); } }; const X = w / 2, Z = d / 2; truss([-X, -Z], [X, -Z]); truss([-X, Z], [X, Z]); truss([-X, -Z], [-X, Z]); truss([X, -Z], [X, Z]);
   b.bar([0, h - 0.1, 0], [0, h + 0.78, 0], 0.016, STEEL); for (const x of [-1, 1]) for (const z of [-1, 1]) b.bar([0, h + 0.05, 0], [x * X, h - 0.06, z * Z], 0.009, STEEL);
   b.at(0, -Z, 0, () => { wall(b, w, h, WHITE, { k: 1 }); b.solid(w, 0.06); }); for (const x of [-1, 1]) b.at(x * X, 0, PI / 2, () => { wall(b, d, h, WHITE, { k: 3 + x, seams: [0.5] }); b.solid(d, 0.06); });
-  for (const x of [-1, 1]) b.at(x * (X - 0.03), Z - 0.01, x > 0 ? PI : 0, () => tied(b, h, '#dfddd4', x));
+  for (const x of [-1, 1]) b.at(x * (X - 0.03), Z - 0.01, x > 0 ? PI : 0, () => tied(b, h, '#cfcdc4', x));
   b.round(w - 0.1, 0.3, d - 0.06, 0.01, '#5d6a63', 0, -0.262, 0, { n: 1, noShadow: true }); b.round(1.2, 0.009, 0.7, 0.004, '#2b3230', -0.35, 0.038, 1.05, { n: 1, noShadow: true }); // laid flooring, deep enough for ground that isn't quite level, and a mat by the door
   { const p = new THREE.Vector3(0, h, 0).applyMatrix4(b.m); (b.covers ??= []).push({ x: p.x, z: p.z, hw: w / 2 + 0.05, hd: d / 2 + 0.05, yaw: b.yaw, y: p.y }); } // rain stays out
   b.picture('post:banner', 2.9, 0.24, banner, 0, h - 0.11, Z + 0.088, { px: 340 }); for (const x of [-1, 1]) b.picture('post:badge', 0.62, 0.62, badge, x * (X + 0.045), 1.3, 0.35, { ry: x * PI / 2, px: 420 }); b.picture('post:badge', 0.62, 0.62, badge, 0, 1.3, -Z - 0.045, { ry: PI, px: 420 }); b.picture('post:notice', 0.42, 0.56, notice, -0.98, 1.52, -Z + 0.05, { px: 900 });

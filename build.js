@@ -6,12 +6,15 @@ import { build } from 'esbuild';
 import { readFile, writeFile, mkdir, cp, readdir } from 'node:fs/promises';
 import { gunzipSync } from 'node:zlib';
 import { createServer } from 'node:http';
+import { existsSync } from 'node:fs';
 import { join, normalize, extname } from 'node:path';
 import { voices } from './tools/voices.mjs';
 
 const ROOT = import.meta.dirname, at = (f) => join(ROOT, f), OUT = process.env.OUT ?? at('dist'), ENTRY = /^(places|items)$/.test(process.env.VIEW) ? `src/viewer-${process.env.VIEW}.js` : process.env.VIEW ? 'src/viewer.js' : 'src/game.js';
+/** The lessons' pictures, from St. John Ambulance (see assets/lessons/CREDITS.md), made by tools/guide-pictures.mjs. Without them the lessons are text only. */
+const GUIDE = existsSync(at('assets/guide'));
 async function make() {
-  const js = await build({ entryPoints: [at(ENTRY)], bundle: true, minify: !process.env.VIEW && !process.env.RAW, format: 'iife', target: 'es2022', write: false });
+  const js = await build({ entryPoints: [at(ENTRY)], bundle: true, minify: !process.env.VIEW && !process.env.RAW, format: 'iife', target: 'es2022', write: false, define: { __GUIDE__: String(GUIDE) } });
   const [html, ...css] = await Promise.all(['src/index.html', 'src/style.css', 'src/touch.css'].map((f) => readFile(at(f), 'utf8')));
   const code = js.outputFiles[0].text.replaceAll('</script', '<\\/script');
   const page = process.env.VIEW ? `<!doctype html><style>body{margin:0}canvas{display:block;width:100vw;height:100vh}</style><canvas></canvas><script>${code}</script>` : html.replace('/*CSS*/', () => css.join('\n')).replace('/*JS*/', () => code);
