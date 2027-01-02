@@ -3,7 +3,7 @@
 //   node tools/opening/render.mjs film /tmp/play /tmp/frames 0-25 lake,queen       about 6 s a frame without a graphics card. Frames that are there already are kept
 //   node tools/opening/render.mjs film /tmp/play /tmp/frames 25-43 site,food,crash,queen
 //   node tools/opening/render.mjs video /tmp/frames assets/opening/film.mp4
-// Q=quality  FPS=30  SCALE=1.25 (drawn larger, then shrunk, for clean edges)  CALM=1 for the version with less movement  TEST=1 also makes a .webm, since Playwright's Chromium can't play an .mp4
+// Q=quality  FPS=30  SCALE=1.25 (drawn larger, then shrunk, for clean edges)  CALM=1 for the version with less movement  RATE=3500k (about 19 MB)  TEST=1 also makes a .webm, since Playwright's Chromium can't play an .mp4
 import { execFileSync } from 'node:child_process'; import { createRequire } from 'node:module'; import { mkdir, writeFile, readdir } from 'node:fs/promises'; import { existsSync } from 'node:fs'; import { join } from 'node:path';
 import { build } from 'esbuild'; import { serve } from './serve.mjs';
 const [, , what, ...args] = process.argv, { Q = 'ultra', FPS = '30', SCALE = '1.25', CALM, TEST } = process.env, fps = +FPS, W = 1920, H = 1080, PIC = 872; // the picture between the bars, 2.2 to 1
@@ -24,5 +24,5 @@ if (what === 'film') {
 } else {
   const [dir, out] = args, all = (await readdir(dir)).filter((f) => f.endsWith('.png')).sort(); all.forEach((f, i) => { if (+f.slice(0, 5) !== i) throw new Error(`Frame ${i} is missing`); });
   const ff = (o) => execFileSync('ffmpeg', ['-v', 'error', '-y', '-framerate', FPS, '-i', join(dir, '%05d.png'), '-vf', `scale=${W}:${PIC}:flags=lanczos,format=yuv420p`, '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-an', '-map_metadata', '-1', ...o], { stdio: 'inherit' });
-  ff(['-c:v', 'libx264', '-preset', 'veryslow', '-profile:v', 'high', '-crf', process.env.CRF ?? '21', '-maxrate', '6M', '-bufsize', '12M', '-g', FPS * 2, '-movflags', '+faststart', out]); if (TEST) ff(['-c:v', 'libvpx-vp9', '-crf', '40', '-b:v', '0', '-row-mt', '1', '-cpu-used', '5', out.replace(/\.mp4$/, '.webm')]);
+  const rate = process.env.RATE ?? '3500k', log = join(dir, 'pass'), x264 = ['-c:v', 'libx264', '-preset', 'veryslow', '-profile:v', 'high', '-b:v', rate, '-maxrate', '8M', '-bufsize', '12M', '-g', FPS * 2, '-passlogfile', log]; ff([...x264, '-pass', '1', '-f', 'null', '-']); ff([...x264, '-pass', '2', '-movflags', '+faststart', out]); // twice, so the busy moments get what the still ones don't need if (TEST) ff(['-c:v', 'libvpx-vp9', '-crf', '40', '-b:v', '0', '-row-mt', '1', '-cpu-used', '5', out.replace(/\.mp4$/, '.webm')]);
 }
