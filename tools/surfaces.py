@@ -1,9 +1,9 @@
 """Makes assets/surfaces/*.bin from CC0 scans by Poly Haven (polyhaven.com): colour, normal and AO/roughness/metal for each surface, at 1K for everyone and at 2K for High.
-Run: python3 tools/surfaces.py [street hall nature bark earth camp rooms]. Downloads are kept in .cache/scans. Needs Pillow and numpy."""
-import io, json, os, sys, urllib.error, urllib.request
+Run: python3 tools/surfaces.py [street hall nature bark earth open camp small rooms]. Downloads are kept in .cache/scans. Needs Pillow and numpy."""
+import io, json, os, re, sys, urllib.error, urllib.request
 import numpy as np
 from PIL import Image, ImageFilter
-sys.path.insert(0, os.path.dirname(__file__)); from pack import pack
+sys.path.insert(0, os.path.dirname(__file__)); from pack import pack, unpack
 ROOT = os.path.join(os.path.dirname(__file__), '..'); CACHE = os.path.join(ROOT, '.cache', 'scans'); OUT = os.path.join(ROOT, 'assets', 'surfaces')
 
 def get(url, name):
@@ -75,7 +75,8 @@ SETS = {
     'hall': {'blocks': ('sandstone_blocks_08', 3.6, [bare, flat(.8, 120), hue('#cdbd9f', .8), ashlar(6, 3)], 1), 'limestone': ('sandstone_blocks_08', 1.0, [bare, flat(.8, 120), hue('#d0c2a6', .8)], 0), 'floor': ('marble', 3.6, [], 0), 'boards': ('wood_floor', 2.0, [flat(.5), hue('#b98d5c', .5)], 1), 'plaster': ('painted_plaster_wall', 2.5, [flat(.8), grey], 0), 'veneer': ('oak_veneer_01', 1.4, [flat(.5), grey], 0), 'scuffs': ('dirty_concrete', 3.0, [grey], 0)},
     'nature': {'lawn': ('leafy_grass', 2.0, [flat(.6), hue('#627637', .85)], 1), 'path': ('gravel_concrete', 2.1, [flat(.5), hue('#a09d96', .85)], 1)},
     'bark': {'cherry': ('sakura_bark', 1.6, [flat(.4)], 0), 'willow': ('bark_willow_02', 2.2, [flat(.3)], 0)},
-    'earth': {'leaves': ('forest_leaves_02', 2.5, [flat(.5)], 1), 'snow': ('snow_02', 2.5, [pale, flat(.6), hue('#e6ebf0', .8)], 1), 'sand': ('playground_sand', 2.0, [flat(.6), hue('#c9b48c', .8)], 1), 'timber': ('wood_planks_grey', 2.0, [flat(.6), grey], 0)},
+    'earth': {'leaves': ('forest_leaves_02', 2.5, [flat(.5)], 1), 'timber': ('wood_planks_grey', 2.0, [flat(.6), grey], 0)},
+    'open': {'snow': ('snow_02', 2.5, [pale, flat(.6), hue('#e6ebf0', .8)], 1), 'sand': ('playground_sand', 2.0, [flat(.6), hue('#c9b48c', .8)], 1)},
     'camp': {'canvas': ('rough_linen', 0.5, [flat(.8), grey], 0), 'gravel': ('gravel_floor_02', 2.0, [flat(.5)], 1)},
 }
 def webp(a, q, n):
@@ -92,8 +93,8 @@ def make(s):
         for f in ops: c, n, a = f(c, n, a)
         n = n.copy(); n[..., 2] = 1; col = srgb(c); info[name] = {'size': size, 'from': src, 'mean': [round(float(v), 4) for v in c.mean((0, 1))], 'rough': round(float(a[..., 1].mean()), 3), 'two': big}
         for k, im, q in (('color', col, 82), ('normal', n, 84), ('arm', a, 74)):
-            one[f'{name}.{k}'] = ('image/webp', webp(im, q, 1024))
-            two[f'{name}.{k}'] = ('image/webp', webp(im, q - 9, 2048)) if big else one[f'{name}.{k}'] # whole in itself, so that High fetches only this one
+            one[f'{name}.{k}'] = ('image/webp', webp(im, q - 14 * (s == 'open'), 1024)) # these go in the small pack, which most places fetch
+            two[f'{name}.{k}'] = ('image/webp', webp(im, q - 16, 2048)) if big and k != 'arm' else one[f'{name}.{k}'] # whole in itself, so that High fetches only this one; shine and shade are soft enough at 1K
         print(s, name, info[name])
     print(s, pack(os.path.join(OUT, f'{s}.bin'), one, info) // 1024, 'KB')
     if any(v['two'] for v in info.values()): print('  ', pack(os.path.join(OUT, f'{s}2k.bin'), two, info) // 1024, 'KB at 2K')
@@ -110,5 +111,17 @@ def rooms(W=2048, H=1024, cols=2):
         if (n, yaw) == ('decor_shop', 235): y0, y1, x1, x2 = int(H * .55), int(H * .68), int(W * .04), int(W * .15); c[y0:y1, x1:x2] = np.asarray(Image.fromarray((np.clip(c[y0:y1, x1:x2], 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(14))).astype(np.float32) / 255 # a name on a cushion
         m = float(np.percentile(luma(c), 60)); c = np.clip(c * (.20 / m) ** .7, 0, 1); y, x = i // cols, i % cols; sheet[y * H:y * H + H, x * W:x * W + W] = c; print(n, yaw, round(m, 3))
     im = Image.fromarray((srgb(np.clip(sheet, 0, 1)) * 255 + .5).astype(np.uint8)); b = io.BytesIO(); im.save(b, 'WEBP', quality=74, method=6); print(pack(os.path.join(OUT, 'rooms.bin'), {'rooms.color': ('image/webp', b.getvalue())}, {'rooms': {'cols': cols, 'rows': rows, 'from': [f'{n} {y}' for n, y, _ in ROOMS]}}) // 1024, 'KB of rooms'); im.resize((cols * W // 4, rows * H // 4)).save(os.path.join(CACHE, 'rooms.jpg'))
+def small():
+    """One small pack of what many places use a little of, so that none fetches a large one for it: some surfaces at 1K, and some of the older pictures (those move here out of tools/pack-old.py's pack)."""
+    out, info = {}, {}; made = os.path.join(OUT, 'open.bin')
+    for s, names in (('open' if os.path.exists(made) else 'small', ['snow', 'sand']), ('earth', ['timber']), ('hall', ['limestone'])):
+        f, i = unpack(os.path.join(OUT, f'{s}.bin'))
+        for n in names: info[n] = i[n]; out.update({k: v for k, v in f.items() if k.startswith(n + '.')})
+    old = os.path.join(ROOT, 'assets', 'places', 'pictures.bin'); f, i = unpack(old); mine = [k for k in f if re.match('toronto/(slabs|granite)_|places/(plaster|boards)_', k)]
+    if not mine: f2, _ = unpack(os.path.join(OUT, 'small.bin')); out.update({k: v for k, v in f2.items() if '/' in k})
+    for k in mine: out[k] = f.pop(k)
+    if mine: pack(old, f, i)
+    if os.path.exists(made): os.remove(made) # at 1K these are only in the small pack
+    print(pack(os.path.join(OUT, 'small.bin'), out, info) // 1024, 'KB in the small pack')
 if __name__ == '__main__':
-    for s in sys.argv[1:] or [*SETS, 'rooms']: rooms() if s == 'rooms' else make(s)
+    for s in sys.argv[1:] or [*SETS, 'small', 'rooms']: rooms() if s == 'rooms' else small() if s == 'small' else make(s)

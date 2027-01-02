@@ -8,7 +8,7 @@ import { dice, leaves } from './parts-downtown.js';
 import { ss, mix, levelled, drawn, ribbonShape, joined, board } from './highpark.js';
 
 const PI = Math.PI, V3 = THREE.Vector3, { sin, cos, abs, min, max, hypot, floor, exp } = Math;
-export const needs = wild([], ['snow', 'timber', 'path:1k']);
+export const needs = wild([], ['snow', 'timber:1k', 'path:1k']);
 const kept = new Map(), once = (k, f) => { if (!kept.has(k)) kept.set(k, f()); return kept.get(k); };
 
 /* ---------- the land ---------- */

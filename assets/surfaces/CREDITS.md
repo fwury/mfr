@@ -31,5 +31,5 @@ Cut from panoramas by [Poly Haven](https://polyhaven.com), licence CC0, by `tool
 # Plants (`plants.bin`)
 Leaves are scans by [ambientCG](https://ambientcg.com), licence CC0: LeafSet001, 002, 010, 014, 016, 019, 021, 027, 028 and 030, cut out by `tools/leaves.py` and arranged on twigs by `tools/plants.mjs`. Cherry blossom, forsythia, daffodils, tulips, reeds and grass are modelled in that file for this game. The trees themselves are grown by `src/plants.js`.
 
-# Things (`props.bin`)
+# Things (`props.bin` and `wildprops.bin`)
 Models by [Poly Haven](https://polyhaven.com), licence CC0, simplified by `tools/props.mjs`: wooden_picnic_table, outdoor_table_chair_set_01, round_wooden_table_01, dining_chair_02, planter_box_02, potted_plant_02, exterior_aircon_unit, wicker_basket_01, standing_chalkboard_01, rock_moss_set_01, tree_stump_01, croissant, plastic_monobloc_chair_01, wooden_crate_01, cardboard_box_01, wooden_ladder.

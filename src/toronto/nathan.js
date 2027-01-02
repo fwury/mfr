@@ -6,8 +6,8 @@ import { Dress, needs as fetches, STREET, STREET_SURFACES, street, streetTrees, 
 import { foodTruck } from './parts-street.js';
 
 const PI = Math.PI, V2 = THREE.Vector2, V3 = THREE.Vector3;
-export const needs = fetches([], ['slabs'], [...STREET_SURFACES, 'lawn:1k', 'limestone'], ['willow']);
-export const needsWinter = fetches([], ['slabs'], [...STREET_SURFACES, 'snow:1k', 'limestone'], ['willow']);
+export const needs = fetches([], ['slabs'], [...STREET_SURFACES, 'lawn:1k', 'limestone:1k'], ['willow']);
+export const needsWinter = fetches([], ['slabs'], [...STREET_SURFACES, 'snow:1k', 'limestone:1k'], ['willow']);
 
 /* ---------- City Hall ---------- */
 // The two curved towers, from the footprints, round the middle of the council chamber: outer wall then inner wall, west to east.

@@ -6,7 +6,7 @@ import { Dress, needs as fetches, STREET, STREET_SURFACES, street, streetTrees, 
 import { fresh, fence, booth, bunting, cable, canopy, Sheet, bulbs, treeline } from './village.js';
 
 const PI = Math.PI, V2 = THREE.Vector2, V3 = THREE.Vector3, EDGE = 8, Y = 0.12;
-export const needs = fetches([], [], [...STREET_SURFACES, 'lawn:1k', 'limestone', 'path'], ['willow']);
+export const needs = fetches([], [], [...STREET_SURFACES, 'lawn:1k', 'limestone:1k', 'path:1k'], ['willow']);
 const HOT = ['#e8323c', '#f7a21b', '#ffd92e', '#17a398', '#c2348f', '#2b6fd6'];
 
 /* ---------- mas costumes ---------- */
