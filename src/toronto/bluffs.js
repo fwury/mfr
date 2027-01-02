@@ -4,7 +4,7 @@ import { parts as P, trees, shrubs, water, foam, CANVAS, real } from '../kit.js'
 import { Dress, needs as fetches, STREET, dropFar, litter } from './parts-downtown.js';
 
 const PI = Math.PI, SHORE = -7;
-export const needs = fetches([], [], ['concrete:1k', 'limestone:1k', 'sand', 'path:1k', 'gravel:1k', 'lawn:1k', 'timber'], ['willow'], ['rock1', 'rock2', 'rock3', 'rock4', 'rock5', 'rock6']);
+export const needs = fetches([], [], ['limestone:1k', 'sand:1k', 'path', 'gravel:1k', 'lawn', 'timber:1k'], ['willow'], ['rock1', 'rock2', 'rock3', 'rock4', 'rock5', 'rock6']);
 const fr = (x) => x - Math.floor(x), h1 = (n) => fr(Math.sin(n * 127.1) * 43758.5453), n1 = (x) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return h1(i) * (1 - u) + h1(i + 1) * u; }, h2 = (a, b) => fr(Math.sin(a * 127.1 + b * 311.7) * 43758.5453), n2 = (x, y) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return (h2(i, j) * (1 - u) + h2(i + 1, j) * u) * (1 - v) + (h2(i, j + 1) * (1 - u) + h2(i + 1, j + 1) * u) * v; };
 const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** The land people walk on. */

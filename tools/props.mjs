@@ -1,4 +1,4 @@
-// Scanned and modelled things by Poly Haven (CC0): fetched, simplified to what a browser can draw many of, and packed into assets/surfaces/props.bin for src/props.js.
+// Scanned and modelled things by Poly Haven (CC0): fetched, simplified to what a browser can draw many of, and packed into assets/surfaces/props.bin and wildprops.bin for src/props.js.
 //   npm i --prefix .cache meshoptimizer; node tools/props.mjs        (downloads are kept in .cache/props)
 import { mkdir, readFile, writeFile } from 'node:fs/promises'; import { existsSync } from 'node:fs'; import { execFileSync } from 'node:child_process'; import { join, dirname } from 'node:path';
 const root = new URL('..', import.meta.url).pathname, { MeshoptSimplifier: S } = await import(root + '.cache/node_modules/meshoptimizer/index.js'); await S.ready;

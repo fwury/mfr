@@ -8,7 +8,7 @@ import { bill, foodTruck, shopWindow, parasol } from './parts-street.js';
 import { fresh, fence, bedding, cable, Sheet } from './village.js';
 
 const PI = Math.PI, Y = 0.14, SC = -10.2, R = 4.7, NS = SC - R, NF = -20.4, SS = SC + R, W = -27, E = 27, S1 = 30; // the street's middle and half width, its north curb, the fronts across it, its south curb, the square's west, east and south sides
-export const needs = fetches([], ['slabs'], [...STREET_SURFACES, 'limestone'], ['willow'], ['table', 'chair', 'croissant']);
+export const needs = fetches([], ['slabs'], [...STREET_SURFACES, 'limestone:1k'], ['willow'], ['table', 'chair', 'croissant']);
 
 /* ---------- light that breathes ---------- */
 /** A glowing surface whose brightness rolls slowly across the square. */

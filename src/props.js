@@ -1,15 +1,17 @@
 // Furniture, planters, rocks and other things from scans, each drawn many times in one call.
 //   await loadProps();   placeProps(b, 'chair', [[x, z, turn, y, scale, colour], …], { solid: [0.4, 0.4], soft: 0.3 });
-// Names and sizes: tools/props.mjs, which makes assets/surfaces/props.bin. Foot at the origin, metres.
+// Names and sizes: tools/props.mjs, which makes assets/surfaces/props.bin and wildprops.bin. Foot at the origin, metres.
 import * as THREE from 'three';
 import { openPack } from './textures.js';
 import { detail } from './surfaces.js';
 
-const V3 = THREE.Vector3, UP = new V3(0, 1, 0), made = new Map(); let pack = null, size = 0;
+const V3 = THREE.Vector3, UP = new V3(0, 1, 0), made = new Map(); let packs = null, size = 0;
+/** Kept apart, so that a street doesn't fetch rocks and a wood doesn't fetch tables. */
+const WILD = /^(rock\d|stump|picnic|crate|box|ladder|basket)$/;
 /** Which pictures to fetch: names of things, or everything if left out. */
 export async function loadProps(names) {
-  const q = detail(), max = q === 'low' ? 256 : q === 'medium' ? 512 : 1024; if (max > size) { size = max; made.clear(); } pack ??= await openPack('assets/surfaces/props.bin'); const pics = new Map();
-  await Promise.all((names ?? Object.keys(pack.info)).filter((n) => !made.has(n)).map(async (n) => { const I = pack.json(n); if (!I) throw new Error(`No thing called ${n}`);
+  const q = detail(), max = q === 'low' ? 256 : q === 'medium' ? 512 : 1024; if (max > size) { size = max; made.clear(); } const all = !names, want = [false, true].filter((w) => all || names.some((n) => WILD.test(n) === w)); packs ??= new Map(); await Promise.all(want.map(async (w) => packs.set(w, await openPack(`assets/surfaces/${w ? 'wildprops' : 'props'}.bin`)))); const pics = new Map();
+  await Promise.all((names ?? [...packs.values()].flatMap((p) => Object.keys(p.info))).filter((n) => !made.has(n)).map(async (n) => { const pack = packs.get(WILD.test(n)), I = pack.json(n); if (!I) throw new Error(`No thing called ${n}`);
     const get = (k, kind) => { if (!k) return null; if (!pics.has(k)) pics.set(k, pack.texture(k, { kind, max: kind === 'data' ? max / 2 : max, flip: false, aniso: 4 })); return pics.get(k); }, parts = await Promise.all(I.parts.map(async (p, i) => {
       const [map, normal, arm] = await Promise.all([get(p.pic.color, p.cut ? 'cutout' : 'color'), q === 'low' ? null : get(p.pic.normal, 'normal'), q === 'low' ? null : get(p.pic.arm, 'data')]), raw = (k, A) => { const b = pack.bytes(`${n}.${i}.${k}`); return new A(b.slice().buffer); };
       const P = raw('p', Int16Array), N = raw('n', Int8Array), g = new THREE.BufferGeometry(), pos = new Float32Array(P.length), nor = new Float32Array(N.length); for (let k = 0; k < P.length; k++) { pos[k] = I.lo[k % 3] + ((P[k] + 32767) / 65534) * I.box[k % 3]; nor[k] = N[k] / 127; } g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(raw('u', Float32Array), 2)); g.setIndex(new THREE.BufferAttribute(raw(q === 'low' ? 'l' : 'i', p.big ? Uint32Array : Uint16Array), 1));

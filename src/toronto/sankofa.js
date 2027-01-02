@@ -9,7 +9,7 @@ import { base } from './nuitblanche.js';
 
 const PI = Math.PI, Y = 0.14, H = 0.62, YC = -32, DC = -26.4, R = 6; // sidewalk height, the square's height, the middle of Yonge and of Dundas, half a street
 const X0 = -21, X1 = 31, Z0 = -14, Z1 = 17, WF = -43.4, NF = -37.6, SF = 30.4, EF = 37; // the square's edges, then the building fronts to the west, north, south and east
-export const needs = fetches([], ['slabs'], [...STREET_SURFACES, 'limestone'], ['willow'], ['aircon']);
+export const needs = fetches([], ['slabs'], [...STREET_SURFACES, 'limestone:1k'], ['willow'], ['aircon']);
 
 /** Road, sidewalk, steps, slope or square: how high the floor is. */
 function ground(x, z) {

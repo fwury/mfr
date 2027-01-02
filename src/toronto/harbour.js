@@ -4,7 +4,7 @@ import { parts as P, water, choose, CANVAS, CARS, real } from '../kit.js';
 import { Town, needs as need, line, cnTower, stadium, downtown, maples, repeat, farShore, sails, gulls } from './parts-harbour.js';
 
 const PI = Math.PI, LAKE = -1.35, EDGE = -8;
-export const needs = need([], ['granite'], ['lawn', 'sand:1k', 'timber:1k', 'path:1k', 'asphalt:1k', 'concrete:1k', 'gravel:1k', 'brick:1k']);
+export const needs = need([], ['granite'], ['lawn', 'sand:1k', 'timber:1k', 'path', 'asphalt:1k', 'concrete:1k', 'gravel:1k', 'brick:1k']);
 
 /* The wave deck: a swell of timber steps that climbs towards the lake. Each step is a slab cut along a curve, 17 cm high. */
 const RISE = 0.17, W0 = -47, W1 = -19, swell = (x) => (x <= W0 || x >= W1 ? 0 : 2.4 * Math.sin((PI * (x - W0)) / (W1 - W0)) ** 1.5 * (0.86 + 0.14 * Math.sin(x * 0.55))), foot = (x) => 0.7 + 0.8 * Math.sin(x * 0.32), RUN = 6.4;

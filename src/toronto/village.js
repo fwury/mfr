@@ -9,7 +9,7 @@ import { STREET, streetNeeds, Dress, street, streetTrees, litter, stain, block, 
 import { shopfront, homeWindow, mural, bill, parasol } from './parts-street.js';
 
 const PI = Math.PI, V2 = THREE.Vector2, EDGE = 4.6, FRONT = 9, Y = 0.14, CX = 13;
-export const needs = streetNeeds(['slabs'], ['limestone']);
+export const needs = streetNeeds(['slabs'], ['limestone:1k']);
 export const RAINBOW = ['#e02a2f', '#f58220', '#ffd92e', '#1f9a4c', '#2557c0', '#7b2f9e'];
 
 /* ---------- shared by the event places ---------- */

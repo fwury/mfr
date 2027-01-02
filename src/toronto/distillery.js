@@ -4,7 +4,7 @@ import { parts as P, choose, CANVAS, campfire, scanned } from '../kit.js';
 import { conifers, scatter } from '../nature.js';
 import { Dress, needs as fetches, STREET, STREET_SURFACES, street, litter, fit, block, cnTower } from './parts-downtown.js';
 
-const PI = Math.PI, FRONT = 6.4; export const needs = fetches([], [], [...STREET_SURFACES, 'limestone', 'snow:1k'], ['willow'], ['aircon']);
+const PI = Math.PI, FRONT = 6.4; export const needs = fetches([], [], [...STREET_SURFACES, 'limestone:1k', 'snow:1k'], ['willow'], ['aircon']);
 /** A warehouse facing +z: arched windows in bays between brick piers, a corbelled top, loading doors, snow on every ledge. */
 function warehouse(D, W, o = {}) {
   const { b } = D, { floors = 2, tint = '#d9a08a', name, door = '#2f4a3f', stone = false, i = 0, gable = false } = o, m = stone ? 'stone' : 'brick', FH = 3.5, H = floors * FH + 1.3, n = Math.max(2, Math.round(W / 2.9)), w = W / n, dim = D.night || D.dusk, c = stone ? '#d8cbb2' : tint; D.box(m, W, H, 9, c, 0, 0, -4.6); D.shade(W, H, 8, 0, 0, -4.6); b.solid(W, 9, 0, -4.6); D.ao(W, 1.1, 0, 0, { y: 0.02 });

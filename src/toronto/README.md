@@ -71,4 +71,4 @@ Queen West, High Park, the Great Hall and the fair use these; other places still
 | `src/rooms.js` | photographed rooms with depth behind windows | `D.room(…)`, `s.room(…)`; `shopfront` does it by itself |
 | `src/props.js` | chairs, tables, planters, rocks | `loadProps([names])`, `placeProps(b, name, list)` |
 
-On Low, surfaces are one 1K picture with no extra shading, trees are the light version and furniture has about a quarter of its triangles. The packs are made by `tools/surfaces.py`, `leaves.py`, `plants.mjs`, `plants.py` and `props.mjs`.
+On Low, surfaces are one 1K picture with no extra shading, trees are the light version and furniture has about a quarter of its triangles. Keep what one place fetches from `assets/surfaces` under 18 MB on High: take the 2K pack for the ground people stand on most and `:1k` for the rest; `snow:1k`, `timber:1k`, `sand:1k` and `limestone:1k` all come from one small pack. The packs are made by `tools/surfaces.py`, `leaves.py`, `plants.mjs`, `plants.py` and `props.mjs`.

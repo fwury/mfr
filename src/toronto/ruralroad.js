@@ -10,7 +10,7 @@ import { Dress, dice, street } from './parts-downtown.js';
 import { ss, mix, levelled, drawn, ribbon, joined, bushes, leafy, board } from './highpark.js';
 
 const PI = Math.PI, V3 = THREE.Vector3, { sin, cos, abs, min, max, hypot, floor, exp } = Math;
-export const needs = wild([], ['lawn', 'path', 'asphalt:1k', 'gravel:1k', 'timber:1k', 'brick:1k']);
+export const needs = wild([], ['lawn:1k', 'path:1k', 'asphalt:1k', 'gravel:1k', 'timber:1k', 'brick:1k']);
 const kept = new Map(), once = (k, f) => { if (!kept.has(k)) kept.set(k, f()); return kept.get(k); };
 
 /* ---------- the land: road, shoulders, ditches, and fields that roll a little ---------- */

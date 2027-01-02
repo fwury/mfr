@@ -63,7 +63,7 @@ export function openPack(url) {
   }).catch((e) => { packs.delete(url); throw e; })); return packs.get(url);
 }
 
-/** A picture from the days before surfaces.js, still used here and there, such as 'toronto/slabs_color' or 'places/tiles_normal'. All of them are in one pack (tools/pack-old.py). */
-export const picture = (name) => openPack('assets/places/pictures.bin').then((p) => p.picture(name));
+/** A picture from the days before surfaces.js, still used here and there, such as 'toronto/slabs_color' or 'places/tiles_normal'. They are in one pack (tools/pack-old.py), and those that streets and parks use in surfaces' small one. */
+export const picture = (name) => openPack(/^toronto\/(slabs|granite)_|^places\/(plaster|boards)_/.test(name) ? 'assets/surfaces/small.bin' : 'assets/places/pictures.bin').then((p) => p.picture(name));
 /** The same as a texture to use at once; it fills in when it arrives. ready: when it has. */
 export function pictureSoon(name) { const t = new THREE.Texture(), ready = picture(name).then((q) => { t.image = q.image; t.needsUpdate = true; }).catch((e) => console.warn(e.message)); return { t, ready }; }

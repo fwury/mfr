@@ -7,7 +7,7 @@ import { fresh, fence, booth, bunting, bulbs, cable, canopy, balloon, bedding, S
 import { turbine } from './carnival.js';
 
 const PI = Math.PI, V2 = THREE.Vector2, V3 = THREE.Vector3, GZ = -27;
-export const needs = fetches([], ['slabs'], [...STREET_SURFACES, 'limestone'], ['willow']);
+export const needs = fetches([], ['slabs'], [...STREET_SURFACES, 'limestone:1k'], ['willow']);
 const FAIR = ['#e8323c', '#ffc93c', '#2b8fd6', '#ffffff', '#17a398', '#f2762e'];
 
 /* ---------- the gate ---------- */

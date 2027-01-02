@@ -1,6 +1,6 @@
 # Place asset credits
 
-All of these are CC0 (public domain): no attribution is required, but here is where each came from. The pictures are shrunk by `tools/fetch-ground.py` and sit together in `pictures.bin`, with those listed for the Toronto places.
+All of these are CC0 (public domain): no attribution is required, but here is where each came from. The pictures are shrunk by `tools/fetch-ground.py` and sit together in `pictures.bin` (a few in `assets/surfaces/small.bin`), with those listed for the Toronto places.
 
 | Files | Asset | Author | Source |
 |---|---|---|---|
