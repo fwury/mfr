@@ -1040,7 +1040,7 @@ function useItem(id, r, p) {
 }
 /** An AED pad goes exactly where you click: the first click places one, the second the other. */
 function stickPad(rest) {
-  const back = rest[2] < -0.02, near_ = S.padAt.some((q) => Math.hypot(q[0] - rest[0], q[1] - rest[1], q[2] - rest[2]) < 0.1); if (near_) return no('The pads would overlap there.');
+  const back = rest[2] < -0.02, near_ = S.padAt.some((q) => Math.hypot(q[0] - rest[0], q[1] - rest[1], q[2] - rest[2]) < 0.1); pin = null; /* by touch, the next one needs its own spot */ if (near_) return no('The pads would overlap there.');
   const spot = padName(rest); task(back && flat() ? 'Rolling them to reach the back' : 'Pressing the pad on', back && flat() ? 1.8 : 0.7, back && flat() ? 8 : 4, 2, () => {
     S.pads.push(spot); S.padAt.push(rest); patient.addAedPad('aed' + S.pads.length, rest);
     log('pads', `AED ${S.padKind === 'child' ? 'child pad' : 'pad'}: ${spot.toLowerCase()}`, { spot, at: rest, kind: S.padKind }); if (S.pads.length >= 2) { S.item = null; aedReady(); } drawHolds();
