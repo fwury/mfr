@@ -16,32 +16,34 @@
    "file": "carpack",
    "part": "Hatchback Body",
    "long": 4.1,
-   "paint": "#ffe600"
+   "paint": "#ffe600",
+   "even": 0.7
   },
   "suv": {
    "file": "carpack",
    "part": "SUV Body",
-   "long": 4.95,
-   "paint": "#1c1c1c",
-   "grey": true
+   "long": 4.95
   },
   "wagon": {
    "file": "carpack",
    "part": "Wagon Body",
    "long": 4.7,
-   "paint": "#5d97a3"
+   "paint": "#5d97a3",
+   "even": 0.65
   },
   "pickup": {
    "file": "carpack",
    "part": "Pickup Body",
    "long": 5.4,
-   "paint": "#006b2d"
+   "paint": "#006b2d",
+   "even": 0.6
   },
   "van": {
    "file": "carpack",
    "part": "minivan body",
    "long": 5.0,
-   "paint": "#5c0000"
+   "paint": "#5c0000",
+   "even": 0.45
   },
   "ambulance": {
    "file": "service",
@@ -57,12 +59,14 @@
   "firetruck": {
    "file": "service",
    "part": "fire_truck",
-   "long": 9.2
+   "long": 9.2,
+   "skip": true
   },
   "police": {
    "file": "service",
    "part": "police_sedan",
-   "long": 5.3
+   "long": 5.3,
+   "skip": true
   },
   "taxi": {
    "file": "service",
@@ -72,12 +76,14 @@
   "garbage": {
    "file": "service",
    "part": "garbage_truck",
-   "long": 8.6
+   "long": 8.6,
+   "skip": true
   },
   "schoolbus": {
    "file": "service",
    "part": "Object_38",
-   "long": 10.6
+   "long": 10.6,
+   "skip": true
   },
   "delivery": {
    "file": "service",
@@ -92,16 +98,14 @@
    "file": "bike1",
    "long": 1.85,
    "faces": 9000,
-   "far": 1500,
-   "small": "wheel|tire|tyre|spoke",
-   "nopaint": "zzz",
-   "paint": "#5a2a22"
+   "far": 3600,
+   "small": "wheel|tire|tyre|spoke"
   },
   "bike_blue": {
    "file": "bike3",
    "long": 1.8,
    "faces": 9000,
-   "far": 1500,
+   "far": 3600,
    "px": 512,
    "nopaint": "zzz"
   },
@@ -109,14 +113,14 @@
    "file": "bike4",
    "long": 1.75,
    "faces": 9000,
-   "far": 1500,
+   "far": 3600,
    "nopaint": "zzz"
   },
   "bike_cruiser": {
    "file": "bike5",
    "long": 1.8,
    "faces": 9000,
-   "far": 1500,
+   "far": 3600,
    "px": 512,
    "nopaint": "zzz"
   },
@@ -124,7 +128,7 @@
    "file": "bike7",
    "long": 1.72,
    "faces": 9000,
-   "far": 1500
+   "far": 3600
   },
   "bench_iron": {
    "file": "bench1",
@@ -144,28 +148,32 @@
    "round": true,
    "high": 1.0,
    "faces": 3000,
-   "far": 500
+   "far": 500,
+   "px": 512
   },
   "bin_blue": {
    "file": "bin2",
    "round": true,
    "high": 1.0,
    "faces": 3000,
-   "far": 500
+   "far": 1800,
+   "px": 512
   },
   "bin_wheelie": {
    "file": "wheelie",
    "round": true,
    "high": 1.07,
    "faces": 2000,
-   "far": 400
+   "far": 400,
+   "skip": true
   },
   "hydrant": {
    "file": "hydrant2",
    "round": true,
    "high": 0.78,
    "faces": 3000,
-   "far": 400
+   "far": 400,
+   "px": 512
   },
   "cone": {
    "file": "cone",
@@ -179,14 +187,16 @@
    "round": true,
    "high": 1.1,
    "px": 512,
-   "far": 200
+   "far": 200,
+   "skip": true
   },
   "wheelchair": {
    "file": "wheelchair",
    "high": 0.92,
    "round": true,
    "faces": 6000,
-   "far": 900
+   "far": 900,
+   "skip": true
   }
  }
 }

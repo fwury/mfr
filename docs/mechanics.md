@@ -370,7 +370,7 @@ Teaching mode flags only real errors, not a different but valid order.
 4. **Extras:** shift mode, casebook, daily call, childbirth and other optional skills.
 
 ### Technical shape
-- 3D in a browser, on a laptop, a tablet or a phone. Touch screens start on Medium graphics.
+- 3D in a browser, on a laptop, a tablet or a phone. Graphics start on Automatic: Low on basic laptops, Medium on newer ones and on touch screens, High with a separate graphics card, and lower by itself if the computer can’t keep up. Low is meant for any mid-range laptop.
 - Talking uses Claude on the claude.ai page, on the player's own Claude usage. Anywhere else, the player can connect with their own API key (**Connect Claude**), kept in the browser tab unless they ask for it to be remembered. Without either, the game works out plain words by itself. Fuller sound may come later.
 - There is no music. Each place has its own background sound (traffic, birds, waves, a crowd indoors), with its own volume in Settings. It fades when you listen to the chest, feel a pulse, take a blood pressure or talk. A siren gets closer over the last 34 seconds before paramedics arrive. The recordings are real, by Joseph Sardin (BigSoundBank.com, CC0); the siren is made in the browser.
 - Runs entirely in the browser, with no account; progress is stored on the device.

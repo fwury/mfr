@@ -10,6 +10,7 @@ import { crew, galley, vendor } from './faces.js';
 import * as fittings from './fittings.js';
 import { blaze } from './fire.js';
 import { vehicle, surfaces, FINISH, SIZE } from './vehicles.js';
+import { models, MODELS } from './scans.js';
 
 const PI2 = Math.PI / 2, V3 = THREE.Vector3, UP = new V3(0, 1, 0), loader = new THREE.TextureLoader(), tex = new Map();
 let base = 'assets/places/';
@@ -75,6 +76,13 @@ export class Build {
     g.applyMatrix4(new THREE.Matrix4().compose(new V3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(o.rx ?? 0, o.ry ?? 0, o.rz ?? 0, 'YXZ')), new V3(1, 1, 1))).applyMatrix4(this.m);
     const key = 'surface' + (o.noShadow ? '|n' : ''); if (!this.parts.has(key)) this.parts.set(key, []); this.parts.get(key).push(g); return this;
   }
+  /** A detailed model (see scans.js), turned and moved with the rest of this frame. o: color, lit, ry, k (size), at. plain(b): the simpler shape drawn instead if the model can't be had. */
+  model(name, o = {}, plain) {
+    const here = this.m.clone(), yaw = this.yaw, k = o.k ?? 1; (this.models ??= []).push({ name, color: o.color, lit: o.lit, here, matrix: new THREE.Matrix4().compose(new V3(...(o.at ?? [0, 0, 0])), new THREE.Quaternion().setFromAxisAngle(UP, o.ry ?? 0), new V3(k * (o.long ?? 1), k, k)).premultiply(here),
+      plain: plain && (() => { const b = new Build({ low: this.low, wet: this.wet, rnd: () => 0.5 }); b.m = here.clone(); b.yaw = yaw; plain(b); return b.finish(); }) }); return this;
+  }
+  /** A number from 0 to 1 that belongs to this spot, for choosing among shapes without changing anything else that is left to chance. */
+  dice(n = 0) { const e = this.m.elements, v = Math.sin(e[12] * 12.9 + e[14] * 78.2 + n * 37.7 + 1.3) * 43758.5; return v - Math.floor(v); }
   /** A box with rounded edges, for cushions, appliances and anything handled. */
   round(w, h, d, r, color, x = 0, y = 0, z = 0, o = {}) { if (o.solid) this.solid(w, d, x, z, o.ry); return this.put(this.low ? new THREE.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, o.n ?? 2, Math.min(r, w / 2.01, h / 2.01, d / 2.01)), color, x, y + h / 2, z, o); }
   /** Something flat with a picture on it. The picture is drawn once and kept: key names it. draw(c, w, h). glow: lit from behind. */
@@ -106,7 +114,7 @@ export class Build {
   /** Trees people walk round. */
   grove(list, season) { for (const [x, z, k] of list) this.solid(k * 3, k * 3, x, z); return this.extras.add(trees(list, season)); }
   finish() {
-    const g = new THREE.Group(); g.add(this.extras);
+    const g = new THREE.Group(); g.add(this.extras); if (this.models) g.add(models(this.models, this.low));
     for (const [key, list] of this.parts) {
       const [k, n] = key.split('|'), [t] = k.split(':'), tx = TEX[t] && pair(t), wet = this.wet && /asphalt|paving|concrete|boards|wood|gravel/.test(t);
       const m = k === 'surface' ? surfaces() : k === 'shade' ? new THREE.MeshBasicMaterial({ color: '#000', alphaMap: shadeTex(), transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }) : tx ? vary(new THREE.MeshStandardMaterial({ map: tx[0], normalMap: this.low ? null : tx[1], roughness: wet ? 0.28 : TEX[t][1], vertexColors: true }), t) : plain(k, this.low); if (wet) m.color.setScalar(0.62); if (/^(ceiling|ribs)$/.test(t) && tx) Object.assign(m, { emissive: new THREE.Color('#fff6e8'), emissiveMap: tx[0], emissiveIntensity: t === 'ribs' ? 0.16 : 0.42 }); // a ceiling is lit by what bounces off the floor
@@ -131,6 +139,8 @@ function sign(t, ratio, { bg = '#24473b', fg = '#f6f4ec', font = 600 } = {}) {
   const h = 128, w = Math.min(1024, Math.round(h * ratio)), s = canvasTex(w, h, (c) => { c.fillStyle = bg; c.fillRect(0, 0, w, h); c.fillStyle = fg; const L = t.split('\n'); let z = (h * 0.62) / L.length; c.font = `${font} ${z}px Archivo, Arial, sans-serif`; const m = Math.max(...L.map((x) => c.measureText(x).width)); if (m > w * 0.9) z *= (w * 0.9) / m; c.font = `${font} ${z}px Archivo, Arial, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; L.forEach((x, i) => c.fillText(x, w / 2, h / 2 + (i - (L.length - 1) / 2) * z * 1.2 + z * 0.06)); });
   s.wrapS = s.wrapT = THREE.ClampToEdgeWrapping; signs.set(key, s); return s;
 }
+/** The big SUV only comes in black. */
+const dark = (c) => { const q = new THREE.Color(c ?? '#101214'); return q.r + q.g + q.b < 0.14; };
 const pick = (b, a) => a[Math.floor(b.rnd() * a.length)];
 export const CANVAS = ['#b3322b', '#2b5c8a', '#e8e4d8', '#2f6b4a', '#d9a02f', '#6a3f73'], CARS = ['#8f1d1f', '#23374f', '#c9ccce', '#1d1f22', '#e9e9e6', '#4a6a57', '#7c8084', '#a8842f'];
 
@@ -153,15 +163,18 @@ export const parts = {
   },
   chair(b, color = '#7a2f2a', leg = '#b9a15a') { b.soft(); b.round(0.42, 0.065, 0.42, 0.028, color, 0, 0.385, 0, { mat: 'cloth' }); b.round(0.38, 0.36, 0.04, 0.018, color, 0, 0.53, -0.225, { mat: 'cloth', rx: -0.08 }); for (const x of [-0.19, 0.19]) { b.bar([x, 0, 0.2], [x, 0.4, 0.18], 0.011, leg); b.bar([x, 0, -0.25], [x, 0.42, -0.2], 0.011, leg); b.bar([x, 0.4, -0.2], [x, 0.93, -0.245], 0.011, leg); b.bar([x, 0.38, 0.18], [x, 0.38, -0.2], 0.009, leg); } b.bar([-0.19, 0.93, -0.245], [0.19, 0.93, -0.245], 0.011, leg); },
   picnic(b) { const w = '#8b6a48'; b.box(1.8, 0.05, 0.75, w, 0, 0.72, 0, { tex: 'wood', solid: true }); for (const z of [-0.72, 0.72]) b.box(1.8, 0.05, 0.28, w, 0, 0.4, z, { tex: 'wood' }); for (const x of [-0.65, 0.65]) { b.box(0.07, 0.06, 1.5, w, x, 0.34, 0, { tex: 'wood' }); for (const s of [-1, 1]) b.bar([x, 0, s * 0.55], [x, 0.72, s * 0.2], 0.035, w, { mat: 'matte' }); } },
-  bench(b, w = 1.7) { for (const z of [-0.17, -0.055, 0.06, 0.175]) b.box(w, 0.035, 0.1, z > 0 ? '#8d6746' : '#86603f', 0, 0.385, z); for (const y of [0.55, 0.67, 0.79]) b.box(w, 0.09, 0.03, '#8a6442', 0, y, -0.28 - (y - 0.55) * 0.25, { rx: -0.22 }); for (const x of [-w / 2 + 0.15, w / 2 - 0.15]) { const c = '#26292a'; b.bar([x, 0, 0.2], [x, 0.38, 0.16], 0.022, c); b.bar([x, 0, -0.3], [x, 0.38, -0.2], 0.022, c); b.bar([x, 0.37, 0.2], [x, 0.37, -0.24], 0.02, c); b.bar([x, 0.36, -0.22], [x, 0.9, -0.37], 0.02, c); b.bar([x, 0.62, -0.3], [x, 0.6, 0.12], 0.02, c); b.bar([x, 0.6, 0.12], [x, 0.38, 0.17], 0.02, c); } b.shade(w + 0.5, 1); },
+  bench(b, w = 1.7) { b.shade(w + 0.5, 1); b.model('bench_iron', { long: w / 1.7 }, (q) => parts.plainBench(q, w)); },
+  plainBench(b, w) { for (const z of [-0.17, -0.055, 0.06, 0.175]) b.box(w, 0.035, 0.1, z > 0 ? '#8d6746' : '#86603f', 0, 0.385, z); for (const y of [0.55, 0.67, 0.79]) b.box(w, 0.09, 0.03, '#8a6442', 0, y, -0.28 - (y - 0.55) * 0.25, { rx: -0.22 }); for (const x of [-w / 2 + 0.15, w / 2 - 0.15]) { const c = '#26292a'; b.bar([x, 0, 0.2], [x, 0.38, 0.16], 0.022, c); b.bar([x, 0, -0.3], [x, 0.38, -0.2], 0.022, c); b.bar([x, 0.37, 0.2], [x, 0.37, -0.24], 0.02, c); b.bar([x, 0.36, -0.22], [x, 0.9, -0.37], 0.02, c); b.bar([x, 0.62, -0.3], [x, 0.6, 0.12], 0.02, c); b.bar([x, 0.6, 0.12], [x, 0.38, 0.17], 0.02, c); } b.shade(w + 0.5, 1); },
   sofa(b, color = '#5d6b73') {
     const o = { mat: 'cloth' }, d = new THREE.Color(color).multiplyScalar(0.86), l = new THREE.Color(color).multiplyScalar(1.08); b.round(2.36, 0.2, 0.92, 0.04, d, 0, 0.1, -0.12, o); for (const x of [-0.5, 0.5]) { b.round(0.985, 0.17, 0.76, 0.065, l, x, 0.26, 0.02, { ...o, n: 3 }); b.round(0.97, 0.46, 0.2, 0.085, color, x, 0.42, -0.36, { ...o, rx: -0.14, n: 3 }); }
     b.round(2.1, 0.72, 0.18, 0.06, d, 0, 0.14, -0.52, { ...o, solid: true }); for (const x of [-1.1, 1.1]) { b.round(0.22, 0.5, 0.96, 0.08, color, x, 0.12, -0.12, { ...o, solid: true, n: 3 }); for (const z of [-0.48, 0.26]) b.cyl(0.025, 0.1, '#3a2a1c', x * 0.96, 0, z, { top: 0.035, n: 8 }); }
     b.round(0.42, 0.4, 0.14, 0.065, '#c98a2b', -0.74, 0.43, -0.2, { ...o, rx: -0.3, rz: 0.12, n: 3 }); b.round(0.4, 0.38, 0.13, 0.06, '#d9d2c2', 0.76, 0.43, -0.2, { ...o, rx: -0.28, rz: -0.1, n: 3 }); b.shade(2.9, 1.5, 0, -0.1);
   },
   barrier(b, w = 2.2) { const c = '#a9aeb0'; for (const y of [0.15, 1.05]) b.bar([-w / 2, y, 0], [w / 2, y, 0], 0.02, c); for (let i = 0; i <= 10; i++) b.bar([-w / 2 + (w * i) / 10, 0.15, 0], [-w / 2 + (w * i) / 10, 1.05, 0], i % 10 ? 0.007 : 0.02, c, { n: 5 }); for (const x of [-w / 2 + 0.25, w / 2 - 0.25]) b.box(0.05, 0.04, 0.6, c, x, 0, 0, { mat: 'metal' }); b.solid(w, 0.12); },
-  cone(b) { b.box(0.36, 0.03, 0.36, '#1d1f20'); b.cyl(0.13, 0.62, '#e2571e', 0, 0.03, 0, { top: 0.025 }); b.cyl(0.092, 0.13, '#f2f2ee', 0, 0.26, 0, { top: 0.072 }); },
-  bin(b, color = '#3c5a48') { b.cyl(0.27, 0.82, color, 0, 0.05, 0, { solid: true, top: 0.31, mat: 'gloss', n: 20 }); b.cyl(0.24, 0.05, '#1d2123', 0, 0, 0, { n: 16 }); for (const y of [0.18, 0.72]) b.cyl(0.285 + y * 0.045, 0.03, '#22282a', 0, y, 0, { n: 20 }); b.cyl(0.335, 0.05, '#22282a', 0, 0.87, 0, { n: 20 }); b.put(new THREE.SphereGeometry(0.33, 18, 6, 0, 7, 0, PI2 / 1.25), '#2b3234', 0, 0.86, 0, { mat: 'gloss' }); b.box(0.32, 0.13, 0.06, '#0d0f10', 0, 0.96, 0.27, { rx: -0.45 }); b.shade(1.1, 1.1); },
+  cone(b) { b.model('cone', {}, parts.plainCone); },
+  plainCone(b) { b.box(0.36, 0.03, 0.36, '#1d1f20'); b.cyl(0.13, 0.62, '#e2571e', 0, 0.03, 0, { top: 0.025 }); b.cyl(0.092, 0.13, '#f2f2ee', 0, 0.26, 0, { top: 0.072 }); },
+  bin(b, color = '#3c5a48') { b.solid(0.5, 0.5); b.shade(1.1, 1.1); b.model(color === '#2b5c8a' ? 'bin_blue' : 'bin_slat', { ry: b.dice() * 0.4 }, (q) => parts.plainBin(q, color)); },
+  plainBin(b, color) { b.cyl(0.27, 0.82, color, 0, 0.05, 0, { solid: true, top: 0.31, mat: 'gloss', n: 20 }); b.cyl(0.24, 0.05, '#1d2123', 0, 0, 0, { n: 16 }); for (const y of [0.18, 0.72]) b.cyl(0.285 + y * 0.045, 0.03, '#22282a', 0, y, 0, { n: 20 }); b.cyl(0.335, 0.05, '#22282a', 0, 0.87, 0, { n: 20 }); b.put(new THREE.SphereGeometry(0.33, 18, 6, 0, 7, 0, PI2 / 1.25), '#2b3234', 0, 0.86, 0, { mat: 'gloss' }); b.box(0.32, 0.13, 0.06, '#0d0f10', 0, 0.96, 0.27, { rx: -0.45 }); b.shade(1.1, 1.1); },
   toilet(b, color = '#2c6f8f') { const d = new THREE.Color(color).multiplyScalar(0.82); b.box(1.1, 2.05, 1.1, color, 0, 0.1, 0, { solid: true, mat: 'gloss' }); b.box(1.16, 0.12, 1.2, '#4c5356', 0, 0, 0); for (const x of [-0.53, 0.53]) for (const z of [-0.53, 0.53]) b.box(0.09, 2.1, 0.09, d, x, 0.08, z, { mat: 'gloss' }); for (const e of [-1, 1]) for (let i = 0; i < 4; i++) b.box(0.02, 1.5, 0.09, d, e * 0.555, 0.3, -0.33 + i * 0.22, { mat: 'gloss' }); b.slab([[-0.6, 0], [0.6, 0], [0.5, 0.13], [0.2, 0.2], [-0.2, 0.2], [-0.5, 0.13]], 1.2, '#e9ebe8', 0, 2.14, 0, { mat: 'gloss' }); b.box(0.78, 1.84, 0.03, '#e6e9e8', 0, 0.16, 0.555, { mat: 'gloss' }); b.box(0.62, 1.1, 0.02, '#d4d9d8', 0, 0.62, 0.572, { mat: 'gloss' }); b.box(0.05, 0.16, 0.05, '#1f2426', 0.29, 1.02, 0.59); b.box(0.13, 0.07, 0.02, '#1f7a45', 0.27, 1.27, 0.585); for (let i = 0; i < 5; i++) b.box(0.5, 0.012, 0.02, '#23282a', 0, 1.84 + i * 0.028, 0.58); b.cyl(0.05, 0.35, '#e4e6e4', -0.4, 2.2, -0.42, { n: 8 }); b.shade(1.8, 1.8); },
   lamp(b, lit) { const c = '#33383a'; b.cyl(0.13, 0.55, c, 0, 0, 0, { solid: true, mat: 'metal', top: 0.085, n: 10 }); b.cyl(0.16, 0.06, c, 0, 0, 0, { mat: 'metal', n: 10 }); b.cyl(0.062, 5.2, c, 0, 0.5, 0, { mat: 'metal', top: 0.042, n: 10 }); b.bar([0, 5.55, 0], [0, 5.82, 0.55], 0.03, c); b.bar([0, 5.82, 0.55], [0, 5.84, 1.05], 0.03, c); b.round(0.22, 0.08, 0.56, 0.035, c, 0, 5.78, 1.24, { mat: 'metal', n: 1 }); if (lit) b.glow(0.16, 0.02, 0.42, '#ffe2b0', 0, 5.775, 1.24, 3); else b.box(0.16, 0.012, 0.42, '#e4e6e2', 0, 5.77, 1.24, { mat: 'gloss' }); b.shade(0.8, 0.8); },
   crates(b, n = 3) { for (let i = 0; i < n; i++) b.box(0.5, 0.32, 0.38, pick(b, ['#9a7446', '#2f5f8c', '#77543a']), (i % 2) * 0.53, Math.floor(i / 2) * 0.33, 0, { ry: (b.rnd() - 0.5) * 0.2 }); b.solid(1.05, 0.42, 0.26, 0); },
@@ -170,10 +183,13 @@ export const parts = {
     b.box(2.5, 0.04, 0.42, '#d5d8d8', x, 1.32, 1.34, { mat: 'metal' }); b.box(2.5, 0.04, 0.95, '#f0ece0', x, 2.4, 1.56, { rx: -0.22 }); for (const e of [-1.18, 1.18]) b.bar([x + e, 1.95, 1.14], [x + e, 2.48, 1.98], 0.012, '#c5c9ca'); b.text(name, 2.6, 0.42, x, 2.56, 1.135, { bg: color, fg: '#fff' }); b.text(name, 2.6, 0.5, x, 1.95, -1.135, { bg: color, fg: '#fff', ry: Math.PI }); for (let i = 0; i < 4; i++) b.cyl(0.03, 0.17, ['#b8261c', '#e2a52d', '#3f7f5b', '#f2efe8'][i], x + 0.7 + i * 0.1, 1.36, 1.38, { n: 7, top: 0.018, mat: 'gloss' }); b.picture('board' + name, 0.6, 0.9, menu(name), x + 1.62, 1.75, 1.135);
   },
   /** kind: sedan, hatch, suv, van, taxi, bus, ambulance or truck. The nose points to +x. o.at: a different place in this frame. */
-  vehicle(b, kind, o = {}) { const { solid, ...look } = o, [L, W] = SIZE[kind]; b.raw(vehicle(kind, look).clone()); if (solid !== false) { b.solid(L, W); b.shade(L + 0.9, W + 0.9); } },
+  vehicle(b, kind, o = {}) {
+    const { solid, as, ...look } = o, name = look.hood || look.band ? null : as ?? { sedan: 'sedan', hatch: 'hatch', suv: dark(look.color) ? 'suv' : b.dice() < 0.5 ? 'van' : 'pickup', van: 'delivery', taxi: 'taxi', bus: 'bus', ambulance: 'ambulance' }[kind], [L, W] = name ? MODELS[name] : SIZE[kind], plain = (q) => q.raw(vehicle(kind, look).clone());
+    if (name) b.model(name, { color: name === 'ambulance' ? '#d80000' : look.color, lit: look.lit, k: { ambulance: 0.94, delivery: 0.95 }[name] }, plain); else plain(b); if (solid !== false) { b.solid(L, W); b.shade(L + 0.9, W + 0.9); }
+  },
   /** An ordinary parked car. Left to itself it is sometimes a hatchback or an SUV. */
-  car(b, color, o = {}) { const { kind, solid, ...look } = o, r = b.rnd(); parts.vehicle(b, kind ?? (o.hood || r < 0.45 ? 'sedan' : r < 0.68 ? 'hatch' : 'suv'), { color, ...look, solid }); },
-  ambulance(b) { parts.vehicle(b, 'ambulance'); for (const s of [1, -1]) b.text('AMBULANCE', 1.7, 0.3, -1.05, 2.08, s * 1.135, { bg: '#f1f0ea', fg: '#1d4f8a', ry: s > 0 ? 0 : Math.PI }); },
+  car(b, color, o = {}) { const { kind, solid, ...look } = o, r = b.rnd(), k = kind ?? (o.hood || r < 0.45 ? 'sedan' : r < 0.68 ? 'hatch' : 'suv'), a = { sedan: ['sedan', 'sedan', 'wagon'], hatch: ['hatch', 'compact'], suv: dark(color) ? ['suv', 'suv', 'van', 'pickup'] : ['van', 'pickup'] }[k]; parts.vehicle(b, k, { color, ...look, solid, ...(a && !kind && { as: a[Math.floor(b.dice(r) * a.length)] }) }); },
+  ambulance(b) { parts.vehicle(b, 'ambulance'); },
   steps(b, w, n, color = '#8d9092', rise = 0.18, run = 0.3, o = {}) {
     for (let i = 0; i < n; i++) { b.box(w, 0.045, run + 0.03, color, 0, rise * (i + 1) - 0.045, -i * run - run / 2, o); b.box(w, rise, 0.03, new THREE.Color(color).multiplyScalar(0.8), 0, rise * i, -i * run - 0.02, o); b.box(w, 0.012, 0.045, '#d9b63a', 0, rise * (i + 1) - 0.004, -i * run - 0.02); }
     for (const s of [-1, 1]) { b.slab([[0.02, 0], [n * run, 0], [n * run, n * rise], [0.02, rise * 0.9]], 0.05, new THREE.Color(color).multiplyScalar(0.72), s * (w / 2 + 0.01), 0, 0, { ry: Math.PI / 2, ...o }); b.bar([s * w / 2, 0.95, 0], [s * w / 2, 0.95 + n * rise, -n * run], 0.025, '#3a3f41'); for (let i = 0; i <= n; i += 2) b.bar([s * w / 2, i * rise, -i * run], [s * w / 2, 0.95 + i * rise, -i * run], 0.014, '#3a3f41'); } b.solid(w, n * run, 0, (-n * run) / 2 - 0.05); },

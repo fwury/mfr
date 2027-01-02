@@ -46,7 +46,7 @@ import { local, load as loadVoices, unload as unloadVoices, warm, naturalAtFirst
 import * as PLAIN from './plain.js';
 import { scenePrompt, heardOrders, callPrompt, COVERS, noteCall, wrapUp, asksBack } from './talk.js';
 import { createWorld, shootCrowd, noCrowd, HURT, seasonOf } from './world.js';
-import { createView, savedQuality, PRESETS } from './render.js';
+import { createView, savedQuality, choiceOf, PRESETS } from './render.js';
 import { begin as startCourse, advance } from './course.js';
 import { angryNow, seethe, soothe as calmDown, thrash, LASH, tone } from './trouble.js';
 import { crowdFor, LINES, stopFilming, ringAt, asksRoom, asksNoFilm, ACT } from './crowd.js';
@@ -77,7 +77,7 @@ const S = {
   t: START, running: false, events: [], notes: '', bag: supply('sfa'), level: 'sfa', item: null,
   gloves: false, maskOn: false, exposed: {}, splints: {}, slings: {}, pads: [], padAt: [], oxi: null, lifted: false, aed: null, call: null, ems: null, holds: [], chat: [], task: null, fast: false,
   blood: [0, 0], report: null, sel: null, panel: null, talkTo: 'patient', topic: null, headHeld: 0, pose: 'supine', ended: false,
-  set: { look: 'free', ems: 'timed', eta: 8, sens: 1, vol: 0.7, around: 0.6, place: '', off: [], without: [], talk: 'voice', speakers: true, natural: naturalAtFirst(), quality: savedQuality(), input: 'auto', level: 'sfa', calls: 'claude', lungs: false, guide: false, birth: false, mind: false, diff: 'standard', blood: globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'less' : 'full' }, truth: false,
+  set: { look: 'free', ems: 'timed', eta: 8, sens: 1, vol: 0.7, around: 0.6, place: '', off: [], without: [], talk: 'voice', speakers: true, natural: naturalAtFirst(), quality: 'auto', byHand: false, input: 'auto', level: 'sfa', calls: 'claude', lungs: false, guide: false, birth: false, mind: false, diff: 'standard', blood: globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'less' : 'full' }, truth: false,
   sit: null, recent: [], past: [], cases: {}, learn: LEARN.fresh(), practice: null, over: false, kit: new Set(), gear: new Set(), haul: [], left: true, // kit: bags you brought. left: you've set off from the first aid post
   // sit: the call being played, or null on the practice ground
 };
@@ -120,7 +120,7 @@ const THROAT = { ...POSES.sit, b: { ...POSES.sit.b, ...Object.fromEntries(['uppe
 /** Set up a place with its patient, two bystanders and loose things. sit: a call, or null for the practice ground. */
 async function stage(sit) {
   const at = sit ?? PRACTICE, setting = { place: at.place, cold: !!PLACES[at.place].cold, weather: at.weather, season: seasonOf(at), swim: /drowning|dive/.test(at.condition ?? '') }; await setScene(setting); if (dressedFor && sit && location.hash !== '#test') farCrowd({ ...setting, swim: false }); // what everyone wears, near and far. The far ones appear when they're ready
-  const person = sit ? await dressed(sit) : nextPerson(), next = await createWorld(scene, renderer, at, { quality: view.name }), old = world;
+  const person = sit ? await dressed(sit) : nextPerson(), next = await createWorld(scene, renderer, at, { quality: view.name }), old = world; view.settle();
   hush(); hidePanels(); medics.forEach((m) => m.h.dispose()); medics = []; npcs.forEach((n) => n.h.dispose()); old?.dispose(); props.filter((p) => p.use || p.id === 'aed' || p.kit).forEach((p) => p.group.removeFromParent()); props = props.filter((p) => !p.use && p.id !== 'aed' && !p.kit);
   guide.reset(); world = next; S.sit = sit; Object.assign(S, { events: [], notes: '', call: null, ems: null, due: null, kept: false, ended: false, over: false, handing: null, greeted: null, under: null, coming: false, turns: [], was: null, aed: null, gloves: false, draft: null, touch: 'quick', touchSet: false, walked: !sit, preset: null, fast: false, said: {}, spoke: 0 }); document.body.classList.remove('down'); yawSeen = new Set(); sec = 0;
   S.level = sit?.level ?? S.set.level; S.duty = sit?.level === 'mfr' && !!world.packs; S.kit = new Set(S.duty ? [] : S.level === 'mfr' ? KIT.map((k) => k.id) : ['bag']); S.left = !S.duty; partner = null; haul.reset();
@@ -1767,9 +1767,9 @@ function menuPages(redraw) {
       where: { value: PLACES[S.set.place]?.name ?? 'Anywhere', img: PLACES[S.set.place] && S.set.place, ...fold_('where'), ...(S.set.place ? { reset: { label: 'Reset', tip: 'Anywhere', run: () => place('') } } : {}),
         list: [{ id: '', name: 'Anywhere' }, ...Object.entries(PLACES).map(([id, p]) => ({ id, name: p.name }))].map((p) => ({ ...p, on: (S.set.place || '') === p.id, run: () => place(p.id) })) } }),
     O: (b) => MENU.settings(b, [
+      ['Picture', [{ name: 'Graphics', note: S.set.quality === 'auto' ? `Suited to this ${tap.on ? 'device' : 'computer'}, and turned down if it can’t keep up. ${PRESETS[view.name].name} right now.` : PRESETS[S.set.quality].note, opts: [['auto', 'Automatic'], ...Object.entries(PRESETS).map(([k, q]) => [k, q.name])].map(([k, label]) => ({ label, on: S.set.quality === k, run: () => { Object.assign(S.set, { quality: k, byHand: k !== 'auto' }); if (k === 'auto') view.set('auto', true); apply(); redraw(); } })) }, pick_('Blood', '', 'blood', [['full', 'Realistic'], ['less', 'Reduced, no spray']])]],
       ['Sound', [MENU.slide('sv', 'Everything', '', S.set.vol), MENU.slide('sa', 'Background', 'Traffic, birds, crowds. It fades by itself when you listen, feel a pulse or talk.', S.set.around), pick_('People’s voices', '', 'speakers', [[false, 'Off'], [true, 'On']]), ...(S.set.speakers ? [{ ...pick_('Natural voices', voiceNote(), 'natural', [[false, 'Off'], [true, 'On']]), noteId: 'vnote' }, ...(local.state === 'loading' ? [] : [{ name: 'Hear some voices', note: local.state === 'ready' ? 'Each click is someone new.' : '', opts: [...[['male', 'Hear a man'], ['female', 'Hear a woman'], ...(local.state === 'ready' ? [[null, 'Hear a child']] : [])].map(([sex, label]) => ({ label, on: false, run: () => { const own = local.state === 'ready', age = !sex ? 6 + Math.floor(Math.random() * 6) : own ? 18 + Math.floor(Math.random() * 68) : 40; V.quiet(); V.cast('try', { sex: sex ?? 'female', age, name: String(Math.random()) }); audio.speak(own ? `Hi. I’m ${age}, and my chest feels a bit tight.` : sex === 'male' ? 'Hi. This is how the men sound.' : 'Hi. This is how the women sound.', 1, 'try'); } }))] }])] : []), ...(level === 'mfr' ? [pick_('Lung sounds', words('Real recordings, best with headphones. Take out the stethoscope, then hold a click on the chest or back.'), 'lungs', [[false, 'Off'], [true, 'On']])] : [])]],
       ['Talking', [...claudeRows(redraw), pick_('How you talk', voice.ai ? 'To your patient, to 911, and when you hand over to paramedics.' : `To your patient, to 911, and when you hand over to paramedics. This page works without AI, so short, plain sentences are understood best. ${voice.mic ? 'Your browser turns your speech into text, and may send the sound to its maker (Google, Apple or Microsoft) to do it.' : 'This browser can’t listen here, so you type instead. Chrome, Edge and Safari can.'}`, 'talk', [['voice', 'Out loud'], ['type', 'Typed'], ['list', 'From a list']]), ...(voice.ai ? [pick_('New calls', '', 'calls', [['claude', 'Written by Claude'], ['game', 'Made up by the game']])] : [])]],
-      ['Picture', [pick_('Graphics', PRESETS[S.set.quality]?.note ? ui.cap(PRESETS[S.set.quality].note) + '.' : '', 'quality', Object.entries(PRESETS).map(([k, q]) => [k, q.name])), pick_('Blood', '', 'blood', [['full', 'Realistic'], ['less', 'Reduced, no spray']])]],
       ['Controls', [pick_('Played with', 'Automatic picks touch on a phone or tablet.', 'input', [['auto', 'Automatic'], ['touch', 'Touch'], ['keys', 'Mouse and keyboard']]), ...(tap.on ? [] : [pick_('Looking around', '', 'look', [['free', 'Move the mouse'], ['drag', 'Hold and drag']])]), `<label class="set" for="ss"><span>Turning speed</span><input type="range" id="ss" min=".4" max="2" step=".1" value="${S.set.sens}"></label>`]]]),
     R: (b) => MENU.results(b, S.past, { again: (x) => newCall({ like: x.c }), clear: () => { S.past = []; keepPast(); redraw(); } }),
     G: (b) => MENU.learn(b, S.cases, S.set, { st: S.learn, notice: NOTICE, learn: (id) => { lesson.at = LEARN.start(S.learn, id, S.learn.level[id] ?? S.set.level); redraw('learn'); } }),
@@ -1852,7 +1852,7 @@ function wantVoices() {
   loadVoices(() => { if (local.state === 'ready') readyVoices(); const el = $('vnote'); if (!el) return; if (local.state === 'loading') el.textContent = voiceNote(); else if (atHome()) drawHome(); else openPause('O'); });
 }
 function apply() {
-  audio.setVolume(S.set.vol); audio.setAround(S.set.around); audio.setVoice(S.set.speakers); if (apply.v !== undefined && apply.v !== S.set.speakers + '' + S.set.natural) wantVoices(); apply.v = S.set.speakers + '' + S.set.natural; if (apply.q !== S.set.quality) { view.set(S.set.quality, apply.q !== undefined); apply.q = S.set.quality; } blood.quality = view.name === 'low' ? 'low' : 'high'; blood.level = S.set.blood === 'less' ? 'less' : 'full'; if (apply.by !== S.set.input) { apply.by = S.set.input; suit(); } for (const b of moreBlood) Object.assign(b, { quality: blood.quality, level: blood.level }); resize();
+  audio.setVolume(S.set.vol); audio.setAround(S.set.around); audio.setVoice(S.set.speakers); if (apply.v !== undefined && apply.v !== S.set.speakers + '' + S.set.natural) wantVoices(); apply.v = S.set.speakers + '' + S.set.natural; if (apply.q !== S.set.quality) { view.set(S.set.quality); apply.q = S.set.quality; } blood.quality = view.name === 'low' ? 'low' : 'high'; blood.level = S.set.blood === 'less' ? 'less' : 'full'; if (apply.by !== S.set.input) { apply.by = S.set.input; suit(); } for (const b of moreBlood) Object.assign(b, { quality: blood.quality, level: blood.level }); resize();
   try { localStorage.setItem('onscene.settings', JSON.stringify(S.set)); } catch {}
 }
 const HELP = [['W A S D', 'Walk'], ['Mouse', 'Look around (or arrow keys)'], ['1–7', 'Do what’s listed beside the dot'], ['Q E R', 'Techniques for that part of the body'], ['Click', 'Palpate with your fingers, or go there'], ['T', 'Talk. Press again when you’re done, or just pause'], ['P', 'Call 911, then press again to talk to them'], ['X', 'Hang up'], ['B', 'Open the bag, or go back for more'], ['M', 'Turn or move them'], ['N', 'Write in the notebook'], ['H', 'Run your hands over the body'], ['G', 'Look at your hands or gloves'], ['C', 'Kneel or stand'], ['F', 'Hold to speed up time'], ['Tab', 'Quick or careful touch'], ['Esc', 'Back, close, let go or put away']];
@@ -2380,7 +2380,7 @@ function bearing() {
 }
 let last = 0, sec = 0;
 function frame(ms) {
-  requestAnimationFrame(frame); if (manual) return; if (reading()) { freeze(); last = ms; return; } if (freeze()) { last = ms; return view.draw(scene, camera, world); }
+  requestAnimationFrame(frame); if (manual) return; if (reading()) { freeze(); last = ms; return; } if (freeze()) { adapt((ms - last) / 1000); last = ms; return view.draw(scene, camera, world); }
   let left = Math.min(0.6, (ms - last) / 1000 || 0.016); adapt((ms - last) / 1000); last = ms; // small steps, so the clock stays real-time on a slow laptop
   for (; left > 0.001; left -= 0.05) tick(Math.min(0.05, left), clock.now()); view.draw(scene, camera, world);
 }
@@ -2389,8 +2389,8 @@ const reading = () => [$('sheet'), $('pop')].some((e) => !e.hidden && e.classLis
 let manual = false;
 /** The menu stops everything: nobody moves, nothing finishes, and the clock waits. */
 function freeze() { const on = S.running && paused(); if (on !== clock.held()) { clock.hold(on); audio.pause(on); } return on; }
-/** Quietly draw less if the laptop can't keep up. */
-function adapt(d) { if (S.running) view.pace(d); }
+/** Draw less if the computer can't keep up, on the menu too, so it's sorted out before a call starts. */
+function adapt(d) { if (!ready_) return; const q = view.pace(d); if (q) { blood.quality = q === 'low' ? 'low' : 'high'; tell(`Graphics are on ${PRESETS[q].name} now, to keep things smooth.`); } }
 function tick(dt, ms) {
   let rate = 1; const T = S.task;
   if (T) { rate = T.game / T.play; T.f = Math.min(1, T.f + dt / T.play); T.on?.(T.f); ui.task(T); if (T.f >= 1) { S.task = null; ui.task(null); T.done(); drawHolds(); } } else if (S.fast) rate = 20;
@@ -2487,7 +2487,7 @@ audio.setEars((who) => { // voices come from where people are
   const p = h.pos ?? h.group.position, dx = p.x - camera.position.x, dz = p.z - camera.position.z, d = Math.hypot(dx, dz) || 1, right = (dx * Math.cos(camera.rotation.y) - dz * Math.sin(camera.rotation.y)) / d; return { pan: right * 0.65 * Math.min(1, d / 1.2), near: 1 / (1 + Math.max(0, d - 2.5) * 0.11) };
 });
 ui.init();
-try { Object.assign(S.set, JSON.parse(localStorage.getItem('onscene.settings') ?? '{}')); S.recent = JSON.parse(localStorage.getItem('onscene.recent') ?? '[]'); S.past = JSON.parse(localStorage.getItem('onscene.past') ?? '[]'); S.cases = JSON.parse(localStorage.getItem('onscene.cases') ?? 'null') ?? fromPast(S.past); S.learn = { ...LEARN.fresh(), ...JSON.parse(localStorage.getItem('onscene.learn') ?? '{}') }; } catch {}
+try { const s = JSON.parse(localStorage.getItem('onscene.settings') ?? '{}'); Object.assign(S.set, s, { quality: choiceOf(s) }); S.set.byHand = S.set.quality !== 'auto'; S.recent = JSON.parse(localStorage.getItem('onscene.recent') ?? '[]'); S.past = JSON.parse(localStorage.getItem('onscene.past') ?? '[]'); S.cases = JSON.parse(localStorage.getItem('onscene.cases') ?? 'null') ?? fromPast(S.past); S.learn = { ...LEARN.fresh(), ...JSON.parse(localStorage.getItem('onscene.learn') ?? '{}') }; } catch {}
 fit(S.set.input); addEventListener('click', () => tap.on && audio.start(), true); ui.onpress = () => sfx.tap(); addEventListener('pointerdown', () => { if (!S.running) { audio.start(); apply.q && apply(); } }, { once: true }); drawHome('S');
 setTimeout(async () => {
   try { await load(); } catch (e) { loadText = 'The people or the park didn’t load. Check your connection, then refresh the page.'; drawHome(); return console.error(e); }

@@ -7,6 +7,7 @@ import * as OWN from './places.js';
 import { TORONTO_BUILD, TORONTO_NEEDS } from './toronto/build.js';
 import { Human, POSES, EYE, SHADE, setDetail, setSnow } from './body.js';
 import { REACH } from './render.js';
+import { settled } from './scans.js';
 import { maker, PLACES } from './situations.js';
 import { blaze as flames } from './fire.js';
 import { COVERS, rain, snow, puddles, soak, findLamps, pools } from './weather.js';
@@ -129,7 +130,7 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
   }
   const c = Math.cos(yaw), s = Math.sin(yaw), group = new THREE.Group(), own = [];
   const out = (x, z) => ({ x: (x - sx) * c - (z - sz) * s, z: (x - sx) * s + (z - sz) * c }), into = (x, z) => ({ x: x * c + z * s + sx, z: -x * s + z * c + sz });
-  group.add(b.finish()); group.rotation.y = -yaw; { const o = out(0, 0); group.position.set(o.x, -sy, o.z); } scene.add(group);
+  group.add(b.finish()); await settled([sx, sz]); group.rotation.y = -yaw; { const o = out(0, 0); group.position.set(o.x, -sy, o.z); } scene.add(group);
   let car = null; if (v.live) { // the driver's seat is where the patient is, so the car goes round them
     car = createCar({ color: '#4f6d86', damage: 0.7, low }); car.around('FL', 0); const q = into(car.group.position.x, car.group.position.z); car.group.position.set(q.x, sy, q.z); car.group.rotation.y = yaw; group.add(car.group); group.updateMatrixWorld(true);
   }
