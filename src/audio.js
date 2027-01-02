@@ -47,9 +47,11 @@ export const passing = (v) => level('traffic', v);
 export const machineOff = () => level('engine', 0);
 /** The gas has been shut off. */
 export const gasOff = () => level('hiss', 0);
-let hushed = 1, talking = 0;
+let hushed = 1, talking = 0, still = false;
+/** In the menu the whole place is silent. */
+export function pause(on) { still = on; if (!ctx) return; if (on) lungOff(); for (const [g, v] of [[around, hushed], [far, hushed < 0.2 ? 0.22 : Math.max(hushed, 0.5)]]) { g.gain.cancelScheduledValues(ctx.currentTime); g.gain.setTargetAtTime(on ? 0 : v, ctx.currentTime, on ? 0.06 : 0.3); } }
 /** Everything around you fades back while you listen, talk or pause: 1 is all of it. A siren fades too, but not as far. It goes quiet quickly, and comes back slowly. */
-export function listening(v) { if (!ctx || v === hushed) return; const slow = v > hushed ? 0.9 : 0.18; hushed = v; around.gain.setTargetAtTime(v, ctx.currentTime, slow); far.gain.setTargetAtTime(v < 0.2 ? 0.22 : Math.max(v, 0.5), ctx.currentTime, slow); }
+export function listening(v) { if (!ctx || still || v === hushed) return; const slow = v > hushed ? 0.9 : 0.18; hushed = v; around.gain.setTargetAtTime(v, ctx.currentTime, slow); far.gain.setTargetAtTime(v < 0.2 ? 0.22 : Math.max(v, 0.5), ctx.currentTime, slow); }
 /** Whether anyone is speaking out loud. */
 export const speaking = () => talking > 0;
 /* An ambulance on its way. Real sirens are electronic too: one tone, swept slowly up and down, then quickly as it gets close. */

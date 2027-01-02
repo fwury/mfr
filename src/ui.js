@@ -1,5 +1,6 @@
 // The screen over the 3D view: prompts, popups, captions, hands and watch. It shows what it's told; what things do is in game.js.
 import { icon } from './icons.js';
+import { after } from './clock.js';
 import { tap, words } from './touch.js';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -95,7 +96,7 @@ export const ui = {
     const p = document.createElement('p'); p.className = cls;
     p.innerHTML = (who ? `<b>${esc(who)}</b> ` : '') + esc(text);
     const c = $('caps'); c.append(p); while (c.children.length > 3) c.firstChild.remove();
-    setTimeout(() => p.remove(), ms ?? (who ? 4200 + text.length * 65 : 3200 + text.length * 55));
+    after(() => p.remove(), ms ?? (who ? 4200 + text.length * 65 : 3200 + text.length * 55));
   },
   /** What you're saying, as it's heard, or a box to type it in. */
   mic(m, busy, typed, wait) {
