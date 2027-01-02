@@ -50,17 +50,17 @@ export const real = (b, ...names) => { b.real = scanned(...names); b.planted = t
 /** What rooms built with parts.room() fetch. surfaces: more of them, such as 'asphalt:1k'. */
 export const roomNeeds = (kit = [], surfaces = []) => Object.assign([...kit], { flatMap: (f) => [...kit].flatMap(f).concat(loadSurfaces(['boards', 'plaster', 'scuffs', ...surfaces])) });
 const LIFT = { grass: 1.15, brick: 1.1, paving: 1.6 };
-const PLAIN = { matte: { roughness: 0.88 }, gloss: { roughness: 0.32, metalness: 0.05 }, metal: { roughness: 0.42, metalness: 0.75 }, cloth: { roughness: 0.95, side: THREE.DoubleSide, woven: true }, glass: { roughness: 0.05, metalness: 0.3, transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false }, dark: { roughness: 0.08, metalness: 0.7, envMapIntensity: 1.3 }, water: { roughness: 0.1, metalness: 0.1 } };
+const PLAIN = { matte: { roughness: 0.88 }, gloss: { roughness: 0.32, metalness: 0.05 }, metal: { roughness: 0.42, metalness: 0.75 }, cloth: { roughness: 0.95, side: THREE.DoubleSide, woven: true }, glass: { roughness: 0.05, metalness: 0.3, transparent: true, opacity: 0.32, side: THREE.DoubleSide, forceSinglePass: true, depthWrite: false }, dark: { roughness: 0.08, metalness: 0.7, envMapIntensity: 1.3 }, water: { roughness: 0.1, metalness: 0.1 } };
 
 /** Ground that doesn't repeat: a second, shifted copy of the photograph is blended in by patches, and the whole is a little lighter here and darker there. Paving, tiles and boards keep their joints and only get the second part. */
 const PATCHY = /^(grass|asphalt|concrete|snow|sand|leaves|gravel|plaster)$/, VARY = { grass: 0.34, plaster: 0.08, tiles: 0.06, boards: 0.12, snow: 0.1, concrete: 0.2, ceiling: 0.03, block: 0.05, mosaic: 0.06, rubber: 0.08, ribs: 0.05, carpet: 0.08 };
 function vary(m, t) {
-  const patchy = PATCHY.test(t), k = VARY[t] ?? 0.24; m.onBeforeCompile = (s) => {
-    s.fragmentShader = `float vh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(vh(i), vh(i + vec2(1, 0)), f.x), mix(vh(i + vec2(0, 1)), vh(i + vec2(1, 1)), f.x), f.y); }\nfloat vMix; vec2 vShift(vec2 u) { return u * 0.83 + vec2(0.37, 0.61); }\n` + s.fragmentShader
+  const patchy = PATCHY.test(t), uVary = { value: (VARY[t] ?? 0.24) * 2 }; m.onBeforeCompile = (s) => { s.uniforms.uVary = uVary;
+    s.fragmentShader = `uniform float uVary; float vh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(vh(i), vh(i + vec2(1, 0)), f.x), mix(vh(i + vec2(0, 1)), vh(i + vec2(1, 1)), f.x), f.y); }\nfloat vMix; vec2 vShift(vec2 u) { return u * 0.83 + vec2(0.37, 0.61); }\n` + s.fragmentShader
       .replace('#include <map_fragment>', `float vA = vn(vMapUv * 0.31), vB = vn(vMapUv * 1.7 + 9.0); vMix = ${patchy ? 'smoothstep(0.36, 0.64, vA * 0.72 + vB * 0.28)' : '0.0'}; vec4 vTex = texture2D(map, vMapUv); ${patchy ? 'vTex = mix(vTex, texture2D(map, vShift(vMapUv)), vMix);' : ''}
-        float vC = vn(vMapUv * 0.13 + 3.0) * 0.6 + vB * 0.4; vTex.rgb *= 1.0 + (vC - 0.5) * ${(k * 2).toFixed(2)}; ${t === 'grass' ? 'float vL = dot(vTex.rgb, vec3(0.3, 0.6, 0.1)); vTex.rgb = mix(vTex.rgb, vL * mix(vec3(0.98, 1.06, 0.72), vec3(1.3, 1.12, 0.66), smoothstep(0.4, 0.8, vC)), 0.62);' : ''} diffuseColor *= vTex;`)
+        float vC = vn(vMapUv * 0.13 + 3.0) * 0.6 + vB * 0.4; vTex.rgb *= 1.0 + (vC - 0.5) * uVary; ${t === 'grass' ? 'float vL = dot(vTex.rgb, vec3(0.3, 0.6, 0.1)); vTex.rgb = mix(vTex.rgb, vL * mix(vec3(0.98, 1.06, 0.72), vec3(1.3, 1.12, 0.66), smoothstep(0.4, 0.8, vC)), 0.62);' : ''} diffuseColor *= vTex;`)
       .replace('#include <normal_fragment_maps>', patchy ? THREE.ShaderChunk.normal_fragment_maps.replace(/texture2D\( normalMap, vNormalMapUv \)/g, 'mix(texture2D(normalMap, vNormalMapUv), texture2D(normalMap, vShift(vNormalMapUv)), vMix)') : '#include <normal_fragment_maps>');
-  }; m.customProgramCacheKey = () => 'vary' + patchy + k + (t === 'grass'); return m;
+  }; m.customProgramCacheKey = () => 'vary' + patchy + (t === 'grass'); return m;
 }
 
 /** Splits a long list of shapes by where they stand, so that what's behind you isn't drawn. Short lists stay whole, and small groups stay together, to keep the number of draws down. */
@@ -133,7 +133,8 @@ export class Build {
       const m = k === 'surface' ? surfaces() : k === 'shade' ? new THREE.MeshBasicMaterial({ color: '#000', alphaMap: shadeTex(), transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }) : tx && this.real?.[t] && has(this.real[t][0]) ? surface(this.real[t][0], { per: Number(k.split(':')[1]), wet, ...this.real[t][1] }) : tx ? vary(new THREE.MeshStandardMaterial({ map: tx[0], normalMap: this.low ? null : tx[1], roughness: wet ? 0.28 : TEX[t][1], vertexColors: true }), t) : k === 'cloth' && this.real?.cloth && !this.low ? surface('canvas', { per: 1, paint: 0.9, ...this.real.cloth[1], more: { side: THREE.DoubleSide } }) : plain(k, this.low); if (wet && !this.real?.[t]) m.color.setScalar(0.62); if (/^(ceiling|ribs)$/.test(t) && tx) Object.assign(m, { emissive: new THREE.Color('#fff6e8'), emissiveMap: tx[0], emissiveIntensity: t === 'ribs' ? 0.16 : 0.42 }); // a ceiling is lit by what bounces off the floor
       for (const some of byArea(list)) { const o = new THREE.Mesh(mergeGeometries(some), m); some.forEach((x) => x.dispose()); o.castShadow = !n && k !== 'glass'; o.receiveShadow = true; if (k === 'glass') o.renderOrder = 3; if (k === 'shade') { o.renderOrder = 1; o.receiveShadow = false; } g.add(o); }
     }
-    return g;
+    // Things drawn many times all carry a colour each, needed or not: with and without are two shaders, and two more for their shadows.
+    g.traverse((o) => { if (o.isInstancedMesh && !o.instanceColor) o.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(o.instanceMatrix.count * 3).fill(1), 3); }); return g;
   }
 }
 /** Cloth shows its threads and a few soft creases from close by. */
