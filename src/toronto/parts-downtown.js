@@ -143,13 +143,20 @@ export function thinCards(g, every, grow) {
 }
 /** The park's tree with a third of its leaves; far: with a tenth. */
 export const thinLeaves = (far) => (far ? thinCards(art().GEO.tree.leaf, 11, 3.1) : thinCards(art().GEO.tree.leaf, 3, 1.75));
+/** The bare branches of a winter tree with the finest twigs left out: the biggest pieces that make up `keep` of its triangles. */
+let fewer = null; export function winterBranches(keep = 0.42) {
+  const g = art().GEO.tree.branch; if (fewer?.userData.of === g.uuid) return fewer; const p = g.attributes.position, I = g.index ? g.index.array : Uint32Array.from({ length: p.count }, (_, i) => i), up = new Map(), id = new Int32Array(p.count), root = []; for (let i = 0; i < p.count; i++) { const k = [p.getX(i), p.getY(i), p.getZ(i)].map((v) => Math.round(v * 2000)).join(); if (!up.has(k)) { up.set(k, root.length); root.push(root.length); } id[i] = up.get(k); }
+  const find = (i) => { while (root[i] !== i) i = root[i] = root[root[i]]; return i; }; for (let i = 0; i < I.length; i += 3) { const a = find(id[I[i]]); root[find(id[I[i + 1]])] = a; root[find(id[I[i + 2]])] = a; }
+  const piece = new Map(), A = new V3(), B = new V3(), C = new V3(); for (let i = 0; i < I.length; i += 3) { const r = find(id[I[i]]); if (!piece.has(r)) piece.set(r, { area: 0, tri: [] }); const q = piece.get(r); q.tri.push(I[i], I[i + 1], I[i + 2]); A.fromBufferAttribute(p, I[i]); q.area += B.fromBufferAttribute(p, I[i + 1]).sub(A).cross(C.fromBufferAttribute(p, I[i + 2]).sub(A)).length(); }
+  const out = []; for (const q of [...piece.values()].sort((a, b) => b.area - a.area)) { if (out.length + q.tri.length > I.length * keep && out.length) break; for (const v of q.tri) out.push(v); } fewer = new THREE.BufferGeometry(); for (const k in g.attributes) fewer.setAttribute(k, g.attributes[k].clone()); fewer.setIndex(out); fewer.userData.of = g.uuid; fewer.userData.pieces = piece.size; return fewer;
+}
 /** The cards of leaves used for every tree: see park.js. */
 export const leaves = foliage;
 const LEAF = { summer: [0.6, 0.78, 0.34], autumn: [1.7, 0.95, 0.3] };
 /** Street trees. list: [x, z, size, y]. Winter trees keep only their branches. */
 export function streetTrees(D, list, season) {
   const { T, GEO } = art(), M = new THREE.Matrix4(), q = new THREE.Quaternion(), S = [['trunk', GEO.tree.trunk, new THREE.MeshStandardMaterial({ map: T.bark_color, normalMap: D.low ? null : T.bark_normal, roughness: 0.95 })]];
-  if (season === 'winter') S.push(['branch', GEO.tree.branch, new THREE.MeshStandardMaterial({ color: '#6d6152', roughness: 1 })]); else S.push(['leaf', thinLeaves(), leaves(T.leaf, { color: new THREE.Color(...LEAF[season]), vertexColors: true }, 0.12)]);
+  if (season === 'winter') S.push(['branch', winterBranches(), new THREE.MeshStandardMaterial({ color: '#6d6152', roughness: 1 })]); else S.push(['leaf', thinLeaves(), leaves(T.leaf, { color: new THREE.Color(...LEAF[season]), vertexColors: true }, 0.12)]);
   for (const [, g, m] of S) { const im = new THREE.InstancedMesh(g, m, list.length); list.forEach(([x, z, s, y = 0], i) => { const p = new V3(x, y - 0.04, z).applyMatrix4(D.b.m); im.setMatrixAt(i, M.compose(p, q.setFromAxisAngle(UP, x * 3.7 + z), new V3(s, s, s))); }); im.castShadow = im.receiveShadow = true; D.b.extras.add(im); }
   for (const [x, z, , y = 0] of list) { D.b.solid(0.5, 0.5, x, z); D.blob(4.6, 4.6, x, z, { y: y + 0.014 }); }
 }
