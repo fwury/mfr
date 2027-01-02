@@ -16,8 +16,10 @@ const TREAT = new Set(['dressing', 'bandage', 'eyepad', 'splint', 'sling', 'pad'
 const HANDS = new Set(['feel', 'pulse', 'skin', 'under', 'touch', 'temp', 'csm', 'sweep', 'listen', 'roll']);
 /** Laying hands on someone. CSM questions asked out loud don't count. */
 export const isHands = (e) => TREAT.has(e.id) || (HANDS.has(e.id) && !/^Said/.test(e.text ?? ''));
+/** Seconds to take in that they've changed their mind: a touch already on its way isn't held against you. */
+const TIME_TO_STOP = 3;
 /** What was done to them against their word. Every entry made while a refusal stood carries s.no. */
-export function against(events) { const a = events.filter((e) => e.s?.no && isHands(e)); return { first: a[0] ?? null, serious: a.find((e) => TREAT.has(e.id)) ?? a[2] ?? null }; }
+export function against(events) { const quit = events.filter((e) => e.id === 'refused' && e.later), a = events.filter((e) => e.s?.no && isHands(e) && !quit.some((q) => e.t >= q.t && e.t - q.t < TIME_TO_STOP)); return { first: a[0] ?? null, serious: a.find((e) => TREAT.has(e.id)) ?? a[2] ?? null }; }
 /** When they stopped being able to decide, or null. */
 export function lost(events, turns = [], from = 0) { const a = [...events, ...turns].filter((e) => e.t >= from && e.s?.loc && (e.s.loc !== 'A' || e.s.arrest)).map((e) => e.t); return a.length ? Math.min(...a) : null; }
 

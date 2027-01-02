@@ -10,7 +10,7 @@ import { choice, turn as turnCalls, extra as turnExtra, summary } from './calls.
 import { soundscape, sirenAt, duck, SIREN } from './soundscape.js';
 import { createCar } from './car.js';
 import { loadLook } from './assets.js';
-import { loadPark, firstAidBag, aedUnit, kitBag, jacket, bottle, boards, whiteCane, trolleyBag, std, mesh } from './park.js';
+import { loadPark, firstAidBag, aedUnit, kitBag, jacket, bottle, boards, whiteCane, hearingAid, trolleyBag, std, mesh } from './park.js';
 import { createPatient, step, signs, shock, shockable, chokeAt, dressingEffect, sequence, readyForEMS, rapidLeft, areaIn, vesselOf } from './sim.js';
 import { SUPPLY, KITS, supply, lasts, ITEM_NAME, REGION_NAME, TALK } from './data.js';
 import { createGear } from './kitwork.js';
@@ -1067,6 +1067,7 @@ function fitOut(o) {
   startCourse(P, o); if (o.mark) { P.mark = { ...o.mark, pt: o.mark.at ? { region: o.mark.region, rest: o.mark.at } : patient.surface(o.mark.region) }; if (!o.mark.skin) patient.setMark(P.mark); }
   if (o.wound?.object && !/hook|eyeball/.test(o.wound.object)) patient.attach('object', P.wound.pt.rest, o.wound.at === 'eye' ? splinter(o.wound.object) : stuck(o.wound.object), { sink: o.wound.object === 'bowel' ? 0 : 0.004, tilt: o.wound.object === 'bowel' ? 0 : 0.35 });
   if (o.part === 'finger') { patient.loseFinger(o.wound.region.at(-1)); }
+  if (o.skill?.hard) patient.onEars(hearingAid);
 }
 /** Their own bag is there in every call. A finger or a tooth only when there's one to find. */
 function theirThings(sit) {
@@ -1911,7 +1912,7 @@ function resetPatient(o) {
 if (o.arrest) { P.arrest = true; P.loc = 'U'; P.o2 = 90; }
   baby_?.dispose(); baby_ = null; S.birth = S.sit?.birth && o.birth ? BIRTH.createBirth(S.sit.birth) : null; S.covered = S.lifted = false; drape(); S.oxi = null; S.pads = []; S.padAt = []; S.prep = new Set(); S.splints = {}; S.slings = {}; S.maskOn = false; S.item = null; S.exposed = {}; S.events = S.events.filter((e) => ['scan', 'gloves', '911'].includes(e.id));
   if (S.building) patient = null;
-  { let person = o.person ?? patient.person; for (let i = 0; o.short && i < 60 && /long|bob|braid|bangs|pony/.test(person.look.hair ?? ''); i++) person = nextPerson(); // so the ears show
+  { let person = o.person ?? patient.person; for (let i = 0; (o.short || o.skill?.hard) && i < 60 && /long|bob|braid|bangs|pony/.test(person.look.hair ?? ''); i++) person = nextPerson(); // so the ears show
     patient?.dispose(); patient = new Human({ person, pose: poseOf(o.pose ?? 'supine') }); scene.add(patient.group); if (o.chest?.chain) patient.addNecklace?.({ metal: o.chest.chain }); }
   if (S.birth) { const b = S.birth; createNewborn({ kin: patient.person.look.kin }).then((n) => { if (S.birth === b) baby_ = n; else n.dispose(); }).catch(console.error); }
   const wr = o.wound?.region ?? o.wound, ij = o.injury?.region ?? o.injury;

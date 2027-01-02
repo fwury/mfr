@@ -109,7 +109,7 @@ Abandoning the patient can't happen in the game yet, so it isn't marked.
 | Doesn’t speak English | 50 | | A translation app, a bystander who speaks it (half the time), 911’s interpreter, or your hands. Spanish, Portuguese, Mandarin, Punjabi, Tagalog, Arabic |
 | Dementia (65 and older) | 60 | | Ask whoever is with them what’s normal and for the history. One short thing at a time |
 | Violent bystanders and patients | 75 | | Distance, calm words, police. Never caused by confusion, which is part of the game anyway |
-| Deaf or hard of hearing | 75 | | Let them see your face, and type or write |
+| Deaf or hard of hearing | 75 | | Let them see your face, and type or write. Someone hard of hearing wears hearing aids, which are only ever shown |
 | Developmental disability | 100 | | Explain each step, and ask them, not only the person with them |
 | Blind or low vision | 120 | | Say who you are, and describe each touch before it happens |
 | Can’t speak | 120 | | Nods, a pen, and asking whether it’s normal for them |

@@ -313,6 +313,13 @@ export function whiteCane() {
   g.add(rod(0.0062, 0.86, 0.02, white), rod(0.0063, 0.2, -0.51, std('#c62a22', { roughness: 0.4 })), rod(0.0095, 0.17, 0.53, std('#1b1c1e', { roughness: 0.85 })), rod(0.0105, 0.05, -0.63, white)); for (const x of [-0.26, 0.04, 0.32]) g.add(rod(0.0072, 0.022, x, std('#d9dbd8', { roughness: 0.4 }))); return g;
 }
 
+/** A hearing aid, the kind that sits behind the ear with a clear tube into it. Axes as on the head: y up, z forward, out: which way is away from the head. */
+export function hearingAid(out) {
+  const g = new THREE.Group(), shell = std('#b9a68e', { roughness: 0.32 }), clear = std('#e9eef0', { roughness: 0.15, transparent: true, opacity: 0.62 }), tube = (pts, r, m) => mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(([x, y, z]) => new THREE.Vector3(x * out, y, z))), 28, r, 10), m, 0, 0, 0);
+  const body = tube([[-0.001, 0.024, -0.014], [0, 0.017, -0.024], [0, 0.003, -0.0275], [-0.002, -0.011, -0.025]], 0.0044, shell); for (const y of [0, 1]) g.add(mesh(new THREE.SphereGeometry(0.0044, 14, 10), shell, (y ? -0.001 : -0.002) * out, y ? 0.024 : -0.011, y ? -0.014 : -0.025));
+  g.add(body, tube([[-0.001, 0.024, -0.014], [0.003, 0.0285, -0.004], [0.007, 0.023, 0.009], [0.007, 0.01, 0.0165], [0.002, -0.001, 0.0165]], 0.0011, clear), mesh(new THREE.SphereGeometry(0.0046, 14, 10), clear, 0.001 * out, -0.002, 0.0165)); return g;
+}
+
 export function boards() {
   const g = new THREE.Group(), w = std('#f2dfc4', { map: T.wood_color, roughness: 0.78 });
   const plank = (l, y, z, r) => { const b = mesh(metres(box(l, 0.02, 0.09, 0.0025), 1.6, true), w, 0, y, z); b.rotation.y = r; for (const x of [-0.44, 0.41]) for (const d of [-0.022, 0.02]) b.add(mesh(new THREE.CylinderGeometry(0.0032, 0.0032, 0.0014, 10), std('#6d6a66', { metalness: 0.8, roughness: 0.5 }), x * l, 0.0103, d)); return b; };
