@@ -1,6 +1,7 @@
 // Hands-on use of the medical first responder kit: every item is held, placed and worked by the player.
 // Rules are in gear.js. G is the game: its state, and the few things this needs from it.
 import * as THREE from 'three';
+import { after } from './clock.js';
 import { ITEM_NAME, REGION_NAME } from './data.js';
 import * as R from './gear.js';
 import { OXYGEN, oximeter, reverse, signs } from './sim.js';
@@ -47,7 +48,7 @@ export function createGear(G) {
   function putOn(quiet) {
     if (!T.tube) return no('There’s nothing on the tubing to put on them.'); const id = T.tube; hidePanels();
     if (id === 'bvm') return near('face', () => bvm());
-    near('face', () => task(id === 'cannula' ? 'Fitting the cannula' : 'Fitting the mask', 1.6, 8, 2, () => { wear(id); if (loc() === 'A' && !quiet) setTimeout(() => G.patientSays(rand(['Okay.', 'That feels cold.', 'Do I need that?'])), 700); }));
+    near('face', () => task(id === 'cannula' ? 'Fitting the cannula' : 'Fitting the mask', 1.6, 8, 2, () => { wear(id); if (loc() === 'A' && !quiet) after(() => G.patientSays(rand(['Okay.', 'That feels cold.', 'Do I need that?'])), 700); }));
   }
   /** On the face and connected. */
   function wear(id) {
@@ -100,7 +101,7 @@ export function createGear(G) {
   const breathWorth = (partner) => R.breathIn({ mask: S.maskOn, open: !!(partner || getHold('airway') || G.airwayHeld() || getHold('cpr') || getHold('mask') || getHold('bvm')), aid: !!(S.opa || S.npa), helper: partner ? !!(getHold('airway') || getHold('head')) : helper() });
 
   /* ---------- airways and suction ---------- */
-  function gag(what) { const p = G.patient; p.flinch('neck'); S.mouthUntil = S.t + 1.2; sfx.gag(); if (loc() === 'A') setTimeout(() => G.patientSays(what === 'npa' ? 'Ow! No, get that out!' : 'Hhk! What are you doing?'), 500); }
+  function gag(what) { const p = G.patient; p.flinch('neck'); S.mouthUntil = S.t + 1.2; sfx.gag(); if (loc() === 'A') after(() => G.patientSays(what === 'npa' ? 'Ow! No, get that out!' : 'Hhk! What are you doing?'), 500); }
   function seeOPA() { const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: '#e8b23a', roughness: 0.4 }), a = new THREE.Mesh(new THREE.BoxGeometry(0.027, 0.012, 0.004), m), h = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.005, 0.005), new THREE.MeshStandardMaterial({ color: '#2a1512' })); h.position.z = 0.001; g.add(a, h); G.patient.addToHead('opa', g, 'mouth', [0, -0.012, -0.003]); }
   function seeNPA() { const m = new THREE.MeshStandardMaterial({ color: '#7fb7a2', roughness: 0.5 }), g = new THREE.Mesh(new THREE.TorusGeometry(0.0043, 0.0015, 10, 20), m); g.rotation.x = 1.1; G.patient.addToHead('npa', g, 'mouth', [G.player.x >= 0 ? 0.007 : -0.007, 0.019, -0.001]); }
   function setOPA(how, who = '') {
@@ -153,7 +154,7 @@ export function createGear(G) {
   const tagTime = (r) => choose('The strap has a tag', [['Write the time on it', 'item:tourniquet', () => task('Writing the time', 1, 4, 1, () => { S.bandTimes[r] = ui.time(S.t); sfx.write(); log('tourniquetTime', `Wrote ${ui.time(S.t)} on the tourniquet`, { region: r }); })], ['Leave it blank', 'item:tourniquet', () => {}]]);
   function pressure(r, p) {
     if (kind(r) === 'neck' || kind(r) === 'face') return no('It has to wrap all the way around, and it can’t here.');
-    G.tension('Pressure dressing', r, (t) => { const d = G.D(r), n = (d.layers = (d.layers ?? 0) + 1); d.pad = 'pressure'; d.wrap = 'pressure'; d.tension = t; spend('pressure'); sfx.tape(); G.patient.addPad('pad' + r + n, G.padPoint(r, p), { radius: 0.05, layer: n }); G.patient.addWrap('wrap' + r, r, { color: '#d9c7a0', layer: n }); log('dressing', `Placed a pressure dressing on the ${name(r)}`, { region: r }); log('bandage', `Wrapped the pressure dressing on the ${name(r)}`, { region: r, tight: G.ownChoke(r) }); if (t > 0.85 && G.alert()) setTimeout(() => G.patientSays('That’s really tight.'), 900); });
+    G.tension('Pressure dressing', r, (t) => { const d = G.D(r), n = (d.layers = (d.layers ?? 0) + 1); d.pad = 'pressure'; d.wrap = 'pressure'; d.tension = t; spend('pressure'); sfx.tape(); G.patient.addPad('pad' + r + n, G.padPoint(r, p), { radius: 0.05, layer: n }); G.patient.addWrap('wrap' + r, r, { color: '#d9c7a0', layer: n }); log('dressing', `Placed a pressure dressing on the ${name(r)}`, { region: r }); log('bandage', `Wrapped the pressure dressing on the ${name(r)}`, { region: r, tight: G.ownChoke(r) }); if (t > 0.85 && G.alert()) after(() => G.patientSays('That’s really tight.'), 900); });
   }
   const PAD = { gauze4: [0.045, '#f7f5ee'], abdominal: [0.075, '#f3f1ea'], bandaid: [0.019, '#d9a679'], eyepad: [0.035, '#f4f1e8'] };
   function pad(id, r, p) {
@@ -186,7 +187,7 @@ export function createGear(G) {
   function pack(id, r) {
     const warm = id === 'heat', put = (wrapped) => () => task(wrapped ? 'Wrapping the pack in a cloth' : 'Placing the pack', wrapped ? 1.6 : 1, wrapped ? 10 : 4, 2, () => {
       spend(id); G.patient.addPack('pack' + r, r, wrapped ? '#ece7da' : warm ? '#c8452f' : '#3f86c9', G.bare(r) ? 0.02 : 0.038);
-      const core = /neck|chest|shoulder|pelvis|abdomen/.test(r); if (warm) G.P.warming += core ? 0.05 : 0.01; else G.P.cooling += core ? 0.06 : 0.02; log(id, `Put a ${warm ? 'heat' : 'cold'} pack on the ${name(r)}`, { region: r, onSkin: !wrapped && G.bare(r) }); if (!wrapped && G.bare(r) && G.alert()) setTimeout(() => G.patientSays(warm ? 'Ooh, that’s hot.' : 'Ooh, that’s freezing.'), 800);
+      const core = /neck|chest|shoulder|pelvis|abdomen/.test(r); if (warm) G.P.warming += core ? 0.05 : 0.01; else G.P.cooling += core ? 0.06 : 0.02; log(id, `Put a ${warm ? 'heat' : 'cold'} pack on the ${name(r)}`, { region: r, onSkin: !wrapped && G.bare(r) }); if (!wrapped && G.bare(r) && G.alert()) after(() => G.patientSays(warm ? 'Ooh, that’s hot.' : 'Ooh, that’s freezing.'), 800);
     });
     const ready = S.popped?.[id]; choose(ITEM_NAME[id], [[ready ? 'Squeezed: it’s working' : 'Squeeze and shake it to start it', `item:${id}`, () => task('Squeezing the pack', 1, 5, 2, () => { (S.popped ??= {})[id] = true; sfx.click(); pack(id, r); })], ['Wrap it in a cloth and put it here', `item:${id}`, () => { if (!S.popped?.[id]) return no('It’s still at air temperature.'); put(true)(); }], ['Put it straight on here', `item:${id}`, () => { if (!S.popped?.[id]) return no('It’s still at air temperature.'); put(false)(); }]]);
   }
@@ -197,7 +198,7 @@ export function createGear(G) {
     if (!FACE(r)) return no('It’s a nasal spray.'); const again = () => naloxone(r), give = (how, text, play = 1.5) => () => task(text, play, 5, 2, () => spray(how));
     choose('Naloxone', [['Read the label', 'item:naloxone', () => { log('medCheck', 'Read the naloxone label', { med: 'naloxone' }); label('Naloxone 4 mg nasal spray', ['One dose in each device. Do not test it first.', 'For use in the nose only.', 'Expires 2028-04'], again); }], ['Test it in the air, then spray one nostril', 'item:naloxone', give('test', 'Testing it, then spraying')], ['Spray one nostril', 'item:naloxone', give('nostril', 'Tilting the head and spraying')], ['Spray into the mouth', 'item:naloxone', give('mouth', 'Spraying into the mouth')]]);
   }
-  function spray(how, who) { const ok = R.spray({ how }); spend('naloxone'); S.item = null; sfx.spray(); if (ok) reverse(G.P); log('naloxone', `${who ? `${who} gave` : 'Gave'} naloxone${{ test: ', after testing it in the air', mouth: ' into the mouth' }[how] ?? ' into one nostril'}`, { how, ok }); if (loc() === 'A') setTimeout(() => G.patientSays('Ugh! What was that?'), 600); }
+  function spray(how, who) { const ok = R.spray({ how }); spend('naloxone'); S.item = null; sfx.spray(); if (ok) reverse(G.P); log('naloxone', `${who ? `${who} gave` : 'Gave'} naloxone${{ test: ', after testing it in the air', mouth: ' into the mouth' }[how] ?? ' into one nostril'}`, { how, ok }); if (loc() === 'A') after(() => G.patientSays('Ugh! What was that?'), 600); }
   function aspirin(r) {
     if (!FACE(r)) return no('It goes in the mouth.'); const again = () => aspirin(r), give = (tablets, chewed, text) => [text, 'item:aspirin', () => task('Giving the aspirin', 1.4, 12, 1, () => setAspirin(tablets, chewed))];
     choose('Aspirin', [['Read the label', 'item:aspirin', () => { log('medCheck', 'Read the aspirin label', { med: 'aspirin' }); label('ASA 80 mg chewable tablets', ['Acetylsalicylic acid (aspirin)', 'Do not use if allergic to ASA.', 'Expires 2028-09'], again); }], give(1, true, '1 tablet, chewed'), give(2, true, '2 tablets, chewed'), give(2, false, '2 tablets, swallowed whole'), give(4, true, '4 tablets, chewed')]);

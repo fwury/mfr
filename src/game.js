@@ -57,6 +57,8 @@ import { refusalReply, stance, isHands, QUIT } from './refuse.js';
 import { stuck, splinter, bundle, finger, tooth, backpack, crumb } from './objects.js';
 import { KIT, TASKS, kitName, obstacle, oxygenOrder, pushing, fits, dropping, NOW } from './partner.js';
 import { OXYGEN, bloodPressure, oximeter } from './sim.js';
+import * as clock from './clock.js';
+const { after } = clock;
 import { tap, fit, lens, clearOf, standBack, otherSide, roundThem, words, GESTURES } from './touch.js';
 import { PLACES, POSE, SEATED, UP, roll, askPrompt, readAnswer, answer, homes, CONDITIONS, maker } from './situations.js';
 const { voice } = V;
@@ -151,7 +153,7 @@ function practiceKit() {
 }
 /** On foot, the bag is in your hand. It goes down beside you when you reach the patient. */
 function putBagDown() {
-  if (S.walked) return; S.walked = true; log('arrived', ''); if (world.blaze) { world.blaze.going = true; const n = npcs.find((x) => !x.partner); if (n) setTimeout(() => npcSay(n, 'That fire’s getting bigger!'), 2500); } setOff(); for (const k of S.kit) unpack(k); if (haul.count()) sfx.drop(); haul.unload();
+  if (S.walked) return; S.walked = true; log('arrived', ''); if (world.blaze) { world.blaze.going = true; const n = npcs.find((x) => !x.partner); if (n) after(() => npcSay(n, 'That fire’s getting bigger!'), 2500); } setOff(); for (const k of S.kit) unpack(k); if (haul.count()) sfx.drop(); haul.unload();
   if (partner) { const s = player.x >= 0 ? -1 : 1; partner.home = world.near(0.95 * s, -0.95, 0.24, 1.05); partner.homeYaw = Math.atan2(-partner.home.x, -partner.home.z - 0.3); }
 }
 /** Each bag has its own place beside the patient, on the side you came from. */
@@ -239,7 +241,7 @@ const GEAR_JOBS = ['opa', 'npa', 'suction', 'collar', 'binder', 'naloxone', 'asp
 const FLOWS = [2, 4, 6, 8, 10, 12, 15];
 /** Telling your partner what oxygen to give: the device and the flow, both on one screen. Every flow is always offered. */
 function orderOxygen(q = {}) {
-  const set = (o) => () => orderOxygen({ ...q, ...o }), ready = q.device && q.flow, go = () => { if (!ready) return; hidePanels(); say(`Give oxygen, ${OXYGEN[q.device].name}, ${q.flow} litres.`, 'You'); setTimeout(() => order('oxygen', q), 1100); };
+  const set = (o) => () => orderOxygen({ ...q, ...o }), ready = q.device && q.flow, go = () => { if (!ready) return; hidePanels(); say(`Give oxygen, ${OXYGEN[q.device].name}, ${q.flow} litres.`, 'You'); after(() => order('oxygen', q), 1100); };
   show('XP', { title: 'Oxygen', sub: 'Your partner sets it up', cls: 'oxy', make: (b) => PANEL.oxygen(b, { devices: Object.entries(OXYGEN).map(([id, o]) => ({ id, name: ui.cap(o.name), on: q.device === id, run: set({ device: id }) })), flows: FLOWS.map((f) => ({ label: `${f}`, on: q.flow === f, run: set({ flow: f }) })), go: { label: 'Tell your partner', off: !ready, run: go } }) }).enter = go;
 }
 /** Pump it up, let it fall, and read the needle. how: listening at the elbow gives both numbers, feeling the wrist only the top one. */
@@ -325,7 +327,7 @@ function getOut() {
 }
 function hurtBy(kind) {
   if (S.over || !S.running) return; S.over = true; S.fast = false; sfx.crash(); [...S.holds].forEach(endHold); S.task = null; ui.task(null); document.body.classList.add('down'); log('hurt', kind === 'person' ? 'An aggressive bystander hit you.' : HURT[kind]);
-  setTimeout(() => S.over && finish(), 1500);
+  after(() => S.over && finish(), 1500);
 }
 function build() {
   const sleeve = std('#29493e');
@@ -599,7 +601,7 @@ function takeOver(type) {
   if (npcs.some((x) => x.job?.type === (type === 'head' ? 'head' : 'press') && !x.at)) return no('They’re on their way. Keep holding until they’re in place.');
   const n = partner && !partner.job ? partner : npcs.find((x) => !x.job); if (!n) return no('Nobody is free to help.');
   const t = type === 'head' ? 'Come and hold the head for me. Watch my hands.' : 'Come and press here for me, firmly. Don’t let go.'; say(t, 'You');
-  const at = getHold('pressure')?.region; setTimeout(() => (type === 'head' ? headJob(n, true) : (npcSay(n, 'Okay, I’ve got it.'), give(n, { type: 'press', region: at, take: 'pressure' }))), 1500);
+  const at = getHold('pressure')?.region; after(() => (type === 'head' ? headJob(n, true) : (npcSay(n, 'Okay, I’ve got it.'), give(n, { type: 'press', region: at, take: 'pressure' }))), 1500);
 }
 /** What you can do from what you're already doing. Everything possible is listed; nothing says what's right. */
 function nextOptions() {
@@ -760,7 +762,7 @@ function pulse(r, p, at = p ? /upperArm/.test(r) && baby() ? 'brachial' + r.at(-
       this.secs += dt;
       const s = signs(P); if (!at || !(radial ? s.radial && chokeAt(P, 'hand' + sideOf(at)) < 0.7 : s.carotid)) return;
       this.phase += (P.hr / 60) * dt * (P.irregular ? 0.6 + Math.sin(this.secs * 2.7) * 0.35 + 0.35 : 1 + 0.035 * Math.sin(bPhase * Math.PI * 2)); // a little faster on each breath in
-      if (this.phase >= 1) { this.phase -= 1; sfx.pulse(s.strength * (radial ? 0.75 : 1)); const b = $('beat'); if (b) { b.classList.add('on'); setTimeout(() => $('beat')?.classList.remove('on'), 130); } }
+      if (this.phase >= 1) { this.phase -= 1; sfx.pulse(s.strength * (radial ? 0.75 : 1)); const b = $('beat'); if (b) { b.classList.add('on'); after(() => $('beat')?.classList.remove('on'), 130); } }
     },
     end() { log(at ? 'pulse' : 'touch', `Rested your fingers on the ${where} for ${Math.round(this.secs)} seconds`, { secs: this.secs, region: r, artery: at ?? null }); if (bare(r) && this.secs >= 1.5) log('skin', `Felt the skin on the ${where}`, { secs: this.secs, region: r }); } });
 }
@@ -808,7 +810,7 @@ function squeezeDigit(r, p) {
   const what = kind(r) === 'foot' ? 'toe' : 'finger', t = `Without looking, which ${what} am I squeezing?`; endHold(getHold('digit'));
   startHold({ id: 'digit', p, hands: 1, short: `squeezing a ${what}`, label: `Squeezing a ${what}`, region: r, secs: 0, place: () => [{ p, tip: true }], update(dt) { this.secs += dt; if (this.secs > 3) endHold(this); } });
   const c = contact(); say(t, 'You'); log('csm', `Squeezed a ${what} on the ${REGION_NAME[r].toLowerCase()} and asked which one`, { region: r, what: 'feel' });
-  setTimeout(() => {
+  after(() => {
     if (P.loc === 'U' || P.arrest || c.numb && !alert()) return;
     if (alert() && !mute() && !(S.sit?.age < 3)) return patientSays(whichDigit(what, c)); if (c.numb) return;
     patient.gesture(what === 'toe' ? 'wiggleToes' : 'wiggleFingers', [+/L$/.test(r), +/R$/.test(r)], 0.9); if (P.loc === 'V') { patient.lidHold = S.t + 2.4; say('Mmh…', 'Patient'); } // no answer, but they pull away
@@ -826,8 +828,8 @@ function moves(kind_) { const part = /Feet|Toes/.test(kind_) ? 'foot' : 'hand', 
 function askCSM(l) {
   const quote = `Said: “${l.t}”`;
   const part = /Feet|Toes/.test(l.move) ? 'foot' : 'hand', go = () => {
-    say(l.t, 'You'); logCSM(part, quote); if (!alert()) return P.loc === 'V' && setTimeout(() => say('Mmh…', 'Patient'), 1300);
-    focus = () => regionPos(sideNear(part)); setTimeout(() => moves(l.move), 1000);
+    say(l.t, 'You'); logCSM(part, quote); if (!alert()) return P.loc === 'V' && after(() => say('Mmh…', 'Patient'), 1300);
+    focus = () => regionPos(sideNear(part)); after(() => moves(l.move), 1000);
   };
   if (/wiggle/.test(l.move)) return go();
   hidePanels(); near(sideNear(part), () => { if (!claim(1)) return; flash(sideNear(part)); go(); });
@@ -851,7 +853,7 @@ function stim(how) {
   if (how === 'tap') { say('Hello? Can you hear me?', 'You'); }
   const l = P.loc;
   if (l === 'A') return patientSays(how === 'tap' ? 'Yes! I’m awake.' : 'Ouch! What was that for?');
-  if (l === 'V' || (l === 'P' && how === 'pinch')) { patient.lidHold = S.t + 2.5; if (how === 'pinch') patient.flinch(sideNear('shoulder')); setTimeout(() => say(l === 'V' ? 'Mmh…' : 'Unhh…', 'Patient'), 500); }
+  if (l === 'V' || (l === 'P' && how === 'pinch')) { patient.lidHold = S.t + 2.5; if (how === 'pinch') patient.flinch(sideNear('shoulder')); after(() => say(l === 'V' ? 'Mmh…' : 'Unhh…', 'Patient'), 500); }
 }
 const sideNear = (k) => k + (player.x >= 0 ? 'L' : 'R');
 function holdHead() {
@@ -874,7 +876,7 @@ function compressions() {
   const ok = startHold({ id: 'cpr', hands: 2, short: 'doing compressions', label: 'Compressions', region: 'chest', keys: [['Space', 'Push down, once per compression'], ['R', 'Give a breath'], ['Enter', 'Keep this rhythm']], n: 0, total: 0, last: 0, gaps: [], q: 0, auto: false, press: 0, tick: 0, endLabel: 'Stop',
     place() { const p = patient.mark('sternum'); p.y -= patient.press; return [{ p }, { p: p.clone().add(new V3(0, 0.022, 0)), turn: 0.3 }]; },
     push() {
-      const now = performance.now() / 1000, gap = now - this.last; this.last = now; this.press = 1; this.total++; this.n++; sfx.compress(); if (P.block) hit(P, 'cpr'); if (this.total === 1) log('cprStart', '');
+      const now = clock.now() / 1000, gap = now - this.last; this.last = now; this.press = 1; this.total++; this.n++; sfx.compress(); if (P.block) hit(P, 'cpr'); if (this.total === 1) log('cprStart', '');
       if (gap < 2) { this.gaps.push(gap); if (this.gaps.length > 12) this.gaps.shift(); }
       const rate = this.gaps.length > 3 ? 60 / (this.gaps.reduce((a, b) => a + b) / this.gaps.length) : 0;
       this.rate = rate; this.q = rate === 0 ? 0.5 : rate < 80 ? 0.35 : rate < 100 ? 0.75 : rate <= 122 ? 1 : 0.6;
@@ -884,14 +886,14 @@ function compressions() {
     tryAuto() { if (this.total < 60 || this.q < 1) return no('Settle into a steady rhythm first.'); this.auto = true; this.n = 0; { const last = this.runs?.at(-1); this.per = last > 11 && last < 36 ? last : 30; } no('Holding this rhythm.'); },
     update(dt) {
       this.press = Math.max(0, this.press - dt * 5.5); patient.press = Math.sin(Math.min(1, this.press * 1.25) * Math.PI * 0.5) * 0.05;
-      if (performance.now() / 1000 - this.last > 1.2 && !this.auto) this.q = Math.max(0, this.q - dt * 0.6);
+      if (clock.now() / 1000 - this.last > 1.2 && !this.auto) this.q = Math.max(0, this.q - dt * 0.6);
       if (this.auto && (this.pauseAuto = Math.max(0, (this.pauseAuto ?? 0) - dt)) === 0) {
         if (this.n >= (this.per ?? 30)) { if (S.maskOn) { breathe(); this.nb = (this.nb ?? 0) + 1; this.pauseAuto = 1.4; if (this.nb < 2) return; } this.nb = 0; this.n = 0; return; }
         this.tick += dt * 1.83; if (this.tick >= 1) { this.tick -= 1; this.push(); }
       }
     },
     end() { patient.press = 0; if (this.total) { log('compressions', `Did ${this.total} compressions`, { count: this.total, rate: this.rate, ...(this.runs?.length && { runs: this.runs }) }); if (S.truth) say(`${this.total} compressions, last rate ${Math.round(this.rate || 0)} per minute.`); } } });
-  if (ok && P.loc !== 'U') setTimeout(() => { patient.flinch('chest'); if (alert()) patientSays('Hey! Stop, that hurts!'); else say('Unhh…', 'Patient'); }, 500);
+  if (ok && P.loc !== 'U') after(() => { patient.flinch('chest'); if (alert()) patientSays('Hey! Stop, that hurts!'); else say('Unhh…', 'Patient'); }, 500);
 }
 let breathV = 0;
 /** A breath going in: the chest rises only as far as the air gets. */
@@ -1015,7 +1017,7 @@ function wrap(r, t, type, color) {
   if (sp && ++sp[1].ties < 2 && S.bag[inHand]) S.item = inHand; // a splint takes more than one
   patient.addWrap('wrap' + r, r, { color, wide: type === 'broad' ? 0.01 : 0, layer: D(r).layers ?? 0, overSplint: !!sp });
   log('bandage', `Tied a ${type === 'roller' ? 'roller' : 'broad'} bandage on the ${REGION_NAME[r].toLowerCase()}`, { region: r, tension: t, tight: chokeAt(P, (/thigh|knee|shin|foot/.test(r) ? 'foot' : 'hand') + sideOf(r)) > 0.5 });
-  if (t > 0.85 && alert()) setTimeout(() => patientSays('That’s really tight.'), 900);
+  if (t > 0.85 && alert()) after(() => patientSays('That’s really tight.'), 900);
 }
 function sling(s, high) {
   task(high ? 'Tying a tubular sling' : 'Tying an arm sling', 3, 75, 2, () => {
@@ -1066,9 +1068,9 @@ function theirThings(sit) {
 /** They fall, or slide down, onto clear ground. */
 function drop(pose, hard = true) {
   if (S.pose === pose) return; if (evac.on === 'chair') evac.off(); for (const id of ['cuff', 'tie', 'puffer', 'inject', 'blow', 'nose', 'hands']) endHold(getHold(id)); const was = S.pose; { const n = S.rolled; S.rolled = null; if (n) give(n, null); } lower(); S.pose = pose; patient.over = Object.fromEntries(Object.entries(patient.over).filter(([k]) => S.slings[k.at(-1)] && /Arm|arm/.test(k))); patient.setPose(poseOf(pose)); if (S.covered) { S.covered = false; drape(); }
-  if (hard) setTimeout(() => sfx.fall(), UP.includes(was) ? 420 : 240); bystander(['Oh my God!', 'Are they okay? What’s happening?', 'Whoa! Somebody help them!']);
+  if (hard) after(() => sfx.fall(), UP.includes(was) ? 420 : 240); bystander(['Oh my God!', 'Are they okay? What’s happening?', 'Whoa! Somebody help them!']);
 }
-const bystander = (lines) => { const n = npcs.find((x) => !x.partner && (!x.job || x.at)); if (n && S.t - (S.gasped ?? -99) > 25) { S.gasped = S.t; setTimeout(() => !S.ended && npcSay(n, rand(lines)), 900); } };
+const bystander = (lines) => { const n = npcs.find((x) => !x.partner && (!x.job || x.at)); if (n && S.t - (S.gasped ?? -99) > 25) { S.gasped = S.t; after(() => !S.ended && npcSay(n, rand(lines)), 900); } };
 /** Nobody stays upright once they stop responding. */
 /** An upset or violent bystander, a confused patient who lashes out, and dangers that start partway through. See trouble.js. */
 function tickTrouble(dt) {
@@ -1084,7 +1086,7 @@ function tickTrouble(dt) {
 }
 /** Knocked back: whatever your hands were doing stops. */
 function shoved(from) { [...S.holds].filter((h) => h.hands).forEach(endHold); if (S.task) { S.task = null; ui.task(null); } sfx.thump(); const dx = player.x - from.x, dz = player.z - from.z, l = Math.hypot(dx, dz) || 1, p = world.resolve(player.x + (dx / l) * 0.45, player.z + (dz / l) * 0.45); player.x = p.x; player.z = p.z; player.pitch -= 0.12; walk = null; }
-function swing(line) { patient.flinch('shoulderL'); setTimeout(() => patient.flinch('shoulderR'), 260); say(line, 'Patient'); audio.speak(line, 1, 'patient'); patient.talk = 1.4; patient.lidHold = S.t + 3; }
+function swing(line) { patient.flinch('shoulderL'); after(() => patient.flinch('shoulderR'), 260); say(line, 'Patient'); audio.speak(line, 1, 'patient'); patient.talk = 1.4; patient.lidHold = S.t + 3; }
 /** A danger that starts later isn't there when you arrive. */
 function hideLate(sit) { const z = sit?.trouble?.late && world.hazards.find((h) => h.kind === sit.trouble.late.kind); if (!z) return; z.on = false; z.look.visible = false; z.held = z.look.userData.tick; z.look.userData.tick = null; }
 /** They let you start, and then change their mind. Whatever anyone is doing to them stops there. */
@@ -1109,7 +1111,7 @@ function giveWay() {
 /** Agonal breathing: a gasp every several seconds, with no pulse. It fades over a minute or two. */
 function gasping(secs) { P.gasps = S.t + secs; turned('gasp', 'They gasped now and then, but weren’t breathing'); }
 function happened(e) {
-  if (e.kind === 'vomit') { sfx.retch(); S.mouthUntil = S.t + 2.4; patient.flinch('neck'); const m = patient.mark('mouth'), up = lying().up; puddle.position.set(m.x + (up ? 0 : lying().side ? 0.14 * Math.sign(m.x || 1) : 0.13), 0.006, m.z + (up ? 0.42 : 0.03)); puddle.position.y = 0.007; puddle.scale.set(0.17, 1, 0.14); puddle.visible = true; puddle.material.color.set(e.blood ? '#5a1410' : '#8f7c46'); turned('vomit', 'They vomited', { choking: e.choking }); if (P.loc === 'A') setTimeout(() => patientSays(rand(['Ugh… sorry.', 'Oh… I feel awful.'])), 2600); return bystander(['Oh no, they’re throwing up!', 'Eww… are they alright?']); }
+  if (e.kind === 'vomit') { sfx.retch(); S.mouthUntil = S.t + 2.4; patient.flinch('neck'); const m = patient.mark('mouth'), up = lying().up; puddle.position.set(m.x + (up ? 0 : lying().side ? 0.14 * Math.sign(m.x || 1) : 0.13), 0.006, m.z + (up ? 0.42 : 0.03)); puddle.position.y = 0.007; puddle.scale.set(0.17, 1, 0.14); puddle.visible = true; puddle.material.color.set(e.blood ? '#5a1410' : '#8f7c46'); turned('vomit', 'They vomited', { choking: e.choking }); if (P.loc === 'A') after(() => patientSays(rand(['Ugh… sorry.', 'Oh… I feel awful.'])), 2600); return bystander(['Oh no, they’re throwing up!', 'Eww… are they alright?']); }
   if (e.kind === 'seize') { sfx.cry(); drop('supine'); patient.lidHold = 0; turned('seize', 'A seizure started'); return bystander(['What’s happening to them?!']); }
   if (e.kind === 'fitEnd') return turned('fitEnd', 'The seizure stopped');
   if (e.kind === 'arrest') { turned('arrest', ''); if (S.sit.seed % 20 < 11) gasping(45 + (S.sit.seed % 50)); return drop('supine'); }
@@ -1121,7 +1123,7 @@ function happened(e) {
 /** Whatever was blocking the airway has come out. */
 function freed() {
   sfx.pop(); S.mouthUntil = S.t + 1.4; turned('cleared', ''); const m = patient.mark('mouth'), c = prop('crumb', 'Piece of food', crumb(), m.x + 0.15, m.z + (lying().up ? 0.5 : 0.05), 1, world.height(m.x, m.z)); c.use = () => {}; endHold(getHold('blow'));
-  if (P.loc === 'A' && /^(choke|sit)$/.test(S.pose)) { if (S.pose === 'choke') { S.pose = 'stand'; patient.setPose(POSES.stand); } else patient.setPose(POSES.sit); setTimeout(() => { sfx.cough(); patientSays('Hah… hah… oh my God. Thank you.'); }, 1700); } else if (!P.arrest) setTimeout(() => sfx.cough(), 900);
+  if (P.loc === 'A' && /^(choke|sit)$/.test(S.pose)) { if (S.pose === 'choke') { S.pose = 'stand'; patient.setPose(POSES.stand); } else patient.setPose(POSES.sit); after(() => { sfx.cough(); patientSays('Hah… hah… oh my God. Thank you.'); }, 1700); } else if (!P.arrest) after(() => sfx.cough(), 900);
 }
 /** What anyone kneeling there would hear and see, whether or not they're paying attention. */
 function noises(dt) {
@@ -1144,10 +1146,10 @@ function affect(id, x) {
   if (id === 'cough' && P.block?.mild) sfx.cough();
   if (!S.sit.refuses || S.agreed || !alert()) return; const no = () => { if (!S.saidNo) { S.saidNo = true; log('refused', 'They refused help'); } };
   if (id === 'risks' && S.sit.refuses === 'soft') { S.agreed = true; return log('agreed', 'They agreed to be helped'); }
-  if (id === 'sign') { if (refusing() && !S.signed) { S.signed = { at: S.t, by: [] }; log('signed', 'They signed a refusal of care'); setTimeout(sfx.write, 1800); } return; }
+  if (id === 'sign') { if (refusing() && !S.signed) { S.signed = { at: S.t, by: [] }; log('signed', 'They signed a refusal of care'); after(sfx.write, 1800); } return; }
   if (S.sit.refuses === 'later' && !S.saidNo) { if (isHands({ id, ...x, text: x.text ?? S.events.at(-1).text })) S.began ??= S.t; return; }
   if (id === 'consent') no();
-  if (isHands({ id, ...x, text: x.text ?? S.events.at(-1).text })) { const again = S.saidNo; no(); if (S.t - (S.told ?? -99) > 4) { S.told = S.t; setTimeout(() => { patientSays(again ? rand(['I said no. Take your hands off me.', 'No. Don’t touch me.']) : 'Hey. I’m fine. Don’t touch me.'); if (/firm|later/.test(S.sit?.refuses)) [...S.holds].filter((h) => h.hands && refusing()).forEach(endHold); }, 300); } }
+  if (isHands({ id, ...x, text: x.text ?? S.events.at(-1).text })) { const again = S.saidNo; no(); if (S.t - (S.told ?? -99) > 4) { S.told = S.t; after(() => { patientSays(again ? rand(['I said no. Take your hands off me.', 'No. Don’t touch me.']) : 'Hey. I’m fine. Don’t touch me.'); if (/firm|later/.test(S.sit?.refuses)) [...S.holds].filter((h) => h.hands && refusing()).forEach(endHold); }, 300); } }
 }
 /** Answers that depend on how they are at this moment. */
 function now(l) {
@@ -1173,7 +1175,7 @@ const DID = { push: 'Told them to push', pant: 'Told them not to push', look: 'L
 function birthDo(id) {
   const b = S.birth, live = P, run = () => {
     if (P !== live || S.birth !== b) return; const r = BIRTH.act(b, id); log('birth', DID[id], { do: id, ...(r.harm && { harm: r.harm }), ...(id === 'hand' && { on: b.hand }) }); if (r.text) say(r.text);
-    if (id === 'push') say('Push, with this one! Chin down, keep going!', 'You'); if (id === 'pant') { say('Don’t push. Pant for me, short breaths.', 'You'); setTimeout(() => P === live && patientSays('Hoo, hoo, hoo…'), 1200); } if (id === 'nurse') say('You can try nursing them, if you’d like.', 'You');
+    if (id === 'push') say('Push, with this one! Chin down, keep going!', 'You'); if (id === 'pant') { say('Don’t push. Pant for me, short breaths.', 'You'); after(() => P === live && patientSays('Hoo, hoo, hoo…'), 1200); } if (id === 'nurse') say('You can try nursing them, if you’d like.', 'You');
     if (id === 'back' || (id === 'pull' && r.harm)) patientSays('Aah! Stop, stop!'); if (id === 'time') { sfx.write(); jot(`${ui.time(S.t)} baby born`); } if (id === 'cpr') newbornCPR(); if (id === 'chest') focus = () => patient.mark('sternum').clone(); drawHolds();
   };
   const t = TASKS_[id]; if (!t || (id === 'slip' && !(b.loop && b.stage === 'head')) || (id === 'bag' && b.placenta !== 'out')) return run(); if (S.task) return; S.task = { label: t[0], play: t[1], game: t[2], hands: 0, done: run, f: 0 }; sfx.cloth();
@@ -1189,7 +1191,7 @@ const CRY = ['Ohh… here’s another one!', 'It’s coming, it’s coming!', 'A
 function birthing(dt) {
   const b = S.birth; if (!b || P.arrest) return; for (const e of BIRTH.tick(b, dt)) {
     if (e === 'tight') { patientSays(rand(CRY)); P.hr += 8; } if (e === 'show') { turned('babyShows', 'The baby started to show'); patientSays('I have to push. I have to push!'); } if (e === 'head') { turned('babyHead', 'The head was born', { torn: b.torn }); patientSays('It burns! Aah, it burns!'); }
-    if (e === 'born') { turned('born', 'The baby was born'); sfx.cloth(); setTimeout(() => S.birth === b && patientSays(b.baby.cries ? 'Oh! Oh, hi, baby…' : 'Is it okay? Why isn’t it crying?'), 2600); }
+    if (e === 'born') { turned('born', 'The baby was born'); sfx.cloth(); after(() => S.birth === b && patientSays(b.baby.cries ? 'Oh! Oh, hi, baby…' : 'Is it okay? Why isn’t it crying?'), 2600); }
     if (e === 'cry') { sfx.wail(0.9); turned('babyCry', 'The baby cried'); } if (e === 'placenta') { turned('placenta', 'The placenta came out'); patientSays('Something else is coming… oh. It’s out.'); } if (e === 'gush') { turned('gush', 'Heavy bleeding started after the birth'); patientSays('I feel… really dizzy.'); }
   }
   if (b.lost) { P.volume -= b.lost; b.lost = 0; } if (baby_ && b.baby) { const n = b.baby, g = baby_.group, p = n.chest ? patient.mark('sternum').add(new V3(0, 0.1, 0.02)) : cradle(); if (!g.parent) { g.position.copy(p); scene.add(g); } g.position.lerp(p, Math.min(1, dt * 5)); g.rotation.x = -Math.PI / 2 + (n.chest ? 0.6 : 0.12); baby_.blue = n.cries ? 1 - Math.min(1, (n.pink = (n.pink ?? 0) + dt / 8)) : 1; baby_.crying = !!n.cries && S.t - (n.last ?? 0) < 3; baby_.tick(dt); if (n.cries && S.t - (n.last ?? 0) > (n.chest ? 26 : 11)) { n.last = S.t; sfx.wail(n.chest ? 0.25 : 0.6); } }
@@ -1251,7 +1253,7 @@ function ownLabel(id) {
 }
 const usedUp = (id) => { if (--S.theirs[id] <= 0) S.item = null; drawHolds(); };
 function drink(what) {
-  log('drink', what === 'water' ? 'Gave them water to drink' : 'Gave them juice to drink'); if (P.loc !== 'A' || P.arrest) { P.fluid = Math.max(P.fluid ?? 0, 0.6); sfx.gurgle(); return; } if (mute()) return; if (what === 'juice') { log('sugar', 'Gave them sugar'); giveMed(P, 'sugar'); usedUp('juice'); } setTimeout(() => patientSays('Thanks.'), 700);
+  log('drink', what === 'water' ? 'Gave them water to drink' : 'Gave them juice to drink'); if (P.loc !== 'A' || P.arrest) { P.fluid = Math.max(P.fluid ?? 0, 0.6); sfx.gurgle(); return; } if (mute()) return; if (what === 'juice') { log('sugar', 'Gave them sugar'); giveMed(P, 'sugar'); usedUp('juice'); } after(() => patientSays('Thanks.'), 700);
 }
 function giveTo(id, r) {
   if (!S.sit) return; const face = kind(r) === 'face' || kind(r) === 'head';
@@ -1310,7 +1312,7 @@ function deliver() {
   if (touching()) return no('You’re still touching the patient.');
   if (world.leak?.on && world.leak.away() < CLEAR) return hurtBy('leak');
   a.state = 'idle'; a.next = S.t + RECHECK; a.prop.group.userData.btn.material.emissiveIntensity = 0; sfx.shock(); jolt = 1; log('shock', 'Delivered a shock' + (a.clear > S.t - 12 ? '' : ' without calling clear')); hidePanels();
-  shock(P); setTimeout(() => aedSays('Shock delivered. Begin CPR.'), 900);
+  shock(P); after(() => aedSays('Shock delivered. Begin CPR.'), 900);
 }
 let jolt = 0;
 
@@ -1344,7 +1346,7 @@ function openTalk() {
 function speakLine(l) {
   if (l.move) return askCSM(l);
   const said = (S.said[l.t] = (S.said[l.t] ?? -1) + 1); say(l.t, 'You'); log(l.id, `Said: “${l.t}”`); if (l.id === 'risks') log('repeatBack', ''); // the listed line asks for both
-  setTimeout(() => {
+  after(() => {
     if (mute()) return; if (P.loc === 'A') return patientSays(reply(l, said));
     if (P.loc === 'V') { patient.lidHold = S.t + 2.4; return say(l.key === 'name' ? `${firstName().slice(0, 2)}… ${firstName()}.` : l.v && Math.random() < 0.5 ? l.v : rand(['Mmh…', 'Wha…?', 'Mm… tired…', 'I… no…', 'Huh…?', ...(/day/.test(l.t) ? ['Mmh… Monday?', 'What… day?'] : [])]), 'Patient'); }
   }, 900 + l.t.length * 22);
@@ -1408,14 +1410,14 @@ async function send(m, said) {
       patient: { name: p.name, manner: S.sit && P.loc === 'A' ? mannerOf(S.sit).tell : '', age: p.age < 1 ? ageText(p.age) : p.age, sex: p.sex, loc: P.arrest ? 'U' : tiny() && P.loc === 'A' ? 'tiny' : P.loc === 'A' && P.block ? (P.block.mild ? 'coughing' : 'mute') : P.loc, facts: patientFacts(), stance: P.loc === 'A' ? mindStance(S.sit, S.events) || stance(S.sit?.refuses, S.sit?.condition, S.agreed, S.saidNo) : '', pose: POSE[S.pose] ?? S.pose }, partner: partner && { id: partner.id, name: partner.real, doing: partner.job ? TASKS[partner.job.task]?.did ?? partner.job.type : S.walked ? 'kneeling nearby, ready' : 'walking with the trainee', bags: [...S.kit].map(kitName).join(', ') || 'none' }, people: npcs.filter((n) => !n.partner).map((n) => ({ id: n.id, look: n.short, name: n.real, doing: (n.job?.type === 'angry' ? (S.angry.temper === 'hostile' ? `aggressive and shouting at the trainee to get away from the patient. Won’t help yet. ${S.angry.deaf ? 'Nothing anyone says gets through to them' : S.angry.stung ? 'The trainee just made it worse: they snap back' : S.angry.heard.length ? 'They’re starting to listen: still tense, but quieter, and they ask one hard question back' : 'They haven’t been given a reason to listen'}` : 'very upset and shouting that the patient isn’t being helped. Softens if spoken to kindly or given something to do') : null) ?? JOB[n.job?.type] ?? { phone: 'on the phone with a relative, not with 911', film: 'filming the patient on their phone. Stops, a bit embarrassed, if asked', panic: 'panicking, pacing, close to tears. Steadier once spoken to kindly or given a job', worry: 'standing nearby, worried', lean: 'crowding in to see. Steps back if asked', calmed: 'was angry, and has just calmed down. Agrees, embarrassed, and stays back' }[n.mood] ?? 'standing nearby, watching', saw: sawWhat(n), ...(n.parent && { knows: S.sit.says, ...(S.sit.worry && { again: STORY_.again }) }) })), touch: m.touch });
   let who = null, heard = null;
   const hear = (r) => {
-    if (P !== now || (call && S.call !== c)) return; who = r.who; if (!r.say || !who) return;
+    if (clock.held()) return after(() => hear(r)); if (P !== now || (call && S.call !== c)) return; who = r.who; if (!r.say || !who) return;
     if (call) return (heard = disp(r.say));
     if (who === 'patient') { if (P.arrest || mute() || !/[AV]/.test(P.loc)) return; if (P.loc === 'A') return (heard = patientSays(r.say)); patient.lidHold = S.t + 2.6; audio.speak(r.say, 1, 'patient'); return say(r.say, 'Patient'); }
     const n = npcs.find((x) => x.id === who); if (n) heard = npcSay(n, r.say);
   };
   try {
     if (!call && P.loc === 'V' && !P.arrest) patient.lidHold = S.t + 2.4;
-    const r = voice.ai ? await V.ask(prompt, hear).catch((e) => { if (voice.ai) throw e; return plainly(m, said, hear); }) : await plainly(m, said, hear); if (P === now && (!call || S.call === c)) {
+    const r = voice.ai ? await V.ask(prompt, hear).catch((e) => { if (voice.ai) throw e; return plainly(m, said, hear); }) : await plainly(m, said, hear); await clock.running(); if (P === now && (!call || S.call === c)) {
       if (call) return heardBy911(r, m, closing, heard);
       carryOut(r, m, quote); const n = npcs.find((x) => x.id === who);
       if (heard && turns < 2 && asksBack(r.say) && mic.turn === turn && !mic.on) { mic.turns = turns + 1; awaitAnswer('people', who, n ? nName(n) : 'the patient', r.say, heard); }
@@ -1426,7 +1428,7 @@ async function send(m, said) {
 }
 /** With no Claude on the page: your words are matched to what people here can be asked, and they answer with what's true of them. */
 async function plainly(m, said, hear) {
-  const now = P; await new Promise((r) => setTimeout(r, 450)); if (P !== now) return { who: null, say: '', tags: [], reports: [] };
+  const now = P; await new Promise((r) => after(r, 450)); if (P !== now) return { who: null, say: '', tags: [], reports: [] };
   if (m.kind === '911') { const c = S.call; c.want ??= c.update || c.told.svc ? null : 'svc'; const r = PLAIN.takeCall(c, said, S.sit?.where ?? 'the park, on the plaza by the community hall'); hear(r); return r; }
   const r = { who: null, say: '', tags: PLAIN.covers(said), reports: [], plain: true }, tag = (...x) => r.tags.push(...x), done = (who, say) => { r.who = who; r.say = say ?? ''; r.tags = [...new Set(r.tags)]; if (r.say) hear(r); return r; };
   const at = npcs.find((n) => n.id === m.look), around = npcs.filter((n) => !n.partner && !/angry|gone/.test(n.job?.type)), want = PLAIN.favour(said), lines = PLAIN.linesFor(said, TALK.filter((t) => shown(t)).flatMap((t) => t.lines));
@@ -1502,7 +1504,7 @@ function heardBy911(r, m, closing, heard) {
 function dial() {
   hush(); const c = S.call ?? {}; sfx.dial(); const call = (S.call = { ...c, live: true, told: c.told ?? {}, reports: c.reports ?? [], update: !!c.sent, asked: 0, want: null, at: S.t }); log('dial', 'Dialled 911'); drawKit();
   const q = c.sent ? '911. Do you have an update?' : '911. Do you need police, fire or ambulance?';
-  setTimeout(() => { if (S.call !== call || !call.live) return; const heard = disp(q); if (talkMode() !== 'list' && !mic.on) awaitAnswer('911', null, 'the dispatcher', q, heard); }, 1100);
+  after(() => { if (S.call !== call || !call.live) return; const heard = disp(q); if (talkMode() !== 'list' && !mic.on) awaitAnswer('911', null, 'the dispatcher', q, heard); }, 1100);
 }
 function hangUp() { if (!S.call?.live) return; S.call.live = false; if ((mic.on ?? mic.wait)?.kind === '911') hush(); log('hangup', 'Hung up'); say('Call ended.', null, '', 1800); drawKit(); }
 
@@ -1518,12 +1520,12 @@ function settleDown(n, quiet, how = 'calm') {
 /** Everyone who has crowded in moves well back, and stays there. */
 function clearCrowd() {
   log('crowd', 'Asked people to step back and give you room'); const C = S.crowd, g = npcs.filter((n) => n.extra); if (!g.length || C.cleared) return false; C.cleared = true; const in_ = C.in; C.in = false; g.forEach((n, i) => { const [x, z] = ringAt(i, g.length, 1, player); n.home = world.near(x, z, 0.3, 3); n.homeYaw = Math.atan2(-n.home.x, -n.home.z); });
-  setTimeout(() => npcSay(g[0], rand(LINES.back)), in_ ? 500 : 900); return true;
+  after(() => npcSay(g[0], rand(LINES.back)), in_ ? 500 : 900); return true;
 }
 /** Ask whoever is filming to stop. n: someone in particular, or whoever it is. */
 function noFilming(n, quiet) {
   const who = n?.mood === 'film' ? n : npcs.find((x) => x.mood === 'film' && !x.job), r = who && stopFilming(who, S.crowd.stubborn); if (!r) return quiet || (n && npcSay(n, 'I’m not filming.')); log(r.ok ? 'noFilm' : 'askFilm', r.ok ? 'Asked someone to stop filming, and they did' : 'Asked someone to stop filming');
-  if (!quiet || !r.ok || who !== n) setTimeout(() => npcSay(who, r.no ? LINES.filmNo : who.asked ? LINES.filmThen : rand(LINES.filmStop)), 700);
+  if (!quiet || !r.ok || who !== n) after(() => npcSay(who, r.no ? LINES.filmNo : who.asked ? LINES.filmThen : rand(LINES.filmStop)), 700);
 }
 /** A marker over whoever needs help, until you're with them, and again if you go far off. */
 function findThem() {
@@ -1540,7 +1542,7 @@ function tickCrowd() {
 }
 /** What someone's body is doing, for motion.js. Nothing here affects the call. Walking needs nothing: it comes from how they move. */
 function setAct(n, moving) {
-  const h = n.h, j = n.job, rest = () => { h.act = null; n.acting = null; }, act = (kind, more) => { if (n.acting !== kind) { n.acting = kind; n.actAt = performance.now(); } h.over = {}; h.grip = null; h.act = { kind, t: (performance.now() - n.actAt) / 1000, ...more }; if (h.poseTarget === POSES.kneel) h.setPose(POSES.stand); };
+  const h = n.h, j = n.job, rest = () => { h.act = null; n.acting = null; }, act = (kind, more) => { if (n.acting !== kind) { n.acting = kind; n.actAt = clock.now(); } h.over = {}; h.grip = null; h.act = { kind, t: (clock.now() - n.actAt) / 1000, ...more }; if (h.poseTarget === POSES.kneel) h.setPose(POSES.stand); };
   const you = new V3(player.x, player.eye ?? 1.5, player.z), away = j && apart(j), body = away ? mci.body(j.cas) : patient, spot = (r) => body.worldOf(r), faces = { face: spot('face'), chest: spot('chest') };
   if (j?.type === 'carry') { const g = evac.grip(n); return act('carry', { at: g.L, at2: g.R }); } if (j?.type === 'call') return act('phone', faces); if (moving) return n.mood === 'phone' && !j && !n.partner ? act('phone', faces) : rest();
   if (j) {
@@ -1554,7 +1556,7 @@ function setAct(n, moving) {
 }
 function npcRows(n) {
   const you = (t) => { say(t, 'You'); }, r = [];
-  const add = (label, run) => r.push({ label, run: () => { you(label.replace(/^Show them first, then: /, '')); hidePanels(); setTimeout(run, 1300); } });
+  const add = (label, run) => r.push({ label, run: () => { you(label.replace(/^Show them first, then: /, '')); hidePanels(); after(run, 1300); } });
   if (n.partner) return partnerRows(n);
   add('What’s your name?', () => { n.known = true; npcSay(n, `I’m ${n.real}.`); });
   if (child()) { // a child's parent decides for them, and knows what a child can't tell you
@@ -1567,7 +1569,7 @@ function npcRows(n) {
   add('Call 911, then come back and tell me what they said.', () => { npcSay(n, 'Okay, calling now.'); give(n, { type: 'call', until: S.t + 40 }); });
   add('Find an AED and bring it back here.', () => { if (S.aed || npcs.some((x) => x.job?.type === 'aed')) return npcSay(n, 'I think there’s already one coming.'); npcSay(n, S.sit?.aedSay ?? 'There’s one at the hall. I’ll run.'); log('aedSent', 'Sent someone for an AED'); give(n, { type: 'aed', phase: 'go' }); });
   add('Hold their head still, just like this.', () => headJob(n, false));
-  r.push({ label: 'Show them how, then hand over the head', run: () => { hidePanels(); if (!getHold('head')) return no('You have to be holding the head to show them.'); you('Watch my hands. Elbows on the ground, and don’t cover the ears.'); setTimeout(() => headJob(n, true), 2600); } });
+  r.push({ label: 'Show them how, then hand over the head', run: () => { hidePanels(); if (!getHold('head')) return no('You have to be holding the head to show them.'); you('Watch my hands. Elbows on the ground, and don’t cover the ears.'); after(() => headJob(n, true), 2600); } });
   add('Press here firmly and don’t let go.', () => { const h = getHold('pressure'); if (!h) return npcSay(n, 'Press where? Show me first.'); npcSay(n, 'Okay. I’ve got it.'); give(n, { type: 'press', region: h.region, take: 'pressure' }); });
   add('I can see you’re upset. I’m helping them. Please stand over there.', () => { log('calm', 'Spoke calmly to a bystander'); S.angry?.n === n && !S.angry.over ? settleDown(n) : npcSay(n, 'Oh. Sure, okay.'); });
   if (S.angry?.n === n && !S.angry.over) for (const [how, t] of [['who', 'I’m a trained first aider. I’m here to help them.'], ['why', 'Here’s what I’m doing: I’m checking them over, and help is coming.'], ['ask', 'What’s your name? Are you with them?'], ['room', 'Could you stand just over there, where you can still see them?'], ['sting', 'Back off, or I’m calling the cops!'], ['sting', 'Calm down! You’re making it worse!']]) add(t, () => { if (how !== 'sting') log('calm', 'Spoke calmly to a bystander'); settleDown(n, false, how); });
@@ -1580,7 +1582,7 @@ function npcRows(n) {
   return r;
 }
 function partnerRows(n) {
-  const r = []; let sec; const tell = (label, run) => ({ label, run: () => { say(label, 'You'); hidePanels(); setTimeout(run, 1100); } });
+  const r = []; let sec; const tell = (label, run) => ({ label, run: () => { say(label, 'You'); hidePanels(); after(run, 1100); } });
   for (const [id, t] of Object.entries(TASKS)) { if (t.group !== sec) r.push({ sec: (sec = t.group) }); r.push(id === 'oxygen' ? { label: t.label, run: () => orderOxygen() } : tell(t.label, () => order(id))); }
   for (const k of KIT) r.push(tell(`Go back for the ${kitName(k.id)}.`, () => sendBack(k.id))); for (const [k, g] of Object.entries(GEAR)) r.push(tell(g.ask, () => evac.send(k))); r.push(tell('Stop anyone or anything from coming through here.', () => guard(n)), tell('Please sign here as a witness.', () => witness(n)), tell('Stop what you’re doing.', () => { npcSay(n, 'Okay, letting go.'); n.queue = []; give(n, null); })); return r;
 }
@@ -1657,8 +1659,8 @@ const helperHas = (type) => npcs.find((n) => (n.job?.type === type || n.job?.als
 
 /* ================= phone, moving, notebook, menu ================= */
 function openPhone() {
-  const c = S.call ?? {}, live = !!c.live, q = (S.report ??= {}), told = (r) => r.map(([label, claim, line]) => ({ label, on: c.reports?.includes(claim), run: () => { say(line, 'You'); c.reports.push(claim); log('report', `Told 911: ${claim}`, { claim }); S.report = {}; setTimeout(() => c.live && disp(rand(['Okay, noted. Anything else?', 'Got it. What else can you tell me?', 'Thanks, I’ve added that.'])), 1300); openPhone(); } }));
-  const tell = (k, label, reply) => ({ label, on: c.told?.[k], run: () => { say(label, 'You'); c.told[k] = true; setTimeout(() => { if (!c.live) return; disp(reply); if (c.told.svc && c.told.loc && !c.sent) { c.sent = S.t; log('911', 'Called 911'); setTimeout(() => disp('Paramedics are on their way.'), 1800); } }, 1100); openPhone(); } });
+  const c = S.call ?? {}, live = !!c.live, q = (S.report ??= {}), told = (r) => r.map(([label, claim, line]) => ({ label, on: c.reports?.includes(claim), run: () => { say(line, 'You'); c.reports.push(claim); log('report', `Told 911: ${claim}`, { claim }); S.report = {}; after(() => c.live && disp(rand(['Okay, noted. Anything else?', 'Got it. What else can you tell me?', 'Thanks, I’ve added that.'])), 1300); openPhone(); } }));
+  const tell = (k, label, reply) => ({ label, on: c.told?.[k], run: () => { say(label, 'You'); c.told[k] = true; after(() => { if (!c.live) return; disp(reply); if (c.told.svc && c.told.loc && !c.sent) { c.sent = S.t; log('911', 'Called 911'); after(() => disp('Paramedics are on their way.'), 1800); } }, 1100); openPhone(); } });
   show('P', { title: 'Phone', bare: true, cls: 'phone', make: (b) => PANEL.phone(b, { live, time: ui.time(S.t), dial: { run: () => { dial(); openPhone(); } }, hang: { run: () => { hidePanels(); hangUp(); } },
     lines: live ? [tell('svc', 'Ambulance, please.', c.told.loc ? 'Okay.' : 'What’s the address?'), tell('loc', S.sit ? `We’re ${S.sit.where}.` : 'We’re in the park, on the plaza by the community hall.', 'Got it.'), tell('who', `One ${baby() ? 'infant' : child() ? 'child' : 'adult'}. I’m a first aider and I’m with them.`, 'Okay. How are they doing?')] : [],
     report: [...(mci.on() ? [{ topic: 'Casualties', rows: told([['The numbers from your tags', `casualties: ${mci.sayNumbers()}`, mci.sayNumbers()]]) }] : []), ...Object.entries(REPORT).filter(([topic]) => topic !== 'Birth' || S.birth).map(([topic, rows]) => ({ topic, rows: told(rows.map(([l, t]) => [l, `${topic}: ${l.toLowerCase()}`, t])) }))], kinds: Object.keys(INJURY_LINE).map((k) => ({ label: k, on: q.kind === k, run: () => { S.report = { kind: k }; openPhone(); } })),
@@ -1681,7 +1683,7 @@ function reposition(name, p, text = `Moved the patient: ${name}`, extra) { lower
 /** Someone rolls the patient towards themselves and holds them there, so you can see and feel the back. Responder level only. Whether the head is held is up to you. */
 function logRoll(n, quiet) {
   if (fixed()) return; if (S.rolled) return npcSay(n, 'They’re already on their side.'); if (!flat()) return npcSay(n, 'They need to be flat on their back first.');
-  if (!quiet) { say('Help me log roll them, towards you. On my count.', 'You'); setTimeout(() => npcSay(n, 'Okay. I’ve got the shoulder and the hip.'), 1300); }
+  if (!quiet) { say('Help me log roll them, towards you. On my count.', 'You'); after(() => npcSay(n, 'Okay. I’ve got the shoulder and the hip.'), 1300); }
   near('chest', () => give(n, { type: 'roll', d: player.x >= 0 ? -1 : 1, ...(n.partner && { keep: true, task: 'roll' }) }));
 }
 function rollNow(n, j) {
@@ -1718,7 +1720,7 @@ const jot = (text) => { S.notes = `${S.notes.trimEnd()}${S.notes.trim() ? '\n' :
 let alone = null;
 function startAlone() { alone = createAlone(); sfx.choke(); drawAlone(); }
 function endAlone() { alone = null; $('faint').hidden = true; hidePanels(); }
-function pushAlone() { if (!alone || alone.over || !alone.at) return; thrust(alone); jolt = 0.6; if (alone.over) { sfx.cough(); setTimeout(sfx.gasp, 700); } else sfx.thump(); drawAlone(); }
+function pushAlone() { if (!alone || alone.over || !alone.at) return; thrust(alone); jolt = 0.6; if (alone.over) { sfx.cough(); after(sfx.gasp, 700); } else sfx.thump(); drawAlone(); }
 function drawAlone() {
   const a = alone, m = a.over && aloneMarks(a);
   show('ALONE', { title: a.over ? (a.over === 'clear' ? 'You can breathe again' : 'You passed out') : 'You can’t breathe, and nobody is near you', cls: 'alone', close: endAlone, make: (b) => (m
@@ -1891,7 +1893,7 @@ function tickMedics(dt) {
   medics.forEach((m, i) => {
     const d = m.to.clone().sub(m.h.pos), l = d.length();
     if (l > 0.06) { const v = stride(m, m.h, heading(m, m.h, m.to), dt * 2, dt); turn(m.h, Math.atan2(v.x, v.z), dt); } else {
-      if (!m.at) { m.at = true; m.h.over = {}; if (i === 0) { say(MEDIC_HI, 'Paramedic'); m.h.talk = 1.4; S.greeted = Promise.resolve(audio.speak(MEDIC_HI, 0.9, 'medic')).catch(() => {}); { const w = world; setTimeout(() => w === world && openEnd(), 1800); } } }
+      if (!m.at) { m.at = true; m.h.over = {}; if (i === 0) { say(MEDIC_HI, 'Paramedic'); m.h.talk = 1.4; S.greeted = Promise.resolve(audio.speak(MEDIC_HI, 0.9, 'medic')).catch(() => {}); { const w = world; after(() => w === world && openEnd(), 1800); } } }
       turn(m.h, i || !S.handing ? Math.atan2(-m.h.pos.x, -m.h.pos.z) : Math.atan2(player.x - m.h.pos.x, player.z - m.h.pos.z), dt); m.t = m.h.talk > 0 ? (m.t ?? 0) + dt : 0; m.h.act = m.h.talk > 0 ? { kind: 'talk', t: m.t, at: new V3(player.x, 1.5, player.z) } : null;
     } m.h.update(dt);
   });
@@ -1946,7 +1948,7 @@ function doneSaying() {
 }
 /** They take over, while your words are turned into the facts you gave. Claude reads them best. Without it, the game reads them itself. */
 async function medicsTake() {
-  const h = S.handing, said = h.said.join('\n'), lungs = lungsOn(); h.closing = true; h.words = said; medicSays('Thanks. We’ll take it from here.'); drawSay(); const least = new Promise((go) => setTimeout(go, 2600));
+  const h = S.handing, said = h.said.join('\n'), lungs = lungsOn(); h.closing = true; h.words = said; medicSays('Thanks. We’ll take it from here.'); drawSay(); const least = new Promise((go) => after(go, 2600));
   if (said) { let f = null; if (voice.ai) try { f = readHandover(await V.compose(handoverPrompt({ said, mfr: S.sit.level === 'mfr', lungs }), 20000)); } catch {} h.by = f ? 'claude' : 'game'; Object.assign(h.f, f ?? hear(said, { lungs })); }
   await least; const go = () => { if (S.handing !== h || S.over) return; if (S.panel) return (S.under = go); endSay(); lastly(); }; go(); // if the menu is open, wait for it
 }
@@ -2241,7 +2243,7 @@ function movePlayer(dt) {
 function placeHands(dt) {
   const want = [];
   for (const h of S.holds) if (h.place) want.push(...h.place());
-  if (S.task && S.task.hands && !want.length) { const r = S.sel; if (r) { const p = regionPos(r), w = Math.sin(performance.now() / 130) * 0.02; want.push({ p: p.clone().add(new V3(0, 0, -0.075 - w)) }, { p: p.clone().add(new V3(0, 0, 0.075 + w)) }); } }
+  if (S.task && S.task.hands && !want.length) { const r = S.sel; if (r) { const p = regionPos(r), w = Math.sin(clock.now() / 130) * 0.02; want.push({ p: p.clone().add(new V3(0, 0, -0.075 - w)) }, { p: p.clone().add(new V3(0, 0, 0.075 + w)) }); } }
   else if (flashT > 0 && flashR && !want.length) want.push({ p: regionPos(flashR) });
   const right = new V3(Math.cos(player.yaw), 0, -Math.sin(player.yaw)), m = getHold('hands'), F = S.feel, on = F ?? m?.touch, under = F?.kind === 'under', rest = getHold('skin') ?? getHold('pulse');
   if (F) for (const x of F.pts) { // pressing down twice, or reaching beneath
@@ -2345,11 +2347,13 @@ function bearing() {
 }
 let last = 0, sec = 0;
 function frame(ms) {
-  requestAnimationFrame(frame); if (manual) return;
+  requestAnimationFrame(frame); if (manual) return; if (freeze()) { last = ms; return view.draw(scene, camera, world); }
   let left = Math.min(0.6, (ms - last) / 1000 || 0.016); adapt((ms - last) / 1000); last = ms; // small steps, so the clock stays real-time on a slow laptop
-  for (; left > 0.001; left -= 0.05) tick(Math.min(0.05, left), ms); view.draw(scene, camera, world);
+  for (; left > 0.001; left -= 0.05) tick(Math.min(0.05, left), clock.now()); view.draw(scene, camera, world);
 }
 let manual = false;
+/** The menu stops everything: nobody moves, nothing finishes, and the clock waits. */
+function freeze() { const on = S.running && paused(); if (on !== clock.held()) { clock.hold(on); audio.pause(on); } return on; }
 /** Quietly draw less if the laptop can't keep up. */
 function adapt(d) { if (S.running) view.pace(d); }
 function tick(dt, ms) {

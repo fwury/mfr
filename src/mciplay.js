@@ -1,5 +1,6 @@
 // Playing a call with several casualties. The game always works on the patient at the centre of the world, so whoever you go to becomes that patient and everything else slides across.
 import * as THREE from 'three';
+import { after } from './clock.js';
 import { POSES } from './body.js';
 import { step, signs } from './sim.js';
 import { start, childTriage, TAG, ORDER, markMCI } from './mci.js';
@@ -70,7 +71,7 @@ export function createMCI(G) {
   function callWalkers() {
     if (!on()) return; const p = G.player, up = list.map((c, i) => [c, i]).filter(([c]) => c.sit.walks && !c.gathered && !c.goal && c.P.loc === 'A'); if (!up.length) return;
     if (up.some(([, i]) => i === at)) { const next = list.map((c, i) => [i, Math.hypot(c.h.pos.x - p.x, c.h.pos.z - p.z)]).filter(([i]) => !up.some((u) => u[1] === i)).sort((a, b) => a[1] - b[1])[0]; if (next) go(next[0]); }
-    up.forEach(([c], k) => setTimeout(() => { if (!list.includes(c) || c === cur()) return; const q = G.world.near(p.x + 1.7 * Math.sin(k * 1.4 + p.yaw), p.z + 1.7 * Math.cos(k * 1.4 + p.yaw), 0.35, 1.5); c.goal = new V3(q.x, 0, q.z); c.t = 0; c.h.setPose(POSES.stand); }, 900 + k * 700));
+    up.forEach(([c], k) => after(() => { if (!list.includes(c) || c === cur()) return; const q = G.world.near(p.x + 1.7 * Math.sin(k * 1.4 + p.yaw), p.z + 1.7 * Math.cos(k * 1.4 + p.yaw), 0.35, 1.5); c.goal = new V3(q.x, 0, q.z); c.t = 0; c.h.setPose(POSES.stand); }, 900 + k * 700));
   }
   /** The body of one of the casualties. */
   const body = (i) => list[i].h;
