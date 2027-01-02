@@ -15,7 +15,7 @@ export function toHTML(md) {
 let made = null;
 export async function openCredits() {
   if (!made) {
-    made = document.createElement('dialog'); made.id = 'credits'; made.setAttribute('aria-label', 'Credits'); made.innerHTML = '<header><h2>Credits</h2><button class="btn" autofocus>Close</button></header><div class="body"><p>Loading…</p></div>'; document.body.append(made);
+    made = document.createElement('dialog'); made.id = 'credits'; made.className = 'paper'; made.setAttribute('aria-label', 'Credits'); made.innerHTML = '<header><h2>Credits</h2><button class="btn" autofocus>Close</button></header><div class="body"><p>Loading…</p></div>'; document.body.append(made);
     made.querySelector('button').onclick = () => made.close(); made.addEventListener('keydown', (e) => e.stopPropagation()); made.addEventListener('keyup', (e) => e.stopPropagation());
     const parts = await Promise.all((made.showModal(), FILES).map(async ([f, t]) => { try { const r = await fetch(`assets/${f}/CREDITS.md`); if (!r.ok) throw 0; return `<h3>${t}</h3>${toHTML(await r.text())}`; } catch { return `<h3>${t}</h3><p>This part didn’t load. Close this and open it again to retry.</p>`; } }));
     made.querySelector('.body').innerHTML = parts.join(''); if (parts.some((p) => /didn’t load/.test(p))) { const d = made; made = null; d.addEventListener('close', () => d.remove()); } return;
