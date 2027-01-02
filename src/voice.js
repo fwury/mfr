@@ -7,9 +7,14 @@ const KEY = 'onscene.voice';
 /* Who is speaking. */
 const people = { 911: { sex: 'female', n: 1, own: KEPT[911] }, aed: { sex: 'female', n: 1, rate: 0.95, own: KEPT.aed }, medic: { sex: 'male', n: 0, own: KEPT.medic.male } }; let taken = new Set();
 /** Give someone on the scene a voice. n: 0 or 1, so two people of the same sex don't sound alike. */
-export const cast = (who, { sex, age = 40, n = 0, name = who }) => { if (who === 'patient') { taken = new Set(); } people[who] = { own: who === 'medic' ? KEPT.medic[sex] : fit({ sex, age, name }, taken), sex, age, name, n: n % 2, rate: age < 13 ? 1.14 : age > 70 ? 0.92 : 0.97 + ((who.length + age) % 4) * 0.03 }; };
+export const cast = (who, { sex, age = 40, n = 0, name = who }) => { people[who] = { own: who === 'medic' ? KEPT.medic[sex] : fit({ sex, age, name }, taken), sex, age, n: n % 2, rate: age < 13 ? 1.14 : age > 70 ? 0.92 : 0.97 + ((who.length + age) % 4) * 0.03 }; };
 /** The made-in-the-page voices of whoever is here, most likely to speak first. */
 export const voicesHere = () => ['patient', 'n9', 'n0', 'n1', 'n2', '911', 'aed', 'medic', ...Object.keys(people)].filter((k) => k !== 'try' && people[k]?.own).slice(0, 14).map((k) => people[k].own.voice);
+const theirs = new WeakMap();
+/** who is now this person (from people.js). They keep the voice they had, whether you're beside them, they're calling out, or you've come back to them. n: which of the browser's voices, when several fit. */
+export function be(who, p, n = 0) { if (!p) return; if (!theirs.has(p)) { cast('someone', { sex: p.sex, age: p.age, name: p.name, n }); theirs.set(p, people.someone); delete people.someone; } const c = theirs.get(p); taken.add(c.own.voice); people[who] = c; }
+/** A new scene: every voice is free again. */
+export const newScene = () => { taken = new Set(); };
 export const castOf = (who) => people[who] ?? { sex: 'female', n: 0 };
 /* The names that computers and phones give their voices. Most say nothing else about who it sounds like. */
 const WOMEN = /female|woman|samantha|victoria|karen|moira|tessa|zira|susan|hazel|heera|jenny|aria|sonia|libby|maisie|fiona|serena|allison|ava|joanna|salli|kate|kathy|catherine|linda|heather|clara|emily|emma|ana|michelle|natasha|neerja|molly|leah|luna|rosa|ezinne|asilia|imani|nancy|jane|sara|amber|ashley|cora|elizabeth|olivia|veena|nicky|joelle|noelle|zoe|martha|flo|sandy|shelley|grandma|isha|matilda|stephanie|google us english|en-(?:us-x-(?:sfg|tpc|tpf|iob|iog)|gb-x-(?:gba|gbc|gbg)|au-x-(?:aua|auc)|in-x-(?:ena|enc))|monica|paulina|angelica|marisol|isabela|francisca|soledad|helena|laura|sabina|elvira|dalia|paloma|elena|salome|ximena|luciana|joana|catarina|fernanda|maria|heloisa|helia|raquel|thalita|ting-?ting|meijia|sin-?ji|yu-shu|huihui|yaoyao|tracy|xiao\w+|hiu(?:maan|gaai)|hanhan|yating|hsiao\w+|laila|mariam|salma|zariyah|fatima|hoda|amina|vaani|lekha|swara|blessica/i;

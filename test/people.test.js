@@ -4,7 +4,7 @@ import { roll, maker } from '../src/situations.js';
 import { vary, dayOf, mannerOf } from '../src/manner.js';
 import { crowdFor, stopFilming, ringAt, asksRoom, asksNoFilm } from '../src/crowd.js';
 import { angryNow, seethe, soothe, tone, plan } from '../src/trouble.js';
-import { cast, castOf, browserVoice, soundsLike } from '../src/voice.js';
+import { cast, be, newScene, castOf, browserVoice, soundsLike } from '../src/voice.js';
 
 const DAY = 'Do you know what day it is?';
 test('people answer differently, and the day they give is always the day it is', () => {
@@ -33,6 +33,10 @@ test('browser voices fit the person on every kind of computer, and in other lang
   for (const l of Object.values(sets)) { const L = l.map(([name, lang]) => ({ name, lang })); for (const tag of ['en', 'es', 'zh-CN', 'pt', 'ar']) for (const [who, sex] of [['m', 'male'], ['f', 'female']]) { const { voice, pitch } = browserVoice(who, L, tag), s = voice && soundsLike(voice); if (voice) assert.equal(voice.lang.slice(0, 2), tag.slice(0, 2)); if (L.some((v) => v.lang.startsWith(tag.slice(0, 2)) && soundsLike(v) === sex)) assert.equal(s, sex, `${voice.name} for a ${sex}`); else assert.ok(sex === 'male' ? pitch < 0.7 : pitch > 1.2); } }
   assert.equal(browserVoice('m', [{ name: 'Samantha', lang: 'en-US' }], 'pa').voice, null, 'never an English voice for Punjabi');
   for (const [n, s] of [['Google UK English Female', 'female'], ['Google UK English Male', 'male'], ['Google US English', 'female'], ['Samantha', 'female'], ['Fred', 'male'], ['English United States', null], ['Google español', null]]) assert.equal(soundsLike({ name: n }), s, n);
+});
+test('going from one casualty to the next, each keeps their own voice', () => {
+  const a = { sex: 'male', age: 40, name: 'Omar Haddad' }, b = { sex: 'female', age: 40, name: 'Grace Lee' }; newScene(); be('patient', a); const his = castOf('patient').own.voice; be('c1', b); be('patient', b); assert.equal(castOf('patient').sex, 'female'); assert.equal(castOf('patient').own.voice, castOf('c1').own.voice); assert.notEqual(castOf('patient').own.voice, his);
+  be('patient', a); assert.equal(castOf('patient').sex, 'male'); assert.equal(castOf('patient').own.voice, his); newScene(); be('patient', a); be('n1', { sex: 'male', age: 41, name: 'Sam Roy' }); assert.notEqual(castOf('n1').own.voice, his);
 });
 test('how you handled a crowd, filming and an aggressive person is marked', async () => {
   const { mark, snapshot } = await import('../src/debrief.js'), { createPatient, step } = await import('../src/sim.js'), sit = roll({ seed: 4, level: 'sfa', want: { condition: 'ankle', trouble: null } }), p = createPatient({ base: sit.base }); step(p, 1);

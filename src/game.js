@@ -137,7 +137,7 @@ async function stage(sit) {
   const C = (S.crowd = sit ? { ...crowdFor(sit, maker(sit.seed ^ 0x2f6b1), npcs.length, { low: view.name === 'low', want: sit.people }), spoke: 0 } : { moods: [], gather: 0 }); npcs.forEach((n, i) => (n.mood = C.moods[i]));
   for (let i = 0; i < C.gather; i++) { const a = 0.9 + i * 1.5, h0 = world.near(Math.sin(a) * 5, Math.cos(a) * 4.6, 0.3, 4), p = nextPerson('bystander'), yaw = Math.atan2(-h0.x, -h0.z), h = new Human({ person: p, pos: [h0.x, world.height(h0.x, h0.z), h0.z], yaw }); scene.add(h.group); npcs.push({ id: 'g' + (i + 1), extra: true, mood: 'lean', pitch: 1, short: p.short, real: p.name.split(' ')[0], h, home: h0, homeYaw: yaw, job: null, known: false, walkT: 0 }); }
   if (npcs[1]?.home.distanceTo(npcs[0].home) < 0.8) { npcs[1].home = world.near(1.9, -1.6, 0.3, 1.5); npcs[1].h.pos.copy(npcs[1].home); npcs[1].homeYaw = npcs[1].h.yaw = Math.atan2(-npcs[1].home.x, -npcs[1].home.z); }
-  if (S.duty) await joinPartner(); haul.hang(); { const ps = patient.person; V.cast('patient', { sex: ps.sex, age: ps.age, name: ps.name }); const used = { male: 0, female: 0, [ps.sex]: 1 }; for (const n of npcs) V.cast(n.id, { sex: n.h.person?.sex ?? 'male', age: n.h.person?.age, name: n.h.person?.name, n: used[n.h.person?.sex]++ }); readyVoices(); } mci.end(); S.incident = sit?.incident ?? null; if (sit?.casualties) await mci.begin(sit); else if (sit) { theirThings(sit); hideLate(sit); }
+  if (S.duty) await joinPartner(); haul.hang(); { const ps = patient.person; V.newScene(); V.be('patient', ps); const used = { male: 0, female: 0, [ps.sex]: 1 }; for (const n of npcs) V.be(n.id, n.h.person, used[n.h.person.sex]++); readyVoices(); } mci.end(); S.incident = sit?.incident ?? null; if (sit?.casualties) await mci.begin(sit); else if (sit) { theirThings(sit); hideLate(sit); }
   if (!bagProp) { bagProp = prop('bag', 'First aid bag', firstAidBag(), 1.02, 0.72, 0.4); prop('jacket', 'Folded jacket', jacket(), 0, 0, 0.75); prop('bottle', 'Water bottle', bottle(), 0, 0); prop('boards', 'Two wooden boards', boards(), 0, 0, 0.5); }
   bagProp.group.position.set(1.02, 0, 0.72); bagProp.group.visible = !sit; for (const [id, x, z] of [['jacket', -2.6, -1.6], ['bottle', -3, 1.9], ['boards', 2.9, -2.6]]) { const p = world.near(x, z, 0.35, 1.7), o = props.find((q) => q.id === id).group; o.position.set(p.x, world.height(p.x, p.z), p.z); o.visible = true; }
   for (const c of world.controls) prop('control', c.name, c.group, c.group.position.x, c.group.position.z, c.group.rotation.y, c.group.position.y).use = () => { if (c.off()) { sfx.key(); if (!world.hazards.some((h) => h.kind === 'machine' && h.on)) audio.machineOff(); if (c.name === 'Cylinder valve') audio.gasOff(); } log('control', `Used the ${c.name.toLowerCase()}`); };
@@ -1536,7 +1536,7 @@ function hangUp() { if (!S.call?.live) return; S.call.live = false; if ((mic.on 
 
 /* ================= bystanders ================= */
 const nName = (n) => (n.known ? n.real : n.short);
-function npcSay(n, t) { const p = n.h.person; if (p && V.castOf(n.id).name !== p.name) V.cast(n.id, { sex: p.sex, age: p.age, name: p.name }); /* always the voice of the person standing there */ S.spoke = S.t; say(t, nName(n)); n.h.talk = 1.2; return audio.speak(t, n.pitch, n.id); }
+function npcSay(n, t) { V.be(n.id, n.h.person); /* always the voice of the person standing there */ S.spoke = S.t; say(t, nName(n)); n.h.talk = 1.2; return audio.speak(t, n.pitch, n.id); }
 /** Calm words to someone who's upset. */
 /** how: what in your words reaches them. See tone() in trouble.js. */
 function settleDown(n, quiet, how = 'calm') {
@@ -1922,7 +1922,7 @@ if (o.arrest) { P.arrest = true; P.loc = 'U'; P.o2 = 90; }
   baby_?.dispose(); baby_ = null; S.birth = S.sit?.birth && o.birth ? BIRTH.createBirth(S.sit.birth) : null; S.covered = S.lifted = false; drape(); S.oxi = null; S.pads = []; S.padAt = []; S.prep = new Set(); S.splints = {}; S.slings = {}; S.maskOn = false; S.item = null; S.exposed = {}; S.events = S.events.filter((e) => ['scan', 'gloves', '911'].includes(e.id));
   if (S.building) patient = null;
   { let person = o.person ?? patient.person; for (let i = 0; (o.short || o.skill?.hard) && i < 60 && /long|bob|braid|bangs|pony/.test(person.look.hair ?? ''); i++) person = nextPerson(); // so the ears show
-    patient?.dispose(); patient = new Human({ person, pose: poseOf(o.pose ?? 'supine') }); scene.add(patient.group); if (o.chest?.chain) patient.addNecklace?.({ metal: o.chest.chain }); }
+    patient?.dispose(); patient = new Human({ person, pose: poseOf(o.pose ?? 'supine') }); scene.add(patient.group); if (o.chest?.chain) patient.addNecklace?.({ metal: o.chest.chain }); if (!S.building) V.be('patient', person); }
   if (S.birth) { const b = S.birth; createNewborn({ kin: patient.person.look.kin }).then((n) => { if (S.birth === b) baby_ = n; else n.dispose(); }).catch(console.error); }
   const wr = o.wound?.region ?? o.wound, ij = o.injury?.region ?? o.injury;
   if (o.wound) { P.wound = { region: wr, rate: o.wound.rate ?? o.rate ?? 230, spread: 0.16, pooled: 0, pt: o.wound.spot ? { region: wr, rest: o.wound.spot } : patient.surface(wr, o.wound.at), at: o.wound.at, object: o.wound.object, open: o.wound.open }; P.wound.vessel = o.wound.vessel ?? vesselOf(P.wound.rate); patient.setWound(P.wound.pt); }
@@ -2251,12 +2251,12 @@ $('guide').onclick = (e) => { if (e.target.closest('[data-skip]')) { guide.skip(
 
 /* ================= several casualties ================= */
 const mci = createMCI({ S, player, scene, sfx, get P() { return P; }, get patient() { return patient; }, get world() { return world; }, get npcs() { return npcs; }, get blood() { return blood; }, set blood(b) { blood = b; }, newBlood() { const b = createBlood(scene, renderer); b.quality = blood.quality; b.level = blood.level; return b; }, get blanket() { return blanket; }, set blanket(b) { blanket = b; }, dressed, getHold, log: (...a) => log(...a), stride, turn, gait,
-  build(o) { S.building = true; try { resetPatient(o); } finally { S.building = false; } }, use(h, p) { patient = h; P = p; hover = seen = null; S.feel = S.felt = null; }, redraw: drawHolds,
+  build(o) { S.building = true; try { resetPatient(o); } finally { S.building = false; } }, use(h, p) { patient = h; P = p; V.be('patient', h.person); hover = seen = null; S.feel = S.felt = null; }, redraw: drawHolds,
   letGo() { [...S.holds].forEach(endHold); S.sel = null; closeMenu(); if (partner?.job?.type === 'do' && !/^(radio|cpr)$/.test(partner.job.task)) { partner.queue = []; give(partner, null); } }, busy: () => busyHolds().some((h) => !LIGHT.includes(h.id)) || !!S.task,
   slide(x, z) { slideAll(x, z); if (walk) { walk.x -= x; walk.z -= z; walk.way = null; } focus = null; bPhase = 0; },
   /** You carry the bags, so they go down beside whoever you're with. */
   bagsHere() { for (const k of S.kit) { const o = k === 'bag' ? bagProp : props.find((p) => p.id === k); if (!o?.group.visible) continue; const s = player.x >= 0 ? 1 : -1, [x, z] = PLACE[k] ?? [1.05, 0.5], q = world.near(x * s, z, 0.18, 0.72); o.group.position.set(q.x, world.height(q.x, q.z), q.z); } if (partner && !partner.job) { const s = player.x >= 0 ? -1 : 1; partner.home = world.near(0.95 * s, -0.95, 0.24, 1.05); partner.homeYaw = Math.atan2(-partner.home.x, -partner.home.z - 0.3); } },
-  shout(t, c) { const p = c.h.person, id = 'c' + mci.list.indexOf(c); say(t, p.short); if (V.castOf(id).of !== p) { V.cast(id, { sex: p.sex, age: p.age, name: p.name }); V.castOf(id).of = p; } audio.speak(t, 1, id); } });
+  shout(t, c) { const p = c.h.person, id = 'c' + mci.list.indexOf(c); say(t, p.short); V.be(id, p, id.slice(1) % 2); audio.speak(t, 1, id); } });
 /** The four tags, always in the same order, with what each means. */
 function openTags() { const r = target()?.region ?? 'chest'; near(r, () => show('PICK', { title: 'Triage tag', sub: 'START for adults, JumpSTART for children', cls: 'tags', make: (b) => PANEL.tags(b, Object.entries(TAG).map(([id, [name, why]]) => ({ id, name, why, on: mci.list[mci.at].tag === id, run: () => { closeMenu(); task('Tying on a tag', 0.9, 6, 2, () => mci.putTag(id)); } }))) })); }
 /** The ambulances are here: who goes first? */
