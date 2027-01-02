@@ -139,14 +139,32 @@ export const sfx = {
   gag: () => { hiss(0.22, 0.16, 640, 2.2); tone(150, 85, 0.18, 0.09, 'sawtooth', 0.05); }, slurp: () => { for (let i = 0; i < 5; i++) hiss(0.05, 0.13, 500 + Math.random() * 700, 3, i * 0.05); }, suck: () => hiss(0.2, 0.05, 1500, 1.2), spray: () => hiss(0.14, 0.2, 5200, 1),
   horn: () => { for (const f of [392, 494]) tone(f, f, 0.7, 0.13, 'sawtooth'); }, crash: () => { hiss(0.5, 0.3, 2600, 1.5); hiss(0.25, 0.7, 260, 0.6, 0.45, 'lowpass'); tone(80, 30, 0.3, 0.7, 'triangle', 0.45); }, radio: () => { hiss(0.14, 0.12, 2300, 1.2); tone(1150, 1150, 0.06, 0.05, 'square', 0.15); }, drop: () => { hiss(0.16, 0.16, 300, 0.7, 0, 'lowpass'); hiss(0.1, 0.05, 2200, 1, 0.03); },
 };
-import { speak as claudeVoice, quiet, browserVoice } from './voice.js';
+import { speak as claudeVoice, quiet, browserVoice, castOf } from './voice.js';
+import * as own from './localvoice.js';
 let voiceOn = false;
 export const setVoice = (v) => { voiceOn = v; if (!v) { quiet(); try { speechSynthesis.cancel(); } catch {} } };
-/** Claude's voices where the page has them, the browser's own otherwise. Resolves when the line has been heard, or could have been read. */
+let ears = () => null;
+/** Where a voice comes from: f(who) gives { pan: -1 to 1, near: 0 to 1 }, or null for a voice with no place. */
+export const setEars = (f) => { ears = f; };
+/** What a voice comes through: the air, a phone or a small loudspeaker. */
+function through(line, who) {
+  const g = gain(1, out), last = g, all = [g]; let first = g; const put = (n) => { n.connect(first); first = n; all.push(n); };
+  const band = (lo, hi) => { for (const [type, f] of [['highpass', lo], ['lowpass', hi]]) { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = 0.8; put(b); } };
+  if (line === 'phone') { band(380, 3300); last.gain.value = 1.25; } else if (line === 'box') { band(260, 6500); last.gain.value = 1.1; }
+  const at = ears(who); if (at) { if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = at.pan; put(p); } last.gain.value *= at.near; }
+  return { into: first, off: () => all.forEach((n) => n.disconnect()) };
+}
+/** The voices made in the page, where they're ready. Someone who has started in another voice keeps it for the call. */
+function ownVoice(text, who) {
+  const c = who && castOf(who); if (!c?.own || !ctx || ctx.state !== 'running' || !own.ready() || (c.by ?? 'own') !== 'own') return null;
+  c.by = 'own'; const t = through(c.own.line, who), done = own.say(text, c.own, ctx, t.into); return Promise.race([done, new Promise((r) => setTimeout(r, 9000 + text.length * 160))]).finally(t.off); // a stuck voice never holds up a call
+}
+/** The voices made in the page first, then Claude's where the page has them, the browser's own otherwise. Resolves when the line has been heard, or could have been read. */
 export function speak(text, pitch = 1, who = '') { talking++; const p = aloud(text, pitch, who), done = () => { talking--; }; p.then(done, done); return p; }
 function aloud(text, pitch, who) {
   const read = () => new Promise((r) => setTimeout(r, Math.min(4500, 600 + text.length * 45))); // silent: allow time to read it
   if (!voiceOn) return read();
+  const mine = ownVoice(text, who); if (mine) return mine.catch(read); if (who) castOf(who).by = 'other';
   const c = claudeVoice(text, who); if (c) return c.catch(read);
   try { const u = new SpeechSynthesisUtterance(text.replace(/\(.*?\)/g, '')); const b = who ? browserVoice(who, speechSynthesis.getVoices()) : { pitch, rate: 1.04 }; if (b.voice) u.voice = b.voice; u.pitch = b.pitch; u.rate = b.rate; u.volume = vol; speechSynthesis.speak(u); return Promise.race([new Promise((r) => { u.onend = u.onerror = r; }), new Promise((r) => setTimeout(r, 1500 + text.length * 90))]); } catch { return read(); }
 }

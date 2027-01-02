@@ -1,11 +1,13 @@
 // Bundles the game into dist/: index.html, plus the art it loads (people/ and park/).
 //   node build.js            build once        OUT=dir  build somewhere else
+//   NOVOICES=1 node build.js   leave out the people's voices (70 MB, fetched the first time)
 //   node build.js --serve    http://localhost:5173, rebuilt on every refresh
 import { build } from 'esbuild';
 import { readFile, writeFile, mkdir, cp, readdir } from 'node:fs/promises';
 import { gunzipSync } from 'node:zlib';
 import { createServer } from 'node:http';
 import { join, normalize, extname } from 'node:path';
+import { voices } from './tools/voices.mjs';
 
 const ROOT = import.meta.dirname, at = (f) => join(ROOT, f), OUT = process.env.OUT ?? at('dist'), ENTRY = /^(places|items)$/.test(process.env.VIEW) ? `src/viewer-${process.env.VIEW}.js` : process.env.VIEW ? 'src/viewer.js' : 'src/game.js';
 async function make() {
@@ -21,7 +23,7 @@ async function art() {
   await cp(at('assets'), `${OUT}/assets`, { recursive: true, filter: (f) => !f.endsWith('.bin') });
   for (const f of (await readdir(at('assets/people'))).filter((f) => f.endsWith('.bin'))) { const b = await readFile(at(`assets/people/${f}`)); await writeFile(`${OUT}/assets/people/${f}`, b[0] === 0x1f && b[1] === 0x8b ? gunzipSync(b) : b); }
 }
-await Promise.all([make(), art()]);
+await Promise.all([make(), art(), !process.env.VIEW && !process.env.NOVOICES && voices(OUT)]);
 if (process.argv.includes('--serve')) {
   const TYPES = { '.html': 'text/html; charset=utf-8', '.json': 'application/json', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.png': 'image/png' };
   createServer(async (q, res) => {
