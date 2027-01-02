@@ -531,6 +531,35 @@ def vest():
         S_ = np.zeros_like(V); np.add.at(S_, E[:, 0], V[E[:, 1]]); Q = V * .4 + S_ / W * .6; Q[rim] = V[rim]; V = Q + N * np.maximum(0, .023 - ((Q - O) * N).sum(1))[:, None]
     a = np.arctan2(V[:, 0], V[:, 2] - .03) / (2 * np.pi) + .5
     return V, np.column_stack([np.clip(V[:, 0] / .5 + .5, 0, 1) * .5 + np.where(N[:, 2] > 0, 0, .5), (V[:, 1] - .9) / .55]), T
+def bra_edge(x, y, z):
+    """How far inside a soft full bra a place on the trunk is, in metres: a wide band, higher in the middle of each side, and a strap over each shoulder. The same numbers hold the backing painted on the skin."""
+    x = np.abs(x); line = 1.262 + .020 * np.exp(-((x - .078) / .030) ** 2) - .012 * np.exp(-(x / .030) ** 2) * (z > 0); body = np.minimum(np.minimum(line - y, y - 1.099), .178 - x); strap = np.minimum(.0125 - np.abs(x - .076), np.minimum(y - 1.2, 1.47 - y)); k = .010; h = np.clip(.5 + .5 * (body - strap) / k, 0, 1); return strap * (1 - h) + body * h + k * h * (1 - h)
+def brief_edge(leg):
+    return lambda x, y, z: np.minimum(np.minimum(.962 - y, y - leg), .235 - np.abs(x))
+WEAR = {'f': [('soft_bra', bra_edge), ('briefs', brief_edge(.775))], 'm': [('boxers', brief_edge(.715))]}
+def under(edge):
+    """Plain underwear, cut from the trunk's own surface and standing a little off it. The game pulls it smooth over each body, as cloth under tension lies."""
+    P = canon[:NB]; T = np.array([t for t in BT if P[t, 1].min() > .66 and P[t, 1].max() < 1.5 and np.abs(P[t, 0]).max() < .26]); V, N = list(P), list(BN); mid = {}
+    def half(a, b):
+        k = (min(a, b), max(a, b))
+        if k not in mid: mid[k] = len(V); V.append((V[a] + V[b]) / 2); N.append(N[a] + N[b])
+        return mid[k]
+    T = [q for a, b, c in T for ab, bc, ca in [(half(a, b), half(b, c), half(c, a))] for q in ((a, ab, ca), (ab, b, bc), (ca, bc, c), (ab, bc, ca))]; V, N = np.array(V), np.array(N); h = edge(V[:, 0], V[:, 1], V[:, 2]); O, M, F, at, cut = [], [], [], {}, {}
+    def old(i):
+        if i not in at: at[i] = len(O); O.append(V[i]); M.append(N[i])
+        return at[i]
+    def new(i, j):
+        k = (min(i, j), max(i, j))
+        if k not in cut: f = h[i] / (h[i] - h[j]); cut[k] = len(O); O.append(V[i] + (V[j] - V[i]) * f); M.append(N[i] + (N[j] - N[i]) * f)
+        return cut[k]
+    for q in T:
+        ids = []
+        for i in range(3):
+            a, b = q[i], q[(i + 1) % 3]
+            if h[a] >= 0: ids.append(old(a))
+            if (h[a] >= 0) != (h[b] >= 0): ids.append(new(a, b))
+        for i in range(1, len(ids) - 1): F += [ids[0], ids[i], ids[i + 1]]
+    O, M, F = np.array(O), np.array(M), np.array(F); M = M / np.linalg.norm(M, axis=1, keepdims=True); return O + M * .0032, F
 def vest_cloth(lime, size=512):
     """Front on the left half, back on the right: silver bands around the body and over the shoulders."""
     y, x = np.mgrid[0:size, 0:size] / size; h = .9 + (1 - y) * .55; ax = np.abs((x % .5) * 2 - .5) * .5; g = np.random.default_rng(4).normal(0, 3, (size, size, 1)); a = np.broadcast_to(np.array([206, 222, 44] if lime else [240, 98, 26]), (size, size, 3)) * (1 + .03 * np.sin(x * size * 1.6) * np.sin(y * size * 1.6))[..., None]
@@ -538,6 +567,11 @@ def vest_cloth(lime, size=512):
     a = np.where(wide[..., None], edge * 1., a); a = np.where((band | up)[..., None], 205 + 12 * np.sin((x + y) * size * .8)[..., None], a); a = np.where((near(ax, .004) & (x < .5))[..., None], 60., a); return np.clip(a + g, 0, 255)
 MADE = {'bike_helmet': (bike, 'hat', 'bike'), 'bike_helmet_cracked': (lambda: bike(True), 'hat', 'bike_cracked'), 'open_helmet': (open_helmet, 'hat', 'smooth'), 'open_helmet_cracked': (lambda: open_helmet(True), 'hat', 'helmet_cracked'), 'hockey_helmet': (hockey, 'hat', 'helmet_hockey'), 'hockey_helmet_cracked': (lambda: hockey(True), 'hat', 'helmet_hockey_cracked'), 'full_helmet_cracked': (lambda: full('shell', True), 'hat', 'helmet_full_cracked'), 'full_helmet': (lambda: full('shell'), 'hat', 'smooth'), 'helmet_visor': (lambda: full('visor'), 'visor', 'smooth'), 'helmet_visor_up': (lambda: full('up'), 'visor', 'smooth'), 'low_collar': (low_collar, 'trim', 'smooth'), 'headscarf_open': (scarf_open, 'scarf', 'weave'),
         'vest_orange': (vest, 'coat', 'vest_orange'), 'vest_lime': (vest, 'coat', 'vest_lime'), 'headscarf': (headscarf, 'hat', 'weave'), 'kippah': (kippah, 'hat', 'weave'), 'turban': (turban, 'hat', 'weave'), 'hard_hat': (hard_hat, 'hat', 'smooth'), 'scarf': (scarf, 'scarf', 'knit')}
+
+def make_under(args):
+    id, edge = args; V, T = under(edge); idx, bar, off = bind(V); r, t, tr, vt = remap(V, np.arange(len(V)), T); p = Pack(); refs = [(5399, 11998, 0), (791, 881, 1), (962, 5320, 2)]
+    for k, a, ty in (('rv', r, '<u2'), ('uv', vt[t], '<f4'), ('tri', tr, '<u2'), ('bi', idx, '<u2'), ('bb', bar, '<f4'), ('bo', off, '<f4'), ('part', np.full(len(V), 0 if id == 'soft_bra' else 1), '|u1')): p.add(k, a, ty)
+    return id, {'kind': 'under', 'dir': p.save(id), 'nv': len(V), 'tris': len(tr) // 3, 'scale': [[a, b, round(float(abs(canon[a, k] - canon[b, k])), 5)] for a, b, k in refs], 'author': ['Made here'], 'mean': [[178, 178, 178], [178, 178, 178]], 'map': 'cloth_knit.jpg'}
 
 def bind(V):
     """Tie each point to the three corners of the nearest bit of skin, as MakeHuman's own clothes are."""
@@ -561,7 +595,7 @@ def make(args):
     if kind == 'coat': e['kind'] = 'vest'; e['mean'] = [[215, 150, 60], None]
     return id, e
 
-# ---------------------------------------------------------------- skins, with underwear painted on
+# ---------------------------------------------------------------- skins, with a backing for the underwear painted on
 def uv_canon(size=2048):
     """Rasterise reference-pose coordinates into skin UV space."""
     out = np.full((size, size, 3), np.nan, np.float32); uv = BVT[rt] * [size, -size] + [0, size]; P = canon[rv]
@@ -585,14 +619,13 @@ def skin(args):
     Y, Z = np.nan_to_num(y), np.nan_to_num(z); st = lambda a_, b_, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a_) / (b_ - a_), 0, 1)); line = 1.462 + .155 * st(-.02, .095, Z)
     side = st(.050, .062, np.nan_to_num(x)) * st(.005, .03, Z); w = np.maximum(st(-.045, -.012, Y - line), side * st(1.505, 1.535, Y)) * (1 - st(.105, .122, Z) * (Y < 1.60)) * (1 - ((x > .080) & (Y < 1.585) & (Z < .045) & (Z > -.01))) * (Y > 1.42); w = np.asarray(Image.fromarray((np.nan_to_num(w) * 255).astype('uint8')).filter(ImageFilter.GaussianBlur(10))).astype(float)[..., None] / 255
     brow = (Y > 1.585) & (Y < 1.612) & (Z > .125) & (x < .035); tone = np.median(a[brow], 0); low = np.asarray(Image.fromarray(np.clip(a, 0, 255).astype('uint8')).filter(ImageFilter.GaussianBlur(14))).astype(float); a = a * (1 - w) + w * tone * (1 + .3 * np.clip(a / np.maximum(low, 8) - 1, -.5, .5))
-    u = torso & (y > 0.70) & (y < 0.955)
-    if sex == 'f': u |= (x < 0.17) & (y > 1.105) & (y < 1.262) | (x > 0.064) & (x < 0.082) & (y >= 1.262) & (y < 1.40)
-    edge = torso & ((np.abs(y - 0.94) < .013) | (np.abs(y - 0.706) < .005)) | ((sex == 'f') & (x < 0.17) & ((np.abs(y - 1.113) < .008)))
+    u = np.zeros(x.shape, bool)  # a backing in the garment's own colour, well inside the real underwear (WEAR): nobody is ever bare, even if it failed to load
+    for _, edge in WEAR[sex]: u |= np.nan_to_num(edge(np.nan_to_num(cn[..., 0]), y, z), nan=-1) > .006
     col = {'f': [[34, 36, 42], [30, 52, 58], [38, 48, 78]], 'm': [[34, 38, 46], [44, 48, 54], [34, 48, 72]]}[sex][sum(map(ord, id)) % 3]
     n = np.random.default_rng(3).normal(0, 3.5, (2048, 2048, 1))
-    a[u] = (np.array(col) + n)[u]; a[u & edge] = (np.array(col) * .72 + n)[u & edge]
+    a[u] = (np.array(col) + n)[u]
     face = np.nan_to_num(y, nan=0) > 1.5; fz = np.nan_to_num(z, nan=0) > .13
-    return id, {'map': jpg(Image.fromarray(np.clip(a, 0, 255).astype('uint8')), 'skin_' + id, 2048, 80), 'sex': sex, 'age': age, 'ancestry': anc, 'mean': np.median(a[face & fz], 0).round(1).tolist()}
+    return id, {'map': jpg(Image.fromarray(np.clip(a, 0, 255).astype('uint8')), 'skin_' + id, 2048, 80), 'under': col, 'sex': sex, 'age': age, 'ancestry': anc, 'mean': np.median(a[face & fz], 0).round(1).tolist()}
 
 def eye(args):
     k, f = args; return k, jpg(Image.open(f), 'eye_' + k, 512, 84)
@@ -608,7 +641,7 @@ if __name__ == '__main__':
         for k in (0, 1): jpg(Image.fromarray(bike_cloth(k).astype('uint8')), 'cloth_bike' + ('', '_cracked')[k], 512, 82)
         some = only.split(':')[1] if ':' in only else ''  # 'i:coat|hat' builds only those items
         if not only or 'i' in only.split(':')[0]:
-            new = dict(ex.map(item, [k for k in ITEMS.items() if re.search(some, k[0])])); new.update(map(make, [k for k in MADE.items() if re.search(some, k[0])])); man['items'] = {k: v for k, v in {**(man['items'] if some else {}), **new}.items() if k in ITEMS or k in MADE}
+            new = dict(ex.map(item, [k for k in ITEMS.items() if re.search(some, k[0])])); new.update(map(make, [k for k in MADE.items() if re.search(some, k[0])])); new.update(map(make_under, [k for v in WEAR.values() for k in v if re.search(some, k[0])])); man['items'] = {k: v for k, v in {**(man['items'] if some else {}), **new}.items() if k in ITEMS or k in MADE or k in ('soft_bra', 'briefs', 'boxers')}
         if not only or 'e' in only.split(':')[0]: man['eyes'] = dict(ex.map(eye, [(k, f'{SYS}/eyes/materials/{k}_eye.png') for k in ('brown', 'brownlight', 'blue', 'grey', 'green', 'lightblue')]))
         if not only or 's' in only.split(':')[0]: cn = uv_canon(); man['skins'] = dict(ex.map(skin, [(k, v, cn) for k, v in SKINS.items()]))
     json.dump(man, open(f'{OUT}/people.json', 'w'), separators=(',', ':'))
