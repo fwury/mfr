@@ -26,7 +26,7 @@ const cloth = () => band(make(0.16, (u) => noise() * Math.sin(Math.PI * Math.min
 pushes(T.push, T.clear - 0.1).forEach((t, i) => push(t, i ? -7.5 : -2.5)); pushes(T.queenAgain - 0.4, T.takeOver).forEach((t) => push(t, -8)); pushes(T.takeOver + 0.3, T.gloves[1]).forEach((t) => beat(t + 0.06, -9 - Math.max(0, t - 45) * 2.1));
 
 /* ---------- places ---------- */
-bed('wind', -3, [[0, 0], [1.5, 0.8], [5.1, 1], [6.4, 1.3], [7.1, 0]], 3); bed('waves', -14, [[0, 0], [1.2, 0.9], [4, 0.3], [5.5, 0]], 2); bed('citynight', -14, [[2, 0], [5, 0.5], [6.9, 1], [7.15, 0]], 4);
+bed('wind', -3, [[0, 0], [1.5, 0.8], [5.1, 1], [6.4, 1.3], [7.1, 0]], 3); bed('waves', -7, [[0, 0], [0.8, 1], [2.4, 0.6], [4, 0.25], [5.5, 0]], 2); bed('gulls', 4, [[0.2, 0], [1.5, 0.6], [2.3, 1], [3.3, 0.7], [T.stop, 0]], 4); bed('citynight', -14, [[2, 0], [5, 0.5], [6.9, 1], [7.15, 0]], 4);
 // everything stops: a breath of air in, then almost nothing
 put(band(make(1.9, (t) => noise() * (t / 1.9) ** 3), (t) => 250 + 2600 * (t / 1.9) ** 2, 1.1), 5.15, -9, { room: -12, fade: 0.03 }); const hush = (a, b, v = -30) => put(band(make(b - a, () => noise()), 240, 1.2), a, v, { fade: 0.4, room: -10 }); hush(7, T.push + 0.1); hush(T.food, T.out + 0.1);
 bed('traffic', -5, [[T.push - 0.02, 0], [T.push + 0.35, 1.15], [15, 0.75], [T.clear, 0.55], [T.shock, 0.3], [T.shock + 0.25, 0]], 6); bed('plaza', -9, [[T.push, 0], [T.push + 0.5, 1], [17, 0.6], [T.clear, 0.35], [T.shock + 0.2, 0]], 4);
