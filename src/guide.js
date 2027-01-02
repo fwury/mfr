@@ -66,6 +66,7 @@ export function createGuide(G) {
   function target() {
     const at = step?.at, p = at && !$('ring').hidden && !$('ring').classList.contains('out') && place(at); if (!p) return null; const [what, id] = at.split(':'), t = { what, p, r: parseFloat($('ring').style.getPropertyValue('--r')) || 40 };
     if (/^(prop|control|bag)$/.test(what)) t.prop = true; else if (/^(partner|parent|bystander|who)$/.test(what)) t.npc = true; else if (what === 'cas') return null;
+    else if (what === 'pad') { t.rest = [...PAD_SPOTS.find(([n]) => n === id)[3]]; t.region = t.rest[2] < 0 ? 'back' : 'chest'; }
     else if (/^(spot|area)$/.test(what)) { const key = what === 'area' ? areaKeys(id)[0] : id, [, k, s] = SPOTS[key] ? [0, key] : /^(.*)([LR])$/.exec(key) ?? [0, key], m = MIDDLE[k] ?? LIMB_MIDDLE[k]; if (m) { t.rest = [m[0] * (s === 'R' ? -1 : 1), m[1], m[2]]; t.region = spotAt(t.rest).region; } }
     else { const s = what + (G.player.x >= 0 ? 'L' : 'R'); t.region = REGION_NAME[what] ? what : REGION_NAME[s] ? s : undefined; } return t;
   }

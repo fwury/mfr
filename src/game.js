@@ -1035,7 +1035,7 @@ function useItem(id, r, p) {
   if (id === 'pads') {
     if (!/^(chest|abdomen|back|shoulder)/.test(r)) return no('The pictures on the pads show a chest.');
     if (!bare('chest') && !child()) return no('There’s clothing in the way.');
-    return stickPad(p?.rest ?? (p ? patient.locate(camera.position, p, r) : patient.surface('chest').rest));
+    const q = p?.rest ?? (p ? patient.locate(camera.position, p, r) : patient.surface('chest').rest); return stickPad(flat() && r !== 'back' && q[2] < 0.02 ? [q[0], q[1], 0.02] : q); // low on their side is still the front: the back is underneath
   }
 }
 /** An AED pad goes exactly where you click: the first click places one, the second the other. */
@@ -2127,19 +2127,21 @@ function arrive() { $('wait').hidden = true; $('wfrom').textContent = ''; begin(
 async function practise() { endSay(); const n = ++calling; S.running = false; keys.clear(); freeCursor(); S.lent = false; hidePanels(); audio.start(); V.quiet(); $('wnote').textContent = ''; $('wmenu').onclick = toHome; $('start').hidden = true; $('hud').hidden = true; $('wait').hidden = false; $('ready').disabled = true; $('wtitle').textContent = 'Practice ground'; $('wbg').classList.remove('on'); $('wfrom').textContent = ''; $('wtext').textContent = ''; $('wstat').textContent = 'Getting there…'; await setUp(null, () => n === calling); if (n !== calling) return; $('wait').hidden = true; begin(); }
 /* ================= input ================= */
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+/** The parts of them you can touch. AED pads only go on the trunk, so an arm beside it isn't in the way. */
+const touchable = () => (S.item === 'pads' ? patient.proxies.filter((p) => /^(chest|abdomen|back|shoulder)/.test(p.userData.region)) : patient.proxies);
 function pick() {
   camera.updateMatrixWorld();
   ndc.set((mouse.x / innerWidth) * 2 - 1, -(mouse.y / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
-  const hits = [...mci.hits(ray), ...ray.intersectObjects(patient.proxies, false).filter((h) => !flat() || h.object.userData.region !== 'back'), ...npcs.flatMap((n) => ray.intersectObjects(n.h.proxies, false).map((h) => ({ ...h, npc: n }))), ...ray.intersectObjects(props.filter((p) => p.group.visible).map((p) => p.group), true)].sort((a, b) => a.distance - b.distance);
-  let h = hits[0];
+  const hits = [...mci.hits(ray), ...ray.intersectObjects(touchable(), false).filter((h) => !flat() || h.object.userData.region !== 'back'), ...npcs.flatMap((n) => ray.intersectObjects(n.h.proxies, false).map((h) => ({ ...h, npc: n }))), ...ray.intersectObjects(props.filter((p) => p.group.visible).map((p) => p.group), true)].sort((a, b) => a.distance - b.distance);
+  let h = hits[0]; if (h?.npc?.at && /^(do|head|press)$/.test(h.npc.job?.type) && S.item && player.kneel) h = hits.find((x) => x.object.userData.region && !x.npc && x.distance < h.distance + 1.2) ?? h; // you're reaching past whoever is working on them
   const beyond = h && !h.object.userData.region && h.distance > 1.5 ? h : null; let near_ = null; // someone in the background doesn't get in the way of the person in front of you
   if ((!h || beyond) && player.kneel && !getHold('hands')) for (let i = 0; i < (beyond ? 8 : 16) && !near_; i++) { // a near miss still counts, so hands and feet aren't fiddly
     const d = i < 8 ? 26 : 52, t = (i % 8) * Math.PI / 4; ray.setFromCamera(new THREE.Vector2(((mouse.x + Math.cos(t) * d) / innerWidth) * 2 - 1, -((mouse.y + Math.sin(t) * d) / innerHeight) * 2 + 1), camera);
-    near_ = ray.intersectObjects(patient.proxies, false).filter((x) => !flat() || x.object.userData.region !== 'back')[0];
+    near_ = ray.intersectObjects(touchable(), false).filter((x) => !flat() || x.object.userData.region !== 'back')[0];
   }
   if (!near_ && h?.object.userData.prop && player.kneel && !getHold('hands')) for (let i = 0; i < 8 && !near_; i++) { // a hand or foot hanging in front of a bag
     const t = i * Math.PI / 4; ray.setFromCamera(new THREE.Vector2(((mouse.x + Math.cos(t) * 26) / innerWidth) * 2 - 1, -((mouse.y + Math.sin(t) * 26) / innerHeight) * 2 + 1), camera);
-    const q = ray.intersectObjects(patient.proxies, false)[0]; if (q && q.distance < h.distance && /^(hand|foot)/.test(q.object.userData.region)) near_ = q;
+    const q = ray.intersectObjects(touchable(), false)[0]; if (q && q.distance < h.distance && /^(hand|foot)/.test(q.object.userData.region)) near_ = q;
   } h = near_ ?? h;
   if (h?.cas !== undefined) return h.distance < 16 ? { type: 'cas', cas: h.cas, name: 'Casualty' } : null;
   if (!h || (h.distance > 6.5 && !h.object.userData.prop)) return null; // too far off to talk to or touch
@@ -2527,7 +2529,7 @@ function inRing() {
   const closest = (l, at) => l.reduce((a, b) => (!a || at(b).distanceTo(t.p) < at(a).distanceTo(t.p) ? b : a), null);
   if (t.prop) { const w = new Map(props.filter((p) => p.group.visible).map((p) => [p, p.group.getWorldPosition(new V3())])), p = closest([...w.keys()], (x) => w.get(x)); return p && w.get(p).distanceTo(t.p) < 0.3 ? { type: 'prop', prop: p, name: p.name } : null; }
   if (t.npc) { const n = closest(npcs, (x) => x.h.pos.clone().setY(x.h.pos.y + 1.5)); return n && { type: 'npc', npc: n, name: nName(n) }; }
-  let region = t.region; if (!region) { ray.setFromCamera(new THREE.Vector2(v.x, v.y), camera); region = closest(ray.intersectObjects(patient.proxies, false), (x) => x.point)?.object.userData.region; } if (!region) return null;
+  let region = t.region; if (!region) { ray.setFromCamera(new THREE.Vector2(v.x, v.y), camera); region = closest(ray.intersectObjects(touchable(), false), (x) => x.point)?.object.userData.region; } if (!region) return null;
   const point = t.p.clone(); point.rest = t.rest; return { type: 'region', region, point, name: REGION_NAME[region] };
 }
 /** A small thing beside where you tapped: fingers aren't as exact as a mouse. */
