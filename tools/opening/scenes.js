@@ -237,10 +237,11 @@ async function lake(renderer, quality) {
   return stage(set, { tint: () => ({ con: 0.24, vig: 0.38, sat: 1.1, light: [1.06, 1, 0.94], shade: [0.97, 0.98, 1.05] }), open: 0.002, from: 0, to: T.queen, path, near: 0.3, far: 1400, things: (t) => flock.update(t) });
 }
 
-/** Everyone and everything looks the same each time it's filmed, whichever scenes are filmed together. */
+/** Everyone and everything looks the same each time it's filmed, whichever scenes are filmed together. render.mjs's page has reseed(), which changes what Math.random answers, even for files that kept their own copy of it. */
 const SEEDS = { lake: 11, queen: 4242, site: 77, food: 31, crash: 53 };
 /** The whole film with nothing filmed yet: every place at once, and the live ending. only: names of scenes. */
 export async function makeScenes(renderer, { quality = 'ultra', only = null, home, calm = false } = {}) {
-  home.light = lightOf(home.world()); const shots = []; for (const [k, make] of Object.entries({ lake, queen, site, food, crash })) { if (only && !only.includes(k)) continue; Math.random = dice(SEEDS[k]); shots.push(...[await make(renderer, quality)].flat()); }
+  globalThis.reseed(dice(2027)); for (const k in CAST) KEPT[k] = makePerson(CAST[k]); // everyone first, all at once: places take random numbers whenever their pictures happen to arrive
+  home.light = lightOf(home.world()); const shots = []; for (const [k, make] of Object.entries({ lake, queen, site, food, crash })) { if (only && !only.includes(k)) continue; globalThis.reseed(dice(SEEDS[k])); shots.push(...[await make(renderer, quality)].flat()); }
   if (!only || only.includes('park')) shots.push(await park(renderer, home)); return film(shots, { calm });
 }
