@@ -81,6 +81,7 @@ function covering(kin, sex, age, role, may) {
 }
 const seasonOf = (s) => (s.cold || s.weather === 'snow' ? 'winter' : s.season ?? 'summer');
 const COATS = /^(parka|puffer|rain_jacket|hivis_jacket)$/, SMOOTH = /^(sweater|plain_tee)$/;
+const LEATHER = { worn_shoes: ['#4a4038', '#26282c', '#3a2c22', '#2b3440', '#5d5f62'], brown_shoes: ['#5a3a24', '#6b4429', '#3f2a1c'] };
 const SHOES = /shoes|boots|runners|trainers|loafers|flats/;
 /** Changes an outfit to suit the day. Children keep to what minors.js allows. */
 function dressFor(clothes, s, { role, kid, age, headed }) {
@@ -176,7 +177,8 @@ function invent(o) {
   };
   if (kid) { look.height = childHeight(age, sex) * between(0.955, 1.045); look.muscle = between(0.35, 0.5); look.brow = pick(['eyebrow001', 'eyebrow005', 'eyebrow008']); look.weight = Math.max(0.3, Math.min(0.75, bell(0.42, 0.12))); if (isInfant(age)) { look.weight = between(0.5, 0.75); look.brow = 'eyebrow005'; } if (age < 4) look.glasses = null; else if (rnd() > 0.5) look.glasses = null; }
   const out = { ...look, ...o.look }; if (kid && !(fullyDressed(out.clothes) && out.clothes.every((x) => allowed(x.id)))) out.clothes = clothes; // whatever was asked for
-  last = { kin }; return { name, sex, age, kin, job: worker?.[1] ?? null, short: isInfant(age) ? 'Baby' : describe(outer(out.clothes)), ...o, look: out };
+  if (!o.look?.hair && out.clothes.some((x) => /hat$|cap$|helmet/.test(x.id)) && /long|bob|puffs|cornrows|bun/.test(out.hair ?? '')) out.hair = curly ? 'coils' : 'ponytail01'; // pressed under a hat, long loose hair looks torn
+  out.clothes = out.clothes.map((x) => (LEATHER[x.id] && !x.top ? { ...x, top: pick(LEATHER[x.id]) } : x)); last = { kin }; return { name, sex, age, kin, job: worker?.[1] ?? null, short: isInfant(age) ? 'Baby' : describe(outer(out.clothes)), ...o, look: out };
 }
 
 /* People are prepared ahead of time, so a new one can step in at once. */

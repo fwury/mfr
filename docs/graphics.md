@@ -31,6 +31,9 @@ Patients never wear hats, scarves, gloves, head coverings or tall boots, and the
 After changing any mesh in `assets/people/`, run `node tools/light-bodies.mjs`, and `python3 tools/people-credits.py` for the CC BY list.
 
 ## Hair and head coverings
+- **Under a hat**, `makePerson` gives ponytails or short cuts: long loose hair looks torn. Hats are drawn a touch nearer than the hair (`HAT_LAYER`). A headscarf is tucked into a coat.
+- **Glasses** stay out of the depth picture, or the contact shading turns the skin inside the frame brown.
+- **The mouth** has its own dark red lining (in the skin shader, before pallor and blueness, so both still change it).
 - **Short hair and beards are grown, not modelled** (`src/cuts.js`): the scalp is drawn again in 16 thin layers (5 a few steps away, 3 far off; fewer on Low), each holding the next slice of every strand. A new cut is one line of numbers: length on top and at the sides, how high the fade goes, which way it's combed, and how tight the curl is. No download. Keep the hairline in `thick()` the same as the painted scalp in the skin shader.
 - Skin pictures of older people are brought back to the hue of the same skin when younger (`evened()` in `src/body.js`). They were orange enough to look flushed.
 - No hairstyle may cover an eye, because pupils have to be seen. A test checks every style on a child and a grown-up.
