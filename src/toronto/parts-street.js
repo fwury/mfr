@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { bust, crew, galley } from '../faces.js';
 import { dice, fit, join, stick } from './parts-downtown.js';
 import { shopSign } from './signs.js';
+import { dressed } from './stores.js';
 
 const PI = Math.PI, V2 = THREE.Vector2, V3 = THREE.Vector3;
 
@@ -60,7 +61,7 @@ const archShape = (x, y, w, h, rise) => { const s = new THREE.Path(); s.moveTo(x
  * o: floors above the shop, wall 'brick'|'paint', tint, front (woodwork colour), trim (stone), name, goods, sign style, awning colour, top 'cornice'|'gable'|'plain', wins across, arched, i (which pictures), far (less detail), depth, side ([left, right] walls to show)
  */
 export function shopfront(D, W, o) {
-  const { b } = D, { floors = 2, wall = 'brick', tint = '#ffffff', front = '#24473b', trim = '#d9cdb6', name, goods = 'odds', awning, top = 'cornice', wins = 3, arched = true, i = 0, far = false, depth = 9 } = o, r = dice(i * 53 + 17), fine = D.at(1) && !far, vfine = D.at(2) && !far, G = 3.75, FH = 3.15, H = G + floors * FH + 0.5, lit = D.night || D.dusk;
+  o = dressed(o); const { b } = D, { floors = 2, wall = 'brick', tint = '#ffffff', front = '#24473b', trim = '#d9cdb6', name, goods = 'odds', awning, top = 'cornice', wins = 3, arched = true, i = 0, far = false, depth = 9 } = o, r = dice(i * 53 + 17), fine = D.at(1) && !far, vfine = D.at(2) && !far, G = 3.75, FH = 3.15, H = G + floors * FH + 0.5, lit = D.night || D.dusk;
   // upper wall with real holes for the windows
   const s = new THREE.Shape(); s.moveTo(-W / 2, 0); s.lineTo(W / 2, 0); s.lineTo(W / 2, H - G); if (top === 'gable') { s.lineTo(W * 0.3, H - G); s.lineTo(0, H - G + W * 0.42); s.lineTo(-W * 0.3, H - G); } s.lineTo(-W / 2, H - G); s.lineTo(-W / 2, 0); const at = [], ww = Math.min(1.05, (W / wins) * 0.5);
   for (let f = 0; f < floors; f++) for (let k = 0; k < wins; k++) { const x = (k - (wins - 1) / 2) * (W / wins) * 0.96, y = 0.55 + f * FH, h = f === floors - 1 && floors > 1 ? 1.75 : 1.95; at.push([x, y, h]); s.holes.push(archShape(x, y, ww, h, arched ? 0.16 : 0)); }

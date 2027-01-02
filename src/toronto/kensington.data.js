@@ -1,4 +1,4 @@
-// Kensington Market: a narrow street of painted Victorian houses turned into shops, with fruit and old clothes out on the sidewalk. The shops are made up.
+// Kensington Market: a narrow street of painted Victorian houses turned into shops, with fruit and old clothes out on the sidewalk. The shops: see stores.js.
 const s = (d, tags, act, seat) => ({ d, tags: tags.split(' '), act, seat });
 export const place = {
   name: 'Kensington Market', event: ['a car-free Sunday street party', 'a winter solstice parade'], daily: ['a busy Saturday in the market', 'an ordinary day in the market'], where: 'in Kensington Market, by the old car with a garden growing out of it', aed: 'there is one at the community centre, past the café', aedSay: 'The community centre has one. I’ll run.',

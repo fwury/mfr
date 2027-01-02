@@ -59,7 +59,7 @@ const blobTex = () => canvas('blob', 64, 64, (g, n) => { const r = g.createRadia
 export class Dress {
   constructor(b, v, { quality = 'high' } = {}) {
     const q = b.quality ?? quality; this.lod = { low: 0, medium: 1, high: 2, ultra: 3 }[q] ?? 2; Object.assign(this, { b, v, low: b.low || q === 'low', parts: new Map(), sets: new Map(), zone: '', night: v.time === 'night', dusk: v.time === 'evening', wet: v.weather === 'rain' });
-    const k = this.low ? 0.5 : 1; this.signs = atlas('signs', 2048, k); this.shops = atlas('shops', 2048, k); this.art = atlas('art', 2048, k); this.names = atlas('names', 2048, k);
+    const k = this.low ? 0.5 : 1; this.signs = atlas('signs', 2048, k); this.shops = atlas('shops', 2048, k); this.art = atlas('art', 2048, k); this.names = atlas('names', 2720, k);
   }
   /** Skip clutter on slower machines: 1 = medium and up, 2 = high and up. */
   at(l) { return this.lod >= l; }
