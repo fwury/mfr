@@ -141,6 +141,13 @@ export function thinCards(g, every, grow) {
   out.color = new THREE.BufferAttribute(col, 3);
   const t = new THREE.BufferGeometry(); for (const k in out) t.setAttribute(k, out[k]); thinned.set(key, t); return t;
 }
+/** How high leaves start over places where people walk, in metres. */
+export const HEADROOM = 2.3;
+/** A tree of cards without the cards that hang lower than y (in the shape's own units). For a tree of size k, y is HEADROOM / k. */
+export function clearBelow(g, y) {
+  y = Math.ceil(y * 2) / 2; const key = `${g.uuid}above${y}`; if (thinned.has(key)) return thinned.get(key); if (g.index) g = g.toNonIndexed(); const p = g.attributes.position, take = []; for (let i = 0; i + 5 < p.count; i += 6) { let low = Infinity; for (let j = 0; j < 6; j++) low = Math.min(low, p.getY(i + j)); if (low >= y) take.push(i); } if (take.length * 6 === p.count || !take.length) { thinned.set(key, g); return g; }
+  const t = new THREE.BufferGeometry(); for (const k in g.attributes) { const a = g.attributes[k], n = a.itemSize, f = new Float32Array(take.length * 6 * n); take.forEach((s, i) => { for (let j = 0; j < 6 * n; j++) f[i * 6 * n + j] = a.array[s * n + j]; }); t.setAttribute(k, new THREE.BufferAttribute(f, n)); } thinned.set(key, t); return t;
+}
 /** The park's tree with a third of its leaves; far: with a tenth. */
 export const thinLeaves = (far) => (far ? thinCards(art().GEO.tree.leaf, 11, 3.1) : thinCards(art().GEO.tree.leaf, 3, 1.75));
 /** The bare branches of a winter tree with the finest twigs left out: the biggest pieces that make up `keep` of its triangles. */
@@ -155,8 +162,9 @@ export const leaves = foliage;
 const LEAF = { summer: [0.6, 0.78, 0.34], autumn: [1.7, 0.95, 0.3] };
 /** Street trees. list: [x, z, size, y]. Winter trees keep only their branches. */
 export function streetTrees(D, list, season) {
+  list = list.map(([x, z, s, ...a]) => [x, z, Math.max(s, 0.27), ...a]); // no smaller than lets people walk under the leaves
   const { T, GEO } = art(), M = new THREE.Matrix4(), q = new THREE.Quaternion(), S = [['trunk', GEO.tree.trunk, new THREE.MeshStandardMaterial({ map: T.bark_color, normalMap: D.low ? null : T.bark_normal, roughness: 0.95 })]];
-  if (season === 'winter') S.push(['branch', winterBranches(), new THREE.MeshStandardMaterial({ color: '#6d6152', roughness: 1 })]); else S.push(['leaf', thinLeaves(), leaves(T.leaf, { color: new THREE.Color(...LEAF[season]), vertexColors: true }, 0.12)]);
+  if (season === 'winter') S.push(['branch', winterBranches(), new THREE.MeshStandardMaterial({ color: '#6d6152', roughness: 1 })]); else S.push(['leaf', clearBelow(thinLeaves(), HEADROOM / Math.min(...list.map((t) => t[2]))), leaves(T.leaf, { color: new THREE.Color(...LEAF[season]), vertexColors: true }, 0.12)]);
   for (const [, g, m] of S) { const im = new THREE.InstancedMesh(g, m, list.length); list.forEach(([x, z, s, y = 0], i) => { const p = new V3(x, y - 0.04, z).applyMatrix4(D.b.m); im.setMatrixAt(i, M.compose(p, q.setFromAxisAngle(UP, x * 3.7 + z), new V3(s, s, s))); }); im.castShadow = im.receiveShadow = true; D.b.extras.add(im); }
   for (const [x, z, , y = 0] of list) { D.b.solid(0.5, 0.5, x, z); D.blob(4.6, 4.6, x, z, { y: y + 0.014 }); }
 }
