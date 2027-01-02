@@ -144,7 +144,7 @@ export function thinCards(g, every, grow) {
 /** The park's tree with a third of its leaves; far: with a tenth. */
 export const thinLeaves = (far) => (far ? thinCards(art().GEO.tree.leaf, 11, 3.1) : thinCards(art().GEO.tree.leaf, 3, 1.75));
 /** Leaves without the pale sheen that whole-crown normals give a tree seen from some way off. */
-export function leaves(map, o, sway) { const m = foliage(map, o, sway), f = m.onBeforeCompile, k = m.customProgramCacheKey; m.onBeforeCompile = (q, r) => { f(q, r); q.fragmentShader = q.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor *= 0.3; material.specularF90 = 0.04;'); }; m.customProgramCacheKey = () => k() + 'dull'; return m; }
+export const leaves = (map, o, sway) => foliage(map, o, sway, true);
 const LEAF = { summer: [0.6, 0.78, 0.34], autumn: [1.7, 0.95, 0.3] };
 /** Street trees. list: [x, z, size, y]. Winter trees keep only their branches. */
 export function streetTrees(D, list, season) {
