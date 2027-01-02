@@ -8,8 +8,8 @@ import { LIT } from './light.js';
 export const PRESETS = {
   low: { name: 'Low', note: 'for older laptops', ratio: 0.8, msaa: 4, still: 0, live: 0, every: 1, ao: null, bloom: 0, post: false },
   medium: { name: 'Medium', pixels: 1.3e6, ratio: 1, msaa: 2, still: 2048, live: 1024, every: 2, ao: [1, 4, 6], bloom: 0, post: true },
-  high: { name: 'High', pixels: 2.1e6, ratio: 1.5, msaa: 4, still: 4096, live: 2048, every: 1, ao: [2, 4, 9], bloom: 4, post: true, mirror: 14 },
-  ultra: { name: 'Ultra', note: 'for a gaming computer', pixels: 5e6, ratio: 2, msaa: 4, still: 4096, live: 4096, every: 1, ao: [3, 6, 14], bloom: 5, post: true, mirror: 28 },
+  high: { name: 'High', pixels: 2.1e6, ratio: 1.5, msaa: 4, still: 4096, live: 2048, every: 1, ao: [2, 4, 9], bloom: 4, post: true, mirror: 20 },
+  ultra: { name: 'Ultra', note: 'for a gaming computer', pixels: 5e6, ratio: 2, msaa: 4, still: 4096, live: 4096, every: 1, ao: [3, 6, 14], bloom: 5, post: true, mirror: 36 },
 };
 const DOWN = { ultra: 'high', high: 'medium', medium: 'low' };
 export const REACH = { live: 12, still: 34 }; // metres each shadow map covers, each way from the patient
