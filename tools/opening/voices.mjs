@@ -14,7 +14,7 @@ export const LINES = {
   ten: ['Without CPR or a defibrillator, the chance of surviving drops about ten percent every minute.', ['delia', 'everly', 'bryony'], [4.4, 6.6]],
   coming: ['Help is coming. But you were already there.', ['delia', 'everly', 'bryony'], [2, 3.8]],
   needs: ['Someone needs first aid.', ['delia', 'everly', 'bryony'], [1, 2.2]],
-  press: ['I\'m going to press hard. It\'ll hurt.', ['juniper', 'zoey', 'miles', 'trevor', 'russell'], [1.5, 2.9]],
+  press: ['This is gonna hurt.', ['juniper', 'zoey', 'miles', 'trevor', 'russell'], [0.8, 1.9]],
   name: ['What\'s your name?', ['everly', 'hugh', 'bryony', 'spencer', 'trevor'], [0.6, 1.5]],
   count: ['One, two, three, four, five, six, seven, eight, nine, ten.', ['brooklyn', 'zoey'], [3, 9]],
   call: ['Hey! Over here!', ['russell', 'easton', 'micah', 'pippa'], [0.8, 2]], over2: ['OVER HERE!!', ['russell', 'easton', 'micah', 'pippa'], [0.5, 1.5]],

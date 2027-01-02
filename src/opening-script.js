@@ -7,7 +7,7 @@ export const T = {
   stop: 4.6, // the beat stops, on "stops"
   rise: 9.7, kneel: 11.3, hands: 12.5, push: 13.2, // the one who moves; the first compression starts the world again
   run: 16.2, arrive: 18.6, pads: [19.9, 21], clear: 22.3, shock: 24.55, white: [24.55, 25.35],
-  press: 25.5,
+  press: 25.65, lean: 26.85, // she says it, then does it
   blows: [29.75, 30.5], thrusts: [31.75, 32.5, 33.25], out: 33.4, breath: 33.7,
   name: 36.5,
   pass: 41.3, queenAgain: 42.2, over: 42.35, takeOver: 44.1, sit: 44.7,
@@ -19,7 +19,7 @@ export const SAID = [
   { id: 'waits', t: 7.9, text: 'Everyone waits for somebody to do something.' },
   { id: 'somebody', t: 14.3, text: 'Somebody does.' },
   { id: 'ten', t: 17.2, text: 'Without CPR or a defibrillator, the chance of surviving drops about ten percent every minute.' },
-  { id: 'press', t: T.press, text: 'I’m going to press hard. It’ll hurt.', who: 'First aider' },
+  { id: 'press', t: T.press, text: 'This is gonna hurt.', who: 'First aider' },
   { id: 'name', t: T.name, text: 'What’s your name?', who: 'First aider' },
   { id: 'over', t: T.over, text: 'Over here!', who: 'Bystander' },
   { id: 'coming', t: 43.5, text: 'Help is coming. But you were already there.' },
