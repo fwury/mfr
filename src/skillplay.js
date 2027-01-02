@@ -16,8 +16,8 @@ export function createSkills(G) {
   const { S, say, log } = G, skill = () => S.sit?.skill ?? null, is = (...k) => k.includes(skill()?.id), W = () => S.ways ?? (S.ways = SK.ways()), kin = () => G.npcs.find((n) => n.kin) ?? null, friend = () => G.npcs.find((n) => n.speaks) ?? null, gap = (n) => Math.hypot(n.h.pos.x, n.h.pos.z);
   /** Someone who is with the patient could hear what's said. */
   const near = () => { const n = kin(); return !!n && gap(n) < 4.2; };
-  const nod = (k) => { if (k && G.patient.mind) G.patient.mind.nod = { k, at: S.t }; };
-  function reset() { S.ways = SK.ways(); S.rage = null; S.greeted_ = false; S.interp = null; S.coat = 0; }
+  const nod = (k) => { if (k) G.patient.answer = { k }; };
+  function reset() { app.note = ''; S.ways = SK.ways(); S.rage = null; S.greeted_ = false; S.interp = null; S.coat = 0; }
 
   /* ---------- what comes back ---------- */
   /** Everything there is to hear and see in one answer. Resolves once it's all been said. */
@@ -37,7 +37,8 @@ export function createSkills(G) {
   }
   /** Said to the patient, but it didn't get through. */
   function missed(why, line) { const w = W(); w.tries++; w.lost++; if (why === 'garbled') { w.garbled++; log('garbled', 'The app got it wrong'); } const a = SK.puzzled(S.sit, w, why); G.after(() => { if (G.alive() && Object.keys(a).length) show(a); }, 900 + (line?.length ?? 20) * 18); }
-  const got = (said) => (G.alive() ? SK.reaches(S.sit, W(), said) : { ok: true });
+  /** Said again after the app got it wrong, it's taken as said another way, in simpler words. */
+  const got = (said) => { if (!G.alive()) return { ok: true }; const w = W(), r = SK.reaches(S.sit, w, said); if (r.why === 'garbled') { if ((w.again ??= new Set()).has(said)) return { ok: true, via: 'app' }; w.again.add(said); } return r; };
 
   /* ---------- words that are about getting through ---------- */
   function tongue(n) {
@@ -71,7 +72,7 @@ export function createSkills(G) {
   /** The translation app. It listens and works out the language, or you pick one. */
   function app() {
     const w = W(), set = (k) => { w.app = k; if (k) { const right = is('language') && skill().lang === k; log(right ? 'wayApp' : 'app', `Set a translation app to ${SK.LANG[k].name}`); say(`Your phone translates into ${SK.LANG[k].name} now. Keep it short.`, null); } else say('You put the phone away.', null); G.hidePanels(); G.drawKit(); };
-    G.show('P', { title: 'Phone', bare: true, cls: 'phone', make: (b) => G.PANEL.translate(b, { time: G.ui.time(S.t), on: w.app, note: app.note ?? '', langs: Object.entries(SK.LANG).map(([k, L]) => ({ label: L.name, on: w.app === k, run: () => { app.note = ''; set(k); } })), listen: { run: () => { app.note = 'Listening…'; app(); if (G.alive() && is('language')) show({ lang: SK.LANG[skill().lang].none }); G.after(() => { if (S.panel !== 'P') return; const hit = G.alive() && is('language') && Math.hypot(G.player.x, G.player.z) < 3; app.note = hit ? `Sounds like ${SK.LANG[skill().lang].name}` : is('language') ? 'Nothing heard. Hold it closer.' : 'Sounds like English'; app(); }, 3200); } }, away: w.app && { run: () => set(null) } }) });
+    G.show('P', { title: 'Phone', bare: true, cls: 'phone', make: (b) => G.PANEL.translate(b, { time: G.ui.time(S.t), on: w.app, note: app.note ?? '', langs: Object.entries(SK.LANG).map(([k, L]) => ({ label: L.name, on: w.app === k, run: () => { app.note = ''; set(k); } })), listen: { run: () => { app.note = 'Listening…'; app.at = S.t; app(); if (G.alive() && is('language')) show({ lang: SK.LANG[skill().lang].none }); } }, away: w.app && { run: () => set(null) } }) });
   }
 
   /* ---------- a violent patient ---------- */
@@ -90,6 +91,7 @@ export function createSkills(G) {
 
   /* ---------- as time goes by, and as things happen ---------- */
   function tick(dt) {
+    if (app.note === 'Listening…' && S.t - app.at > 3) { app.note = is('language') ? (G.alive() && Math.hypot(G.player.x, G.player.z) < 3 ? `Sounds like ${SK.LANG[skill().lang].name}` : 'Nothing heard. Hold it closer.') : 'Sounds like English'; if (S.panel === 'P') app(); }
     const k = skill(), at = S.events.find((e) => e.id === 'arrived')?.t; if (!k || at === undefined || S.ended || S.over || S.ems) return; const t = S.t - at, n = kin();
     if (n && !S.greeted_ && t > 5 && !G.talking()) { S.greeted_ = true; n.met = true; if (!(S.angry && !S.angry.over)) G.npcSay(n, SK.hello(S.sit)); }
     if (S.interp && S.call?.live && !W().phone && S.t - S.interp > 14) { W().phone = true; log('wayPhone', '911 added an interpreter'); G.disp(`I have a ${SK.LANG[k.lang].name} interpreter on the line. Go ahead, one thing at a time.`); } if (!S.call?.live && (W().phone || S.interp)) { W().phone = false; S.interp = null; }
@@ -100,7 +102,7 @@ export function createSkills(G) {
   function felt(id, x) {
     const w = W(), k = skill(); if (id === 'wayYesNo') w.yesno = true; if (id === 'police' && raging()) soothe(S.rage, 'police'); if (!k) return; if (/^(explain|identify|consent|dontmove|csm)$/.test(id)) w.told = S.t; if (id === 'tap' || id === 'face') w.face = true; if (!G.alive() || S.ended || x.partner) return; const hand = isHands({ id, ...x, text: x.text ?? S.events.at(-1).text });
     if (!hand) return; if (raging()) { S.rage.heat += 0.4; return G.after(() => raging() && (G.patientSays(SK.RAGE.hostile[2]), G.shoved({ x: 0, z: 0 })), 250); }
-    const line = S.t - w.told > 45 && S.t - (w.jumped ?? -99) > 15 && SK.startled(S.sit, w.jumps ?? 0); if (line) { w.jumped = S.t; w.jumps = (w.jumps ?? 0) + 1; G.patient.flinch('shoulderL'); G.after(() => G.alive() && G.patientSays(line), 250); }
+    const line = S.t - w.told > 90 && S.t - (w.jumped ?? -99) > 15 && SK.startled(S.sit, w.jumps ?? 0); if (line) { w.jumped = S.t; w.jumps = (w.jumps ?? 0) + 1; G.patient.flinch('shoulderL'); G.after(() => G.alive() && G.patientSays(line), 250); }
   }
   /** What to say to a line from the list or your own words, when it's not the usual answer. */
   const twist = (l, said = 0) => (raging() ? 'Leave me alone!' : SK.twist(S.sit, l, { said, near: near(), told: S.t - W().told }));
@@ -111,5 +113,7 @@ export function createSkills(G) {
     if (is('dementia', 'disability') && SK.tooMuch(said)) { W().long++; log('tooMuch', `Said: “${said}”`); G.after(() => G.alive() && G.patientSays(is('dementia') ? 'I’m sorry, dear. What was it you wanted?' : 'That’s too much. Say one thing.'), 900); return true; }
     const g = got(said); if (!g.ok) { log('unheard', `Said: “${said}”`, { want: lines[0]?.id }); missed(g.why, said); return true; } if (g.via === 'lips') log('lips', 'Spoke briefly, where they could see your face'); return false;
   }
-  return { reset, voice, missed, got, tongue, exact, interpreter, normal, meet, open, app: () => { app.note = ''; app(); }, tick, felt, twist, heard, near, raging, calming, kin, friend, skill, using: () => { const w = W(); return !!(w.app || w.write || w.pen || w.yesno); } };
+  /** What the tutorial may know. */
+  const view = () => { const w = W(), n = kin(), f = friend(), r = S.rage; return { id: skill()?.id, kin: n && n.met && { id: n.id, name: G.nName(n) }, kinNear: near(), kinGoing: n?.job?.type === 'meet', friend: f && w.friend === f.id && { id: f.id, name: G.nName(f) }, heardAs: /^Sounds like (?!English)(.+)$/.exec(app.note ?? '')?.[1] ?? null, listening: app.note === 'Listening…', warn: is('blind', 'disability') && S.t - w.told > 80, raging: raging(), near: raging() && Math.hypot(G.player.x, G.player.z) < 3, heard: r?.heard ?? [] }; };
+  return { view, reset, voice, missed, got, tongue, exact, interpreter, normal, meet, open, app: () => { app.note = ''; app(); }, tick, felt, twist, heard, near, raging, calming, kin, friend, skill, using: () => { const w = W(); return !!(w.app || w.write || w.pen || w.yesno); } };
 }

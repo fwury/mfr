@@ -215,3 +215,4 @@ body.soft,body.soft *{cursor:none!important}body.soft #hud *,body.lock #hud *{po
 @media(max-width:1180px){.panel.menu.lessons{grid-template-columns:250px minmax(0,1fr)}.lrail .brand h1{font-size:26px}}@media(max-width:1000px){.lcard{grid-template-columns:minmax(0,1fr)}.lesson figure{position:static}.lesson figure img{max-height:38vh}}@media(max-width:820px){.panel.menu.lessons{grid-template-columns:minmax(0,1fr)}}
 .res .logged{margin:10px 0 0;font-size:16px}
 .kit.off{opacity:.55}.foot.trips{margin-top:12px;justify-content:center;gap:10px}.foot.trips .btn{background:var(--bone);color:var(--ink)}.foot.trips small{margin-left:6px;opacity:.75;font-size:14px}
+.cell .say.hark{background:#2f8f55}.cell .say.hark svg{width:20px;height:20px}
