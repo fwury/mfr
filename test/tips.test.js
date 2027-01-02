@@ -6,9 +6,9 @@ import { CONDITIONS, roll } from '../src/situations.js';
 import { incident } from '../src/mci.js';
 
 const memory = (o = {}) => ({ getItem: (k) => o[k] ?? null, setItem: (k, v) => (o[k] = v) });
-test('the approved 82, and none of the ones the user struck off', () => {
-  assert.equal(TIPS.length, 82); assert.equal(new Set(TIPS.map((t) => t.id)).size, 82); assert.equal(new Set(TIPS.map((t) => t.text)).size, 82);
-  for (const n of [62, 64, 65, 66, 67, 68, 69, 70, 72, 73, 74, 75, 92, 95, 97, 98, 99, 100]) assert.ok(!TIPS.some((t) => t.id === n), n);
+test('81 of the approved 82 (77 had no good source), and none of the ones the user struck off', () => {
+  assert.equal(TIPS.length, 81); assert.equal(new Set(TIPS.map((t) => t.id)).size, 81); assert.equal(new Set(TIPS.map((t) => t.text)).size, 81);
+  for (const n of [62, 64, 65, 66, 67, 68, 69, 70, 72, 73, 74, 75, 77, 92, 95, 97, 98, 99, 100]) assert.ok(!TIPS.some((t) => t.id === n), n);
 });
 test('each is short, has a source, and belongs to real lessons', () => {
   const ids = new Set(TOPICS.map((t) => t.id));
@@ -16,7 +16,7 @@ test('each is short, has a source, and belongs to real lessons', () => {
 });
 test('a first aider never gets one that is for responders', () => {
   const tips = createTips({ store: memory() }); for (let i = 0; i < 400; i++) assert.notEqual(tips.next({ level: 'sfa' }).at, 'mfr');
-  const mfr = createTips({ store: memory() }), got = new Set(); for (let i = 0; i < 400; i++) got.add(mfr.next({ level: 'mfr' }).id); assert.equal(got.size, 82);
+  const mfr = createTips({ store: memory() }), got = new Set(); for (let i = 0; i < 400; i++) got.add(mfr.next({ level: 'mfr' }).id); assert.equal(got.size, 81);
 });
 test('none comes back soon, even after a refresh or without storage', () => {
   const store = memory(); let tips = createTips({ store }); const l = [];
