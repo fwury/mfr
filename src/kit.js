@@ -1,4 +1,5 @@
 // Shared parts for every place: ground, buildings, stalls, furniture, vehicles. Everything still is merged by material, so a whole place draws in a few dozen calls.
+import { firstAidTent } from './post.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -134,7 +135,7 @@ export const parts = {
     if (o.walls) { b.box(w, 2, 0.02, color, 0, 0, -d / 2, { mat: 'cloth', solid: true }); for (const x of [-1, 1]) b.box(0.02, 2, d, color, x * w / 2, 0, 0, { mat: 'cloth', solid: true }); }
     if (o.sign) b.text(o.sign, w * 0.8, 0.24, 0, 2.07, d / 2 + 0.035, { bg: color, fg: /e8|d9/.test(color) ? '#26302b' : '#ffffff' });
   },
-  firstAid(b) { parts.tent(b, 4, 3, '#eceae2', { walls: true, sign: 'FIRST AID' }); b.text('+', 0.8, 0.8, 0, 1.3, -1.46, { bg: '#1f7a45' }); parts.table(b, 1.6, 0.7, '#dedbd0', 0.9, -0.9); b.box(1.9, 0.08, 0.7, '#35506b', -0.9, 0.42, -0.9, { solid: true }); for (const x of [-1.7, -0.1]) b.bar([x, 0, -0.9], [x, 0.42, -0.9], 0.03, '#a5a9aa'); b.box(0.4, 0.3, 0.3, '#a3231b', 0.9, 0.75, -0.9, { mat: 'cloth' }); },
+  firstAid(b) { firstAidTent(b); },
   table(b, w = 1.8, d = 0.75, color = '#d9d6cc', x = 0, z = 0) { b.round(w, 0.035, d, 0.012, color, x, 0.715, z, { solid: true, mat: 'gloss', n: 1 }); b.box(w - 0.12, 0.05, 0.02, '#6f7476', x, 0.665, z + d / 2 - 0.1); b.box(w - 0.12, 0.05, 0.02, '#6f7476', x, 0.665, z - d / 2 + 0.1); for (const i of [-1, 1]) for (const j of [-1, 1]) b.bar([x + i * (w / 2 - 0.1), 0, z + j * (d / 2 - 0.06)], [x + i * (w / 2 - 0.12), 0.71, z + j * (d / 2 - 0.1)], 0.015, '#8a8e90'); b.shade(w + 0.5, d + 0.5, x, z); },
   round(b, r = 0.8, cloth = '#ebe6da', o = {}) { // a round table under a cloth that hangs in folds
     b.cyl(r, 0.012, cloth, 0, 0.738, 0, { n: 32, mat: 'cloth' }); { const g = new THREE.CylinderGeometry(r, r * 1.06, 0.6, b.low ? 24 : 72, 3, true), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), k = 1 + ((0.75 - 0.3 - p.getY(i) - 0.15) / 0.6) * 0.055 * Math.sin(a * 12) + 0.012 * Math.sin(a * 5); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); } g.computeVertexNormals(); b.put(g, cloth, 0, 0.45, 0, { mat: 'cloth' }); }
