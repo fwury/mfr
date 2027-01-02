@@ -85,3 +85,11 @@ test('clothes do not split at the armpits when someone bends and reaches, near b
   }
 });
 const LIM = [0.06, 0.09]; // how far apart two neighbouring points may be pulled, in metres, in full detail and a few steps away
+test('grown hair and beards: nothing to download, inside the hairline, clear of the lips, and flat under a hat', async () => {
+  const { CUTS, BEARDS, grow, thick, bearded } = await import('../src/cuts.js'), { HAIR } = await import('../src/people.js'), { manifest } = await import('../src/assets.js'), M = manifest().items;
+  for (const s of [HAIR.woman, HAIR.olderWoman, HAIR.man, HAIR.olderMan, Object.keys(HAIR.curlyMan), Object.keys(HAIR.curlyWoman)].flat()) assert.ok(s === 'buzz' || CUTS[s] || M[s], `${s} exists`);
+  for (const k in BEARDS) for (const p of [[0, 1.4815, 0.15], [0.02, 1.4815, 0.145], [0, 1.507, 0.168], [0.031, 1.547, 0.14], [0, 1.39, 0.06]]) assert.equal(bearded(k, p), 0, `${k} at ${p}`);
+  assert.equal(thick([0, 1.58, 0.145]), 0); assert.equal(thick([0, 1.70, 0.02]), 1); for (const k in CUTS) assert.ok(grow(k, [0, 1.70, 0.02]).len > 0.01 && grow(k, [0, 1.70, 0.02]).len < 0.06, k);
+  const top = (h) => { const m = h.hair[0].geometry.attributes.position; let y = 0; for (let i = 0; i < m.count; i++) y = Math.max(y, m.getY(i)); return y; }, of = async (hat) => { const p = makePerson({ role: 'patient', sex: 'male', age: 30, kin: 'european', look: { face: [], tall: 0, height: 1.75, weight: 0.5, muscle: 0.5, hair: 'round_afro', bald: false, beard: 'short_beard', clothes: [{ id: 'plain_tee' }, { id: 'jeans' }, ...(hat ? [{ id: 'cap' }] : [])] } }); await loadLook(p.look); return new Human({ person: p }); };
+  const a = await of(false), b = await of(true); assert.ok(top(a) - top(b) > 0.03, 'pressed flat'); b.takeOff('head'); assert.ok(Math.abs(top(a) - top(b)) < 0.002, 'and springs back'); for (const t of [0, 1, 2]) { b.setTier(t); assert.ok(b.hair[0].geometry.index.count > 1000); } const g = b.hair[0].geometry; b.setTier(0); const full = g.index.count; b.setTier(2); assert.ok(g.index.count < full / 2); a.dispose(); b.dispose();
+});

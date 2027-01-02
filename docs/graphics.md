@@ -31,6 +31,8 @@ Patients never wear hats, scarves, gloves, head coverings or tall boots, and the
 After changing any mesh in `assets/people/`, run `node tools/light-bodies.mjs`, and `python3 tools/people-credits.py` for the CC BY list.
 
 ## Hair and head coverings
+- **Short hair and beards are grown, not modelled** (`src/cuts.js`): the scalp is drawn again in 16 thin layers (5 a few steps away, 3 far off; fewer on Low), each holding the next slice of every strand. A new cut is one line of numbers: length on top and at the sides, how high the fade goes, which way it's combed, and how tight the curl is. No download. Keep the hairline in `thick()` the same as the painted scalp in the skin shader.
+- Skin pictures of older people are brought back to the hue of the same skin when younger (`evened()` in `src/body.js`). They were orange enough to look flushed.
 - No hairstyle may cover an eye, because pupils have to be seen. A test checks every style on a child and a grown-up.
 - Hair pictures hold only light and dark strands. The colour comes from `look.hairColor`, so new styles go through `tools/build_people.py`.
 - `person.job` says what someone at work does: construction worker (site), transit worker (subway) or lifeguard (pool).
