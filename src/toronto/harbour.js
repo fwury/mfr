@@ -136,7 +136,7 @@ export function build(b, v) {
 
   /* what is on today */
   if (v.event) T.zone((z) => {
-    z.at(8, 9.8, PI, () => { P.firstAid(z); z.ao(4.2, 3.2); });
+    z.at(8, 9.8, PI, () => { P.firstAid(z); z.ao(4.2, 3.2); }); (b.posts ??= []).push(...z.posts); (b.covers ??= []).push(...z.covers); // the place has to know where its tent is
     const pennants = (x0, x1, Z, y = 3.5) => { const n = Math.round((x1 - x0) / 0.5), sag = (x) => y - 0.35 * Math.sin((PI * (((x - x0) % 8) + 8)) / 8) ; for (let i = 0; i < n; i++) { const x = x0 + i * 0.5; z.bar([x, sag(x), Z], [x + 0.5, sag(x + 0.499), Z], 0.008, '#e8e8e2', { n: 3, mat: 'matte' }); z.slab([[0, 0], [0.26, 0], [0.13, -0.32]], 0.01, CANVAS[i % 6], x, sag(x), Z, { mat: 'cloth' }); if (dim && i % 3 === 0) z.ball(0.045, '#ffd58a', x, sag(x) - 0.06, Z, { mat: 'lit', gain: 2.5, n: 5 }); } for (let x = x0; x <= x1; x += 8) { z.bar([x, 0, Z], [x, y, Z], 0.03, '#d8dada', { n: 6 }); z.cyl(0.25, 0.12, '#3a3f41', x, 0, Z, { n: 10 }); z.solid(0.3, 0.3, x, Z); z.ao(0.5, 0.5, x, Z); } };
     if (fest) {
       [['CORN & CO.', 4], ['LAKESIDE LEMONADE', 0], ['BANNOCK', 3], ['ISLAND PRINTS', 1]].forEach(([n, c], i) => z.at(-20.5 - i * 5.4, 11.2, PI, () => { P.stall(z, n, CANVAS[c]); z.ao(3.6, 3); if (dim) { z.glow(2.4, 0.04, 0.06, '#ffe2b4', 0, 2.15, 0.4, 2.4); z.pool(3, 0, 2); } })); pennants(-46, -14, 7.2);
