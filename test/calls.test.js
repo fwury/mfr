@@ -26,10 +26,10 @@ test('the extras can be left out', () => {
 test('the last kind of call can’t be turned off, and packs follow their conditions', () => {
   const every = Object.keys(CONDITIONS); assert.equal(turn({}, every, false, 'sfa'), null); const one = turn({}, every.filter((c) => c !== 'mi'), false, 'sfa'); assert.deepEqual(pool(one, 'sfa'), ['mi']); assert.equal(turn(one, ['mi'], false, 'sfa'), null);
   const b = turn({}, ['birth'], true, 'mfr'); assert.ok(b.birth && pool(b, 'mfr').includes('birth') && !pool(b, 'mfr').includes('labour')); const none = turn(b, ['birth'], false, 'mfr'); assert.equal(none.birth, false);
-  const kids = turn({ without: ['kids'] }, ['croup'], true, 'sfa'); assert.ok(pool({ ...kids }, 'sfa').includes('croup')); assert.equal(extra({ off: every.filter((c) => c !== 'croup') }, 'kids', false, 'sfa'), null);
+  const kids = turn({ without: ['kids'] }, ['febrile'], true, 'sfa'); assert.ok(pool({ ...kids }, 'sfa').includes('febrile')); assert.equal(extra({ off: every.filter((c) => c !== 'febrile') }, 'kids', false, 'sfa'), null);
 });
 test('a choice that leaves nothing at this level still gives calls', () => { const set = { off: Object.keys(CONDITIONS).filter((c) => c !== 'helmetAirway') }; assert.equal(pool(set, 'mfr').length, 1); assert.ok(!possible('helmetAirway', 'sfa')); assert.ok(roll({ seed: 1, level: 'sfa', ...choice(set, 'sfa') }).condition); });
 test('Claude is only offered the chosen kinds', () => {
-  const only = ['asthma', 'burn']; const p = askPrompt({ level: 'sfa', only }); assert.match(p, /asthma: |burn: /); assert.doesNotMatch(p, /\nmi: |\nstroke: /); assert.equal(askPrompt({ level: 'sfa', only: ['croup'] }), null); assert.equal(readAnswer('{"condition":"mi","place":"park"}', { only }), null); assert.equal(readAnswer('{"condition":"asthma"}', { only, seed: 3 }).condition, 'asthma');
+  const only = ['asthma', 'burn']; const p = askPrompt({ level: 'sfa', only }); assert.match(p, /asthma: |burn: /); assert.doesNotMatch(p, /\nmi: |\nstroke: /); assert.equal(askPrompt({ level: 'sfa', only: ['febrile'] }), null); assert.equal(readAnswer('{"condition":"mi","place":"park"}', { only }), null); assert.equal(readAnswer('{"condition":"asthma"}', { only, seed: 3 }).condition, 'asthma');
 });
 test('the menu says what’s on', () => { assert.equal(summary({}, 'sfa'), 'Everything'); assert.match(summary({ off: ['mi'] }, 'sfa'), /^\d+ kinds of call$/); assert.equal(summary({ ...turn({}, Object.keys(CONDITIONS).filter((c) => !GROUPS[13].list.includes(c)), false, 'sfa') }, 'sfa'), 'Burns'); });

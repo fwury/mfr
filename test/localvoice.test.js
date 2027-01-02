@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fit, spoken, inWords, shifter, KEPT } from '../src/localvoice.js';
+import { fit, spoken, inWords, shifter, resampler, headStart, KEPT } from '../src/localvoice.js';
 const MEN = new Set('easton micah miles alfie teddy russell trevor sterling toby spencer edwin hugh reuben master_aldric'.split(' '));
 
 test('everyone gets a voice of their own sex, the same each time, and nobody else’s', () => {
@@ -23,4 +23,15 @@ test('shifting changes pitch and gives the time back, in pieces as well as whole
     const s = shifter(pitch, speed, rate), out = []; for (let i = 0; i < tone.length; i += 1920) out.push(...s.push(tone.subarray(i, i + 1920))); out.push(...s.end());
     const want = Math.abs(pitch / speed - 1) < 0.03 ? 2 / pitch : 2 / speed; assert.ok(Math.abs(out.length / rate - want) < 0.08, `${pitch}: ${out.length / rate} s, not ${want}`); assert.ok(Math.abs(hz(out) / (200 * pitch) - 1) < 0.03, `${pitch}: ${hz(out)} Hz`); assert.ok(Math.max(...out) < 0.6);
   }
+});
+test('pieces join into one unbroken sound at the sound card’s rate', () => {
+  const from = 24000, tone = Float32Array.from({ length: from }, (_, i) => 0.5 * Math.sin((2 * Math.PI * 440 * i) / from));
+  for (const to of [48000, 44100, 96000, 24000, 22050]) {
+    const all = (size) => { const r = resampler(from, to), out = []; for (let i = 0; i < tone.length; i += size) out.push(...r.push(tone.subarray(i, i + size))); out.push(...r.end()); return out; }, a = all(1920), b = all(tone.length), c = all(7);
+    assert.ok(Math.abs(a.length - to) <= 2, `${to}: ${a.length}`); assert.equal(a.length, b.length); for (let i = 0; i < a.length; i++) assert.ok(Math.abs(a[i] - b[i]) < 1e-5 && Math.abs(a[i] - c[i]) < 1e-5, `${to}: a join at ${i}`);
+    for (let i = 200; i < to - 200; i++) assert.ok(Math.abs(a[i] - 0.5 * Math.sin((2 * Math.PI * 440 * i) / to)) < 0.004, `${to}: ${i}`);
+  }
+});
+test('a slow device starts a line later, so it never stops in the middle', () => {
+  assert.ok(headStart(0.2, 4, 0.5) <= 0.3); for (const lag of [1, 1.3, 2, 2.8]) { let made = 0; while (made < headStart(made, 4, lag) && made < 4) made += 0.08; assert.ok((4 - made) * lag <= 4, `lag ${lag}: starts at ${made}`); }
 });

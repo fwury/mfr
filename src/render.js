@@ -8,8 +8,8 @@ import { LIT } from './light.js';
 export const PRESETS = {
   low: { name: 'Low', note: 'for older laptops', ratio: 0.8, msaa: 4, still: 0, live: 0, every: 1, ao: null, bloom: 0, post: false },
   medium: { name: 'Medium', pixels: 1.3e6, ratio: 1, msaa: 2, still: 2048, live: 1024, every: 2, ao: [1, 4, 6], bloom: 0, post: true },
-  high: { name: 'High', pixels: 2.1e6, ratio: 1.5, msaa: 4, still: 4096, live: 2048, every: 1, ao: [2, 4, 9], bloom: 4, post: true, mirror: 14 },
-  ultra: { name: 'Ultra', note: 'for a gaming computer', pixels: 5e6, ratio: 2, msaa: 4, still: 4096, live: 4096, every: 1, ao: [3, 6, 14], bloom: 5, post: true, mirror: 28 },
+  high: { name: 'High', pixels: 2.1e6, ratio: 1.5, msaa: 4, still: 4096, live: 2048, every: 1, ao: [2, 4, 9], bloom: 4, post: true, mirror: 20 },
+  ultra: { name: 'Ultra', note: 'for a gaming computer', pixels: 5e6, ratio: 2, msaa: 4, still: 4096, live: 4096, every: 1, ao: [3, 6, 14], bloom: 5, post: true, mirror: 36 },
 };
 const DOWN = { ultra: 'high', high: 'medium', medium: 'low' };
 export const REACH = { live: 12, still: 34 }; // metres each shadow map covers, each way from the patient
@@ -42,7 +42,7 @@ ${part}
 THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', `
 vec3 filmic( vec3 x ) { const float m = 0.20, a = 1.12, c = 1.22, l = 0.36; const float l0 = ( 1.0 - m ) * l / a, S0 = m + l0, S1 = m + a * l0, C2 = a / ( 1.0 - S1 );
   vec3 w0 = 1.0 - smoothstep( 0.0, m, x ), w2 = step( vec3( S0 ), x ), w1 = 1.0 - w0 - w2; return m * pow( max( x, 1e-5 ) / m, vec3( c ) ) * w0 + ( m + a * ( x - m ) ) * w1 + ( 1.0 - ( 1.0 - S1 ) * exp( - C2 * ( x - S0 ) ) ) * w2; }
-vec3 CustomToneMapping( vec3 color ) { color = max( color * toneMappingExposure, 0.0 ); { float v = min( color.r, min( color.g, color.b ) ); color -= v < 0.08 ? v - 6.25 * v * v : 0.04; } /* the thin veil every surface throws back: without it dark skin turns grey */ float y = max( color.r, max( color.g, color.b ) ), t = filmic( vec3( y ) ).r; vec3 whole = color / max( y, 1e-5 ) * t; whole = mix( whole, vec3( t ), smoothstep( 1.5, 9.0, y ) * 0.8 ); return saturate( mix( whole, filmic( color ), 0.55 ) ); }`);
+vec3 CustomToneMapping( vec3 color ) { color = max( color * toneMappingExposure, 0.0 ); { float v = min( color.r, min( color.g, color.b ) ); color -= 0.55 * ( v < 0.08 ? v - 6.25 * v * v : 0.04 ); } /* the thin veil every surface throws back: without it dark skin turns grey, with all of it dark skin in the shade turns red, as if flushed */ float y = max( color.r, max( color.g, color.b ) ), t = filmic( vec3( y ) ).r; vec3 whole = color / max( y, 1e-5 ) * t; whole = mix( whole, vec3( t ), smoothstep( 1.5, 9.0, y ) * 0.8 ); return saturate( mix( whole, filmic( color ), 0.55 ) ); }`);
 if (!/filmic/.test(THREE.ShaderChunk.tonemapping_pars_fragment)) throw new Error('Three.js changed its tone mapping: look at render.js again');
 
 /* ---------- full-screen passes ---------- */

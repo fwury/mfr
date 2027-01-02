@@ -128,7 +128,7 @@ Everything here goes in `P.seen` and is drawn by `patient.setSeen(P.seen, MARKS)
 | `fern` | Branching red lines from lightning |
 | `splinter` | Dark sliver under the skin, one end showing |
 | `nail` | Blood under a fingernail. The left index nail is at `[0.459, 0.980, 0.313]`; swap the sign of the first number for the right |
-| `whip`, `ivy` | Jellyfish lines; a blistered streak. Both run from `at` to `to` |
+| `whip` | Jellyfish lines, which run from `at` to `to` |
 
 **Eyes**, `seen.eyeMarks: { L: { red, blood, pool, speck, cut }, R: … }`, each 0 to 1: bloodshot, blood in the white, blood lying in the front of the eye, a speck, a cut. For watering, add a `clear` mark from the eye down the cheek.
 
@@ -211,5 +211,5 @@ Every MFR call starts at one. Places that call `parts.firstAid(b)` get the walk-
 - **Bounce**: the ground is photographed from just above head height and its colour thrown back at what stands on it (Medium and up). **Lamps, signs and lit windows** light what's near them (`findGlows`): anything unlit and brighter than 1, or lit pictures, counts. Keep drawing lamps with `b.glow` or a `glow` part.
 - **Reflections**: shiny things reflect the place itself, photographed from its middle, and on High and Ultra whatever is on the screen (`mirror()`), for anything with roughness under 0.42. Low reflects only the sky.
 - It reaches every `MeshStandardMaterial` by itself through one change to Three.js's shaders. So use honest colours, metal 0 or 1, and never paint light or shade into a texture. `LIT.uLitOn`: 0 off, 1 full, 2 the simpler way for Low and Medium.
-- **Exposure**: a film-like curve (`filmic` in `src/render.js`). It first takes away the thin veil of glare every surface has: without that, healthy dark skin turns grey and paleness is harder to see. After any change to light or exposure, compare healthy, pale, blue, flushed and sweaty on light, medium and dark skin by day, under cloud, at night and indoors.
-- Half the colour is taken out of skylight and bounce (`wash`), so shade on skin is never mistaken for cyanosis.
+- **Exposure**: a film-like curve (`filmic` in `src/render.js`). It first takes away the thin veil of glare every surface has: with none of that, healthy dark skin turns grey and paleness is harder to see; with all of it, dark skin in the shade turns red and could pass for flushed. Measured on a cheek, red against green should stay near: healthy dark skin 1.7 to 1.9, pale 1.2 to 1.3, flushed above 2. After any change to light or exposure, compare healthy, pale, blue, flushed and sweaty on light, medium and dark skin by day, under cloud, at night and indoors.
+- About two thirds of the colour is taken out of skylight and half out of bounce (`wash`), so shade on skin is never mistaken for cyanosis.

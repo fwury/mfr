@@ -22,10 +22,14 @@ export function kindsOf(sit, items = []) {
   for (const x of sit.also ?? []) { const at = (x.wound ?? x.injury).region; if (items.some((i) => i.site === at && i.state !== 'missed')) out.push(x.wound ? wound(x.wound) : injury(x.injury)); }
   return [...new Set(out)];
 }
+/** A call is written down as seed/condition/level. Ones from before levels were kept have no level, and count at both. */
+const sort = (call) => { const m = /^(.*)\/(sfa|mfr)$/.exec(call); return m ? [m[1], m[2]] : [call, null]; };
+/** How many different calls of a kind you've passed, at one level or at either. */
+export const count = (log, k, level) => new Set((log[k] ?? []).map(sort).filter(([, l]) => !level || !l || l === level).map(([c]) => c)).size;
 /** Put a passed call in the log: { kind: [the calls] }. The same call played again counts once. Gives the new log, and where each kind stands. */
 export function enter(log, kinds, call) {
-  const next = { ...log }, now = kinds.map((k) => { const had = next[k] ?? [], fresh = !had.includes(call); if (fresh) next[k] = [...had, call]; return { kind: k, name: CONDITIONS[k].name, n: next[k].length, fresh }; }); return { log: next, now };
+  const next = { ...log }, now = kinds.map((k) => { const was = count(next, k); if (!next[k]?.includes(call)) next[k] = [...(next[k] ?? []), call]; const n = count(next, k); return { kind: k, name: CONDITIONS[k].name, n, fresh: n > was }; }); return { log: next, now };
 }
-export const mastered = (log, k) => (log[k]?.length ?? 0) >= MASTER;
+export const mastered = (log, k) => count(log, k) >= MASTER;
 /** Calls passed before there was a log. Ones named for what happened are left out: what they were hurt by wasn't kept. */
 export const fromPast = (past) => past.reduce((log, x, i) => (x.p && CONDITIONS[x.c] && !CAUSE[x.c] ? enter(log, kindsOf({ condition: x.c }), `old${i}`).log : log), {});

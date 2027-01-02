@@ -23,7 +23,7 @@ Then open http://localhost:5173. `npm test` runs the tests for the patient model
 
 `.github/workflows/pages.yml` builds the game and puts it online whenever `main` changes. It is at https://fwury.github.io/mfr/.
 
-That version uses no AI. Talking works with the browser’s own microphone (Chrome, Edge and Safari) or by typing, voices are the browser’s own, the game makes up every call, and the handover and debrief are marked by the game as always. What only the claude.ai version has: free conversation in any wording, calls written by Claude, and Claude’s voices.
+By itself that version uses no AI: talking works with the browser’s own microphone (Chrome, Edge and Safari) or by typing, the game makes up every call, and the handover and debrief are marked by the game as always. **Connect Claude** adds free conversation in any wording, calls written by Claude and a closer reading of your handover. It needs your own API key from the Claude Console, because Anthropic doesn’t let other sites sign people in with a claude.ai plan. The key goes only to Anthropic, and is forgotten when the tab closes unless you ask for it to be remembered. On claude.ai the game uses your plan instead, with no key. The people’s voices are the same everywhere and are made on your device.
 
 ## Where things are
 
@@ -31,6 +31,7 @@ That version uses no AI. Talking works with the browser’s own microphone (Chro
 - `src/game.js`, `src/ui.js`, `src/data.js`: the game, its panels, and its words and equipment
 - `src/ui.js`, `src/panels.js`, `src/icons.js`: prompts and popups on the screen, what each popup looks like, and the icons
 - `tools/voices.mjs`, `src/localvoice.js`: the people's voices. The first build fetches them (75 MB) into `.cache/voices`; `NOVOICES=1` leaves them out
+- `src/learn.js`, `src/lessons/`: the lessons and quizzes in the Learn tab, at both scopes, with their pictures in `assets/guide` (see `docs/learn-mode.md`). Lesson pictures © St. John Ambulance (sja.ca).
 - `src/viewer-items.js`, `tools/pictures.mjs`: make the item pictures in `assets/ui/items` (`VIEW=items OUT=/tmp/items node build.js`, then `node tools/pictures.mjs /tmp/items`)
 - `src/exam.js`: the actions and techniques offered on each body part
 - `src/kids.js`: what is different about children and infants: vital signs, consent, pads and CPR
@@ -42,7 +43,8 @@ That version uses no AI. Talking works with the browser’s own microphone (Chro
 - `src/visible.js`: what can be seen and heard on a patient, for each kind of call
 - `src/findings.js`: what a palpating hand finds for each injury, and the practice patients
 - `src/chart.js`, `src/regions.js`, `src/closeup.js`: the map of the body, the 30 regions you palpate, and the drawing of what your fingers feel
-- `src/talk.js`, `src/voice.js`: talking out loud: what Claude is told and how its answers are read, then the microphone and voices (Claude only answers inside claude.ai)
+- `src/talk.js`, `src/voice.js`: talking out loud: what Claude is told and how its answers are read, then the microphone and voices
+- `src/claudelink.js`, `src/claudeapi.js`: connecting Claude with the player’s own key outside claude.ai; the second is built by itself into `assets/claude.js` and fetched only then
 - `src/plain.js`: conversation on any other page, with no AI: matches plain words to what people can be asked, and plays the 911 call-taker
 - `src/body.js`, `src/people.js`, `src/assets.js`: the 3D bodies, who they are, and loading
 - `src/situations.js`: the places, conditions and positions, the random call generator, and what Claude is asked for

@@ -47,8 +47,9 @@ Target length: 5–10 minutes of play.
   - *Bandages and AED pads:* pictures of each way to use them
   - *AED:* the front of the machine, with its screen and buttons
   - *Phone:* only when picking from lists. Out loud, a small card shows the call instead
-- **Menu (Esc):** the same pages as the main menu: your next call, kinds of call, places, your case log, your results, settings and keys. It opens from anywhere, including the handover and the debrief, and always has a way back to the main menu. Time stands still while it's open.
-- **Case log** (`src/caselog.js`): every call you pass goes in the log under its injury or illness. Three different calls of a kind master it. Calls named for what happened, like a crash or a fall, go under the injuries themselves. A second or third injury only counts if you found it and dealt with it. Playing the same call again counts once. Mass casualty calls aren't in it.
+- **Menu (Esc):** the same pages as the main menu: your next call, Learn, your results, settings and keys. It opens from anywhere, including the handover and the debrief, and always has a way back to the main menu. Time stands still while it's open.
+- **Your next call:** everything that shapes the next call is on one page. Kinds of call and Place are long lists, so they stay folded up, show what's chosen, and open in place, one at a time. Choosing a place folds the list again. A reset button appears once either is narrowed down.
+- **Learn** (`src/caselog.js`, `src/learn.js`): lessons by topic, and the log of what you've passed. Every call you pass is logged under its injury or illness. Three different calls of a kind master it. Calls named for what happened, like a crash or a fall, go under the injuries themselves. A second or third injury only counts if you found it and dealt with it. Playing the same call again counts once. Mass casualty calls aren't in it.
 - **Kinds of call:** turn any kind on or off, one by one or by group, plus children, people who are trapped, carrying people out, and refusals. A change applies from the next call.
 - No health bar, objective list, or highlighted "next" item
 
@@ -370,7 +371,7 @@ Teaching mode flags only real errors, not a different but valid order.
 
 ### Technical shape
 - 3D in a browser, on a laptop, a tablet or a phone. Touch screens start on Medium graphics.
-- Talking uses Claude through the published page, on the player's own Claude usage. Run locally, the game uses the lists. Fuller sound may come later.
+- Talking uses Claude on the claude.ai page, on the player's own Claude usage. Anywhere else, the player can connect with their own API key (**Connect Claude**), kept in the browser tab unless they ask for it to be remembered. Without either, the game works out plain words by itself. Fuller sound may come later.
 - There is no music. Each place has its own background sound (traffic, birds, waves, a crowd indoors), with its own volume in Settings. It fades when you listen to the chest, feel a pulse, take a blood pressure or talk. A siren gets closer over the last 34 seconds before paramedics arrive. The recordings are real, by Joseph Sardin (BigSoundBank.com, CC0); the siren is made in the browser.
 - Runs entirely in the browser, with no account; progress is stored on the device.
 - Clinical rules live in data files, separate from the code, so corrections don't need programming.
@@ -393,7 +394,7 @@ Off by default. Turn it on from the start screen: **Tutorial: show me each step*
 - They come from **Phonon**, an open source voice made by Gradium (Apache 2.0). It runs in the page: no AI account, and nothing is sent anywhere. The first visit downloads about 80 MB, after the game is up, and the browser keeps it.
 - **Children and older people** are adult voices made smaller or slower as they speak (`shifter` in `src/localvoice.js`), because no openly licensed child's voice was good enough.
 - 911 sounds like a phone and the AED like a small speaker. Everyone else is heard from where they are, quieter further away.
-- **Settings > Natural voices** turns them off. They start off on phones and tablets, to save mobile data and memory. If a device can't keep up, or they don't load, the game uses Claude's voices where there are any, then the browser's own.
+- **Settings > Natural voices** turns them off. They start off on phones and tablets, to save mobile data and memory. Everyone uses them: patients, bystanders, your partner, 911, the AED and the paramedics. While they load, people's words are only written. A slower device starts each line a little later instead of breaking it up. The browser's own voices are used only if these are off, don't load, or the device is far too slow. Claude's voices aren't used.
 - `tools/voices.mjs` fetches the model when the game is built, from fixed versions listed in `tools/voices.json`, and checks each file.
 
 ## Getting equipment yourself

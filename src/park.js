@@ -4,7 +4,6 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 
 let seed = 7;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
@@ -14,19 +13,19 @@ const box = (w, h, d, r = 0.01) => new RoundedBoxGeometry(w, h, d, 2, r);
 const V3 = THREE.Vector3;
 
 /* ---------- loading ---------- */
-const COLOR = ['pave_color.jpg', 'grass_color.jpg', 'leaf.webp', 'shrub.webp', 'tuft0.webp', 'tuft1.webp', 'tuft2.webp', 'tuft3.webp', 'bark_color.jpg', 'timber_color.jpg', 'lamp_color.jpg', 'wood_color.jpg', 'brick_color.jpg', 'sky.jpg'];
+const COLOR = ['pave_color.jpg', 'grass_color.jpg', 'leaf.webp', 'shrub.webp', 'tuft0.webp', 'tuft1.webp', 'tuft2.webp', 'tuft3.webp', 'bark_color.jpg', 'timber_color.jpg', 'lamp_color.jpg', 'wood_color.jpg', 'brick_color.jpg'];
 const DATA = ['pave_normal.jpg', 'pave_arm.jpg', 'grass_normal.jpg', 'bark_normal.jpg', 'timber_normal.jpg', 'lamp_normal.jpg', 'weave_normal.jpg', 'twill_normal.jpg'];
-let T = null, GEO = null, INFO = null, ENV = null;
+let T = null, GEO = null; const SUN = [0.4956, 0.7902, 0.3605];
 
 /** Fetch every park file from `base` (such as 'assets/park/'). onProgress gets 0 to 1. */
 export async function loadPark(base, renderer, onProgress = () => {}) {
-  const total = COLOR.length + DATA.length + 3; let done = 0;
+  const total = COLOR.length + DATA.length + 1; let done = 0;
   const step = (p) => p.then((v) => { onProgress(++done / total); return v; });
   const file = async (f, as) => { const r = await fetch(base + f); if (!r.ok) throw new Error(`Could not load ${f} (${r.status})`); return r[as](); };
   const image = (f) => new Promise((ok, no) => new THREE.TextureLoader().load(base + f, ok, undefined, () => no(new Error(`Could not load ${f}`))));
   const tex = {}, aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-  const [glb, hdr, info] = await Promise.all([
-    step(file('park.glb', 'arrayBuffer')), step(file('light.hdr', 'arrayBuffer')), step(file('sky.json', 'json')),
+  const [glb] = await Promise.all([
+    step(file('park.glb', 'arrayBuffer')),
     ...[...COLOR, ...DATA].map((f) => step(image(f).then((t) => {
       t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; if (COLOR.includes(f)) t.colorSpace = THREE.SRGBColorSpace;
       if (/leaf|shrub|tuft/.test(f)) { t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; if (/leaf|shrub/.test(f)) t.flipY = false; }
@@ -37,10 +36,7 @@ export async function loadPark(base, renderer, onProgress = () => {}) {
   const gltf = await new GLTFLoader().parseAsync(glb, ''); GEO = {};
   gltf.scene.updateMatrixWorld(true);
   gltf.scene.traverse((o) => { if (o.isMesh) { let n = o; while (n.parent !== gltf.scene) n = n.parent; (GEO[n.name] ??= {})[o.material.name] = o.geometry; } });
-  const h = new HDRLoader().parse(hdr), eq = new THREE.DataTexture(h.data, h.width, h.height, THREE.RGBAFormat, h.type);
-  eq.mapping = THREE.EquirectangularReflectionMapping; eq.minFilter = eq.magFilter = THREE.LinearFilter; eq.flipY = true; eq.needsUpdate = true;
-  const pm = new THREE.PMREMGenerator(renderer); ENV = pm.fromEquirectangular(eq).texture; pm.dispose(); eq.dispose();
-  T = tex; INFO = info;
+  T = tex;
   // Neutral tone mapping keeps hues true, which matters for reading skin colour.
   renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 0.92;
 }
@@ -94,35 +90,20 @@ function flat(shape, y, material, k = 0.5) {
   const g = shape.rotateX(-Math.PI / 2), p = g.attributes.position, uv = g.attributes.uv;
   return { g, at(x, z) { for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + x) * k, -(p.getZ(i) + z) * k); const o = new THREE.Mesh(g, material); o.position.set(x, y, z); o.receiveShadow = true; return o; } };
 }
-function skyDome() {
-  const N = 64, M = 28, cut = 104 / 180, pos = [], uv = [], idx = [];
-  for (let j = 0; j <= M; j++) for (let i = 0; i <= N; i++) {
-    const u = i / N, v = (j / M) * cut, a = (u - 0.5) * 2 * Math.PI, e = (0.5 - v) * Math.PI;
-    pos.push(Math.cos(a) * Math.cos(e) * 200, Math.sin(e) * 200, Math.sin(a) * Math.cos(e) * 200); uv.push(u, 1 - v / cut);
-    if (i < N && j < M) { const q = j * (N + 1) + i; idx.push(q, q + 1, q + N + 1, q + 1, q + N + 2, q + N + 1); }
-  }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
-  const t = T.sky; t.wrapT = THREE.ClampToEdgeWrapping;
-  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide, depthWrite: false, fog: false, toneMapped: false }));
-  m.renderOrder = -10; m.frustumCulled = false; m.onBeforeRender = (r, s, c) => { m.position.set(c.position.x, c.position.y, c.position.z); m.updateMatrixWorld(); };
-  return m;
-}
 function model(name, mats) { const g = new THREE.Group(); for (const [k, geo] of Object.entries(GEO[name])) if (mats[k]) { const m = new THREE.Mesh(geo, mats[k]); m.receiveShadow = true; g.add(m); } return g; }
 
-export function buildWorld(scene, { quality = 'high' } = {}) {
+export function buildWorld(scene, { quality = 'high', turf = null, planted = false } = {}) { // turf: what the lawn is made of. planted: leaves trees, bushes and rough grass to the place
   if (!T) throw new Error('loadPark() must finish before buildWorld()');
   const low = quality === 'low';
   seed = 7;
-  scene.environment = ENV; scene.environmentIntensity = 1.35; scene.fog = null;
-  scene.add(skyDome());
-  const dir = new V3(...INFO.sun), sun = new THREE.DirectionalLight('#fff6ea', 3.4);
+  const dir = new V3(...SUN), sun = new THREE.DirectionalLight('#fff6ea', 3.4);
   sun.position.copy(dir).multiplyScalar(13); sun.castShadow = true;
   Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 26 });
   sun.shadow.mapSize.setScalar(low ? 1024 : 2048); sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.03; sun.shadow.radius = 3;
   scene.add(sun);
 
-  /* lawn, fading into the photographed one */
-  const lawn = std('#ffffff', { map: T.grass_color, normalMap: low ? null : T.grass_normal, roughness: 1, envMapIntensity: 0.9, transparent: true });
+  /* lawn */
+  const lawn = std('#ffffff', { map: T.grass_color, normalMap: low ? null : T.grass_normal, roughness: 1, envMapIntensity: 0.9 });
   lawn.onBeforeCompile = (s) => {
     s.vertexShader = 'varying vec2 vW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vW = position.xz;');
     s.fragmentShader = `varying vec2 vW;
@@ -130,12 +111,12 @@ export function buildWorld(scene, { quality = 'high' } = {}) {
       float gn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+vec2(1,1)),f.x),f.y); }
       ` + s.fragmentShader.replace('#include <map_fragment>', `
       { vec3 a = texture2D(map, vMapUv).rgb, b = texture2D(map, vMapUv * 0.37 + vec2(0.31, 0.17)).rgb;
-        float n = gn(vW * 0.35) * 0.6 + gn(vW * 1.1) * 0.4, r = length(vW);
+        float n = gn(vW * 0.35) * 0.6 + gn(vW * 1.1) * 0.4;
         vec3 c = mix(a, b, 0.25 + 0.4 * smoothstep(0.35, 0.65, n)) * (0.82 + 0.36 * n);
         c = mix(c * vec3(0.92, 1.02, 0.84), c * vec3(1.26, 1.14, 0.86), smoothstep(0.45, 0.85, gn(vW * 0.16 + 7.0)));
-        c = mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))) * vec3(1.06, 1.0, 0.72), c, 0.62); diffuseColor.rgb *= c * 1.32; diffuseColor.a = 1.0 - smoothstep(24.0, 52.0, r); }`);
+        c = mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))) * vec3(1.06, 1.0, 0.72), c, 0.62); diffuseColor.rgb *= c * 1.32; }`);
   };
-  const ground = flat(new THREE.CircleGeometry(56, 72), -0.03, lawn, 0.62).at(0, 0); ground.renderOrder = -5; scene.add(ground);
+  const ground = flat(new THREE.CircleGeometry(130, 72), -0.03, turf ?? lawn, 0.62).at(0, 0); ground.renderOrder = -5; scene.add(ground);
 
   /* paving */
   const pave = std(new THREE.Color(1.75, 1.78, 1.84), { map: T.pave_color, normalMap: T.pave_normal, roughnessMap: T.pave_arm, aoMap: low ? null : T.pave_arm, roughness: 1, metalness: 0, envMapIntensity: 0.95 });
@@ -154,7 +135,7 @@ export function buildWorld(scene, { quality = 'high' } = {}) {
   for (let k = 0; k < 2; k++) { const a = k * 1.57 + 0.3, x = Math.cos(a) / 2, z = Math.sin(a) / 2, o = k * 4; cp.push(-x, 0, -z, x, 0, z, x, 1, z, -x, 1, -z); cu.push(0, 0, 1, 0, 1, 1, 0, 1); for (let j = 0; j < 4; j++) cn.push(0, 1, 0); ci.push(o, o + 1, o + 2, o, o + 2, o + 3); }
   card.setAttribute('position', new THREE.Float32BufferAttribute(cp, 3)); card.setAttribute('uv', new THREE.Float32BufferAttribute(cu, 2)); card.setAttribute('normal', new THREE.Float32BufferAttribute(cn, 3)); card.setIndex(ci);
   const per = low ? 600 : 2600, col = new THREE.Color();
-  for (let k = 0; k < 4; k++) {
+  if (!planted) for (let k = 0; k < 4; k++) {
     const im = new THREE.InstancedMesh(card, foliage(T['tuft' + k], { alphaTest: 0.35 }, 0.02), per);
     for (let i = 0; i < per; i++) {
       let x, z; if (i % 6 === 0) { x = (rnd() < 0.5 ? -1 : 1) * (1.66 + rnd() ** 2.4 * 1.8); z = -6 - rnd() * 24; } else do { const a = rnd() * 6.283, r = 5.76 + rnd() ** 2.4 * 7; x = Math.cos(a) * r; z = Math.sin(a) * r; } while (Math.abs(x) < 1.66 && z < 0);
@@ -172,8 +153,8 @@ export function buildWorld(scene, { quality = 'high' } = {}) {
   const shadeM = new THREE.MeshBasicMaterial({ map: shade, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
   const shadow = (x, z, r, lift) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), shadeM); const k = lift / dir.y; o.position.set(x - dir.x * k, -0.022, z - dir.z * k); o.scale.set(r, 1, r); o.rotation.y = rnd() * 6; o.renderOrder = -4; scene.add(o); };
   const trees = [[-10.5, -11, 0.46], [10.8, -13, 0.5], [-16.5, 3.5, 0.44], [17, 1, 0.48], [-7, 17, 0.45]];
-  for (const [x, z, k] of low ? trees.slice(0, 2) : trees) { const o = model('tree', tree); o.position.set(x, -0.06, z); o.scale.setScalar(k); o.rotation.y = rnd() * 6; scene.add(o); shadow(x, z, 10 * k, 9 * k * 0.6); }
-  for (const [n, x, z, k] of [['shrubA', -3.6, -38.6, 0.95], ['shrubB', 5, -38.8, 1.1], ['shrubA', 6.6, -39, 0.9], ['shrubB', -7.6, 4.6, 0.8], ['shrubA', 9.6, 7.6, 1], ['shrubA', -9, -6.2, 0.9]].slice(0, low ? 3 : 6)) { const o = model(n, bush); o.position.set(x, -0.05, z); o.scale.setScalar(k); o.rotation.y = rnd() * 6; scene.add(o); shadow(x, z, 1.1 * k, 0.7); }
+  for (const [x, z, k] of planted ? [] : low ? trees.slice(0, 2) : trees) { const o = model('tree', tree); o.position.set(x, -0.06, z); o.scale.setScalar(k); o.rotation.y = rnd() * 6; scene.add(o); shadow(x, z, 10 * k, 9 * k * 0.6); }
+  for (const [n, x, z, k] of [['shrubA', -3.6, -38.6, 0.95], ['shrubB', 5, -38.8, 1.1], ['shrubA', 6.6, -39, 0.9], ['shrubB', -7.6, 4.6, 0.8], ['shrubA', 9.6, 7.6, 1], ['shrubA', -9, -6.2, 0.9]].slice(0, planted ? 0 : low ? 3 : 6)) { const o = model(n, bush); o.position.set(x, -0.05, z); o.scale.setScalar(k); o.rotation.y = rnd() * 6; scene.add(o); shadow(x, z, 1.1 * k, 0.7); }
 
   /* bench and lamps */
   const iron = std('#26292a', { roughness: 0.46, metalness: 0.75 });
@@ -336,4 +317,4 @@ export function trolleyBag() {
 }
 export { mesh, std, box, foliage, canvasTex, metres, model, wind };
 /** The loaded park art, for the other places to share. */
-export const art = () => ({ T, GEO, ENV });
+export const art = () => ({ T, GEO });

@@ -5,6 +5,7 @@ import { loadPeople, nextPerson, makePerson, setScene, crowdOf } from './people.
 import { openCredits } from './credits.js';
 import * as MENU from './menu.js';
 import { kindsOf, enter, fromPast } from './caselog.js';
+import * as LEARN from './learn.js';
 import { choice, turn as turnCalls, extra as turnExtra, summary } from './calls.js';
 import { soundscape, sirenAt, duck, SIREN } from './soundscape.js';
 import { createCar } from './car.js';
@@ -40,6 +41,7 @@ import * as PANEL from './panels.js';
 import { mark, gradeHandover, handoverPrompt, readHandover, snapshot, turning, MECHANISMS, PARTS as BODY, GIVEN, SKIN, RESPONSE, wholeBody } from './debrief.js';
 import * as audio from './audio.js';
 import * as V from './voice.js';
+import * as LINK from './claudelink.js';
 import { local, load as loadVoices, unload as unloadVoices, warm, naturalAtFirst } from './localvoice.js';
 import * as PLAIN from './plain.js';
 import { scenePrompt, heardOrders, callPrompt, COVERS, noteCall, wrapUp, asksBack } from './talk.js';
@@ -75,8 +77,8 @@ const S = {
   t: START, running: false, events: [], notes: '', bag: supply('sfa'), level: 'sfa', item: null,
   gloves: false, maskOn: false, exposed: {}, splints: {}, slings: {}, pads: [], padAt: [], oxi: null, lifted: false, aed: null, call: null, ems: null, holds: [], chat: [], task: null, fast: false,
   blood: [0, 0], report: null, sel: null, panel: null, talkTo: 'patient', topic: null, headHeld: 0, pose: 'supine', ended: false,
-  set: { look: 'free', ems: 'timed', eta: 8, sens: 1, vol: 0.7, around: 0.6, place: '', off: [], without: [], talk: 'voice', speakers: true, natural: naturalAtFirst(), swapped: false, quality: savedQuality(), input: 'auto', level: 'sfa', calls: 'claude', lungs: false, guide: false, birth: false, mind: false, diff: 'standard', blood: globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'less' : 'full' }, truth: false,
-  sit: null, recent: [], past: [], cases: {}, over: false, kit: new Set(), gear: new Set(), haul: [], left: true, // kit: bags you brought. left: you've set off from the first aid post
+  set: { look: 'free', ems: 'timed', eta: 8, sens: 1, vol: 0.7, around: 0.6, place: '', off: [], without: [], talk: 'voice', speakers: true, natural: naturalAtFirst(), quality: savedQuality(), input: 'auto', level: 'sfa', calls: 'claude', lungs: false, guide: false, birth: false, mind: false, diff: 'standard', blood: globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'less' : 'full' }, truth: false,
+  sit: null, recent: [], past: [], cases: {}, learn: LEARN.fresh(), practice: null, over: false, kit: new Set(), gear: new Set(), haul: [], left: true, // kit: bags you brought. left: you've set off from the first aid post
   // sit: the call being played, or null on the practice ground
 };
 let blood = createBlood(scene, renderer); const moreBlood = []; // one for each wound after the first
@@ -130,7 +132,7 @@ async function stage(sit) {
   const C = (S.crowd = sit ? { ...crowdFor(sit, maker(sit.seed ^ 0x2f6b1), npcs.length, { low: view.name === 'low', want: sit.people }), spoke: 0 } : { moods: [], gather: 0 }); npcs.forEach((n, i) => (n.mood = C.moods[i]));
   for (let i = 0; i < C.gather; i++) { const a = 0.9 + i * 1.5, h0 = world.near(Math.sin(a) * 5, Math.cos(a) * 4.6, 0.3, 4), p = nextPerson('bystander'), yaw = Math.atan2(-h0.x, -h0.z), h = new Human({ person: p, pos: [h0.x, world.height(h0.x, h0.z), h0.z], yaw }); scene.add(h.group); npcs.push({ id: 'g' + (i + 1), extra: true, mood: i === 1 && !C.moods.includes('film') ? 'film' : 'lean', pitch: 1, short: p.short, real: p.name.split(' ')[0], h, home: h0, homeYaw: yaw, job: null, known: false, walkT: 0 }); }
   if (npcs[1]?.home.distanceTo(npcs[0].home) < 0.8) { npcs[1].home = world.near(1.9, -1.6, 0.3, 1.5); npcs[1].h.pos.copy(npcs[1].home); npcs[1].homeYaw = npcs[1].h.yaw = Math.atan2(-npcs[1].home.x, -npcs[1].home.z); }
-  if (S.duty) await joinPartner(); haul.hang(); { const ps = patient.person; V.cast('patient', { sex: ps.sex, age: ps.age, name: ps.name }); const used = { male: 0, female: 0, [ps.sex]: 1 }; for (const n of npcs) V.cast(n.id, { sex: n.h.person?.sex ?? 'male', age: n.h.person?.age, name: n.h.person?.name, n: used[n.h.person?.sex]++ }); warm(V.voicesHere()); } mci.end(); S.incident = sit?.incident ?? null; if (sit?.casualties) await mci.begin(sit); else if (sit) { theirThings(sit); hideLate(sit); }
+  if (S.duty) await joinPartner(); haul.hang(); { const ps = patient.person; V.cast('patient', { sex: ps.sex, age: ps.age, name: ps.name }); const used = { male: 0, female: 0, [ps.sex]: 1 }; for (const n of npcs) V.cast(n.id, { sex: n.h.person?.sex ?? 'male', age: n.h.person?.age, name: n.h.person?.name, n: used[n.h.person?.sex]++ }); readyVoices(); } mci.end(); S.incident = sit?.incident ?? null; if (sit?.casualties) await mci.begin(sit); else if (sit) { theirThings(sit); hideLate(sit); }
   if (!bagProp) { bagProp = prop('bag', 'First aid bag', firstAidBag(), 1.02, 0.72, 0.4); prop('jacket', 'Folded jacket', jacket(), 0, 0, 0.75); prop('bottle', 'Water bottle', bottle(), 0, 0); prop('boards', 'Two wooden boards', boards(), 0, 0, 0.5); }
   bagProp.group.position.set(1.02, 0, 0.72); bagProp.group.visible = !sit; for (const [id, x, z] of [['jacket', -2.6, -1.6], ['bottle', -3, 1.9], ['boards', 2.9, -2.6]]) { const p = world.near(x, z, 0.35, 1.7), o = props.find((q) => q.id === id).group; o.position.set(p.x, world.height(p.x, p.z), p.z); o.visible = true; }
   for (const c of world.controls) prop('control', c.name, c.group, c.group.position.x, c.group.position.z, c.group.rotation.y, c.group.position.y).use = () => { if (c.off()) { sfx.key(); if (!world.hazards.some((h) => h.kind === 'machine' && h.on)) audio.machineOff(); if (c.name === 'Cylinder valve') audio.gasOff(); } log('control', `Used the ${c.name.toLowerCase()}`); };
@@ -1503,7 +1505,7 @@ function heardBy911(r, m, closing, heard) {
 }
 function dial() {
   hush(); const c = S.call ?? {}; sfx.dial(); const call = (S.call = { ...c, live: true, told: c.told ?? {}, reports: c.reports ?? [], update: !!c.sent, asked: 0, want: null, at: S.t }); log('dial', 'Dialled 911'); drawKit();
-  const q = c.sent ? '911. Do you have an update?' : '911. Do you need police, fire or ambulance?';
+  const q = c.sent ? '911. Do you have an update?' : ASK_911;
   after(() => { if (S.call !== call || !call.live) return; const heard = disp(q); if (talkMode() !== 'list' && !mic.on) awaitAnswer('911', null, 'the dispatcher', q, heard); }, 1100);
 }
 function hangUp() { if (!S.call?.live) return; S.call.live = false; if ((mic.on ?? mic.wait)?.kind === '911') hush(); log('hangup', 'Hung up'); say('Call ended.', null, '', 1800); drawKit(); }
@@ -1745,59 +1747,80 @@ function openPractice() {
 }
 const openSettings = () => openPause('O');
 /* ---------- the menu: the same pages before a call and during one ---------- */
+const NOTICE = 'Practice only, and unofficial: not made or approved by St. John Ambulance, and no substitute for a course or for calling 911.';
 const atHome = () => !$('start').hidden, nextCall = () => newCall({ place: S.set.place || undefined });
-let openGroup = null; // the group of calls that's open
+let openGroup = null, openFold = null; // the group of calls that's open, and which long list under “Your next call”
+/** Brings a list that was just opened or closed into view. */
+const bring = (id) => document.querySelector(`.panel:not([hidden]) [data-fold="${id}"]`)?.scrollIntoView({ block: 'nearest' });
 function menuPages(redraw) {
   const pick_ = (name, note, k, opts) => ({ name, note, opts: opts.map(([v, label]) => ({ label, on: S.set[k] === v, run: () => { S.set[k] = v; apply(); redraw(); } })) }), set = (x) => { if (!x) return tell('At least one kind of call has to stay on.'); Object.assign(S.set, x); apply(); redraw(); }, level = S.set.level, all = Object.keys(CONDITIONS);
+  const fold_ = (id) => ({ open: openFold === id, run: () => { openFold = openFold === id ? null : id; redraw(); bring(id); } }), place = (id) => { S.set.place = id; openFold = null; apply(); redraw(); bring('where'); }; // one place is all you can choose, so choosing folds it up again
   return {
     S: (b) => MENU.setup(b, {
       levels: [['sfa', 'Standard First Aid', 'You’re on your own with a first aid kit and whoever is nearby.'], ['mfr', 'Medical First Responder', 'You’re on duty with a partner, oxygen, an AED and a full responder kit.']].map(([v, label, note]) => ({ label, note, on: level === v, run: () => { S.set.level = v; apply(); redraw(); } })),
       rows: [pick_('Difficulty', S.set.diff === 'mci' ? 'Several people hurt at once. You triage them with a partner.' : 'Harder calls are more serious, change faster, and can have injuries nobody mentions.', 'diff', [['easy', 'Easy'], ['standard', 'Standard'], ['hard', 'Hard'], ['mci', 'Mass casualty']]),
         pick_('Tutorial', words('Shows the next step, the keys for it, and where to go. It never tells you what you’ll find.'), 'guide', [[false, 'Off'], [true, 'On']]),
         { name: 'Paramedics arrive', note: S.set.ems === 'sequence' ? 'Once you’ve done the scene, primary and secondary surveys and started ongoing care. In cardiac arrest, it’s CPR and the AED.' : 'Counted from when 911 has been told what they need.', opts: [5, 8, 12].map((n) => ({ label: `${n} min`, on: S.set.ems === 'timed' && S.set.eta === n, run: () => { Object.assign(S.set, { ems: 'timed', eta: n }); apply(); redraw(); } })).concat({ label: 'After the full sequence', on: S.set.ems === 'sequence', run: () => { S.set.ems = 'sequence'; apply(); redraw(); } }) }],
-      where: { label: PLACES[S.set.place]?.name ?? 'Anywhere', img: PLACES[S.set.place] && S.set.place, run: () => redraw('L') }, kinds: { label: S.set.diff === 'mci' ? 'Chosen by the incident' : summary(S.set, level), run: () => redraw('C') } }),
-    C: (b) => MENU.calls(b, { set: S.set, level, open: openGroup, more: (id) => { openGroup = id; redraw(); }, flip: (g, on) => set(turnCalls(S.set, g.list, on, level)), on: (c, on) => set(turnCalls(S.set, [c], on, level)), only: (g) => { const x = { ...S.set, ...turnCalls(S.set, g.list, true, level) }; set(turnCalls(x, all.filter((c) => !g.list.includes(c)), false, level)); },
-      all: () => set({ off: [], without: [] }), extra: (id, on) => set(turnExtra(S.set, id, on, level)), note: { birth: 'Bleeding, seizures and births. People are always covered.', mind: `Conversations with people in distress, including thoughts of suicide. No one is hurt. ${MIND_NOTE}` } }),
-    L: (b) => MENU.places(b, [{ id: '', name: 'Anywhere' }, ...Object.entries(PLACES).map(([id, p]) => ({ id, name: p.name }))].map((p) => ({ ...p, on: (S.set.place || '') === p.id, run: () => { S.set.place = p.id; apply(); redraw(); } })), { note: S.set.place ? `Your next call is at ${PLACES[S.set.place]?.name}.` : 'Your next call can be anywhere.' }),
+      kinds: S.set.diff === 'mci' ? { value: 'Chosen by the incident', fixed: true } : { value: summary(S.set, level), ...fold_('kinds'), ...(S.set.off?.length || S.set.without?.length ? { reset: { label: 'Reset', tip: 'Turn everything on', run: () => set({ off: [], without: [] }) } } : {}),
+        list: { set: S.set, level, open: openGroup, more: (id) => { openGroup = id; redraw(); }, flip: (g, on) => set(turnCalls(S.set, g.list, on, level)), on: (c, on) => set(turnCalls(S.set, [c], on, level)), only: (g) => { const x = { ...S.set, ...turnCalls(S.set, g.list, true, level) }; set(turnCalls(x, all.filter((c) => !g.list.includes(c)), false, level)); },
+          extra: (id, on) => set(turnExtra(S.set, id, on, level)), note: { birth: 'Bleeding, seizures and births. People are always covered.', mind: `Conversations with people in distress, including thoughts of suicide. No one is hurt. ${MIND_NOTE}` } } },
+      where: { value: PLACES[S.set.place]?.name ?? 'Anywhere', img: PLACES[S.set.place] && S.set.place, ...fold_('where'), ...(S.set.place ? { reset: { label: 'Reset', tip: 'Anywhere', run: () => place('') } } : {}),
+        list: [{ id: '', name: 'Anywhere' }, ...Object.entries(PLACES).map(([id, p]) => ({ id, name: p.name }))].map((p) => ({ ...p, on: (S.set.place || '') === p.id, run: () => place(p.id) })) } }),
     O: (b) => MENU.settings(b, [
-      ['Sound', [MENU.slide('sv', 'Everything', '', S.set.vol), MENU.slide('sa', 'Background', 'Traffic, birds, crowds. It fades by itself when you listen, feel a pulse or talk.', S.set.around), pick_('People’s voices', '', 'speakers', [[false, 'Off'], [true, 'On']]), ...(S.set.speakers ? [{ ...pick_('Natural voices', voiceNote(), 'natural', [[false, 'Off'], [true, 'On']]), noteId: 'vnote' }, { name: local.state === 'ready' ? 'Hear some voices' : 'Men’s and women’s voices', note: local.state === 'ready' ? 'Each click is someone new.' : 'If a woman sounds like a man, swap them.', opts: [...[['male', 'Hear a man'], ['female', 'Hear a woman'], ...(local.state === 'ready' ? [[null, 'Hear a child']] : [])].map(([sex, label]) => ({ label, on: false, run: () => { const own = local.state === 'ready', age = !sex ? 6 + Math.floor(Math.random() * 6) : own ? 18 + Math.floor(Math.random() * 68) : 40; V.quiet(); V.cast('try', { sex: sex ?? 'female', age, name: String(Math.random()) }); audio.speak(own ? `Hi. I’m ${age}, and my chest feels a bit tight.` : sex === 'male' ? 'Hi. This is how the men sound.' : 'Hi. This is how the women sound.', 1, 'try'); } })), ...(local.state === 'ready' ? [] : [{ label: 'Swap', on: !!S.set.swapped, run: () => { S.set.swapped = !S.set.swapped; apply(); redraw(); } }])] }] : []), ...(level === 'mfr' ? [pick_('Lung sounds', words('Real recordings, best with headphones. Take out the stethoscope, then hold a click on the chest or back.'), 'lungs', [[false, 'Off'], [true, 'On']])] : [])]],
-      ['Talking', [pick_('How you talk', voice.ai ? 'To your patient, to 911, and when you hand over to paramedics.' : `To your patient, to 911, and when you hand over to paramedics. This page works without AI, so short, plain sentences are understood best. ${voice.mic ? 'Your browser turns your speech into text, and may send the sound to its maker (Google, Apple or Microsoft) to do it.' : 'This browser can’t listen here, so you type instead. Chrome, Edge and Safari can.'}`, 'talk', [['voice', 'Out loud'], ['type', 'Typed'], ['list', 'From a list']]), ...(voice.ai ? [pick_('New calls', '', 'calls', [['claude', 'Written by Claude'], ['game', 'Made up by the game']])] : [])]],
+      ['Sound', [MENU.slide('sv', 'Everything', '', S.set.vol), MENU.slide('sa', 'Background', 'Traffic, birds, crowds. It fades by itself when you listen, feel a pulse or talk.', S.set.around), pick_('People’s voices', '', 'speakers', [[false, 'Off'], [true, 'On']]), ...(S.set.speakers ? [{ ...pick_('Natural voices', voiceNote(), 'natural', [[false, 'Off'], [true, 'On']]), noteId: 'vnote' }, ...(local.state === 'loading' ? [] : [{ name: 'Hear some voices', note: local.state === 'ready' ? 'Each click is someone new.' : '', opts: [...[['male', 'Hear a man'], ['female', 'Hear a woman'], ...(local.state === 'ready' ? [[null, 'Hear a child']] : [])].map(([sex, label]) => ({ label, on: false, run: () => { const own = local.state === 'ready', age = !sex ? 6 + Math.floor(Math.random() * 6) : own ? 18 + Math.floor(Math.random() * 68) : 40; V.quiet(); V.cast('try', { sex: sex ?? 'female', age, name: String(Math.random()) }); audio.speak(own ? `Hi. I’m ${age}, and my chest feels a bit tight.` : sex === 'male' ? 'Hi. This is how the men sound.' : 'Hi. This is how the women sound.', 1, 'try'); } }))] }])] : []), ...(level === 'mfr' ? [pick_('Lung sounds', words('Real recordings, best with headphones. Take out the stethoscope, then hold a click on the chest or back.'), 'lungs', [[false, 'Off'], [true, 'On']])] : [])]],
+      ['Talking', [...claudeRows(redraw), pick_('How you talk', voice.ai ? 'To your patient, to 911, and when you hand over to paramedics.' : `To your patient, to 911, and when you hand over to paramedics. This page works without AI, so short, plain sentences are understood best. ${voice.mic ? 'Your browser turns your speech into text, and may send the sound to its maker (Google, Apple or Microsoft) to do it.' : 'This browser can’t listen here, so you type instead. Chrome, Edge and Safari can.'}`, 'talk', [['voice', 'Out loud'], ['type', 'Typed'], ['list', 'From a list']]), ...(voice.ai ? [pick_('New calls', '', 'calls', [['claude', 'Written by Claude'], ['game', 'Made up by the game']])] : [])]],
       ['Picture', [pick_('Graphics', PRESETS[S.set.quality]?.note ? ui.cap(PRESETS[S.set.quality].note) + '.' : '', 'quality', Object.entries(PRESETS).map(([k, q]) => [k, q.name])), pick_('Blood', '', 'blood', [['full', 'Realistic'], ['less', 'Reduced, no spray']])]],
       ['Controls', [pick_('Played with', 'Automatic picks touch on a phone or tablet.', 'input', [['auto', 'Automatic'], ['touch', 'Touch'], ['keys', 'Mouse and keyboard']]), ...(tap.on ? [] : [pick_('Looking around', '', 'look', [['free', 'Move the mouse'], ['drag', 'Hold and drag']])]), `<label class="set" for="ss"><span>Turning speed</span><input type="range" id="ss" min=".4" max="2" step=".1" value="${S.set.sens}"></label>`]]]),
     R: (b) => MENU.results(b, S.past, { again: (x) => newCall({ like: x.c }), clear: () => { S.past = []; keepPast(); redraw(); } }),
-    G: () => MENU.caseLog(S.cases, S.set),
+    G: (b) => MENU.learn(b, S.cases, S.set, { st: S.learn, notice: NOTICE, learn: (id) => { lesson.at = LEARN.start(S.learn, id, S.learn.level[id] ?? S.set.level); redraw('learn'); } }),
     K: () => MENU.keys(tap.on ? `<ul class="keylist plain">${GESTURES.map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join('')}</ul>` : PANEL.keys(HELP)),
   };
 }
-const TABS = [['S', 'Your next call'], ['C', 'Kinds of call'], ['L', 'Places'], ['G', 'Case log'], ['R', 'Your results'], ['O', 'Settings'], ['K', 'Controls']];
+const TABS = [['S', 'Your next call'], ['G', 'Learn'], ['R', 'Your results'], ['O', 'Settings'], ['K', 'Controls']];
 const keepPast = () => { try { localStorage.setItem('onscene.past', JSON.stringify(S.past)); } catch {} };
 /** Remember how a call went. Each call counts once, however often its results are opened. */
 function remember(m, c, name) { if (S.kept) return; S.kept = true; S.past = [...S.past, { c, name, l: S.sit?.level ?? S.level, d: S.set.diff, s: m.total, p: !!m.pass, k: Object.fromEntries(Object.values(m.cats).map((x) => [x.name, +x.score.toFixed(3)])) }].slice(-200); keepPast(); }
 /** A call you pass goes in the case log, under each injury or illness it was. */
-function logCase(m, sit) { if (!m.pass) return null; const { log: l, now } = enter(S.cases, kindsOf(sit, m.items), `${sit.seed}/${sit.condition}`); S.cases = l; try { localStorage.setItem('onscene.cases', JSON.stringify(l)); } catch {} return now; }
+function logCase(m, sit) { if (!m.pass) return null; const { log: l, now } = enter(S.cases, kindsOf(sit, m.items), `${sit.seed}/${sit.condition}/${sit.level}`); S.cases = l; try { localStorage.setItem('onscene.cases', JSON.stringify(l)); } catch {} return now; }
 const tell = (t) => { const e = $('note'); e.textContent = t; e.hidden = false; clearTimeout(tell.t); tell.t = setTimeout(() => (e.hidden = true), 3200); };
+/* ---- lessons ---- */
+/** lesson.at: where you are in one, kept so you come back to the same page. */
+const lesson = { at: null }, keepLearn = () => { try { localStorage.setItem('onscene.learn', JSON.stringify(S.learn)); } catch {} };
+/** redraw(tab, top): draws the menu again. top: start at the top of the page. */
+const lessonView = (redraw) => LEARN.view(lesson.at, { st: S.learn, log: S.cases, wait: !ready_,
+  go: (L) => { if (L.fresh) { S.learn = { ...S.learn, level: { ...S.learn.level, [L.topic]: L.level } }; keepLearn(); L = LEARN.start(S.learn, L.topic, L.level); } lesson.at = L; redraw('learn', true); }, save: (st) => { S.learn = st; keepLearn(); }, play: (c) => newCall({ like: c, learn: { topic: lesson.at.topic, level: lesson.at.level } }), leave: () => redraw('G', true), redraw: (top) => redraw('learn', top === true) });
+/** A menu page with its own list beside it. */
+const lessonMenu = (v) => (b) => `${v.rail(b)}<section class="page scroll lesson">${v.page(b)}</section>`;
+const toTop = (el) => { el.scrollTop = 0; const pg = el.querySelector('.page'); if (pg && el.scrollHeight > el.clientHeight + 8) el.scrollTop = pg.offsetTop - 12; };
+/** After a practice call from a lesson: what's next in it. */
+function afterPractice() {
+  const { topic, level } = S.practice, c = LEARN.nextUp(S.cases, topic, level), back = () => { lesson.at = { topic, level, v: 'practice', i: 0, c: 0 }; toHome('learn'); };
+  return [c ? { label: `Next: ${CONDITIONS[c].name}`, run: () => newCall({ like: c, learn: S.practice }) } : { label: 'Topic mastered', run: back }, ...(c ? [{ label: 'Back to the lesson', run: back }] : [])];
+}
 /** What the pages need once they're on screen: sliders, and the search box. */
 function wire(el) {
   const on = (id, k) => { const e = el.querySelector('#' + id); if (e) e.oninput = () => { S.set[k] = +e.value; apply(); }; }; on('sv', 'vol'); on('sa', 'around'); on('ss', 'sens');
-  const f = el.querySelector('#find'); if (f) { f.onkeydown = (e) => { if (e.key !== 'Escape') e.stopPropagation(); }; f.oninput = () => { const q = f.value.trim().toLowerCase(); let n = 0; for (const b of $('where').children) { b.hidden = !!q && !b.textContent.toLowerCase().includes(q); n += !b.hidden; } $('none').hidden = n > 0; }; }
+  const f = el.querySelector('#find'); if (f) { f.onkeydown = (e) => { if (e.key !== 'Escape') e.stopPropagation(); }; f.oninput = () => { const q = f.value.trim().toLowerCase(); let n = 0; for (const b of el.querySelector('#where').children) { b.hidden = !!q && !b.textContent.toLowerCase().includes(q); n += !b.hidden; } el.querySelector('#none').hidden = n > 0; }; }
 }
 /** Before a call. */
-function drawHome(tab = drawHome.tab ?? 'S') {
-  const el = $('sheet'), same = tab === drawHome.tab, tops = same ? [...el.querySelectorAll('.scroll')].map((e) => e.scrollTop) : []; drawHome.tab = tab; const redraw = (t) => drawHome(t ?? tab), pages = menuPages(redraw), offer = (voice.ai || voice.mic) && !(voice.allowed && voice.mic);
+function drawHome(tab = drawHome.tab ?? 'S', top = false) {
+  if (tab === 'learn') { const el = $('sheet'), was = drawHome.tab === 'learn' && !top ? [el, ...el.querySelectorAll('.scroll')].map((e) => e.scrollTop) : null, v = lessonView(drawHome); drawHome.tab = 'learn'; const p = ui.open(el, { bare: true, title: `learn${top || !was ? Math.random() : ''}`, cls: 'menu home lessons', close: () => {}, make: lessonMenu(v) }); Object.assign(p, { enter: v.enter, arrows: v.arrows, outside: () => {} }); if (was) [el, ...el.querySelectorAll('.scroll')].forEach((e, i) => (e.scrollTop = was[i] ?? 0)); else toTop(el); return; }
+  const el = $('sheet'), same = tab === drawHome.tab, tops = same ? [...el.querySelectorAll('.scroll')].map((e) => e.scrollTop) : []; drawHome.tab = tab; const redraw = (t, top) => drawHome(t ?? tab, top), pages = menuPages(redraw), offer = (voice.ai || voice.mic) && !(voice.allowed && voice.mic);
   const p = ui.open(el, { bare: true, title: 'home', cls: 'menu home', close: () => {}, make: (b) => MENU.menu(b, {
     title: 'On Scene', lead: 'Someone needs first aid. Find out what’s wrong, and treat it with your own hands.', first: { label: ready_ ? 'Take a call' : 'Getting ready…', key: 'Enter', id: 'go', dis: !ready_, run: nextCall }, acts: [{ label: 'Practice ground', id: 'ground', dis: !ready_, run: toPractice }],
-    tabs: TABS.map(([id, label]) => ({ label, on: id === tab, run: () => drawHome(id) })), last: [{ label: 'Credits', run: openCredits }], page: pages[tab], wide: tab === 'L',
-    foot: `<div class="small">${offer ? b({ label: voice.mic ? 'Turn on the microphone' : 'Turn on spoken replies', nokey: true, id: 'von', cls: 'btn small', run: allowVoice }) : ''}${voice.ai || voice.mic ? `<p id="vtext">${ui.esc(vtext || (voice.ai ? 'Claude answers for the patient, the bystanders and 911, using your own Claude usage.' : 'Talk to the patient, the bystanders and 911 out loud, or type. No AI is used on this page.'))}</p>` : ''}<p>Practice only, and unofficial: not made or approved by St. John Ambulance, and no substitute for a course or for calling 911.</p><p id="load">${ui.esc(loadText)}</p></div>` }) });
+    tabs: TABS.map(([id, label]) => ({ label, on: id === tab, run: () => { openFold = null; drawHome(id); } })), last: [{ label: 'Credits', run: openCredits }], page: pages[tab], note: tab !== 'G' && NOTICE,
+    foot: `<div class="small"><div class="duo">${offer ? b({ label: voice.mic ? 'Turn on mic' : 'Turn on replies', nokey: true, id: 'von', cls: 'btn small', run: allowVoice }) : ''}${LINK.offered() && !voice.ai && LINK.link.state !== 'checking' ? b({ label: 'Connect Claude', nokey: true, id: 'clink', cls: 'btn small', run: LINK.openLink }) : ''}</div>${voice.ai || voice.mic ? `<p id="vtext">${ui.esc(vtext || (voice.ai ? `Claude answers for the patient, the bystanders and 911, using your own ${voice.ai.own ? 'API key' : 'Claude usage'}.` : LINK.link.state === 'checking' ? 'Connecting to Claude…' : 'Talk to the patient, the bystanders and 911 out loud, or type. No AI is used on this page.'))}</p>` : ''}<p>${NOTICE}</p><p id="load">${ui.esc(loadText)}</p></div>` }) });
   p.outside = () => {}; wire(el); if (same) [...el.querySelectorAll('.scroll')].forEach((e, i) => (e.scrollTop = tops[i] ?? 0));
 }
 let ready_ = false, loadText = 'Building the park…', vtext = '';
 /** During one. It opens over anything, even the handover or the results, and goes back to it. */
-function openPause(tab = 'S') {
-  V.quiet(); mic.wait = null; drawMic(); const go = (t) => () => openPause(t), pages = menuPages((t) => openPause(t ?? tab)), done = S.ended || S.handing;
+function openPause(tab = 'S', top = false) {
+  V.quiet(); mic.wait = null; drawMic(); if (tab === 'learn') { const el = $('pop'), was = !top && el.classList.contains('lessons') ? [el, ...el.querySelectorAll('.scroll')].map((e) => e.scrollTop) : null, v = lessonView(openPause), p = show('Esc', { title: `learn${was ? '' : Math.random()}`, bare: true, cls: 'menu paused lessons', close: resume, make: lessonMenu(v) }); Object.assign(p, { enter: v.enter, arrows: v.arrows, outside: () => {} }); if (was) [el, ...el.querySelectorAll('.scroll')].forEach((e, i) => (e.scrollTop = was[i] ?? 0)); else toTop(el); return; }
+  const go = (t) => () => { openFold = null; openPause(t); }, pages = menuPages((t, x) => openPause(t ?? tab, x)), done = S.ended || S.handing;
   const p = show('Esc', { title: 'Paused', bare: true, cls: 'menu paused', close: resume, make: (b) => MENU.menu(b, {
     title: 'Paused', lead: S.sit ? `${PLACES[S.sit.place].name}, ${S.sit.level === 'mfr' ? 'Medical First Responder' : 'Standard First Aid'}` : 'Practice ground', first: { label: 'Keep going', key: 'Esc', run: resume },
     acts: [...(S.sit ? [{ label: 'Restart this call', run: () => newCall({ again: S.whole ?? S.sit }) }, ...(done ? [] : [{ label: 'End it and see how you did', run: () => { hidePanels(); finish(); } }])] : [{ label: 'Change the practice patient', run: openPractice }]), { label: 'New call', run: nextCall }],
-    tabs: TABS.map(([id, label]) => ({ label, on: id === tab, run: go(id) })), last: [...(S.sit ? [{ label: 'Practice ground', run: () => practise() }] : []), { label: 'Credits', run: openCredits }, { label: 'Main menu', run: toHome }], page: pages[tab], wide: tab === 'L' }) });
+    tabs: TABS.map(([id, label]) => ({ label, on: id === tab, run: go(id) })), last: [...(S.sit ? [{ label: 'Practice ground', run: () => practise() }] : []), { label: 'Credits', run: openCredits }, { label: 'Main menu', run: toHome }], page: pages[tab] }) });
   const at = TABS.findIndex((t) => t[0] === tab); p.tab = go(TABS[(at + 1) % TABS.length][0]); p.outside = () => {}; wire($('pop'));
 }
 function resume() { const d = S.under; S.under = null; hidePanels(); d?.(); }
@@ -1805,22 +1828,31 @@ function resume() { const d = S.under; S.under = null; hidePanels(); d?.(); }
 const menuOver = (draw) => () => { S.under = draw; openPause(); };
 const menuButton = () => { const x = $('pop').querySelector('.x'); if (x) x.innerHTML = `Menu ${ui.kbd('Esc')}`; };
 /** Back to the main menu from anywhere. Whatever was going on stops, and the park is set up again behind it. */
-async function toHome() { endSay();
+async function toHome(tab) { endSay(); S.practice = null;
   const n = ++calling; S.running = false; keys.clear(); freeCursor(); S.lent = false; hush(); mic.on = mic.wait = null; drawMic(); V.quiet(); S.task = null; S.fast = false; ui.task(null); alone = null; $('faint').hidden = true; hidePanels(); audio.siren(0); document.body.classList.remove('down');
-  $('wait').hidden = true; $('hud').hidden = true; $('start').hidden = false; $('start').classList.add('dim'); drawHome('S');
+  $('wait').hidden = true; $('hud').hidden = true; $('start').hidden = false; $('start').classList.add('dim'); drawHome(tab === 'learn' ? tab : 'S', true);
   try { await setUp(null, () => n === calling); } catch (e) { console.error(e); } if (n === calling) $('start').classList.remove('dim');
 }
 /** One place is set up at a time, however quickly someone clicks. */
 function setUp(sit, still) { const wait = staging; return (staging = (async () => { try { await wait; } catch {} if (still()) await stage(sit); })()); }
 const toPractice = () => (S.sit || $('start').classList.contains('dim') ? practise() : (S.level !== S.set.level && practiceKit(), begin()));
-const voiceNote = () => ({ loading: `Getting them ready: ${Math.round(local.got * 100)}%. Until then you hear the standard ones.`, ready: 'Every person has a voice that fits their age and sex. They’re made on this device.', slow: 'This device is too slow for them, so you hear the standard voices.', failed: 'They didn’t load, so you hear the standard voices. Turn this off and on to try again.' })[local.state] ?? 'A voice that fits each person’s age and sex. Downloads about 80 MB once, then stays on this device.';
+const voiceNote = () => ({ loading: `Getting them ready: ${Math.round(local.got * 100)}%. Until then, what people say is only written.`, ready: 'Every person has a voice that fits their age and sex. They’re made on this device.', slow: 'This device is too slow for them, so you hear your browser’s own voices.', failed: 'They didn’t load, so you hear your browser’s own voices. Turn this off and on to try again.' })[local.state] ?? 'A voice that fits each person’s age and sex. Downloads about 80 MB once, then stays on this device.';
+/** Outside claude.ai: the player's own Claude, by key. */
+function claudeRows() {
+  const L = LINK.link; if (!LINK.offered()) return []; const on = L.state === 'on', names = { opus: 'Opus', sonnet: 'Sonnet', haiku: 'Haiku' };
+  return [{ name: 'Claude', note: on ? 'Connected with your API key. You pay Anthropic for what you use.' : L.state === 'checking' ? 'Checking your key…' : L.state === 'failed' ? LINK.SAY[L.why] : 'People answer in their own words, and new calls can be written for you. Needs your own API key.', opts: on ? [{ label: 'Disconnect', on: false, run: LINK.disconnect }] : L.state === 'checking' ? [] : [{ label: 'Connect', on: false, run: LINK.openLink }] },
+    ...(on ? [{ name: 'Which Claude', note: 'Opus is the most capable and costs the most. Haiku costs the least.', opts: L.kinds.map((k) => ({ label: names[k.kind], on: k.kind === L.kind, run: () => LINK.choose(k.kind) })) }] : [])];
+}
+/** Everyone here, and the first thing 911 says, so nobody starts late. */
+const readyVoices = () => warm(V.voicesHere()).then(() => audio.prepare(ASK_911, '911'));
+const ASK_911 = '911. Do you need police, fire or ambulance?';
 /** The natural voices are fetched once the game is up, so they never hold it back. */
 function wantVoices() {
   if (!ready_ || (location.hash === '#test' && !window.__voices)) return; if (!S.set.speakers || !S.set.natural) return unloadVoices();
-  loadVoices(() => { if (local.state === 'ready') warm(V.voicesHere()); const el = $('vnote'); if (!el) return; if (local.state === 'loading') el.textContent = voiceNote(); else if (atHome()) drawHome(); else openPause('O'); });
+  loadVoices(() => { if (local.state === 'ready') readyVoices(); const el = $('vnote'); if (!el) return; if (local.state === 'loading') el.textContent = voiceNote(); else if (atHome()) drawHome(); else openPause('O'); });
 }
 function apply() {
-  audio.setVolume(S.set.vol); audio.setAround(S.set.around); audio.setVoice(S.set.speakers); if (apply.v !== undefined && apply.v !== S.set.speakers + '' + S.set.natural) wantVoices(); apply.v = S.set.speakers + '' + S.set.natural; V.swapVoices(S.set.swapped); if (apply.q !== S.set.quality) { view.set(S.set.quality, apply.q !== undefined); apply.q = S.set.quality; } blood.quality = view.name === 'low' ? 'low' : 'high'; blood.level = S.set.blood === 'less' ? 'less' : 'full'; if (apply.by !== S.set.input) { apply.by = S.set.input; suit(); } for (const b of moreBlood) Object.assign(b, { quality: blood.quality, level: blood.level }); resize();
+  audio.setVolume(S.set.vol); audio.setAround(S.set.around); audio.setVoice(S.set.speakers); if (apply.v !== undefined && apply.v !== S.set.speakers + '' + S.set.natural) wantVoices(); apply.v = S.set.speakers + '' + S.set.natural; if (apply.q !== S.set.quality) { view.set(S.set.quality, apply.q !== undefined); apply.q = S.set.quality; } blood.quality = view.name === 'low' ? 'low' : 'high'; blood.level = S.set.blood === 'less' ? 'less' : 'full'; if (apply.by !== S.set.input) { apply.by = S.set.input; suit(); } for (const b of moreBlood) Object.assign(b, { quality: blood.quality, level: blood.level }); resize();
   try { localStorage.setItem('onscene.settings', JSON.stringify(S.set)); } catch {}
 }
 const HELP = [['W A S D', 'Walk'], ['Mouse', 'Look around (or arrow keys)'], ['1–7', 'Do what’s listed beside the dot'], ['Q E R', 'Techniques for that part of the body'], ['Click', 'Palpate with your fingers, or go there'], ['T', 'Talk. Press again when you’re done, or just pause'], ['P', 'Call 911, then press again to talk to them'], ['X', 'Hang up'], ['B', 'Open the bag, or go back for more'], ['M', 'Turn or move them'], ['N', 'Write in the notebook'], ['H', 'Run your hands over the body'], ['G', 'Look at your hands or gloves'], ['C', 'Kneel or stand'], ['F', 'Hold to speed up time'], ['Tab', 'Quick or careful touch'], ['Esc', 'Back, close, let go or put away']];
@@ -1886,7 +1918,7 @@ function tickEMS() {
   S.ems = { at: S.t }; S.fast = false;
   const e = world.entryAt(), far = Math.max(1, e.length() / 17), from = (i) => { const p = world.near(e.x / far + i * 0.8, e.z / far, 0.3); return [p.x, world.height(p.x, p.z), p.z]; };
   medics = [0, 1].map((i) => { const h = new Human({ person: nextPerson('medic'), pos: from(i) }); scene.add(h.group); return { h, to: world.near(1.35 - i * 2.9, -1.5, 0.28, 1.2), walkT: i, id: 'm' + i }; });
-  { const p = medics[0].h.person; V.cast('medic', { sex: p.sex, age: p.age, name: p.name }); }
+  { const p = medics[0].h.person; V.cast('medic', { sex: p.sex, age: p.age, name: p.name }); audio.prepare(MEDIC_HI, 'medic'); }
   const b = trolleyBag(); medics[0].h.group.add(b); b.position.set(-0.36, 0.42, 0.05); b.scale.setScalar(0.8);
 }
 function tickMedics(dt) {
@@ -1979,7 +2011,7 @@ function finish(why) {
 function drawDebrief() {
   const d = S.debrief, { m, c } = d, go = (tab) => () => { d.tab = tab; drawDebrief(); }, tabs = [['result', 'Result'], ['sheet', 'Marking sheet'], ['time', 'Timeline'], ...(c.handover ? [['hand', 'Handover']] : [])], again = S.sit;
   const p = show('END', { title: 'Debrief', sub: `${PLACES[again.place].name}, ${again.level === 'mfr' ? 'Medical First Responder' : 'Standard First Aid'}`, cls: 'debrief full', close: menuOver(drawDebrief), make: (b) => PANEL.debrief(b, { tabs: tabs.map(([id, label]) => ({ label, on: id === d.tab, run: go(id) })), tab: d.tab, m, logged: d.logged, handover: c.handover, time: ui.timeS, start: c.events.find((e) => e.id === 'arrived')?.t,
-    rows: [...c.events.filter((e) => e.text && !/^(answered|hangup|dial)$/.test(e.id)), ...c.turns.filter((t) => t.text).map((t) => ({ ...t, turn: true }))].sort((a, b) => a.t - b.t), foot: [{ label: 'Next call', run: nextCall }, { label: 'Similar call', run: () => newCall({ like: again.condition }) }, { label: 'Same call again', run: () => newCall({ again }) }, { label: 'Main menu', run: toHome }] }) });
+    rows: [...c.events.filter((e) => e.text && !/^(answered|hangup|dial)$/.test(e.id)), ...c.turns.filter((t) => t.text).map((t) => ({ ...t, turn: true }))].sort((a, b) => a.t - b.t), foot: [...(S.practice ? afterPractice() : [{ label: 'Next call', run: nextCall }, { label: 'Similar call', run: () => newCall({ like: again.condition }) }]), { label: 'Same call again', run: () => newCall({ again }) }, { label: 'Main menu', run: toHome }] }) });
   p.outside = () => {}; p.tab = go(tabs[(tabs.findIndex((t) => t[0] === d.tab) + 1) % tabs.length][0]); menuButton();
 }
 function away() {
@@ -1992,18 +2024,18 @@ let calling = 0, staging = null;
 /** A list that belongs to an optional pack is only there with that pack, or on a call from it. */
 const shown = (t) => !t.pack || S.set[t.pack] || CONDITIONS[S.sit?.condition]?.pack === t.pack;
 const pickPack = (level) => { const o = choice(S.set, level), l = (o.only ?? []).filter((c) => CONDITIONS[c].pack && !S.recent.slice(-3).some((x) => x.condition === c)); return l.length ? roll({ ...o, level, difficulty: S.set.diff, recent: S.recent, want: { condition: rand(l) } }) : null; };
-async function newCall({ place, again, like } = {}) {
-  endSay();
-  const n = ++calling, level = S.set.diff === 'mci' || again?.casualties ? 'mfr' : S.set.level, w = $('wait'); $('wnote').textContent = ''; $('wmenu').onclick = toHome; const done = () => n !== calling; S.running = false; keys.clear(); freeCursor(); S.lent = false; hidePanels(); audio.start(); audio.setVolume(S.set.vol); V.quiet();
+async function newCall({ place, again, like, learn } = {}) {
+  endSay(); if (!again) S.practice = learn ?? null; const diff = S.practice && S.set.diff === 'mci' ? 'standard' : S.set.diff;
+  const n = ++calling, level = again ? again.level ?? 'mfr' : S.practice?.level ?? (diff === 'mci' ? 'mfr' : S.set.level), w = $('wait'); $('wnote').textContent = ''; $('wmenu').onclick = toHome; const done = () => n !== calling; S.running = false; keys.clear(); freeCursor(); S.lent = false; hidePanels(); audio.start(); audio.setVolume(S.set.vol); V.quiet();
   $('start').hidden = true; $('hud').hidden = true; w.hidden = false; $('ready').disabled = true; $('wtitle').textContent = level === 'mfr' ? 'On duty' : 'Out and about'; $('wtext').textContent = ''; $('wbg').classList.remove('on'); const status = (t) => ($('wstat').textContent = t); let sit = again;
-  if (!sit && S.set.diff === 'mci') sit = incident({ want: { place }, size: view.name === 'low' ? 5 : undefined });
-  const o = choice(S.set, level), base = { ...o, level, difficulty: S.set.diff, recent: S.recent }, small = !sit && !like && !o.without.includes('kids') && voice.ai && S.set.calls === 'claude' && Math.random() < 0.1; // Claude only writes adults' calls, so now and then the game writes a child's
+  if (!sit && diff === 'mci') sit = incident({ want: { place }, size: view.name === 'low' ? 5 : undefined });
+  const o = choice(S.set, level), base = { ...o, level, difficulty: diff, recent: S.recent }, small = !sit && !like && !o.without.includes('kids') && voice.ai && S.set.calls === 'claude' && Math.random() < 0.1; // Claude only writes adults' calls, so now and then the game writes a child's
   for (let i = 0; small && !sit && i < 400; i++) { const x = roll({ ...base, want: place ? { place, fixed: true } : {} }); if (x.kid) sit = x; }
   if (!sit && !like && o.packs.length && Math.random() < 0.12 + 0.12 * o.packs.length) { const x = PLACES[place] ? null : pickPack(level); if (x) sit = x; } // Claude never writes these
   if (!sit && !like && voice.ai && S.set.calls === 'claude') { const seed = Math.floor(Math.random() * 2 ** 31), ask = askPrompt({ ...base, seed, place }); if (ask) { status('Claude is thinking of a call…'); try { sit = readAnswer(await V.compose(ask, 25000), { ...base, seed }); } catch {} if (done()) return; } }
   sit ??= roll({ ...base, want: like ? { condition: like } : place ? { place, fixed: true } : {} }); if (!again) { S.recent.push({ condition: sit.condition, place: sit.place, spot: sit.spot }); S.recent = S.recent.slice(-12); try { localStorage.setItem('onscene.recent', JSON.stringify(S.recent)); } catch {} }
   S.whole = sit.casualties ? sit : null; status('Getting there…'); await new Promise((r) => setTimeout(r, 40));
-  try { await setUp(sit, () => !done()); } catch (e) { console.error(e); if (done()) return; status('This place didn’t load. Check your connection, then try again.'); $('ready').disabled = false; $('ready').onclick = () => newCall({ place, again }); return; }
+  try { await setUp(sit, () => !done()); } catch (e) { console.error(e); if (done()) return; status('This place didn’t load. Check your connection, then try again.'); $('ready').disabled = false; $('ready').onclick = () => newCall({ place, again, like, learn }); return; }
   if (done()) return; $('wbg').style.backgroundImage = `url(assets/ui/places/${sit.place}.jpg)`; $('wbg').classList.add('on'); $('wtitle').textContent = `${sit.occasion[0].toUpperCase()}${sit.occasion.slice(1)}, ${ui.time(S.t)}`; $('wtext').textContent = `“${sit.dispatch}”`; $('wtext').className = sit.dispatch.length > 200 ? 'xlong' : sit.dispatch.length > 110 ? 'long' : ''; $('wfrom').textContent = level === 'mfr' ? 'Radio' : 'Someone calls out'; $('wnote').textContent = place && !again && sit.place !== place ? `None of the calls you chose happen at ${PLACES[place].name}, so this one is somewhere else.` : ''; if (level === 'mfr') sfx.radio();
   status(''); $('ready').disabled = false; $('ready').onclick = arrive; $('ready').focus();
 }
@@ -2082,8 +2114,9 @@ function command(k) {
   if (OPEN[k]) return S.panel === k ? hidePanels() : S.task ? null : OPEN[k]();
 }
 addEventListener('keydown', (e) => {
-  if (!S.running) { if ($('credits')?.open) return; const home = atHome();
-    if (e.key === 'Escape' && !e.repeat) { if (!$('wait').hidden) toHome(); else if (home && drawHome.tab !== 'S') drawHome('S'); }
+  if (!S.running) { if (document.querySelector('dialog[open]')) return; const home = atHome();
+    if (e.key === 'Escape' && !e.repeat) { if (!$('wait').hidden) toHome(); else if (home && openFold && drawHome.tab === 'S') { openFold = null; drawHome('S'); } else if (home && drawHome.tab !== 'S') drawHome(drawHome.tab === 'learn' ? 'G' : 'S', true); }
+    if (home && drawHome.tab === 'learn' && !e.repeat && /^([1-9]|Enter|Arrow(Left|Right))$/.test(e.key) && ui.key(e.key)) return e.preventDefault();
     if (home && e.key.startsWith('Arrow') && e.target.tagName !== 'INPUT' && ui.key(e.key)) return e.preventDefault(); if (home && e.key === 'Enter' && ui.active?.sel >= 0) { e.preventDefault(); return ui.key('Enter'); }
     if (e.key === 'Enter' && !/BUTTON|SELECT/.test(e.target.tagName)) { const b = home ? $('go') : !$('wait').hidden ? $('ready') : null; if (b && !b.disabled) { e.preventDefault(); b.click(); } } return; }
   const typing = /INPUT|TEXTAREA/.test(e.target.tagName) && e.target.type !== 'range';
@@ -2347,10 +2380,12 @@ function bearing() {
 }
 let last = 0, sec = 0;
 function frame(ms) {
-  requestAnimationFrame(frame); if (manual) return; if (freeze()) { last = ms; return view.draw(scene, camera, world); }
+  requestAnimationFrame(frame); if (manual) return; if (reading()) { freeze(); last = ms; return; } if (freeze()) { last = ms; return view.draw(scene, camera, world); }
   let left = Math.min(0.6, (ms - last) / 1000 || 0.016); adapt((ms - last) / 1000); last = ms; // small steps, so the clock stays real-time on a slow laptop
   for (; left > 0.001; left -= 0.05) tick(Math.min(0.05, left), clock.now()); view.draw(scene, camera, world);
 }
+/** A lesson covers the whole screen, so nothing behind it is drawn. */
+const reading = () => [$('sheet'), $('pop')].some((e) => !e.hidden && e.classList.contains('lessons'));
 let manual = false;
 /** The menu stops everything: nobody moves, nothing finishes, and the clock waits. */
 function freeze() { const on = S.running && paused(); if (on !== clock.held()) { clock.hold(on); audio.pause(on); } return on; }
@@ -2443,6 +2478,7 @@ async function allowVoice() {
   if (atHome()) drawHome();
 }
 V.init(offerVoice);
+LINK.init(() => { if (S.running) { if (S.panel === 'Esc') openPause('O'); } else if (atHome()) drawHome(); });
 /** Photograph a dozen people for the distant crowds, dressed for the season. Done again only when that changes. */
 let dressedFor = '', shooting = Promise.resolve();
 const farCrowd = (setting = {}) => (shooting = shooting.then(async () => { const k = setting.cold || setting.weather === 'snow' ? 'winter' : setting.season ?? 'summer'; if (k === dressedFor) return; dressedFor = k; noCrowd(); try { await shootCrowd(renderer, await crowdOf(setting)); } catch (e) { dressedFor = ''; console.warn('No crowd', e); } }));
@@ -2451,7 +2487,7 @@ audio.setEars((who) => { // voices come from where people are
   const p = h.pos ?? h.group.position, dx = p.x - camera.position.x, dz = p.z - camera.position.z, d = Math.hypot(dx, dz) || 1, right = (dx * Math.cos(camera.rotation.y) - dz * Math.sin(camera.rotation.y)) / d; return { pan: right * 0.65 * Math.min(1, d / 1.2), near: 1 / (1 + Math.max(0, d - 2.5) * 0.11) };
 });
 ui.init();
-try { Object.assign(S.set, JSON.parse(localStorage.getItem('onscene.settings') ?? '{}')); S.recent = JSON.parse(localStorage.getItem('onscene.recent') ?? '[]'); S.past = JSON.parse(localStorage.getItem('onscene.past') ?? '[]'); S.cases = JSON.parse(localStorage.getItem('onscene.cases') ?? 'null') ?? fromPast(S.past); } catch {}
+try { Object.assign(S.set, JSON.parse(localStorage.getItem('onscene.settings') ?? '{}')); S.recent = JSON.parse(localStorage.getItem('onscene.recent') ?? '[]'); S.past = JSON.parse(localStorage.getItem('onscene.past') ?? '[]'); S.cases = JSON.parse(localStorage.getItem('onscene.cases') ?? 'null') ?? fromPast(S.past); S.learn = { ...LEARN.fresh(), ...JSON.parse(localStorage.getItem('onscene.learn') ?? '{}') }; } catch {}
 fit(S.set.input); addEventListener('click', () => tap.on && audio.start(), true); ui.onpress = () => sfx.tap(); addEventListener('pointerdown', () => { if (!S.running) { audio.start(); apply.q && apply(); } }, { once: true }); drawHome('S');
 setTimeout(async () => {
   try { await load(); } catch (e) { loadText = 'The people or the park didn’t load. Check your connection, then refresh the page.'; drawHome(); return console.error(e); }
