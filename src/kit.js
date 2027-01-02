@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { art, foliage, canvasTex, metres, model } from './park.js';
-import { thinLeaves, thinCards, leaves } from './toronto/parts-downtown.js';
+import { thinLeaves, thinCards, leaves, winterBranches } from './toronto/parts-downtown.js';
 import { tent, table, stall, snowman } from './market.js';
 import * as fittings from './fittings.js';
 import { blaze } from './fire.js';
@@ -48,6 +48,13 @@ function vary(m, t) {
         float vC = vn(vMapUv * 0.13 + 3.0) * 0.6 + vB * 0.4; vTex.rgb *= 1.0 + (vC - 0.5) * ${(k * 2).toFixed(2)}; ${t === 'grass' ? 'float vL = dot(vTex.rgb, vec3(0.3, 0.6, 0.1)); vTex.rgb = mix(vTex.rgb, vL * mix(vec3(0.98, 1.06, 0.72), vec3(1.3, 1.12, 0.66), smoothstep(0.4, 0.8, vC)), 0.62);' : ''} diffuseColor *= vTex;`)
       .replace('#include <normal_fragment_maps>', patchy ? THREE.ShaderChunk.normal_fragment_maps.replace(/texture2D\( normalMap, vNormalMapUv \)/g, 'mix(texture2D(normalMap, vNormalMapUv), texture2D(normalMap, vShift(vNormalMapUv)), vMix)') : '#include <normal_fragment_maps>');
   }; m.customProgramCacheKey = () => 'vary' + patchy + k + (t === 'grass'); return m;
+}
+
+/** Splits a long list of shapes by where they stand, so that what's behind you isn't drawn. Short lists stay whole, and small groups stay together, to keep the number of draws down. */
+const faces = (g) => (g.index ?? g.attributes.position).count / 3;
+function byArea(list) {
+  if (list.reduce((t, g) => t + faces(g), 0) < 14000) return [list]; const near = new Map(), rest = [], c = new V3(), C = 16; for (const g of list) { g.computeBoundingBox(); g.boundingBox.getCenter(c); const k = `${Math.round(c.x / C)},${Math.round(c.z / C)}`; if (!near.has(k)) near.set(k, []); near.get(k).push(g); }
+  const out = []; for (const some of near.values()) (some.reduce((t, g) => t + faces(g), 0) > 4000 ? out : rest).push(some); if (rest.length) out.push(rest.flat()); return out;
 }
 
 export class Build {
@@ -102,7 +109,7 @@ export class Build {
     for (const [key, list] of this.parts) {
       const [k, n] = key.split('|'), [t] = k.split(':'), tx = TEX[t] && pair(t), wet = this.wet && /asphalt|paving|concrete|boards|wood|gravel/.test(t);
       const m = k === 'surface' ? surfaces() : k === 'shade' ? new THREE.MeshBasicMaterial({ color: '#000', alphaMap: shadeTex(), transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }) : tx ? vary(new THREE.MeshStandardMaterial({ map: tx[0], normalMap: this.low ? null : tx[1], roughness: wet ? 0.28 : TEX[t][1], vertexColors: true }), t) : plain(k, this.low); if (wet) m.color.setScalar(0.62); if (/^(ceiling|ribs)$/.test(t) && tx) Object.assign(m, { emissive: new THREE.Color('#fff6e8'), emissiveMap: tx[0], emissiveIntensity: t === 'ribs' ? 0.16 : 0.42 }); // a ceiling is lit by what bounces off the floor
-      const o = new THREE.Mesh(mergeGeometries(list), m); list.forEach((x) => x.dispose()); o.castShadow = !n && k !== 'glass'; o.receiveShadow = true; if (k === 'glass') o.renderOrder = 3; if (k === 'shade') { o.renderOrder = 1; o.receiveShadow = false; } g.add(o);
+      for (const some of byArea(list)) { const o = new THREE.Mesh(mergeGeometries(some), m); some.forEach((x) => x.dispose()); o.castShadow = !n && k !== 'glass'; o.receiveShadow = true; if (k === 'glass') o.renderOrder = 3; if (k === 'shade') { o.renderOrder = 1; o.receiveShadow = false; } g.add(o); }
     }
     return g;
   }
@@ -217,7 +224,7 @@ export const parts = {
 const TREES = { summer: [0.52, 0.7, 0.3], autumn: [1.6, 0.75, 0.25], evergreen: [0.4, 0.55, 0.42], spring: [0.85, 1.0, 0.45], blossom: [3.6, 2.1, 2.9], red: [1.9, 0.42, 0.22], gold: [2.0, 1.25, 0.3] };
 /** list: [x, z, size, y]. season: summer, spring, autumn, red, gold, blossom, evergreen, or winter, which keeps only the branches. */
 export function trees(list, season = 'summer', { plain = false } = {}) { // plain: one mesh each for trunks and leaves by area, for places that thin or join them themselves
-  const { T, GEO } = art(), g = new THREE.Group(), M = new THREE.Matrix4(), q = new THREE.Quaternion(), geo = { trunk: GEO.tree.trunk, branch: GEO.tree.branch, leaf: thinLeaves() };
+  const { T, GEO } = art(), g = new THREE.Group(), M = new THREE.Matrix4(), q = new THREE.Quaternion(), geo = { trunk: GEO.tree.trunk, branch: season === 'winter' ? winterBranches() : null, leaf: thinLeaves() };
   const mats = { trunk: new THREE.MeshStandardMaterial({ map: T.bark_color, normalMap: T.bark_normal, roughness: 0.95 }), ...(season === 'winter' ? { branch: new THREE.MeshStandardMaterial({ color: '#6d6152', roughness: 1 }) } : { leaf: leaves(T.leaf, { color: new THREE.Color(...TREES[season]).multiplyScalar(1.02), vertexColors: true }, 0.12) }) };
   // Groups of neighbours, so that the ones behind you aren't drawn, and far ones have fewer, larger leaves.
   const near = new Map(), C = 22; for (const t of list) { const k = list.length < 5 ? 0 : `${Math.floor(t[0] / C)},${Math.floor(t[1] / C)}`; if (!near.has(k)) near.set(k, []); near.get(k).push(t); }
