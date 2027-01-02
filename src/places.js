@@ -6,10 +6,10 @@ import * as THREE from 'three';
 import { parts as P, trees, shrubs, water, foam, skyline, choose, CANVAS, campfire } from './kit.js';
 import { iceMap } from './fittings.js';
 import { curtain, festoon, feather } from './market.js';
-import { buildWorld } from './park.js';
+import { buildWorld, art } from './park.js';
 import { Dress, needs as fetches, street as kerb, litter, stain, streetTrees, block } from './toronto/parts-downtown.js';
 import { shopfront } from './toronto/parts-street.js';
-import { cnTower, dropFar } from './toronto/parts-downtown.js';
+import { cnTower, dropFar, thinCards } from './toronto/parts-downtown.js';
 import { conifers, tallGrass, ferns, fallen, stones, farHills } from './nature.js';
 
 export const NEEDS = { street: fetches(['asphalt', 'concrete', 'plaster'], ['brick', 'walk', 'road', 'formed']), waterfront: fetches(['sand', 'concrete', 'asphalt'], ['formed']), fair: ['gravel'], concert: fetches(['gravel'], ['formed']), arena: ['concrete', 'boards', 'plaster'], winter: fetches(['snow'], ['formed', 'brick']), park: [], hall: ['boards', 'plaster', 'tiles', 'concrete'], pool: ['tiles', 'plaster', 'concrete'], home: ['boards', 'tiles', 'plaster', 'concrete'], trail: fetches(['leaves', 'gravel', 'concrete'], ['brick', 'formed']) };
@@ -133,7 +133,7 @@ export const BUILD = {
   },
 
   park(b, v, scene, o) {
-    const g = new THREE.Group(), w = buildWorld(g, o); b.extras.add(g); const out = { native: { g, w }, spots: { plaza: [0, 0, 0], bench: [-2.9, -2.6, 0.75], path: [0, -11, 0.25], grass: [-7.4, 1.6, 0.8] }, post: [1, -26], entry: [0.6, -20], aed: [1.8, -39], bounds: [-15, 15, -38, 13], sound: { birds: 1 }, crowd: [], walkers: [{ path: [[0.8, -38], [0.8, -7], [9, 9], [16, 16]], n: 3, speed: 1.2 }] };
+    const g = new THREE.Group(), w = buildWorld(g, o), leaf = art().GEO.tree.leaf; b.extras.add(g); g.traverse((m) => { if (m.geometry === leaf) { m.geometry = thinCards(leaf, 1, 1); m.material.vertexColors = true; m.material.color.setRGB(0.66, 0.86, 0.38); } }); /* light and shade among the leaves */ const out = { native: { g, w }, spots: { plaza: [0, 0, 0], bench: [-2.9, -2.6, 0.75], path: [0, -11, 0.25], grass: [-7.4, 1.6, 0.8] }, post: [1, -26], entry: [0.6, -20], aed: [1.8, -39], bounds: [-15, 15, -38, 13], sound: { birds: 1 }, crowd: [], walkers: [{ path: [[0.8, -38], [0.8, -7], [9, 9], [16, 16]], n: 3, speed: 1.2 }] };
     b.solid(1.9, 0.75, -2.98, -2.72, 0.75); for (const [x, z] of [[3.9, -3.5], [-2.2, -17], [2.2, -29]]) b.solid(0.4, 0.4, x, z); for (const [x, z] of [[-10.5, -11], [10.8, -13], [-7, 17]]) b.solid(5, 5, x, z);
     if (v.event) { b.at(7.6, -4, -0.9, () => P.stall(b, 'LEMONADE', CANVAS[4])); b.at(-7.6, -6.4, 0.9, () => P.stall(b, 'FACE PAINT', CANVAS[1])); b.at(6.6, 5.2, -2.2, () => P.stall(b, 'BAKE SALE', CANVAS[0])); b.at(5, -21, -PI / 2, () => P.firstAid(b)); b.at(-5.5, 6.5, 2.4, () => { P.tent(b, 3, 3, CANVAS[/Canada/.test(v.occasion) ? 0 : 3], { sign: /Canada/.test(v.occasion) ? 'WELCOME' : 'WALK CHECK-IN' }); P.table(b, 1.8); }); flags(b, -6, 6, -6.6, 3.4); flags(b, -6, 6, 7, 3.6); out.crowd = [{ x: 6, z: -2.4, w: 3, d: 2, n: 5 }, { x: -6, z: -4.6, w: 3, d: 2, n: 5 }, { x: 0, z: 9.5, w: 18, d: 5, n: Math.round(8 + v.crowd * 26) }, { x: -9, z: 6, w: 5, d: 8, n: 7 }]; out.walkers[0].n = 7; if (/walk/.test(v.occasion)) out.walkers.push({ path: [[-0.8, -38], [-0.8, -7], [-7, 9], [-16, 16]], n: 9, speed: 1.4 }); }
     return out;
