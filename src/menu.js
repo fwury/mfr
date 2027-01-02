@@ -12,7 +12,7 @@ export const menu = (b, { title, lead, first, acts = [], tabs, last = [], foot =
   <section class="page scroll ${wide ? 'wide' : ''}">${page(b)}</section>`;
 
 const seg = (b, r) => `<div class="seg" role="group" aria-label="${esc(r.name)}">${r.opts.map((o) => b({ ...o, nokey: true, cls: 'opt' })).join('')}</div>`;
-export const row = (b, r) => `<div class="set"><span>${esc(r.name)}${r.note ? `<small>${esc(r.note)}</small>` : ''}</span>${seg(b, r)}</div>`;
+export const row = (b, r) => `<div class="set"><span>${esc(r.name)}${r.note ? `<small${r.noteId ? ` id="${r.noteId}"` : ''}>${esc(r.note)}</small>` : ''}</span>${seg(b, r)}</div>`;
 export const slide = (id, name, note, v, max = 1) => `<label class="set" for="${id}"><span>${esc(name)}${note ? `<small>${esc(note)}</small>` : ''}</span><input type="range" id="${id}" min="0" max="${max}" step=".05" value="${v}"></label>`;
 const head = (t, s = '', more = '') => `<header class="phead"><div><h2>${esc(t)}</h2>${s ? `<p>${esc(s)}</p>` : ''}</div>${more}</header>`;
 

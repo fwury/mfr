@@ -1,5 +1,5 @@
 // Who made the borrowed art and sounds. Read from the CREDITS.md files that ship beside them, so the list can't drift from what's used.
-const FILES = [['people', 'People, hair and clothes'], ['sounds', 'Lung sounds'], ['toronto', 'Toronto places'], ['places', 'Ground and floors'], ['park', 'The park'], ['ui', 'Pictures, icons and type']];
+const FILES = [['people', 'People, hair and clothes'], ['sounds', 'Lung sounds'], ['voices', 'People’s voices'], ['toronto', 'Toronto places'], ['places', 'Ground and floors'], ['park', 'The park'], ['ui', 'Pictures, icons and type']];
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const line = (s) => esc(s).replace(/`([^`]+)`/g, '$1').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/https?:\/\/[^\s|)&]+/g, (u) => { const link = u.replace(/[.,;]+$/, ''); return `<a href="${link}" target="_blank" rel="noopener">${link.replace(/^https?:\/\/(www\.)?/, '')}</a>${u.slice(link.length)}`; });
 /** The little of Markdown those files use: headings, lists, tables and plain lines. */
