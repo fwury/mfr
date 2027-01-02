@@ -1,4 +1,4 @@
-// Takes the pictures the lessons use out of the official SJA First Aid Reference Guide, and packs them for the game in assets/guide/. Lesson pictures © St. John Ambulance (https://sja.ca).
+// Takes the pictures the lessons use out of the official SJA First Aid Reference Guide, and packs them for the game in assets/guide/. Lesson pictures © St. John Ambulance (sja.ca).
 //   node tools/guide-pictures.mjs [guide.pdf]     without a file it downloads the guide. Needs python3 with Pillow, and poppler's pdfimages and pdftoppm.
 import { mkdirSync, existsSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';

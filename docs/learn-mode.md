@@ -22,7 +22,7 @@ Lessons in the Learn tab, one for each topic, each with a Standard First Aid and
 
 They come from the guide only. Two things stay wherever they're shown:
 
-- the credit, in exactly these words: "Lesson pictures © St. John Ambulance (https://sja.ca)."
+- the credit, in exactly these words: "Lesson pictures © St. John Ambulance (sja.ca)."
 - the "Practice only, and unofficial" notice.
 
 `node tools/guide-pictures.mjs` cuts them out of the official PDF into `assets/guide`, one pack for each lesson file. Run it again after changing a picture in a lesson. Without that folder the lessons are text only.
