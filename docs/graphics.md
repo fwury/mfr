@@ -178,6 +178,7 @@ The modelled face scowls. `shape()` lets the brows and lids go for everyone, so 
 - **Skin** (`SKIN_RELIEF`): plates, furrows and pores at life size within 1.6 m, an oilier brow and nose, drier cheeks, wet lid edges. Lines from the photograph of the skin are used only on older people: on the young they turned freckles into pits, like a rash. Ears, and a little of the fingers and nose, let strong light through from behind (`thin()`), less when pale. The red eye make-up in the skin pictures is evened out, because it looked sore. Compare pale, blue, flushed and sweaty against healthy on light, medium and dark skin after any change here.
 - **Eyes:** the iris lies behind the clear front and shifts as you move, with a dark edge. Low keeps it flat.
 - **Stray hairs** (`strays()`) grow along the hairline and out of long styles, close up only, never on Low, and never near an eye.
+- **Strips and brow hairs** (`strips()`, `browHairs()`): about 600 thin strips of seven hairs each follow a modelled long style and stray past its edge; 150 single hairs grow in each pair of brows, at places found by `tools/brow-roots.py` (run it again after changing a brow). Close up only, never on Low.
 - **Nobody is quite still:** heads drift, fingers of a resting hand stir, and bystanders nod or breathe deeper now and then. A patient does this only while awake (`patient.mind`), and stops while hands are on them or about to be (the glow), or when `mind.examined` is true.
 - **Hair** breaks up into single strands close up (`LOCKS`), left out on Low.
 
