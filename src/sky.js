@@ -8,7 +8,7 @@ const V3 = THREE.Vector3;
    fog: haze. look: how bright the picture of the sky is drawn next to the light it gives. */
 const KINDS = {
   morning: { clear: { pic: ['morning'], up: 1.45, key: 4.0, expose: 1.06, fog: 0.0042 }, cloudy: { pic: ['overcast', 'cloudy'], up: 2.7, key: 0.25, expose: 1.45, fog: 0.006, tint: [1, 0.985, 0.96] } },
-  day: { clear: { pic: ['day', 'day2'], up: 1.9, key: 4.5, expose: 0.95, fog: 0.003 }, cloudy: { pic: ['overcast', 'cloudy'], up: 3.1, key: 0.3, expose: 1.5, fog: 0.005 }, rain: { pic: ['rain'], up: 2.1, key: 0, expose: 1.12, fog: 0.013 }, snow: { pic: ['snow'], up: 2.6, key: 0, expose: 1.0, fog: 0.016 } },
+  day: { clear: { pic: ['day', 'day2'], up: 1.9, key: 4.5, expose: 0.9, fog: 0.003 }, cloudy: { pic: ['overcast', 'cloudy'], up: 3.1, key: 0.3, expose: 1.5, fog: 0.005 }, rain: { pic: ['rain'], up: 2.1, key: 0, expose: 1.12, fog: 0.013 }, snow: { pic: ['snow'], up: 2.6, key: 0, expose: 1.0, fog: 0.016 } },
   evening: { clear: { pic: ['golden', 'sunset'], up: 1.3, key: 3.7, expose: 1.24, fog: 0.005 }, cloudy: { pic: ['overcast', 'cloudy'], up: 1.4, key: 0.12, expose: 1.3, fog: 0.006, tint: [1.03, 0.98, 0.95] }, rain: { pic: ['rain'], up: 1.05, key: 0, expose: 1.45, fog: 0.014 }, snow: { pic: ['snow'], up: 1.15, key: 0, expose: 1.15, fog: 0.016 } },
   night: { clear: { pic: ['citynight'], up: 0.17, key: 0.22, expose: 1.35, fog: 0.007 }, cloudy: { pic: ['citynight'], up: 0.18, key: 0.05, expose: 1.35, fog: 0.009 }, rain: { pic: ['rain'], up: 0.16, key: 0, expose: 1.35, fog: 0.015 }, snow: { pic: ['snow'], up: 0.19, key: 0, expose: 1.3, fog: 0.017 } },
 };
