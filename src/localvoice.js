@@ -1,5 +1,5 @@
 // People's voices made in the page itself, by Phonon (Gradium, Apache-2.0). Nothing leaves the device and there is no AI account behind it.
-// They are about 80 MB and is kept by the browser after the first time. Until it's ready, or if this device is too slow for it, audio.js uses other voices.
+// They are about 80 MB and is kept by the browser after the first time. Until they're ready people's words are only written. The browser's own voices are for when these are switched off, don't load, or are far too slow here.
 // tools/voices.mjs puts the files in assets/voices.
 
 /* name: [sex, when it suits, accent]. Only Canadians' nearest neighbours are on offer, so British voices are the ones heard less. */
@@ -50,10 +50,24 @@ export function shifter(pitch, speed = 1, rate = 24000) {
   return { push(p) { const r = Math.abs(pitch - 1) < 0.003 ? p : resample(p); if (same) return r; x = join(x, r); return stretch(false); }, end: () => (same ? new Float32Array(0) : stretch(true)) };
 }
 
+/* ---------- one unbroken sound ---------- */
+/** From the model's rate to the sound card's, a piece at a time, as if it were one long recording. Left to the browser, each piece is converted by itself, and every join clicks. */
+export function resampler(from, to) {
+  if (from === to) return { push: (p) => p, end: () => new Float32Array(0) };
+  const T = 16, P = 256, step = from / to, cut = Math.min(1, to / from), table = new Float32Array((P + 1) * T);
+  for (let p = 0; p <= P; p++) { let sum = 0; for (let k = 0; k < T; k++) { const x = k - T / 2 + 1 - p / P, a = Math.PI * x * cut, v = (Math.abs(x) < 1e-9 ? 1 : Math.sin(a) / a) * (0.5 + 0.5 * Math.cos((Math.PI * x) / (T / 2))); table[p * T + k] = v; sum += v; } for (let k = 0; k < T; k++) table[p * T + k] /= sum; }
+  let x = new Float32Array(T / 2 - 1), base = 0, n = 0; // base: where x starts in the whole sound (after the lead-in), n: pieces of time made so far
+  const run = () => { const last = base + x.length - T, out = []; for (;;) { const at = n * step, k = Math.floor(at); if (k > last) break; const fr = (at - k) * P, p = Math.floor(fr), w = fr - p, o = k - base; let v = 0; for (let j = 0; j < T; j++) v += x[o + j] * (table[p * T + j] * (1 - w) + table[(p + 1) * T + j] * w); out.push(v); n++; } const keep = Math.max(0, Math.min(x.length, Math.floor(n * step) - base)); x = x.slice(keep); base += keep; return Float32Array.from(out); };
+  const add = (p) => { const c = new Float32Array(x.length + p.length); c.set(x); c.set(p, x.length); x = c; };
+  return { push(p) { add(p); return run(); }, end() { add(new Float32Array(T / 2)); return run(); } };
+}
+/** How much of a line (in seconds) has to be ready before it starts, so it never stops in the middle. made: seconds ready, whole: how long it should turn out, lag: seconds of work for a second of speech. */
+export const headStart = (made, whole, lag) => 0.3 + Math.max(0, Math.max(whole - made, made * 0.1) * (lag * 1.15 - 1));
+
 /* ---------- the voice itself ---------- */
 /** state: none, loading, ready, slow (this device can't keep up) or failed. got: how much is here, 0 to 1. lag: seconds of work for a second of speech. */
 export const local = { state: 'none', got: 0, lag: 0 };
-let tts = null, line = Promise.resolve(), turn = 0, live = new Set(), warmed = new Set(['hadley']), slowLines = 0, sounds = new Map();
+let tts = null, line = Promise.resolve(), turn = 0, live = new Set(), warmed = new Set(['hadley']), sounds = new Map();
 const lines = (text, voice) => { const b = sounds.get(voice); if (b) { sounds.delete(voice); tts.addVoice(voice, b).catch(() => {}); } return tts.stream(text, { voice }); };
 /** Every voice, from the one file they come in, kept by the browser as the model is. Change the number when the voices change. */
 async function packed(url) {
@@ -70,8 +84,9 @@ export async function load(changed = () => {}) {
       onProgress: (p) => { if (p.file !== 'weights') return; local.got = Math.min(1, p.loaded / 64512352); // the real size: a site may send it compressed, and say less
         if (local.got - shown > 0.02) { shown = local.got; changed(); } } });
     sounds = new Map(await pack); // each takes about half a second to prepare, so only when someone needs it
-    for (const t of ['Hello.', 'I can hear you. What happened here?']) { const s = lines(t, 'hadley'); for await (const _ of s); note(await s.done); } // the first line is always slow, and the second says how fast this device is
-    local.state = local.lag > 1.7 ? 'slow' : 'ready'; if (local.state === 'slow') drop();
+    for (const t of ['Hello.', 'I can hear you. What happened here?']) { const s = lines(t, 'hadley'); for await (const _ of s); note(pace(await s.done)); } // the first line is always slow, and the second says how fast this device is
+    local.state = local.lag > 3 ? 'slow' : 'ready'; // a slower device starts each line later, but never changes voices halfway
+    if (local.state === 'slow') drop();
   } catch (e) { local.state = 'failed'; local.why = String(e?.message ?? e); drop(); }
   if (local.unwanted) { local.unwanted = false; unload(); } changed();
 }
@@ -80,25 +95,46 @@ export const naturalAtFirst = () => !globalThis.matchMedia?.('(pointer: coarse)'
 /** Let it go, to free the memory. */
 export function unload() { if (local.state === 'loading') return void (local.unwanted = true); stop(); drop(); local.state = 'none'; }
 const drop = () => { warmed = new Set(['hadley']); try { tts?.dispose(); } catch {} tts = null; };
-function note(d) { if (d?.cancelled || !d?.samples || !d.totalMs) return; const r = d.totalMs / 1000 / (d.samples / tts.sampleRate); local.lag = local.n ? local.lag * 0.6 + r * 0.4 : r; local.n = (local.n ?? -1) + 1; slowLines = r > 1.9 ? slowLines + 1 : 0; if (slowLines > 2) { local.state = 'slow'; } }
+const note = (r) => { if (!(r > 0)) return; local.lag = local.n ? local.lag * 0.6 + r * 0.4 : r; local.n = (local.n ?? -1) + 1; };
+const pace = (d) => (d && !d.cancelled && d.samples && d.totalMs ? d.totalMs / 1000 / (d.samples / tts.sampleRate) : 0);
 export const ready = () => local.state === 'ready' && !!tts;
 
 /** Get people's voices ready, so their first line isn't late. Stops as soon as anyone has something to say. */
 export async function warm(names) {
   const mine = turn; for (const voice of new Set(names)) { if (!ready() || mine !== turn || live.size || warmed.has(voice)) continue; warmed.add(voice); try { const s = lines('Hi.', voice); for await (const _ of s) break; } catch {} }
 }
+/* Lines that come round again, such as the AED's, are kept once they've been made. */
+const kept = new Map(), name = (words, who, rate) => `${who.voice} ${who.pitch ?? 1} ${who.speed ?? 1} ${rate} ${words}`, keep = (k, parts) => { kept.delete(k); kept.set(k, parts); if (kept.size > 24) kept.delete(kept.keys().next().value); };
+/** Make a line before it's needed, such as what the paramedics say when they walk in. */
+export async function prepare(text, who, rate) {
+  const words = spoken(text), k = name(words, who, rate), mine = turn; if (!ready() || live.size || kept.has(k) || !/[a-z0-9]/i.test(words)) return; const s = lines(words, who.voice), sh = shifter(who.pitch ?? 1, who.speed ?? 1, tts.sampleRate), to = resampler(tts.sampleRate, rate), parts = [];
+  try { for await (const c of s) { if (mine !== turn || live.size) return void s.cancel(); parts.push(to.push(sh.push(c))); } parts.push(to.push(sh.end()), to.end()); keep(k, parts); } catch {}
+}
 /** Say a line: who is { voice, pitch, speed }. into: where the sound goes. The line starts when the one before it has finished, but is made while that one plays. Resolves when it has been heard. */
 export function say(text, who, ctx, into) {
-  const words = spoken(text); if (!/[a-z0-9]/i.test(words)) return Promise.resolve(); const mine = turn, rate = tts.sampleRate, sh = shifter(who.pitch ?? 1, who.speed ?? 1, rate), job = { q: [], over: false, on: false, next: 0, last: 0, nodes: new Set() }, some = new Promise((r) => { job.enough = r; }); live.add(job);
-  const s = lines(words, who.voice); job.stop = () => { s.cancel(); job.enough(); job.over = job.dead = true; job.nodes.forEach((n) => { try { n.stop(); } catch {} }); };
-  const put = (pcm) => { if (job.dead || !pcm.length) return; if (!job.on) { job.q.push(pcm); if (job.q.length > 2) job.enough(); return; } const b = ctx.createBuffer(1, pcm.length, rate), n = ctx.createBufferSource(), now = ctx.currentTime; b.copyToChannel(pcm, 0); n.buffer = b; n.connect(into); if (job.next < now + 0.01) job.next = now + 0.05; n.start(job.next); job.nodes.add(n); n.onended = () => { job.nodes.delete(n); n.disconnect(); }; let top = pcm.length - 1; while (top > 0 && Math.abs(pcm[top]) < 0.012) top -= 8; if (top > 0) job.last = job.next + top / rate; job.next += pcm.length / rate; };
-  const made = (async () => { try { for await (const c of s) put(sh.push(c)); put(sh.end()); note(await s.done.catch(() => null)); } finally { job.over = true; job.enough(); } })();
+  const words = spoken(text); if (!/[a-z0-9]/i.test(words)) return Promise.resolve(); const mine = turn, rate = ctx.sampleRate, k = name(words, who, rate), had = kept.get(k), whole = words.length / 14 / (who.speed ?? 1), g = ctx.createGain(); g.connect(into);
+  const job = { q: [], wait: 0, made: 0, over: false, on: false, playing: false, next: 0, last: 0, lag: local.lag, nodes: new Set() }; let wake = () => {}; live.add(job); const drop = () => { try { g.disconnect(); } catch {} };
+  /* Pieces are joined into longer ones and start on an exact sample, so they meet without a click. If the next piece is late all the same, the sound fades out and in again instead of snapping. */
+  const pump = () => {
+    if (!job.on || job.dead) return; const now = ctx.currentTime, late = job.playing && job.next / rate < now + 0.012; if (late) job.playing = false; if (!job.q.length) return;
+    if (!job.playing && !job.over && job.wait / rate < headStart(job.made, whole, job.lag)) return; if (job.playing && !job.over && job.wait / rate < 0.2 && job.next / rate > now + 0.35) return;
+    const x = new Float32Array(job.wait); let o = 0; for (const p of job.q) { x.set(p, o); o += p.length; } job.q = []; job.wait = 0;
+    const b = ctx.createBuffer(1, x.length, rate), n = ctx.createBufferSource(), a = g.gain; b.copyToChannel(x, 0); n.buffer = b; n.connect(g);
+    if (!job.playing) { job.next = Math.ceil((now + 0.06) * rate); const t = job.next / rate; a.cancelScheduledValues(0); a.setValueAtTime(0, now); a.setValueAtTime(0, t); a.linearRampToValueAtTime(1, t + 0.006); job.playing = true; } else a.cancelScheduledValues(job.next / rate - 0.0085);
+    n.start(job.next / rate); job.nodes.add(n); n.onended = () => { job.nodes.delete(n); n.disconnect(); }; let top = x.length - 1; while (top > 0 && Math.abs(x[top]) < 0.012) top -= 8; if (top > 0) job.last = (job.next + top) / rate; job.next += x.length; const end = job.next / rate; a.setValueAtTime(1, end - 0.008); a.linearRampToValueAtTime(0, end);
+  };
+  const put = (x) => { if (job.dead || !x.length) return; job.q.push(x); job.wait += x.length; job.made += x.length / rate; pump(); }, stopped = () => { job.over = job.dead = true; job.nodes.forEach((n) => { try { n.stop(); } catch {} }); wake(); job.freed?.(); drop(); };
+  let made;
+  if (had) { keep(k, had); had.forEach(put); job.over = true; made = Promise.resolve(); job.stop = stopped; }
+  else {
+    const s = lines(words, who.voice), sh = shifter(who.pitch ?? 1, who.speed ?? 1, tts.sampleRate), to = resampler(tts.sampleRate, rate), all = [], take = (x) => { all.push(x); put(x); }; job.stop = () => { s.cancel(); stopped(); };
+    made = (async () => { let t0 = 0, m0 = 0; try { for await (const c of s) { take(to.push(sh.push(c))); if (!t0) { t0 = performance.now(); m0 = job.made; } else if (job.made - m0 > 0.3) job.lag = (performance.now() - t0) / 1000 / (job.made - m0); } take(to.push(sh.end())); take(to.end()); if (!job.dead) keep(k, all); } finally { job.over = true; if (job.made - m0 > 0.5 && !job.dead) note(job.lag); pump(); wake(); } })();
+  }
   const before = line, run = (async () => {
-    await before; if (mine !== turn || job.dead) return;
-    const wait = Math.max(0, local.lag * 1.1 - 1) * (words.length / 15); if (wait > 0.05 && !job.over) await Promise.race([made.catch(() => {}), new Promise((r) => setTimeout(r, Math.min(4, wait) * 1000))]); // a slow device gets a head start
-    await some; if (job.dead) return; job.on = true; job.q.splice(0).forEach(put); await made; const left = (job.last || job.next) - ctx.currentTime + 0.08; if (left > 0 && !job.dead) await new Promise((r) => { job.freed = r; setTimeout(r, left * 1000); });
-  })().finally(() => live.delete(job));
-  const stop0 = job.stop; job.stop = () => { stop0(); job.freed?.(); }; line = run.catch(() => {}); return run;
+    await before; if (mine !== turn || job.dead) return; job.on = true; pump(); await made.catch((e) => { if (!job.made) throw e; }); pump();
+    for (;;) { const left = (job.last || job.next / rate) - ctx.currentTime + 0.08; if (left <= 0 || job.dead) break; await new Promise((r) => { job.freed = r; setTimeout(r, left * 1000); }); }
+  })().finally(() => { live.delete(job); drop(); });
+  line = run.catch(() => {}); return run;
 }
 /** Stop everyone at once. */
 export function stop() { turn++; live.forEach((j) => j.stop()); live.clear(); line = Promise.resolve(); }
