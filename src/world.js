@@ -134,7 +134,7 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
   let chair = null; if (sit.chair) { chair = createWheelchair({ color: ['#2b4c7e', '#7a2430', '#2f3338'][sit.seed % 3], low }).around(yaw); const q = into(0, 0); chair.group.position.set(q.x, sy, q.z); group.add(chair.group); }
   const W = { group, sit, car, chair, sun: null, controls: [], hazards: [], hit: null, shift: new V3(), held: false };
 
-  const roofed = () => (d.covers ?? []).slice(0, 8).map((q) => ({ ...q, ...out(q.x, q.z), c: Math.cos((q.yaw ?? 0) - yaw), s: Math.sin((q.yaw ?? 0) - yaw), y: (q.y ?? 3) - sy }));
+  const roofed = () => [...(b.covers ?? []), ...(d.covers ?? [])].slice(0, 8).map((q) => ({ ...q, ...out(q.x, q.z), c: Math.cos((q.yaw ?? 0) - yaw), s: Math.sin((q.yaw ?? 0) - yaw), y: (q.y ?? 3) - sy }));
   /* light */
   let env = null; scene.fog = null; scene.environmentRotation.set(0, 0, 0);
   if (d.native) {
