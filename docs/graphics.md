@@ -178,3 +178,9 @@ Every MFR call starts at one. Places that call `parts.firstAid(b)` get the walk-
 - After dark outdoors the post has its own lamp.
 - `h.carry = [ids]` or `null` shows somebody bringing things: the board under the left arm, the KED in its case on the back, the rest in the hands and then over the shoulder. Hands go back to work as soon as `h.act` is set.
 - It is a plain white cross on green. No organisation's name or mark.
+
+## Rain and light after dark (`src/weather.js`)
+
+- **Rain** falls in drops of different size, speed and slant, with slow gusts, and splashes up from flat ground near you (not on Low). Everything that lies open to it is darker and shinier (`soak`), besides the puddles. Reduced motion still thins it out.
+- **Pools of light** (`findLamps`, `pools`): after a place is built, small bright things 2.2 to 9 m up are taken for lamps, and the ground under each is brightened, with a soft halo round the lamp. Places need to do nothing, as long as the lamp is drawn bright (`b.glow`, or a `glow` part). Lamps that hang close together are weaker each. People aren't lit by this, so skin reads the same as before.
+- Stove fires use the same flames as `blaze()`.
