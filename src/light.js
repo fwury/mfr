@@ -9,8 +9,11 @@ const U = {
   uLitVis: { value: null }, uLitLamp: { value: null }, uLitLampC: { value: null }, uLitLampK: { value: 0 }, // what each spot sees; lamps, signs and lit windows: how much, from where, what colour
   uLitA: { value: new V4(0, 0, 1, 1) }, uLitB: { value: new V4(0, 1, 0, 0) }, uLitShift: { value: new THREE.Vector2() }, // where the grid lies: x, z, 1/width, 1/depth; floor, 1/height
   uLitBounce: { value: null }, uLitG: { value: new V3() }, uLitTone: { value: new V3() }, // light thrown back by the ground, as a picture from above, and what to use outside it
-  uMirC: { value: null }, uMirZ: { value: null }, uMirM: { value: new THREE.Matrix4() }, uMirN: { value: 0 }, // the last frame, for reflections: its colours, its depths, how to find a point in it, and how many steps to look (0: none)
+  uMirC: { value: null }, uMirZ: { value: null }, uMirM: { value: new THREE.Matrix4() }, uMirN: { value: 0 }, uMirR: { value: 0.42 }, // the last frame, for reflections: its colours, its depths, how to find a point in it, and how many steps to look (0: none)
 };
+
+/** Whether shaders are built with the whole of it (High and Ultra), or only the simple way. Less to build is a shorter wait, which matters most on weak computers. scene: what has to be built again if that changes. */
+let full = false; export function whole(on, scene) { if (full === !!on) return; full = !!on; scene?.traverse((o) => { for (const m of [o.material].flat()) if (m?.isMeshStandardMaterial) m.needsUpdate = true; }); }
 
 /* ---------- the change to the shaders ---------- */
 {
@@ -22,17 +25,25 @@ const U = {
 uniform float uLitOn, uLitLampK; uniform vec3 uLitSH[9]; uniform highp sampler3D uLitVis, uLitLamp, uLitLampC; uniform vec4 uLitA, uLitB; uniform vec2 uLitShift; uniform sampler2D uLitBounce; uniform vec3 uLitG, uLitTone;
 vec3 litP() { return cameraPosition - ( vec4( vViewPosition, 0.0 ) * viewMatrix ).xyz + vec3( uLitShift.x, 0.0, uLitShift.y ); } // vViewPosition points from the surface to the eye
 vec3 litCell( vec3 p ) { return vec3( ( p.x - uLitA.x ) * uLitA.z, sqrt( clamp( ( p.y - uLitB.x ) * uLitB.y, 0.0, 1.0 ) ), ( p.z - uLitA.y ) * uLitA.w ); }
-vec3 litBounce( vec3 p ) { vec4 b = texture2D( uLitBounce, ( p.xz - uLitA.xy ) * uLitA.zw ); return mix( uLitG, b.rgb, b.a * uLitB.z ); }
+vec3 litBounce( vec3 p ) { vec4 b = texture2D( uLitBounce, ( p.xz - uLitA.xy ) * uLitA.zw ); return max( mix( uLitG, b.rgb, b.a * uLitB.z ), uLitG * 0.6 ); }
+#ifdef LIT_PERSON
+vec3 litPlain( vec3 c ) { return mix( vec3( dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ) ) * vec3( 1.03, 1.0, 0.95 ), c, 0.15 ); } // what falls on people from all around has next to no colour, and a touch of warmth: a blue morning sky must never look like cyanosis
+#else
+vec3 litPlain( vec3 c ) { return c; }
+#endif
 vec3 gLitE; vec4 gLitV; bool gLitHas = false; // uLitOn 2: Low, which looks once and uses it twice
 vec3 litFill( vec3 n ) {
-  vec3 p = litP(), q = litCell( p + n * 0.3 ); vec4 v = texture( uLitVis, q ); gLitV = v; gLitHas = true; float full = 0.5 + 0.5 * n.y, open = clamp( v.x + dot( v.yzw, n ), 0.0, full );
+  vec3 p = litP(), q = litCell( p + n * 0.3 ); vec4 v = texture( uLitVis, q ); gLitV = v; gLitHas = true; float full = 0.5 + 0.5 * n.y, open = mix( clamp( v.x + dot( v.yzw, n ), 0.0, full ), full, 0.16 ); // light gets everywhere a little: between leaves, off walls, through cloth
   vec3 e = uLitSH[0] * 0.282095 + 0.488603 * ( uLitSH[1] * n.y + uLitSH[2] * n.z + uLitSH[3] * n.x );
-  if ( uLitOn > 1.5 ) { e = max( e, vec3( 0.0 ) ) * open / max( full, 0.06 ) + uLitG * ( ( 1.0 - open ) * ( 1.0 - 0.45 * full ) ); if ( uLitLampK > 0.0 ) { vec4 l = texture( uLitLamp, q ); e += uLitTone * max( 0.0, l.x + dot( l.yzw, n ) ); } gLitE = e * 0.3; return e; }
+  if ( uLitOn > 1.5 ) { e = max( e, vec3( 0.0 ) ) * open / max( full, 0.06 ) + uLitG * ( ( 1.0 - open ) * ( 1.0 - 0.45 * full ) ); if ( uLitLampK > 0.0 ) { vec4 l = texture( uLitLamp, q ); e += uLitTone * max( 0.0, l.x + dot( l.yzw, n ) ); } e = litPlain( e ); gLitE = e * 0.3; return e; }
+#ifdef LIT_FULL
   e += 1.092548 * ( uLitSH[4] * n.x * n.y + uLitSH[5] * n.y * n.z + uLitSH[7] * n.x * n.z ) + uLitSH[6] * 0.315392 * ( 3.0 * n.z * n.z - 1.0 ) + uLitSH[8] * 0.546274 * ( n.x * n.x - n.y * n.y );
   e = max( e, vec3( 0.0 ) ) * open / max( full, 0.06 ) + litBounce( p + n * 0.9 ) * ( 1.0 - open ) * mix( 1.0, 0.55, full );
   if ( uLitLampK > 0.0 ) { vec4 l = texture( uLitLamp, q ); e += uLitLampK * texture( uLitLampC, q ).rgb * max( 0.0, l.x + dot( l.yzw, n ) ); }
-  gLitE = e * 0.3; return e; }
-uniform sampler2D uMirC; uniform highp sampler2D uMirZ; uniform mat4 uMirM; uniform int uMirN;
+#endif
+  e = litPlain( e ); gLitE = e * 0.3; return e; }
+#ifdef LIT_FULL
+uniform sampler2D uMirC; uniform highp sampler2D uMirZ; uniform mat4 uMirM; uniform int uMirN; uniform float uMirR;
 // What lies along a reflected ray, found in the last frame. a: how sure it is.
 vec4 mirror( vec3 p, vec3 r, float rough ) { int N = rough > 0.2 ? uMirN / 2 : uMirN; /* rough wet ground blurs it anyway */ float reach = 10.0, last = 0.0, t = 0.0, n = float( N ), j = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ); p += r * 0.02;
   for ( int i = 0; i < N; i ++ ) { float k = ( float( i ) + 0.7 + 0.15 * j ) / n; t = reach * k * ( 0.3 + 0.7 * k ); vec4 c = uMirM * vec4( p + r * t, 1.0 ); if ( c.w < 0.05 ) return vec4( 0.0 ); vec2 uv = c.xy / c.w * 0.5 + 0.5; if ( uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0 ) return vec4( 0.0 );
@@ -41,12 +52,29 @@ vec4 mirror( vec3 p, vec3 r, float rough ) { int N = rough > 0.2 ? uMirN / 2 : u
       vec2 e = smoothstep( vec2( 0.0 ), vec2( 0.12 ), min( uv, 1.0 - uv ) ); return vec4( textureLod( uMirC, uv, clamp( log2( 1.6 + rough * rough * b * 260.0 / c.w ), 0.0, 5.0 ) ).rgb, sure * e.x * e.y * ( 1.0 - smoothstep( 0.6, 1.0, b / reach ) ) ); }
     last = t; }
   return vec4( 0.0 ); }
-vec3 litShine( vec3 env, vec3 r, float rough ) { if ( uLitOn > 1.5 && gLitHas ) return mix( uLitG * 0.22, env, r.y < -0.2 ? 1.0 : smoothstep( 0.02, 0.34, gLitV.x ) ); vec3 p = litP(); vec4 v = texture( uLitVis, litCell( p + r * 0.5 ) ); float open = smoothstep( 0.02, 0.34, v.x + 0.5 * dot( v.yzw, r ) * step( 0.0, r.y ) ); open = mix( 1.0, open, smoothstep( -0.5, 0.1, r.y ) ); env = mix( litBounce( p ) * 0.22, env, open ); float side = 1.0 - sqrt( max( 0.0, 0.5 - 0.5 * dot( r, normalize( transpose( mat3( viewMatrix ) ) * - vViewPosition ) ) ) ); /* seen straight on, next to nothing is mirrored: not worth looking for */ if ( uMirN > 0 && rough < 0.42 && side > 0.3 && vViewPosition.z < 30.0 ) { vec4 m = mirror( p - vec3( uLitShift.x, 0.0, uLitShift.y ), r, rough ); env = mix( env, m.rgb, m.a * smoothstep( 0.42, 0.26, rough ) * smoothstep( 0.3, 0.42, side ) ); } return env; }
+#endif
+vec3 litShine( vec3 env, vec3 r, float rough ) { env = litPlain( env );
+#ifdef LIT_PERSON
+if ( gLitHas ) env = min( env, gLitE * 2.5 + 0.01 ); // no glare of the sun off a wet or polished street along somebody's jaw
+#endif
+if ( uLitOn > 1.5 && gLitHas ) return mix( uLitG * 0.22, env, r.y < -0.2 ? 1.0 : smoothstep( 0.02, 0.34, gLitV.x ) ); 
+#ifndef LIT_FULL
+return env;
+#else
+vec3 p = litP(); vec4 v = texture( uLitVis, litCell( p + r * 0.5 ) ); float open = smoothstep( 0.02, 0.34, v.x + 0.5 * dot( v.yzw, r ) * step( 0.0, r.y ) ); open = mix( 1.0, open, smoothstep( -0.5, 0.1, r.y ) ); env = mix( litBounce( p ) * 0.22, env, open ); float side = 1.0 - sqrt( max( 0.0, 0.5 - 0.5 * dot( r, normalize( transpose( mat3( viewMatrix ) ) * - vViewPosition ) ) ) ); /* seen straight on, next to nothing is mirrored: not worth looking for */ 
+#ifndef LIT_PERSON
+if ( uMirN > 0 && rough < uMirR && side > 0.3 && vViewPosition.z < 30.0 ) { vec4 m = mirror( p - vec3( uLitShift.x, 0.0, uLitShift.y ), r, rough ); env = mix( env, m.rgb, m.a * smoothstep( uMirR, uMirR * 0.62, rough ) * smoothstep( 0.3, 0.42, side ) ); } 
+#endif
+return env;
+#endif
+}
 #endif
 ${s}`;
   // Every material hands the shared values to its shader, whatever else it changes there.
-  const set = new WeakMap(), wrapped = new WeakMap(), plain = THREE.Material.prototype.onBeforeCompile, wrap = (f) => { let w = wrapped.get(f); if (!w) { w = function (s, r) { f.call(this, s, r); if (s.uniforms.envMapIntensity) Object.assign(s.uniforms, U); }; w.toString = () => f.toString(); wrapped.set(f, w); wrapped.set(w, w); } return w; };
+  const set = new WeakMap(), wrapped = new WeakMap(), plain = THREE.Material.prototype.onBeforeCompile, wrap = (f) => { let w = wrapped.get(f); if (!w) { w = function (s, r) { f.call(this, s, r); if (s.uniforms.envMapIntensity) { Object.assign(s.uniforms, U); if (full) s.fragmentShader = '#define LIT_FULL\n' + s.fragmentShader; if (s.skinning) s.fragmentShader = '#define LIT_PERSON\n' + s.fragmentShader; } }; w.toString = () => f.toString(); wrapped.set(f, w); wrapped.set(w, w); } return w; };
   Object.defineProperty(THREE.Material.prototype, 'onBeforeCompile', { configurable: true, get() { return set.get(this) ?? wrap(plain); }, set(f) { set.set(this, wrap(f)); } });
+  const keys = new WeakMap(), base = THREE.Material.prototype.customProgramCacheKey;
+  Object.defineProperty(THREE.Material.prototype, 'customProgramCacheKey', { configurable: true, get() { const f = keys.get(this) ?? base; return () => f.call(this) + (full ? '|full' : ''); }, set(f) { keys.set(this, f); } });
 }
 
 /* ---------- measuring a place ---------- */
@@ -89,23 +117,24 @@ export function measure(renderer, scene, W, o) {
   U.uLitA.value.set(x0, z0, 1 / w, 1 / d); U.uLitB.value.set(o.floor, 1 / tall, 0, 0); U.uLitG.value.set(...o.bounce); U.uLitShift.value.set(0, 0); U.uLitLampK.value = 0; U.uLitBounce.value = null;
   const sheet = new THREE.WebGLRenderTarget(NX * COLS, NZ * COLS, HALF), tiny = new THREE.WebGLRenderTarget(1, 1), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); cam.layers.set(30);
   /* how much of what's above each spot can see: shadow maps from all over the sky */
-  const l = new THREE.DirectionalLight('#000', 1), sh = l.shadow, lid = Math.min(o.lid ?? o.top + 30, o.top + 30), low = o.floor - 1.5, P = new THREE.Matrix4(), F = new THREE.Matrix4(), B = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1), dir = new V3(); l.layers.set(30); l.castShadow = true; sh.camera.layers.set(1); sh.mapSize.setScalar(size); sh.autoUpdate = false; l.position.set(0, 50, 0);
+  const l = W.still, mine = { shadow: l.shadow, cast: l.castShadow, pos: l.position.clone() }, sh = new THREE.DirectionalLight().shadow, seenBy = []; l.shadow = sh; scene.traverseVisible((q) => { if (q.isLight) { seenBy.push([q, q.layers.mask]); q.layers.enable(30); } }); const /* the place's own second sun lends itself: with another number of lights every shadow shader would be built again */ lid = Math.min(o.lid ?? o.top + 30, o.top + 30), low = o.floor - 1.5, P = new THREE.Matrix4(), F = new THREE.Matrix4(), B = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1), dir = new V3(); l.castShadow = true; sh.camera.layers.set(1); sh.mapSize.setScalar(size); sh.autoUpdate = false; l.position.set(0, 50, 0);
   // Everything is pushed sideways onto the floor along the direction of the light, so one picture from above fits every direction and the lid stays level.
   sh.updateMatrices = function () { const a = -dir.x / dir.y, b = -dir.z / dir.y; F.set(2 / w, (2 / w) * a, 0, (-2 / w) * ((x0 + x1) / 2 + a * o.floor), 0, (2 / d) * b, 2 / d, (-2 / d) * ((z0 + z1) / 2 + b * o.floor), 0, -2 / (lid - low), 0, (lid + low) / (lid - low), 0, 0, 0, 1); this.camera.projectionMatrix.copy(F); this.camera.projectionMatrixInverse.copy(F).invert(); this.camera.matrixWorld.identity(); this.camera.matrixWorldInverse.identity(); this._frustum.setFromProjectionMatrix(F); this.matrix.copy(P.multiplyMatrices(B, F)); };
   const seen = pass(SEEN, { tMap: null, uM: new THREE.Matrix4(), uBox: box, uFloor: new V4(o.floor, tall, 1 / dirs, 0), uD: new V4() }, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, transparent: true }), slice = pass(SLICE, { tMap: sheet.texture, uK: 0 });
-  scene.add(l); l.updateMatrixWorld(); const fixed = W.fixed(); fixed.forEach((m) => (m.castShadow = true)); renderer.autoClear = true; const bg = scene.background; scene.background = null; renderer.setRenderTarget(sheet); renderer.setClearColor(0, 0); renderer.clear(); renderer.autoClear = false;
+  l.updateMatrixWorld(); const fixed = W.fixed(); fixed.forEach((m) => (m.castShadow = true)); renderer.autoClear = true; const bg = scene.background; scene.background = null; renderer.setRenderTarget(sheet); renderer.setClearColor(0, 0); renderer.clear(); renderer.autoClear = false;
   const leaves = fixed.filter((m) => [m.material].flat().some((q) => q?.alphaTest > 0 || q?.userData.sheer)); // leaves and canvas let some of it through: left out of every other picture
-  const was = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = true;
+  const was = renderer.shadowMap.autoUpdate, sunny = W.sun.shadow.autoUpdate; W.sun.shadow.autoUpdate = false; renderer.shadowMap.autoUpdate = true;
+  sh.needsUpdate = false; renderer.setRenderTarget(tiny); renderer.render(scene, cam); // once without shadows: Three.js counts the lamps only after drawing shadows, and a wrong count would mean building the shadow shaders twice
   for (let i = 0; i < dirs; i++) { const y = Math.max(0.05, (i + 0.5) / dirs), a = i * 2.399963, r = Math.sqrt(1 - y * y); dir.set(Math.cos(a) * r, y, Math.sin(a) * r); for (const m of leaves) m.castShadow = i % 2 === 0; sh.needsUpdate = true; renderer.setRenderTarget(tiny); renderer.render(scene, cam); const u = seen.uniforms; u.tMap.value = sh.map.depthTexture; u.uM.value.copy(sh.matrix); u.uD.value.set(dir.x, dir.y, dir.z, 0.12 / (lid - low)); draw(renderer, seen, sheet); }
-  renderer.shadowMap.autoUpdate = was; fixed.forEach((m) => (m.castShadow = false)); scene.remove(l); sh.map.depthTexture.dispose(); sh.map.dispose(); l.dispose();
+  renderer.shadowMap.autoUpdate = was; W.sun.shadow.autoUpdate = sunny; fixed.forEach((m) => (m.castShadow = false)); sh.map.depthTexture.dispose(); sh.map.dispose(); l.shadow = mine.shadow; l.castShadow = mine.cast; l.position.copy(mine.pos); l.updateMatrixWorld(); seenBy.forEach(([q, m]) => (q.layers.mask = m));
   const vis = solid3(); own.push(vis); for (let k = 0; k < NY; k++) { slice.uniforms.uK.value = k; draw(renderer, slice, vis, k); } U.uLitVis.value = vis.texture; U.uLitOn.value = /low|medium/.test(o.fine) ? 2 : 1;
   /* lamps, signs, lit windows */
   if (o.glows?.length) { const a = solid3(), b = solid3(), G = pass(GLOWS, { uBox: box, uFloor: new V4(o.floor, tall, 1, 0), uP: Array.from({ length: 24 }, () => new V4()), uC: Array.from({ length: 24 }, () => new V3()), uN: Array.from({ length: 24 }, () => new V3()), uNum: 0, uWhat: 0 }, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, transparent: true }); own.push(a, b);
-    for (const [what, to] of [[0, a], [1, b]]) { renderer.setRenderTarget(sheet); renderer.setClearColor(0, 0); renderer.clear(); G.uniforms.uWhat.value = what; for (let i = 0; i < o.glows.length; i += 24) { const q = o.glows.slice(i, i + 24); q.forEach((g, j) => { G.uniforms.uP.value[j].set(g.x, g.y, g.z, g.k); G.uniforms.uC.value[j].set(g.c.r, g.c.g, g.c.b); G.uniforms.uN.value[j].set(...(g.n ?? [0, 0, 0])); }); G.uniforms.uNum.value = q.length; draw(renderer, G, sheet); } const s = what ? pass(SLICE.replace('gl_FragColor = textureLod(', 'vec4 c = textureLod(').replace(/; }$/, '; gl_FragColor = vec4( c.rgb / max( c.a, 1e-5 ), 1.0 ); }'), { tMap: sheet.texture, uK: 0 }) : slice; for (let k = 0; k < NY; k++) { s.uniforms.uK.value = k; draw(renderer, s, to, k); } if (what) s.dispose(); }
+    for (const [what, to] of full ? [[0, a], [1, b]] : [[0, a]]) { renderer.setRenderTarget(sheet); renderer.setClearColor(0, 0); renderer.clear(); G.uniforms.uWhat.value = what; for (let i = 0; i < o.glows.length; i += 24) { const q = o.glows.slice(i, i + 24); q.forEach((g, j) => { G.uniforms.uP.value[j].set(g.x, g.y, g.z, g.k); G.uniforms.uC.value[j].set(g.c.r, g.c.g, g.c.b); G.uniforms.uN.value[j].set(...(g.n ?? [0, 0, 0])); }); G.uniforms.uNum.value = q.length; draw(renderer, G, sheet); } const s = what ? pass(SLICE.replace('gl_FragColor = textureLod(', 'vec4 c = textureLod(').replace(/; }$/, '; gl_FragColor = vec4( c.rgb / max( c.a, 1e-5 ), 1.0 ); }'), { tMap: sheet.texture, uK: 0 }) : slice; for (let k = 0; k < NY; k++) { s.uniforms.uK.value = k; draw(renderer, s, to, k); } if (what) s.dispose(); }
     U.uLitLamp.value = a.texture; U.uLitLampC.value = b.texture; U.uLitLampK.value = o.lampK ?? 1; { const t = U.uLitTone.value.set(0, 0, 0); let n = 0; for (const g of o.glows) { const y = g.c.r * 0.2126 + g.c.g * 0.7152 + g.c.b * 0.0722; n += y * g.k; t.x += g.c.r * g.k; t.y += g.c.g * g.k; t.z += g.c.b * g.k; } t.multiplyScalar((o.lampK ?? 1) / Math.max(1e-6, n)); } G.dispose(); }
   /* what the ground throws back: a picture of it from just above head height, blurred */
   const hid = (o.hide ?? []).filter((m) => m?.visible); hid.forEach((m) => (m.visible = false)); const mist = scene.fog?.density; if (scene.fog) scene.fog.density = 0; const dark = (o.dark ?? []).filter(Boolean).map((l) => [l, l.intensity]); dark.forEach(([l]) => (l.intensity = 0)); /* turned down, not taken away: that would mean new shaders */ renderer.autoClear = true;
-  if (o.fine !== 'low') { const n = 128, a = new THREE.WebGLRenderTarget(n, n, { ...HALF, depthBuffer: true }), b = new THREE.WebGLRenderTarget(n, n, HALF), c = new THREE.WebGLRenderTarget(n, n, HALF), eye = new THREE.OrthographicCamera(-w / 2, w / 2, d / 2, -d / 2, 0.01, 60), y = Math.min(o.over ?? 2.3, lid - 0.1); eye.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); eye.up.set(0, 0, 1); eye.rotation.set(-Math.PI / 2, 0, 0); eye.updateMatrixWorld(true); renderer.setClearColor(0, 0); renderer.setRenderTarget(a); fixed.forEach((m) => (m.castShadow = true)); renderer.render(scene, eye); fixed.forEach((m) => (m.castShadow = false));
+  if (full) { const n = 128, a = new THREE.WebGLRenderTarget(n, n, { ...HALF, depthBuffer: true }), b = new THREE.WebGLRenderTarget(n, n, HALF), c = new THREE.WebGLRenderTarget(n, n, HALF), eye = new THREE.OrthographicCamera(-w / 2, w / 2, d / 2, -d / 2, 0.01, 60), y = Math.min(o.over ?? 2.3, lid - 0.1); eye.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); eye.up.set(0, 0, 1); eye.rotation.set(-Math.PI / 2, 0, 0); eye.updateMatrixWorld(true); renderer.setClearColor(0, 0); renderer.setRenderTarget(a); fixed.forEach((m) => (m.castShadow = true)); renderer.render(scene, eye); fixed.forEach((m) => (m.castShadow = false));
     // seen from above, the picture's top is -z: turned over on the way through
     const soft = pass(SOFT, { tMap: a.texture, uStep: new THREE.Vector2(0.28 / w, 0) }); soft.fragmentShader = soft.fragmentShader.replace('texture2D( tMap, vUv + uStep * float( i ) )', 'texture2D( tMap, vec2( vUv.x, 1.0 - vUv.y ) + uStep * float( i ) )'); draw(renderer, soft, b); const two = pass(SOFT, { tMap: b.texture, uStep: new THREE.Vector2(0, 0.28 / d) }); draw(renderer, two, c);
     // Light seen is light given off: times pi. Some colour is taken out, for skin.
