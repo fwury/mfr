@@ -6,18 +6,22 @@ import { build } from 'esbuild';
 import { readFile, writeFile, mkdir, cp, readdir } from 'node:fs/promises';
 import { gunzipSync } from 'node:zlib';
 import { createServer } from 'node:http';
+import { existsSync } from 'node:fs';
 import { join, normalize, extname } from 'node:path';
 import { voices } from './tools/voices.mjs';
 
 const ROOT = import.meta.dirname, at = (f) => join(ROOT, f), OUT = process.env.OUT ?? at('dist'), ENTRY = /^(places|items)$/.test(process.env.VIEW) ? `src/viewer-${process.env.VIEW}.js` : process.env.VIEW ? 'src/viewer.js' : 'src/game.js';
+/** The lessons' pictures belong to St. John Ambulance, so they aren't in the repository: tools/guide-pictures.mjs makes them from the official PDF. Without them the lessons are text only. NOGUIDE=1 leaves them out. */
+const GUIDE = existsSync(at('.cache/guide/packs')) && !process.env.NOGUIDE && !process.env.VIEW;
 async function make() {
-  const js = await build({ entryPoints: [at(ENTRY)], bundle: true, minify: !process.env.VIEW && !process.env.RAW, format: 'iife', target: 'es2022', write: false });
+  const js = await build({ entryPoints: [at(ENTRY)], bundle: true, minify: !process.env.VIEW && !process.env.RAW, format: 'iife', target: 'es2022', write: false, define: { __GUIDE__: String(GUIDE) } });
   const [html, ...css] = await Promise.all(['src/index.html', 'src/style.css', 'src/touch.css'].map((f) => readFile(at(f), 'utf8')));
   const code = js.outputFiles[0].text.replaceAll('</script', '<\\/script');
   const page = process.env.VIEW ? `<!doctype html><style>body{margin:0}canvas{display:block;width:100vw;height:100vh}</style><canvas></canvas><script>${code}</script>` : html.replace('/*CSS*/', () => css.join('\n')).replace('/*JS*/', () => code);
   await mkdir(OUT, { recursive: true });
   await writeFile(`${OUT}/index.html`, page);
 }
+if (GUIDE) await cp(at('.cache/guide/packs'), `${OUT}/assets/guide`, { recursive: true });
 // Meshes are gzipped in the repository and published unpacked.
 async function art() {
   await cp(at('assets'), `${OUT}/assets`, { recursive: true, filter: (f) => !f.endsWith('.bin') && !f.startsWith(at('assets/models')) /* not used by the game yet */ });

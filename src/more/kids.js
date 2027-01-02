@@ -36,7 +36,7 @@ export const KIDS = {
   },
   infantFever: {
     c: ['Fever in an infant', 'quiet home', [[1, 'A', 'supine']], { w: 3, infant: true, age: [3, 11], hr: [96, 108], rr: [17, 21], temp: [38.4, 39.6], look: { flush: 0.7 }, mute: true, hx: 'No.', meds: 'Nothing yet.', saw: 'They’ve been hot and fussy since last night, and they don’t want their bottle.' }],
-    d: ['A fever in an infant. At 38 degrees or more, someone this young needs medical care, even if they look well.', 'illness', 'maybe', 'calmParent coolLight', {}], minor: true,
+    d: ['A fever in an infant. It matters from 38 degrees. One who’s content is watched; one who’s miserable, very sleepy, not drinking or under 3 months needs medical care.', 'illness', 'maybe', 'calmParent coolLight', {}], minor: true,
     plan: () => [], see: (v) => { v.noise = 'wail'; },
   },
   childPills: {

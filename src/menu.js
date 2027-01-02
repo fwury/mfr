@@ -2,7 +2,10 @@
 import { ui } from './ui.js';
 import { GROUPS, EXTRAS, share, wanted, possible, pool } from './calls.js';
 import { CONDITIONS } from './situations.js';
-import { KINDS, MASTER, mastered } from './caselog.js';
+import { KINDS, MASTER, mastered, count } from './caselog.js';
+import { TOPICS, FIRST } from './lessons/topics.js';
+import { LESSONS } from './lessons/index.js';
+import * as LEARN from './learn.js';
 import { tap } from './touch.js';
 const { esc, icon, kbd } = ui;
 
@@ -46,11 +49,13 @@ export function results(b, list, { again, clear }) {
     <h3>Latest calls</h3>${list.slice(-12).reverse().map((x) => `<div class="set past"><i class="${x.p ? 'yes' : 'no'}">${x.s}%</i><span>${esc(x.name)}<small>${x.l === 'mfr' ? 'Medical First Responder' : 'Standard First Aid'}, ${x.p ? 'passed' : 'not yet'}</small></span>${x.c ? b({ label: 'Another like it', nokey: true, cls: 'btn small', run: () => again(x) }) : ''}</div>`).join('')}`;
 }
 
-/** What you've passed, by injury and illness. set: the optional packs stay out of it until they're on, or you've passed one. */
-export function caseLog(log, set) {
-  const groups = KINDS.filter((g) => !g.pack || set[g.pack] || g.list.some((c) => log[c]?.length)), all = groups.flatMap((g) => g.list), done = (l) => l.filter((c) => mastered(log, c)).length;
-  const one = (c) => { const n = Math.min(MASTER, log[c]?.length ?? 0), m = n === MASTER; return `<li class="${m ? 'mastered' : n ? 'some' : ''}"><span>${esc(CONDITIONS[c].name)}</span><em>${m ? 'Mastered' : `<span class="vh">${n} of ${MASTER}</span>${[...Array(MASTER)].map((_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}`}</em></li>`; };
-  return `${head('Case log', `Pass ${MASTER} different calls of a kind to master it. ${done(all)} of ${all.length} mastered.`)}${groups.map((g) => `<h3>${esc(g.name)} <small>${done(g.list)} of ${g.list.length}</small></h3><ul class="cases">${g.list.map(one).join('')}</ul>`).join('')}`;
+/** What you've passed, by topic, each with its lesson. set: the optional packs stay out of it until they're on, or you've passed one. o: { st, learn(id) } */
+export function caseLog(b, log, set, o) {
+  const pack = Object.fromEntries(KINDS.filter((g) => g.pack).map((g) => [g.id, g.pack])), name = Object.fromEntries(KINDS.map((g) => [g.id, g.name])), list = TOPICS.filter((t) => !pack[t.group] || set[pack[t.group]] || t.calls.some((c) => log[c]?.length)), all = list.flatMap((t) => t.calls), done = (l) => l.filter((c) => mastered(log, c)).length, groups = [...new Set(list.map((t) => t.group))];
+  const kind = (c) => { const n = Math.min(MASTER, count(log, c)); return `<li class="${n === MASTER ? 'mastered' : n ? 'some' : ''}"><span>${esc(CONDITIONS[c].name)}</span>${LEARN.dots(n)}</li>`; };
+  const how = (t) => { const l = LEARN.LEVELS.filter(([v]) => LEARN.partsOf(t.id, v).length && LEARN.learned(o.st, t.id, v)).map(([v]) => (v === 'sfa' ? 'first aid' : 'MFR')); return l.length ? `Lesson passed: ${l.join(' and ')}` : LESSONS[t.id] ? '' : 'Not in the first aid guide, so practice only'; };
+  const one = (t) => `<section class="topic"><div><b>${esc(t.name)}</b>${how(t) ? `<small>${how(t)}</small>` : ''}</div>${b({ label: LESSONS[t.id] ? 'Learn' : 'Practise', nokey: true, cls: 'btn small learn', run: () => o.learn(t.id) })}${t.calls.length ? `<ul class="cases">${t.calls.map(kind).join('')}</ul>` : ''}</section>`;
+  return `${head('Case log', `Pass ${MASTER} different calls of a kind to master it. ${done(all)} of ${all.length} mastered.`)}${groups.map((g) => { const l = list.filter((t) => t.group === g), c = l.flatMap((t) => t.calls); return `<h3>${esc(name[g] ?? FIRST)}${c.length ? ` <small>${done(c)} of ${c.length}</small>` : ''}</h3>${l.map(one).join('')}`; }).join('')}`;
 }
 
 /** parts: [heading, rows], where a row is { name, note?, opts } or ready-made HTML. */

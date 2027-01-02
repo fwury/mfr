@@ -34,14 +34,14 @@ The same first aid kit as at MFR, without what's outside the scope (set by the u
 
 | Item | Quantity |
 |---|---|
-| Triangular bandages, roller bandages, gauze, eye pads, abdominal pads, gloves, shock blankets, SAM splint | as in the MFR first aid kit below |
+| Triangular bandages, roller bandages, gauze, eye pads, abdominal pads, gloves, pressure dressings, shock blankets, SAM splint, cold pack, heat pack | as in the MFR first aid kit below |
 | CPR mask, trauma shears | 1 each |
 
 Left out: tourniquets and the penlight (MFR only).
 
 **On the body:** notebook, pen, phone. *Starred quantities below are placeholders and easy to change.*
 
-**Not in the kit:** penlight, AED, any medication, cold packs, tape, rigid leg splints, sterile water.
+**Not in the kit:** penlight, AED, any medication, tape, rigid leg splints, sterile water.
 These must be found, improvised or sent for: ice, clean water, a sugary drink, boards, pillows, coats, plastic bags. Scenes must therefore contain searchable objects.
 
 ### MFR kits
