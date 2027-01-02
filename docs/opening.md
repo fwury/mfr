@@ -28,3 +28,4 @@ Before it: black, "Press any key" (browsers allow no sound before that). Skip is
 - [ ] In the game: settings, button, credits
 - [ ] Tested on Low, Medium and High, laptop and phone, skip at any moment
 - [ ] One round of revisions
+- [ ] Then pass after pass to make it more cinematic (asked for by the user): it must never feel like a screen recording of a game. First aider counts compressions out loud, as loud as the camera is near; depth of field, motion, light, sound, small details

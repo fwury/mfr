@@ -16,8 +16,10 @@ export const LINES = {
   needs: ['Someone needs first aid.', ['delia', 'everly', 'bryony'], [1, 2.2]],
   press: ['I\'m going to press hard. It\'ll hurt.', ['juniper', 'zoey', 'miles', 'trevor', 'russell'], [1.5, 2.9]],
   name: ['What\'s your name?', ['everly', 'hugh', 'bryony', 'spencer', 'trevor'], [0.6, 1.5]],
+  count: ['One, two, three, four, five, six, seven, eight, nine, ten.', ['brooklyn', 'zoey'], [3, 9]],
   over: ['Over here!', ['russell', 'easton', 'micah', 'sterling', 'pippa'], [0.5, 1.3]],
 };
+for (const n of 'one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' ')) LINES['n_' + n] = [n[0].toUpperCase() + n.slice(1) + '!', ['zoey'], [0.2, 0.9]]; // the count, one number at a time, so each can land on a push
 const TEMPS = [0.3, 0.6, 0.9], SEEDS = [11, 23, 37, 58];
 async function get(as) { const f = LIST.find((x) => x.as === as), at = join(CACHE, as); let b = await readFile(at).catch(() => null); if (!b) { b = Buffer.from(await (await fetch(f.url)).arrayBuffer()); await mkdir(join(at, '..'), { recursive: true }); await writeFile(at, b); } if (createHash('sha256').update(b).digest('hex') !== f.sha256) throw new Error(as + ' isn\'t the file we expect'); return b; }
 export function wav(x, rate = RATE) { const b = Buffer.alloc(44 + x.length * 2); b.write('RIFF', 0); b.writeUInt32LE(36 + x.length * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(rate, 24); b.writeUInt32LE(rate * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(x.length * 2, 40); x.forEach((v, i) => b.writeInt16LE(Math.round(Math.max(-1, Math.min(1, v)) * 32767), 44 + i * 2)); return b; }

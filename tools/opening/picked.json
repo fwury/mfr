@@ -6,6 +6,6 @@
  "coming": { "file": "coming-everly-t0.3-s37.wav" },
  "needs": { "file": "needs-everly-t0.6-s37.wav" },
  "press": { "file": "press-juniper-t0.3-s37.wav" },
- "name": { "file": "name-hugh-t0.3-s37.wav", "db": -23 },
- "over": { "file": "name-hugh-t0.3-s37.wav" }
+ "name": { "file": "name-trevor-t0.6-s11.wav", "db": -22 },
+ "over": { "file": "over-easton-t0.6-s11.wav", "pitch": 1.07, "speed": 0.96, "db": -19 }
 }
