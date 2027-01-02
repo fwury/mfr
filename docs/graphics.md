@@ -149,7 +149,7 @@ Nothing is played back from a recording: each frame it is worked out from where 
 The modelled face scowls. `shape()` lets the brows and lids go for everyone, so a resting face is calm; the mouth is left alone, because changing it made it crooked and that would look like a droop. `test/patientlife.test.js` checks that both sides are level. On top of that:
 
 - `h.pain`, 0 to 1, draws the brows down, narrows the eyes and stretches the mouth.
-- `h.look_ = [inner brows up, mouth corners up, whole brow up, lips drawn back]`, or `null` for calm. Bystanders and helpers get theirs from what they are doing (`FACES` in `src/motion.js`). Leave it alone on patients: fear or a smile would say something about them.
+- `h.mood = [inner brows up, mouth corners up, whole brow up, lips drawn back]`, or `null` for calm. Bystanders and helpers get theirs from what they are doing (`FACES` in `src/motion.js`). Leave it alone on patients: fear or a smile would say something about them.
 - Fair hair is paler and softer, and bright eyes are less vivid. No skin colour was changed.
 
 ## How an awake patient moves (`src/patientlife.js`)
@@ -160,3 +160,11 @@ The modelled face scowls. `shape()` lets the brows and lids go for everyone, so 
 - `still: true` when the head is held, collared or strapped: only the eyes move.
 - `pain` 0 to 1: comes in waves, on the face and as a tightening of the body. `restless` 0 to 1: how much they shift about (follows pain if left out). `keep: ['legL', 'legR']`: legs that must not move, such as a splinted or broken one.
 - `sore`: a place on the chart, with `hand: 'L' | 'R'`, the arm they use to hold it. Use `null` for the hand when neither arm can (weak, injured, strapped) or when you need the place free to examine or treat.
+
+## Small shadows, cloth, skin and hair
+
+- **Small shadows** (`AO_F` in `src/render.js`): the shadow map is too coarse for a chin on a collar or a hand on a chest, so the contact shading pass also takes a short walk towards the light. `grade.contact` sets the strength (0.85); the third number of `ao` in a preset is how many steps. Low has none.
+- **On the ground** everyone has soft dark patches under them (`patches()`), fainter where there are real shadows, and none for someone raised on a stretcher.
+- **Cloth** (`DRAPE` in `src/body.js`): long soft folds down the trunk, tight ones at elbows, knees, waist and ankles, and a weave close up. Low keeps one simple bump.
+- **Skin** has finer pores and small variation in light and dark. It never changes hue, so nothing looks like a finding. Compare pale, blue, flushed and sweaty against healthy on light, medium and dark skin after any change here.
+- **Hair** breaks up into single strands close up (`LOCKS`), left out on Low.

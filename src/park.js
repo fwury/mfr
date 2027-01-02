@@ -127,7 +127,7 @@ export function buildWorld(scene, { quality = 'high' } = {}) {
         float n = gn(vW * 0.35) * 0.6 + gn(vW * 1.1) * 0.4, r = length(vW);
         vec3 c = mix(a, b, 0.25 + 0.4 * smoothstep(0.35, 0.65, n)) * (0.82 + 0.36 * n);
         c = mix(c * vec3(0.92, 1.02, 0.84), c * vec3(1.26, 1.14, 0.86), smoothstep(0.45, 0.85, gn(vW * 0.16 + 7.0)));
-        diffuseColor.rgb *= c * 1.55; diffuseColor.a = 1.0 - smoothstep(24.0, 52.0, r); }`);
+        c = mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))) * vec3(1.06, 1.0, 0.72), c, 0.62); diffuseColor.rgb *= c * 1.32; diffuseColor.a = 1.0 - smoothstep(24.0, 52.0, r); }`);
   };
   const ground = flat(new THREE.CircleGeometry(56, 72), -0.03, lawn, 0.62).at(0, 0); ground.renderOrder = -5; scene.add(ground);
 
