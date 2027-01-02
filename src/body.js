@@ -52,6 +52,13 @@ NEW.chest = 'spine_03';
 const lerp = (a, b, t) => a + (b - a) * t;
 const calmAt = (y) => { const t = Math.max(0, Math.min(1, (y - 1.518) / 0.018)); return 0.78 * t * t * (3 - 2 * t); };
 /** Morph the 19 158 reference points (metres) for one person. */
+let SOFT;
+/** The round cheeks of a young child met the temple in a fold that could pass for a graze, so it is smoothed. k: how much, 0 to 1. */
+function softFace(P, k) {
+  const { C } = chart(), B = getBin('base'); if (!SOFT) { const near = new Map(), want = (v) => { const a = Math.abs(C[v * 3]), y = C[v * 3 + 1], z = C[v * 3 + 2]; if (v >= 13380 || z < 0.03) return 0; const cheek = Math.exp(-(((a - 0.062) / 0.013) ** 2) - ((y - 1.530) / 0.014) ** 2); return Math.min(1, 1.3 * cheek); };
+    for (let t = 0; t < B.tri.length; t += 3) for (let j = 0; j < 3; j++) { const a = B.rv[B.tri[t + j]], b = B.rv[B.tri[t + ((j + 1) % 3)]]; for (const [u, v] of [[a, b], [b, a]]) if (want(u) > 0.02) { if (!near.has(u)) near.set(u, new Set()); near.get(u).add(v); } } SOFT = [...near].map(([v, n]) => [v, [...n], want(v)]); }
+  for (let q = 0; q < 40; q++) { const to = SOFT.map(([v, n]) => [0, 1, 2].map((j) => n.reduce((t, i) => t + P[i * 3 + j], 0) / n.length)); SOFT.forEach(([v, , w], i) => { for (let j = 0; j < 3; j++) P[v * 3 + j] += 0.6 * w * k * (to[i][j] - P[v * 3 + j]); }); }
+}
 function shape(l, sex, age) {
   const B = getBin('base'), T = getBin('targets'), P = Float32Array.from(B.pos);
   const add = (k, w) => { const a = T[k]; if (!a || Math.abs(w) < 1e-3) return; const n = a.length / 4, c = w * 1e-4; for (let i = 0; i < n; i++) { const v = (a[i] & 0xffff) * 3; P[v] += a[n + i] * c; P[v + 1] += a[2 * n + i] * c; P[v + 2] += a[3 * n + i] * c; } };
@@ -61,7 +68,7 @@ function shape(l, sex, age) {
   build(false); build(true);
   for (const [k, w] of l.face) add(k, kid ? w * (0.35 + 0.65 * G.grown) : w);
   { const { C, wince } = chart(); for (let i = 0; i < C.length; i += 3) if (wince[i] || wince[i + 1] || wince[i + 2]) { const k = calmAt(C[i + 1]); for (let j = 0; j < 3; j++) P[i + j] -= k * wince[i + j]; } } // the modelled face scowls: let the brows and lids go. The mouth is left alone, or it goes crooked
-  if (kid) growHead(P, headShare(age)); else if (l.pregnant > 0) carry(P, chart().C, l.pregnant);
+  if (kid && age < 10) softFace(P, Math.min(1, (10 - age) / 7)); if (kid) growHead(P, headShare(age)); else if (l.pregnant > 0) carry(P, chart().C, l.pregnant);
   let lo = 9, hi = -9; for (let i = 0; i < 13380; i++) { const y = P[i * 3 + 1]; if (y < lo) lo = y; if (y > hi) hi = y; }
   const s = Math.max(kid ? 0.8 : 0.9, Math.min(kid ? 1.25 : 1.12, l.height / (hi - lo)));
   for (let i = 0; i < P.length; i += 3) { P[i] *= s; P[i + 1] = (P[i + 1] - lo) * s; P[i + 2] *= s; }
