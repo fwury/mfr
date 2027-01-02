@@ -179,6 +179,9 @@ The modelled face scowls. `shape()` lets the brows and lids go for everyone, so 
 - **Eyes:** the iris lies behind the clear front and shifts as you move, with a dark edge. Low keeps it flat.
 - **Stray hairs** (`strays()`) grow along the hairline and out of long styles, close up only, never on Low, and never near an eye.
 - **Strips and brow hairs** (`strips()`, `browHairs()`): about 600 thin strips of seven hairs each follow a modelled long style and stray past its edge; 150 single hairs grow in each pair of brows, at places found by `tools/brow-roots.py` (run it again after changing a brow). Close up only, never on Low.
+- **Folds in the shape** (`bulge()`): sleeves, trouser legs and waists really stand out in folds, always outwards, worked out once when someone is made. So bandages, splints and hands lie on top of them, and it costs nothing while playing. Finer folds are drawn on top (`SOFT_FOLDS`).
+- **Hands** (`under()`): tendons and faint veins on the back, stronger when lean or older, none on young children. Never put raised lines on the neck: there they mean swollen veins.
+- **Lines that aren't wounds:** `tilt()` leaves out relief where a triangle is folded away from its smoothed direction; without that every hand had a line like a cut between two knuckles. `softFace()` smooths a crease beside the eye that the contact shading turned into a bar like a bruise. Look at hands and cheeks under cloud after any change to relief or shading.
 - **Nobody is quite still:** heads drift, fingers of a resting hand stir, and bystanders nod or breathe deeper now and then. A patient does this only while awake (`patient.mind`), and stops while hands are on them or about to be (the glow), or when `mind.examined` is true.
 - **Hair** breaks up into single strands close up (`LOCKS`), left out on Low.
 
