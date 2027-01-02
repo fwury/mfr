@@ -1,15 +1,18 @@
 // What is seen through a window: a photographed room with real depth, so that it shifts as you walk past and shows its side walls at a slant.
 // A window is a flat pane. For each point on it the line of sight is followed into a box as big as the room, and the picture is looked up where it lands.
 //   await loadRooms();
-//   parts.push(roomPane(w, h, { kind: 'shop', seed: 3, x: 0, y: 0.7, ... }));      // merge, then one mesh with roomGlass()
+//   parts.push(roomPane(w, h, { kind: roomFor('Magpie Books', 'books'), seed: 3, x: 0, y: 0.7, ... }));      // merge, then one mesh with roomGlass()
 // Pictures: assets/surfaces/rooms.bin, made by tools/surfaces.py (CC0, assets/surfaces/CREDITS.md).
 import * as THREE from 'three';
 import { openPack } from './textures.js';
 import { detail } from './surfaces.js';
 
-const CELLS = { cafe: [0, 1, 2, 3], bar: [2, 3], shop: [4, 5, 6, 7], home: [8, 9, 10, 11], office: [10, 4, 5] };
-/** Which rooms suit what a shop sells. */
-const GOODS = { cafe: 'cafe', coffee: 'cafe', food: 'cafe', bar: 'bar' };
+const CELLS = { cafe: [0, 1, 3], bar: [2, 3], books: [5], threads: [6, 7], gallery: [12], workshop: [13], plain: [14, 15, 4], home: [8, 9, 10, 11], office: [10, 14, 15] };
+/** The room behind a shop, by what its sign says and what it sells, so that nobody looks for guitars and finds wool. Anything without a room of its own gets a plain one with no goods in it. */
+export function roomFor(name = '', goods = '') {
+  const n = name.toUpperCase(), is = (r) => r.test(n); if (is(/SHOE|PHARMACY|DENTAL|OPTICAL|TRAVEL|BANK|BARBER|SALON|LAUNDRY|VIDEO|PHONE|FRUIT|GROCER|FLOWER/)) return 'plain'; if (is(/BOOK|PAPER/)) return 'books'; if (is(/HARDWARE|CYCLE|BIKE|PEDAL|KEYS|REPAIR|TIN ROBOT/)) return 'workshop'; if (is(/GALLERY|ANTIQUE|STILL LIFE|GIFT|SOUVENIR|COMMUNITY SPACE/)) return 'gallery'; if (is(/THREAD|SPOOL|BUTTON|TAILOR|FABRIC|NEEDLE/)) return 'threads'; if (is(/TAVERN|WINE|\bBAR\b|ANTLER|BARBECUE|ANCHOR/)) return 'bar';
+  return { cafe: 'cafe', bakery: 'cafe', sweets: 'cafe', food: 'cafe', coffee: 'cafe', books: 'books', clothes: 'threads', sari: 'threads' }[goods] ?? 'plain';
+}
 let sheet = null, waiting = null, size = 0;
 export const roomsReady = () => !!sheet;
 export function loadRooms() {
@@ -18,11 +21,11 @@ export function loadRooms() {
 }
 /**
  * A pane facing +z with its middle at the origin, carrying what the shader needs to know.
- * kind: a key of CELLS or what the shop sells. seed: which room, whether it's mirrored, and how the curtains hang. x, y: where the middle of the pane is in the room, from its middle and its floor.
+ * kind: a key of CELLS; roomFor() picks one for a shop. seed: which room, whether it's mirrored, and how the curtains hang. x, y: where the middle of the pane is in the room, from its middle and its floor.
  * width, height, depth: the room, in metres. light: 1 lit, 0 dark. dress: 0 bare glass, 1 curtains at the sides, 2 a blind part of the way down, 3 net curtains. shape: a flat shape w by h about the origin instead of a square pane, such as an arch.
  */
-export function roomPane(w, h, { kind = 'shop', seed = 0, x = 0, y = 1.6, width = 6, height = 3.3, depth = 6.5, light = 1, dress = 0, shape = null } = {}) {
-  const g = (shape ?? new THREE.PlaneGeometry(w, h)).toNonIndexed(), u = g.attributes.uv, n = u.count, c = CELLS[GOODS[kind] ?? kind] ?? CELLS.shop, s = Math.abs(Math.floor(seed)), cell = c[s % c.length] + (Math.floor(s / c.length) % 2 ? 0.5 : 0), A = new Float32Array(n * 4), B = new Float32Array(n * 4), C = new Float32Array(n * 2);
+export function roomPane(w, h, { kind = 'plain', seed = 0, x = 0, y = 1.6, width = 6, height = 3.3, depth = 6.5, light = 1, dress = 0, shape = null } = {}) {
+  const g = (shape ?? new THREE.PlaneGeometry(w, h)).toNonIndexed(), u = g.attributes.uv, n = u.count, c = CELLS[kind] ?? CELLS.plain, s = Math.abs(Math.floor(seed)), cell = c[s % c.length] + (Math.floor(s / c.length) % 2 ? 0.5 : 0), A = new Float32Array(n * 4), B = new Float32Array(n * 4), C = new Float32Array(n * 2);
   if (shape) for (let i = 0; i < n; i++) u.setXY(i, g.attributes.position.getX(i) / w + 0.5, g.attributes.position.getY(i) / h + 0.5);
   for (let i = 0; i < n; i++) { const a = u.getX(i) - 0.5, b = u.getY(i) - 0.5; A.set([x + a * w, y + b * h, cell, light], i * 4); B.set([width / 2, height, depth, dress + (s * 0.6180339) % 1 * 0.9], i * 4); C.set([a * 2, b * 2], i * 2); }
   g.setAttribute('roomAt', new THREE.BufferAttribute(A, 4)); g.setAttribute('roomBox', new THREE.BufferAttribute(B, 4)); g.setAttribute('roomPane', new THREE.BufferAttribute(C, 2)); return g;

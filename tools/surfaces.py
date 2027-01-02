@@ -72,7 +72,7 @@ def ashlar(rows, cols, w=.0022):
 # name: (scan, metres across, what to do, also at 2K)
 SETS = {
     'street': {'asphalt': ('asphalt_02', 3.0, [flat(.5), hue('#57585a', .6)], 1), 'sidewalk': ('gravel_concrete', 3.0, [flat(.6), hue('#a9a59d', .8), joints(2, .0035)], 1), 'brick': ('red_brick', 2.0, [flat(.5)], 1), 'paintedbrick': ('painted_worn_brick', 1.8, [flat(.7), grey], 0), 'concrete': ('concrete_wall_008', 2.7, [flat(.5), hue('#a8a59c', .85)], 0), 'grunge': ('dirty_concrete', 3.0, [grey], 0), 'deck': ('weathered_planks', 2.0, [flat(.4), hue('#8d7258', .55)], 0)},
-    'hall': {'blocks': ('sandstone_blocks_08', 3.6, [bare, flat(.8, 120), hue('#cdbd9f', .8), ashlar(6, 3)], 1), 'limestone': ('sandstone_blocks_08', 1.0, [bare, flat(.8, 120), hue('#d0c2a6', .8)], 0), 'floor': ('marble_01', 1.5, [flat(.3), hue('#c0a892', .8)], 1), 'boards': ('wood_floor', 2.0, [flat(.5), hue('#b98d5c', .5)], 1), 'plaster': ('painted_plaster_wall', 2.5, [flat(.8), grey], 0)},
+    'hall': {'blocks': ('sandstone_blocks_08', 3.6, [bare, flat(.8, 120), hue('#cdbd9f', .8), ashlar(6, 3)], 1), 'limestone': ('sandstone_blocks_08', 1.0, [bare, flat(.8, 120), hue('#d0c2a6', .8)], 0), 'floor': ('marble', 3.6, [], 0), 'boards': ('wood_floor', 2.0, [flat(.5), hue('#b98d5c', .5)], 1), 'plaster': ('painted_plaster_wall', 2.5, [flat(.8), grey], 0)},
     'nature': {'lawn': ('leafy_grass', 2.0, [flat(.6), hue('#627637', .85)], 1), 'path': ('gravel_concrete', 2.1, [flat(.5), hue('#a09d96', .85)], 1)},
     'bark': {'cherry': ('sakura_bark', 1.6, [flat(.4)], 0), 'willow': ('bark_willow_02', 2.2, [flat(.3)], 0)},
     'earth': {'leaves': ('forest_leaves_02', 2.5, [flat(.5)], 1), 'snow': ('snow_02', 2.5, [pale, flat(.6), hue('#e6ebf0', .8)], 1), 'sand': ('playground_sand', 2.0, [flat(.6), hue('#c9b48c', .8)], 1), 'timber': ('wood_planks_grey', 2.0, [flat(.6), grey], 0)},
@@ -83,8 +83,11 @@ def webp(a, q, n):
 def make(s):
     os.makedirs(OUT, exist_ok=True); one, two, info = {}, {}, {}
     for name, (src, size, ops, big) in SETS[s].items():
-        c, n = lin(scan(src, 'diff')), scan(src, 'nor_gl')
-        try: a = scan(src, 'arm')
+        if src == 'marble': # the pink herringbone of Union Station, laid out by tools/fetch-toronto.py from ambientCG's Marble 020; kept in the old pictures
+            q = {k: np.asarray(Image.open(os.path.join(ROOT, 'tools', 'marble', f'marble_{k}.jpg')).convert('RGB').resize((2048, 2048), Image.LANCZOS)).astype(np.float32) / 255 for k in ('color', 'normal')}; SP = lin(q['color']), q['normal'], np.stack([np.ones((2048, 2048)), np.full((2048, 2048), .5), np.zeros((2048, 2048))], -1).astype(np.float32)
+        else: SP = None
+        c, n = SP[:2] if SP else (lin(scan(src, 'diff')), scan(src, 'nor_gl'))
+        try: a = SP[2] if SP else scan(src, 'arm')
         except urllib.error.HTTPError: a = np.stack([scan(src, 'ao')[..., 0], scan(src, 'rough')[..., 0], np.zeros(c.shape[:2], np.float32)], -1) # older scans have them apart
         for f in ops: c, n, a = f(c, n, a)
         n = n.copy(); n[..., 2] = 1; col = srgb(c); info[name] = {'size': size, 'from': src, 'mean': [round(float(v), 4) for v in c.mean((0, 1))], 'rough': round(float(a[..., 1].mean()), 3), 'two': big}
@@ -95,7 +98,7 @@ def make(s):
     print(s, pack(os.path.join(OUT, f'{s}.bin'), one, info) // 1024, 'KB')
     if any(v['two'] for v in info.values()): print('  ', pack(os.path.join(OUT, f'{s}2k.bin'), two, info) // 1024, 'KB at 2K')
 # What is seen through windows: half of a panorama each, 180 degrees across and from 50 below to 60 above the horizon. (panorama, direction of the middle, [(from, to in degrees, top, bottom) where a bright window is turned to night])
-ROOMS = [('comfy_cafe', 200, []), ('comfy_cafe', 45, []), ('cowboy_town_saloon', 300, [(-90, -25, 0.427, 0.755)]), ('warm_restaurant_night', 60, []), ('decor_shop', 60, []), ('decor_shop', 235, []), ('witsand_woolshop', 150, [(40, 90, 0.362, 0.689)]), ('witsand_woolshop', 335, [(36, 72, 0.444, 0.575), (74, 90, 0.386, 0.575)]), ('lythwood_lounge', 65, []), ('anniversary_lounge', 325, [(-90, -60, 0.427, 0.689)]), ('hotel_room', 110, []), ('reading_room', 45, [(-45, 0, 0.345, 0.591)])]
+ROOMS = [('comfy_cafe', 200, []), ('comfy_cafe', 45, []), ('cowboy_town_saloon', 300, [(-90, -25, 0.427, 0.755)]), ('warm_restaurant_night', 60, []), ('decor_shop', 60, []), ('decor_shop', 235, []), ('witsand_woolshop', 150, [(40, 90, 0.362, 0.689)]), ('witsand_woolshop', 335, [(36, 72, 0.444, 0.575), (74, 90, 0.386, 0.575)]), ('lythwood_lounge', 65, []), ('anniversary_lounge', 325, [(-90, -60, 0.427, 0.689)]), ('hotel_room', 110, []), ('reading_room', 45, [(-45, 0, 0.345, 0.591)]), ('artist_workshop', 30, []), ('workshop', 160, []), ('entrance_hall', 245, []), ('wooden_lounge', 150, [])]
 def rooms(W=2048, H=1024, cols=2):
     Image.MAX_IMAGE_PIXELS = None; rows = (len(ROOMS) + cols - 1) // cols; sheet = np.zeros((rows * H, cols * W, 3), np.float32)
     for i, (n, yaw, dark) in enumerate(ROOMS):
