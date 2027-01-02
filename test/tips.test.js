@@ -29,7 +29,7 @@ test('nothing about the call that is loading, whatever the call', () => {
   const ids = Object.keys(CONDITIONS); for (let i = 0; i < ids.length; i++) for (const level of ['sfa', 'mfr']) { let s; try { s = roll({ seed: i + 1, level, difficulty: 'hard', want: { condition: ids[i] } }); } catch { continue; } about(s, level); }
   for (let i = 0; i < 6; i++) { const s = incident({ seed: i + 1, want: {} }); assert.ok(about(s, 'mfr').size > 1); }
 });
-test('tips still come when the browser blocks storage', () => {
+test('a browser that blocks storage still gets tips', () => {
   const was = Object.getOwnPropertyDescriptor(globalThis, 'localStorage'); Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { throw new Error('blocked'); } });
   try { assert.ok(createTips().next().text); } finally { if (was) Object.defineProperty(globalThis, 'localStorage', was); else delete globalThis.localStorage; }
 });

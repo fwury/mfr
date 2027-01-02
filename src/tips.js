@@ -105,10 +105,9 @@ export function topicsOf(sit) {
 }
 
 const KEY = 'onscene.tips', APART = 50; // at least this many others before one comes back, even on another day
-/** Some browsers block storage, and then even asking for it fails. */
-const box = () => { try { return globalThis.localStorage; } catch { return null; } };
+const storage = () => { try { return globalThis.localStorage; } catch { return null; } }; // just asking for it fails in a browser that blocks storage
 /** Picks the tips. store: where to remember what was shown. */
-export function createTips({ random = Math.random, store = box() } = {}) {
+export function createTips({ random = Math.random, store = storage() } = {}) {
   let seen = []; try { const l = JSON.parse(store.getItem(KEY)); if (Array.isArray(l)) seen = l.filter((x) => TIPS.some((t) => t.id === x)).slice(-APART); } catch {}
   return {
     /** The next one. avoid: topics to stay away from. */
