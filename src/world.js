@@ -13,7 +13,7 @@ import { COVERS, rain, snow, puddles, soak, findLamps, pools } from './weather.j
 import { cylinder } from './heavy.js';
 import { blazeLook, reach, START, SAFE, HOOD } from './extricate.js';
 import { createCar } from './car.js';
-import { measure, fill, EVEN, shifted, findGlows, off, LIT } from './light.js';
+import { measure, fill, EVEN, shifted, findGlows, off, LIT, blurred } from './light.js';
 import { skyOf, skyDome, loadSky } from './sky.js';
 import { createWheelchair } from './wheelchair.js';
 import { wreckOf, placeWreck } from './wreck.js';
@@ -29,7 +29,7 @@ const RURAL = new Set(['cottage', 'ruralroad', 'trail', 'rouge', 'winterwoods', 
 /** Light from all around. Most of the blue is taken out, so shade on skin is never mistaken for cyanosis. */
 export function surround(renderer, _, warm) {
   const sc = new THREE.Scene(); { const m = (c, k) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.BackSide }); sc.add(new THREE.Mesh(new THREE.BoxGeometry(30, 12, 30), [m('#dedbd4', 0.72), m('#dedbd4', 0.5), m(warm ? '#fff0dc' : '#f4f7f8', 2.3), m('#cfc6b8', 0.42), m('#dedbd4', 0.62), m('#dedbd4', 0.5)])); }
-  const p = new THREE.PMREMGenerator(renderer), rt = p.fromScene(sc, 0.03, 0.1, 200); p.dispose(); sc.traverse((o) => { o.geometry?.dispose(); [o.material].flat().forEach((x) => x?.dispose()); }); return rt;
+  const rt = blurred(renderer).fromScene(sc, 0.03, 0.1, 200); sc.traverse((o) => { o.geometry?.dispose(); [o.material].flat().forEach((x) => x?.dispose()); }); return rt;
 }
 let DOT; const dot = () => (DOT ??= (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), r = g.createRadialGradient(16, 16, 1, 16, 16, 15); r.addColorStop(0, '#fff'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c); })());
 
@@ -124,8 +124,8 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
     W.sun = new THREE.DirectionalLight(d.indoor.warm ? '#ffeacb' : '#f7fbff', d.indoor.key); W.sun.position.set(2.5, 12, 3); own.push(W.sun); W.grade = { exposure: 1.1, shade: [0.99, 1, 1.02], light: d.indoor.warm ? [1.01, 1, 0.98] : [1, 1, 1] };
   } else {
     k = skyOf(sit.time, sit.weather, rnd() * PI * 2, { rural: RURAL.has(sit.place), pick: ((sit.seed * 0.61803) % 1 + 1) % 1 }); W.sky = skyDome(k, await loadSky(k.name, low ? 2048 : quality === 'medium' ? 4096 : 6144)); own.push(W.sky); W.look = k;
-    { const sc = new THREE.Scene(), p = new THREE.PMREMGenerator(renderer); sc.add(W.sky); env = p.fromScene(sc, 0, 0.1, 200); p.dispose(); sc.remove(W.sky); scene.environment = env.texture; }
-    W.grade = { ...MOOD[sit.time] ?? MOOD.day, exposure: k.expose }; const hor = new THREE.Color(...k.s.hor.map((v, i) => (v * k.up + k.glow * k.s.hor[i] * k.up * [2.1, 1.35, 0.8][i]) * k.tint[i])); scene.fog = new THREE.FogExp2(hor, k.fog);
+    { const sc = new THREE.Scene(); sc.add(W.sky); env = blurred(renderer).fromScene(sc, 0, 0.1, 200); sc.remove(W.sky); scene.environment = env.texture; }
+    W.grade = { ...MOOD[sit.time] ?? MOOD.day, exposure: k.expose }; const hor = new THREE.Color(...k.s.hor.map((v, i) => (v * k.up + k.glow * k.s.hor[i] * k.up * [1.75, 1.35, 1.05][i]) * k.tint[i])); scene.fog = new THREE.FogExp2(hor, k.fog);
     W.sun = new THREE.DirectionalLight(k.key, k.power); W.sun.position.copy(k.dir).multiplyScalar(16); own.push(W.sun); if (d.skyline !== false) { const far = skyline(d.skyline ?? 'trees', new THREE.Color(PLACES[sit.place].cold ? '#8d99a0' : d.skyline ? '#7d8890' : '#55694a').multiplyScalar(k.night ? 0.12 : sit.time === 'evening' ? 0.6 : 1)); group.add(far); } /* skyline: false when a place draws its own background */
     if (sit.weather === 'snow') { const f = snow({ low, covers: roofed(), glow: k.night ? 0.25 : sit.time === 'evening' ? 0.7 : 1 }); own.push(f); W.falling = f; }
   }
@@ -283,12 +283,12 @@ export async function createWorld(scene, renderer, sit, { quality = 'high' } = {
   /** Whether standing here would be inside a danger that's switched on. */
   W.risky = (x, z) => { const p = into(x + W.shift.x, z + W.shift.z); return W.hazards.some((h) => h.on && Math.hypot(p.x - h.x, p.z - h.z) < h.r + 0.2); };
   /* the light from all around, measured now that everything stands where it will */
-  W.measure = () => {
+  W.measure = () => { 
     light?.dispose(); group.updateMatrixWorld(true); const cs = [[x0, z0], [x0, z1], [x1, z0], [x1, z1]].map(([x, z]) => out(x, z)), lim = d.indoor ? 48 : 64, pad = d.indoor ? 3 : 14, fit = (v, a) => Math.max(-lim, Math.min(lim, v + a)), box = [fit(Math.min(...cs.map((q) => q.x)), -pad), fit(Math.max(...cs.map((q) => q.x)), pad), fit(Math.min(...cs.map((q) => q.z)), -pad), fit(Math.max(...cs.map((q) => q.z)), pad)];
     let lo = 0, hi = 0; for (let x = box[0]; x <= box[1]; x += 4) for (let z = box[2]; z <= box[3]; z += 4) { const p = into(x, z); if (p.x < x0 || p.x > x1 || p.z < z0 || p.z > z1) continue; const y = level(x, z); lo = Math.min(lo, y); hi = Math.max(hi, y); }
     const ray = new THREE.Raycaster(), up = []; if (d.indoor) { ray.layers.enable(1); for (const [x, z] of [[0, 0], [1.6, 0.7], [-1.5, 1.1], [0.6, -2], [-2.2, -1.4]]) { ray.set(new V3(x, 1.9, z), new V3(0, 1, 0)); const h = ray.intersectObject(group, true).find((q) => q.object.visible && !q.object.isSprite); if (h) up.push(h.point.y); } up.sort((p, q) => p - q); } const roof = d.indoor ? Math.max(2.3, (up[up.length >> 1] ?? 3.2) - 0.45) : null;
     const E = d.indoor ? d.indoor.env : k.up, all = E + (k ? k.power * k.dir.y * 0.8 : d.indoor.key * 0.9), snowy = PLACES[sit.place].cold && !d.indoor, g = all * (snowy ? 0.7 : d.indoor ? 0.34 : 0.2);
-    if (d.indoor) fill(EVEN, E * 1.8, 0, 0, d.indoor.warm ? [1.05, 1, 0.91] : [0.99, 1, 1.01]); else fill(k.s.sh, k.up, k.turn, 0.5, k.tint);
+    if (d.indoor) fill(EVEN, E * 2.3, 0, 0, d.indoor.warm ? [1.05, 1, 0.91] : [0.99, 1, 1.01]); else fill(k.s.sh, k.up, k.turn, 0.5, k.tint);
     if (!low) for (const l of [W.sun, W.still]) { l.shadow.mapSize.setScalar(1024); l.shadow.autoUpdate = true; }
     light = measure(renderer, scene, W, { box, floor: lo - 0.3, top: Math.max(hi + (d.indoor ? Math.min(7, roof) : 9), lo + 3), lid: roof, over: d.indoor ? Math.min(roof - 0.2, 2.2) : hi + 2.3, bounce: [g, g * 0.985, g * 0.95], glows: dim || (d.indoor && !low) ? findGlows(group, d.indoor ? 24 : low ? 48 : 96) : [], lampK: d.indoor ? 0.5 : 0.3, fine: quality, hide: [W.falling], dark: [W.torch] });
     if (!low) for (const l of [W.sun, W.still]) l.shadow.autoUpdate = false; if (light.env) scene.environment = light.env.texture; W.bake = true;

@@ -9,29 +9,39 @@ const U = {
   uLitVis: { value: null }, uLitLamp: { value: null }, uLitLampC: { value: null }, uLitLampK: { value: 0 }, // what each spot sees; lamps, signs and lit windows: how much, from where, what colour
   uLitA: { value: new V4(0, 0, 1, 1) }, uLitB: { value: new V4(0, 1, 0, 0) }, uLitShift: { value: new THREE.Vector2() }, // where the grid lies: x, z, 1/width, 1/depth; floor, 1/height
   uLitBounce: { value: null }, uLitG: { value: new V3() }, uLitTone: { value: new V3() }, // light thrown back by the ground, as a picture from above, and what to use outside it
+  uMirC: { value: null }, uMirZ: { value: null }, uMirM: { value: new THREE.Matrix4() }, uMirN: { value: 0 }, // the last frame, for reflections: its colours, its depths, how to find a point in it, and how many steps to look (0: none)
 };
 
 /* ---------- the change to the shaders ---------- */
 {
   const C = THREE.ShaderChunk, was = C.envmap_physical_pars_fragment, cut = (s, from, to) => { const i = s.indexOf(from), j = s.indexOf(to, i); if (i < 0 || j < 0) throw new Error('Three.js changed its surround light: look at light.js again'); return [i, j]; };
   let s = was; { const [i, j] = cut(s, 'vec4 envMapColor = textureLod( envMap, envMapRotation * worldNormal', 'return PI * envMapColor.rgb'); s = `${s.slice(0, i)}\n#ifdef STANDARD\nif ( uLitOn > 0.5 ) return litFill( worldNormal ) * envMapIntensity;\n#endif\n${s.slice(i, j)}${s.slice(j)}`; }
-  { const [i, j] = cut(s, 'vec4 envMapColor = textureLod( envMap, envMapRotation * reflectVec', 'return envMapColor.rgb'); s = `${s.slice(0, j)}\n#ifdef STANDARD\nif ( uLitOn > 0.5 ) return litShine( envMapColor.rgb, reflectVec, roughness ) * envMapIntensity;\n#endif\n${s.slice(j)}`; }
+  { const [i, j] = cut(s, 'vec4 envMapColor = textureLod( envMap, envMapRotation * reflectVec', 'return envMapColor.rgb'); s = `${s.slice(0, i)}\n#ifdef STANDARD\nif ( uLitOn > 1.5 && roughness > 0.6 && gLitHas ) return gLitE * envMapIntensity; // rough things on Low: what they reflect is as good as the light that falls on them\n#endif\n${s.slice(i, j)}\n#ifdef STANDARD\nif ( uLitOn > 0.5 ) return litShine( envMapColor.rgb, reflectVec, roughness ) * envMapIntensity;\n#endif\n${s.slice(j)}`; }
   C.envmap_physical_pars_fragment = `
 #if defined( USE_ENVMAP ) && defined( ENVMAP_TYPE_PMREM ) && defined( STANDARD )
 uniform float uLitOn, uLitLampK; uniform vec3 uLitSH[9]; uniform highp sampler3D uLitVis, uLitLamp, uLitLampC; uniform vec4 uLitA, uLitB; uniform vec2 uLitShift; uniform sampler2D uLitBounce; uniform vec3 uLitG, uLitTone;
 vec3 litP() { return cameraPosition - ( vec4( vViewPosition, 0.0 ) * viewMatrix ).xyz + vec3( uLitShift.x, 0.0, uLitShift.y ); } // vViewPosition points from the surface to the eye
 vec3 litCell( vec3 p ) { return vec3( ( p.x - uLitA.x ) * uLitA.z, sqrt( clamp( ( p.y - uLitB.x ) * uLitB.y, 0.0, 1.0 ) ), ( p.z - uLitA.y ) * uLitA.w ); }
 vec3 litBounce( vec3 p ) { vec4 b = texture2D( uLitBounce, ( p.xz - uLitA.xy ) * uLitA.zw ); return mix( uLitG, b.rgb, b.a * uLitB.z ); }
-vec4 gLitV; bool gLitHas = false; // uLitOn 2: Low, which looks once and uses it twice
+vec3 gLitE; vec4 gLitV; bool gLitHas = false; // uLitOn 2: Low, which looks once and uses it twice
 vec3 litFill( vec3 n ) {
   vec3 p = litP(), q = litCell( p + n * 0.3 ); vec4 v = texture( uLitVis, q ); gLitV = v; gLitHas = true; float full = 0.5 + 0.5 * n.y, open = clamp( v.x + dot( v.yzw, n ), 0.0, full );
   vec3 e = uLitSH[0] * 0.282095 + 0.488603 * ( uLitSH[1] * n.y + uLitSH[2] * n.z + uLitSH[3] * n.x );
-  if ( uLitOn > 1.5 ) { e = max( e, vec3( 0.0 ) ) * open / max( full, 0.06 ) + uLitG * ( ( 1.0 - open ) * ( 1.0 - 0.45 * full ) ); if ( uLitLampK > 0.0 ) { vec4 l = texture( uLitLamp, q ); e += uLitTone * max( 0.0, l.x + dot( l.yzw, n ) ); } return e; }
+  if ( uLitOn > 1.5 ) { e = max( e, vec3( 0.0 ) ) * open / max( full, 0.06 ) + uLitG * ( ( 1.0 - open ) * ( 1.0 - 0.45 * full ) ); if ( uLitLampK > 0.0 ) { vec4 l = texture( uLitLamp, q ); e += uLitTone * max( 0.0, l.x + dot( l.yzw, n ) ); } gLitE = e * 0.3; return e; }
   e += 1.092548 * ( uLitSH[4] * n.x * n.y + uLitSH[5] * n.y * n.z + uLitSH[7] * n.x * n.z ) + uLitSH[6] * 0.315392 * ( 3.0 * n.z * n.z - 1.0 ) + uLitSH[8] * 0.546274 * ( n.x * n.x - n.y * n.y );
   e = max( e, vec3( 0.0 ) ) * open / max( full, 0.06 ) + litBounce( p + n * 0.9 ) * ( 1.0 - open ) * mix( 1.0, 0.55, full );
   if ( uLitLampK > 0.0 ) { vec4 l = texture( uLitLamp, q ); e += uLitLampK * texture( uLitLampC, q ).rgb * max( 0.0, l.x + dot( l.yzw, n ) ); }
   return e; }
-vec3 litShine( vec3 env, vec3 r, float rough ) { if ( uLitOn > 1.5 && gLitHas ) return mix( uLitG * 0.22, env, r.y < -0.2 ? 1.0 : smoothstep( 0.02, 0.34, gLitV.x ) ); vec3 p = litP(); vec4 v = texture( uLitVis, litCell( p + r * 0.5 ) ); float open = smoothstep( 0.02, 0.34, v.x + 0.5 * dot( v.yzw, r ) * step( 0.0, r.y ) ); open = mix( 1.0, open, smoothstep( -0.5, 0.1, r.y ) ); return mix( litBounce( p ) * 0.22, env, open ); }
+uniform sampler2D uMirC; uniform highp sampler2D uMirZ; uniform mat4 uMirM; uniform int uMirN;
+// What lies along a reflected ray, found in the last frame. a: how sure it is.
+vec4 mirror( vec3 p, vec3 r, float rough ) { float reach = 14.0, last = 0.0, t = 0.0, n = float( uMirN ), j = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ); p += r * 0.02;
+  for ( int i = 0; i < uMirN; i ++ ) { float k = ( float( i ) + 0.25 + 0.75 * j ) / n; t = reach * k * k; vec4 c = uMirM * vec4( p + r * t, 1.0 ); if ( c.w < 0.05 ) return vec4( 0.0 ); vec2 uv = c.xy / c.w * 0.5 + 0.5; if ( uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0 ) return vec4( 0.0 );
+    float slack = 0.015 + 0.0022 * c.w * c.w * ( 1.0 - 0.7 * k ), gap = c.w - textureLod( uMirZ, uv, 0.0 ).g - slack; if ( gap > 0.0 ) { /* slack: a floor seen at a low angle must not catch its own rays */ float a = last, b = t; for ( int q = 0; q < 5; q ++ ) { float m = ( a + b ) * 0.5; c = uMirM * vec4( p + r * m, 1.0 ); uv = c.xy / c.w * 0.5 + 0.5; gap = c.w - textureLod( uMirZ, uv, 0.0 ).g - slack; if ( gap > 0.0 ) b = m; else a = m; }
+      c = uMirM * vec4( p + r * b, 1.0 ); uv = c.xy / c.w * 0.5 + 0.5; gap = c.w - textureLod( uMirZ, uv, 0.0 ).g; if ( gap > 0.08 + 0.06 * b + 0.01 * c.w ) { last = t; continue; } // it went behind something, not into it
+      vec2 e = smoothstep( vec2( 0.0 ), vec2( 0.12 ), min( uv, 1.0 - uv ) ); return vec4( textureLod( uMirC, uv, clamp( log2( 1.0 + rough * rough * b * 260.0 / c.w ), 0.0, 5.0 ) ).rgb, e.x * e.y * ( 1.0 - smoothstep( 0.6, 1.0, b / reach ) ) ); }
+    last = t; }
+  return vec4( 0.0 ); }
+vec3 litShine( vec3 env, vec3 r, float rough ) { if ( uLitOn > 1.5 && gLitHas ) return mix( uLitG * 0.22, env, r.y < -0.2 ? 1.0 : smoothstep( 0.02, 0.34, gLitV.x ) ); vec3 p = litP(); vec4 v = texture( uLitVis, litCell( p + r * 0.5 ) ); float open = smoothstep( 0.02, 0.34, v.x + 0.5 * dot( v.yzw, r ) * step( 0.0, r.y ) ); open = mix( 1.0, open, smoothstep( -0.5, 0.1, r.y ) ); env = mix( litBounce( p ) * 0.22, env, open ); if ( uMirN > 0 && rough < 0.42 && vViewPosition.z < 30.0 ) { vec4 m = mirror( p - vec3( uLitShift.x, 0.0, uLitShift.y ), r, rough ); env = mix( env, m.rgb, m.a * smoothstep( 0.42, 0.26, rough ) ); } return env; }
 #endif
 ${s}`;
   // Every material hands the shared values to its shader, whatever else it changes there.
@@ -51,6 +61,7 @@ const GLOWS = `varying vec2 vUv; uniform vec4 uBox, uFloor; uniform vec4 uP[24];
 void main() { vec2 c = vUv * 4.0, t = floor( c ); float k = ( t.y * 4.0 + t.x ) / 15.0; c = fract( c ); vec3 p = vec3( uBox.x + c.x * uBox.z, uFloor.x + k * k * uFloor.y, uBox.y + c.y * uBox.w ); vec4 o = vec4( 0.0 );
   for ( int i = 0; i < 24; i ++ ) { if ( i >= uNum ) break; vec3 d = uP[i].xyz - p; float r = length( d ); d /= max( r, 0.001 ); float e = uP[i].w / ( r * r + 1.6 ); if ( dot( uN[i], uN[i] ) > 0.1 ) e *= max( 0.0, - dot( d, uN[i] ) + 0.05 ); e *= smoothstep( 26.0, 12.0, r ); if ( uWhat < 0.5 ) { float y = dot( uC[i], vec3( 0.2126, 0.7152, 0.0722 ) ); o += vec4( 0.25, d * 0.5 ) * e * y; } else o += vec4( uC[i] * e, e * dot( uC[i], vec3( 0.2126, 0.7152, 0.0722 ) ) ); }
   gl_FragColor = o; }`;
+let maker = null, mine = null; /** One maker of blurred surroundings for everyone: a new one each time would build its shaders again. */ export const blurred = (r) => { if (mine !== r) { mine = r; maker = new THREE.PMREMGenerator(r); } return maker; };
 const HALF = { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
 let quad = null; const draw = (r, m, to, layer) => { if (!quad) { quad = { s: new THREE.Scene(), c: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), q: new THREE.Mesh(new THREE.PlaneGeometry(2, 2)) }; quad.q.frustumCulled = false; quad.s.add(quad.q); } quad.q.material = m; r.setRenderTarget(to, layer); r.render(quad.s, quad.c); };
 const pass = (fragmentShader, uniforms, o) => new THREE.ShaderMaterial({ vertexShader: QV, fragmentShader, uniforms: Object.fromEntries(Object.entries(uniforms).map(([k, value]) => [k, { value }])), depthTest: false, depthWrite: false, toneMapped: false, ...o });
@@ -87,7 +98,7 @@ export function measure(renderer, scene, W, o) {
   const was = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = true;
   for (let i = 0; i < dirs; i++) { const y = Math.max(0.05, (i + 0.5) / dirs), a = i * 2.399963, r = Math.sqrt(1 - y * y); dir.set(Math.cos(a) * r, y, Math.sin(a) * r); for (const m of leaves) m.castShadow = i % 2 === 0; sh.needsUpdate = true; renderer.setRenderTarget(tiny); renderer.render(scene, cam); const u = seen.uniforms; u.tMap.value = sh.map.depthTexture; u.uM.value.copy(sh.matrix); u.uD.value.set(dir.x, dir.y, dir.z, 0.12 / (lid - low)); draw(renderer, seen, sheet); }
   renderer.shadowMap.autoUpdate = was; fixed.forEach((m) => (m.castShadow = false)); scene.remove(l); sh.map.depthTexture.dispose(); sh.map.dispose(); l.dispose();
-  const vis = solid3(); own.push(vis); for (let k = 0; k < NY; k++) { slice.uniforms.uK.value = k; draw(renderer, slice, vis, k); } U.uLitVis.value = vis.texture; U.uLitOn.value = o.fine === 'low' ? 2 : 1;
+  const vis = solid3(); own.push(vis); for (let k = 0; k < NY; k++) { slice.uniforms.uK.value = k; draw(renderer, slice, vis, k); } U.uLitVis.value = vis.texture; U.uLitOn.value = /low|medium/.test(o.fine) ? 2 : 1;
   /* lamps, signs, lit windows */
   if (o.glows?.length) { const a = solid3(), b = solid3(), G = pass(GLOWS, { uBox: box, uFloor: new V4(o.floor, tall, 1, 0), uP: Array.from({ length: 24 }, () => new V4()), uC: Array.from({ length: 24 }, () => new V3()), uN: Array.from({ length: 24 }, () => new V3()), uNum: 0, uWhat: 0 }, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, transparent: true }); own.push(a, b);
     for (const [what, to] of [[0, a], [1, b]]) { renderer.setRenderTarget(sheet); renderer.setClearColor(0, 0); renderer.clear(); G.uniforms.uWhat.value = what; for (let i = 0; i < o.glows.length; i += 24) { const q = o.glows.slice(i, i + 24); q.forEach((g, j) => { G.uniforms.uP.value[j].set(g.x, g.y, g.z, g.k); G.uniforms.uC.value[j].set(g.c.r, g.c.g, g.c.b); G.uniforms.uN.value[j].set(...(g.n ?? [0, 0, 0])); }); G.uniforms.uNum.value = q.length; draw(renderer, G, sheet); } const s = what ? pass(SLICE.replace('gl_FragColor = textureLod(', 'vec4 c = textureLod(').replace(/; }$/, '; gl_FragColor = vec4( c.rgb / max( c.a, 1e-5 ), 1.0 ); }'), { tMap: sheet.texture, uK: 0 }) : slice; for (let k = 0; k < NY; k++) { s.uniforms.uK.value = k; draw(renderer, s, to, k); } if (what) s.dispose(); }
@@ -100,8 +111,8 @@ export function measure(renderer, scene, W, o) {
     // Light seen is light given off: times pi. Some colour is taken out, for skin.
     const last = pass('varying vec2 vUv; uniform sampler2D tMap; void main() { vec4 c = texture2D( tMap, vUv ); c.rgb = mix( vec3( dot( c.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) ), c.rgb, 0.55 ) * 3.14159; gl_FragColor = c; }', { tMap: c.texture }); draw(renderer, last, b); U.uLitBounce.value = b.texture; U.uLitB.value.z = 1; own.push(b); [a, c, soft, two, last].forEach((m) => m.dispose()); }
   /* what shiny things reflect: the place itself, seen from the middle */
-  let env = null; if (o.fine !== 'low') { const px = { medium: 128, high: 256, ultra: 512 }[o.fine] ?? 256, cube = new THREE.WebGLCubeRenderTarget(px, { type: THREE.HalfFloatType, generateMipmaps: false }), eyes = new THREE.CubeCamera(0.15, 400, cube); eyes.position.copy(o.at ?? new V3(0, 1.6, 0)); scene.add(eyes); scene.background = o.backdrop ?? bg; eyes.update(renderer, scene); scene.remove(eyes); scene.background = bg;
-  const pm = new THREE.PMREMGenerator(renderer); env = pm.fromCubemap(cube.texture); pm.dispose(); cube.dispose(); own.push(env); }
+  let env = null; if (o.fine !== 'low') { const px = 256 /* the same as the plain surround: another size would mean new shaders */, cube = new THREE.WebGLCubeRenderTarget(px, { type: THREE.HalfFloatType, generateMipmaps: false }), eyes = new THREE.CubeCamera(0.15, 400, cube); eyes.position.copy(o.at ?? new V3(0, 1.6, 0)); scene.add(eyes); scene.background = o.backdrop ?? bg; eyes.update(renderer, scene); scene.remove(eyes); scene.background = bg;
+  const env = blurred(renderer).fromCubemap(cube.texture); cube.dispose(); own.push(env); }
   hid.forEach((m) => (m.visible = true)); dark.forEach(([l, k]) => (l.intensity = k)); if (scene.fog) scene.fog.density = mist;
   [sheet, tiny, seen, slice].forEach((m) => m.dispose()); renderer.setRenderTarget(keep); renderer.autoClear = auto; renderer.setClearColor(ink, inkA);
   return { env, dispose() { own.forEach((t) => t.dispose()); if (U.uLitVis.value === vis.texture) off(); } };
@@ -114,7 +125,7 @@ export function findGlows(root, n = 64, cell = 2.5) {
     for (let i = 0; i < cnt; i += 3) { const [p, q, r] = ix ? [ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)] : [i, i + 1, i + 2], R = base.r * (vc ? vc.getX(p) : 1) * k, G = base.g * (vc ? vc.getY(p) : 1) * k, B = base.b * (vc ? vc.getZ(p) : 1) * k; if (Math.max(R, G, B) < (map ? 0.2 : 1.0)) continue;
       a.fromBufferAttribute(pos, p).applyMatrix4(o.matrixWorld); b.fromBufferAttribute(pos, q).applyMatrix4(o.matrixWorld); c.fromBufferAttribute(pos, r).applyMatrix4(o.matrixWorld); m.copy(a).add(b).add(c).multiplyScalar(1 / 3); if (Math.hypot(m.x, m.z) > 70) continue; b.sub(a); c.sub(a); b.cross(c); const A = b.length() / 2; if (A < 1e-6 || A > 30) continue; b.multiplyScalar(0.5);
       const key = [m.x, m.y, m.z].map((v) => Math.floor(v / cell)).join(), e = all.get(key) ?? { A: 0, x: 0, y: 0, z: 0, n: new V3(), r: 0, g: 0, b: 0 }; all.set(key, e); e.A += A; e.x += m.x * A; e.y += m.y * A; e.z += m.z * A; e.n.add(b); e.r += R * A; e.g += G * A; e.b += B * A; } });
-  const out = []; for (const e of all.values()) { const flat = e.n.length() / e.A, area = flat > 0.6 ? e.A : e.A / 4, x = e.x / e.A, z = e.z / e.A; out.push({ x, y: e.y / e.A, z, c: new THREE.Color(e.r / e.A, e.g / e.A, e.b / e.A), k: area, n: flat > 0.6 ? e.n.normalize().toArray() : [0, 0, 0], s: (area * (e.r + e.g + e.b)) / e.A / (200 + x * x + z * z) }); }
+  const out = []; for (const e of all.values()) { const y = e.r * 0.2126 + e.g * 0.7152 + e.b * 0.0722; for (const q of ['r', 'g', 'b']) e[q] += (y - e[q]) * 0.4; /* eyes get used to the colour of lamplight */ const flat = e.n.length() / e.A, area = flat > 0.6 ? e.A : e.A / 4, x = e.x / e.A, z = e.z / e.A; out.push({ x, y: e.y / e.A, z, c: new THREE.Color(e.r / e.A, e.g / e.A, e.b / e.A), k: area, n: flat > 0.6 ? e.n.normalize().toArray() : [0, 0, 0], s: (area * (e.r + e.g + e.b)) / e.A / (200 + x * x + z * z) }); }
   return out.sort((p, q) => q.s - p.s).slice(0, n);
 }
 /** The place has been moved under the player, as when someone is dragged. */

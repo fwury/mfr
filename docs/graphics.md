@@ -196,3 +196,13 @@ Every MFR call starts at one. Places that call `parts.firstAid(b)` get the walk-
 
 - **Leaves near your face** fade out within 2.4 m, unless they're down at your feet (`CLOSE` in `src/park.js`, in every `foliage()` material). For solid things that hang among leaves, such as fruit, wrap the material in `fadeClose()`.
 - **On snow** the soft patches under people lie 5 cm higher (`setSnow` in `src/body.js`), because banks and drifts would bury them. Keep anything raised that people can stand or lie on below that, or give its height in the place's `ground`.
+
+## Sky and light (`src/sky.js`, `src/light.js`)
+
+- **Skies are photographs** (11, CC0, about 2.5 MB together, one loaded per call). `tools/fetch-skies.mjs` packs the picture and measures the sun's direction and the light of the sky from it into `src/skydata.js`, with the sun's disc taken out so it isn't counted twice. `KINDS` in `src/sky.js` says which sky each time and weather gets, how strong it is and how the picture is exposed.
+- **Light from all around** is measured for each place at the end of `createWorld` (`W.measure()`, `measure()` in `src/light.js`): a grid over the place records how much sky each spot sees (shadow maps from 20 to 56 directions), so it's darker under awnings, in alleys and behind furniture, with no work for the place. Indoors the ceiling lights take the part of the sky. Leaves, and materials with `userData.sheer`, let half of it through. Call `W.measure()` again if something big is added later.
+- **Bounce**: the ground is photographed from just above head height and its colour thrown back at what stands on it (Medium and up). **Lamps, signs and lit windows** light what's near them (`findGlows`): anything unlit and brighter than 1, or lit pictures, counts. Keep drawing lamps with `b.glow` or a `glow` part.
+- **Reflections**: shiny things reflect the place itself, photographed from its middle, and on High and Ultra whatever is on the screen (`mirror()`), for anything with roughness under 0.42. Low reflects only the sky.
+- It reaches every `MeshStandardMaterial` by itself through one change to Three.js's shaders. So use honest colours, metal 0 or 1, and never paint light or shade into a texture. `LIT.uLitOn`: 0 off, 1 full, 2 the simpler way for Low and Medium.
+- **Exposure**: a film-like curve (`filmic` in `src/render.js`). It first takes away the thin veil of glare every surface has: without that, healthy dark skin turns grey and paleness is harder to see. After any change to light or exposure, compare healthy, pale, blue, flushed and sweaty on light, medium and dark skin by day, under cloud, at night and indoors.
+- Half the colour is taken out of skylight and bounce (`wash`), so shade on skin is never mistaken for cyanosis.
