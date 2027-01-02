@@ -36,10 +36,10 @@ export const dice = (s) => () => ((s = (s * 16807) % 2147483647) - 1) / 21474836
 /** One big picture that many small ones are painted into, so that forty signs are one draw call. Kept between calls. */
 class Atlas {
   constructor(size, scale) { this.n = size; this.k = scale; this.c = document.createElement('canvas'); this.c.width = this.c.height = size * scale; this.g = this.c.getContext('2d'); this.g.scale(scale, scale); this.t = new THREE.CanvasTexture(this.c); this.t.colorSpace = THREE.SRGBColorSpace; this.t.anisotropy = 8; this.cells = new Map(); this.rows = []; this.y = 0; }
-  cell(key, w, h, draw) {
-    const had = this.cells.get(key); if (had) return had; const P = 4, W = w + P * 2, H = h + P * 2;
-    let r = this.rows.find((r) => r.h >= H && r.h < H * 1.5 && r.x + W <= this.n); if (!r) { if (this.y + H > this.n) { console.warn('atlas full', key); return [0, 0, 0.01, 0.01]; } r = { y: this.y, h: H, x: 0 }; this.y += H; this.rows.push(r); }
-    const g = this.g, x = r.x + P, y = r.y + P; r.x += W; for (const pad of [P, 0]) { g.save(); g.beginPath(); g.rect(x - pad, y - pad, w + pad * 2, h + pad * 2); g.clip(); g.translate(x - pad, y - pad); g.scale((w + pad * 2) / w, (h + pad * 2) / h); draw(g, w, h); g.restore(); } // painted twice: first a little larger, so edges don't bleed
+  cell(key, w, h, draw, k = 1) { // k: drawn smaller than asked for, when the sheet is nearly full
+    const had = this.cells.get(key); if (had) return had; const P = 4, w0 = w, h0 = h; w = Math.round(w * k); h = Math.round(h * k); const W = w + P * 2, H = h + P * 2;
+    let r = this.rows.find((r) => r.h >= H && r.h < H * 1.5 && r.x + W <= this.n); if (!r) { if (this.y + H > this.n) { if (k > 0.3) return this.cell(key, w0, h0, draw, k * 0.8); console.warn('atlas full', key); return [0, 0, 0.01, 0.01]; } r = { y: this.y, h: H, x: 0 }; this.y += H; this.rows.push(r); }
+    const g = this.g, x = r.x + P, y = r.y + P; r.x += W; for (const pad of [P, 0]) { g.save(); g.beginPath(); g.rect(x - pad, y - pad, w + pad * 2, h + pad * 2); g.clip(); g.translate(x - pad, y - pad); g.scale((w + pad * 2) / w0, (h + pad * 2) / h0); draw(g, w0, h0); g.restore(); } // painted twice: first a little larger, so edges don't bleed
     this.t.needsUpdate = true; const q = [x / this.n, 1 - (y + h) / this.n, (x + w) / this.n, 1 - y / this.n]; this.cells.set(key, q); return q;
   }
 }
