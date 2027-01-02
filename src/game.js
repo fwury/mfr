@@ -10,7 +10,7 @@ import { choice, turn as turnCalls, extra as turnExtra, summary } from './calls.
 import { soundscape, sirenAt, duck, SIREN } from './soundscape.js';
 import { createCar } from './car.js';
 import { loadLook } from './assets.js';
-import { loadPark, firstAidBag, aedUnit, kitBag, jacket, bottle, boards, trolleyBag, std, mesh } from './park.js';
+import { loadPark, firstAidBag, aedUnit, kitBag, jacket, bottle, boards, whiteCane, trolleyBag, std, mesh } from './park.js';
 import { createPatient, step, signs, shock, shockable, chokeAt, dressingEffect, sequence, readyForEMS, rapidLeft, areaIn, vesselOf } from './sim.js';
 import { SUPPLY, KITS, supply, lasts, ITEM_NAME, REGION_NAME, TALK } from './data.js';
 import { createGear } from './kitwork.js';
@@ -56,6 +56,9 @@ import { createMCI } from './mciplay.js';
 import { createHaul, called } from './haul.js'; import { aedCabinet } from './aedbox.js'; import { longBoard, kedFlat, stairChair } from './evacgear.js';
 import { hit, sweep, airflow, isLarge, giveMed, puffGrade, relieve, cool, warmUp, MEDS } from './treat.js';
 import { refusalReply, stance, isHands, QUIT } from './refuse.js';
+import * as SKILLS from './skills.js';
+import { createSkills, asksInterpreter, asksMeet } from './skillplay.js';
+import { modest, modestStance } from './modest.js';
 import { stuck, splinter, bundle, finger, tooth, backpack, crumb } from './objects.js';
 import { KIT, TASKS, kitName, obstacle, oxygenOrder, pushing, fits, dropping, NOW } from './partner.js';
 import { OXYGEN, bloodPressure, oximeter } from './sim.js';
@@ -77,7 +80,7 @@ const S = {
   t: START, running: false, events: [], notes: '', bag: supply('sfa'), level: 'sfa', item: null,
   gloves: false, maskOn: false, exposed: {}, splints: {}, slings: {}, pads: [], padAt: [], oxi: null, lifted: false, aed: null, call: null, ems: null, holds: [], chat: [], task: null, fast: false,
   blood: [0, 0], report: null, sel: null, panel: null, talkTo: 'patient', topic: null, headHeld: 0, pose: 'supine', ended: false,
-  set: { look: 'free', ems: 'timed', eta: 8, sens: 1, vol: 0.7, around: 0.6, place: '', off: [], without: [], talk: 'voice', speakers: true, natural: naturalAtFirst(), quality: 'auto', byHand: false, input: 'auto', level: 'sfa', calls: 'claude', lungs: false, guide: false, birth: false, mind: false, diff: 'standard', blood: globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'less' : 'full' }, truth: false,
+  set: { look: 'free', ems: 'timed', eta: 8, sens: 1, vol: 0.7, around: 0.6, place: '', off: [], without: [], skills: SKILLS.fresh(), talk: 'voice', speakers: true, natural: naturalAtFirst(), quality: 'auto', byHand: false, input: 'auto', level: 'sfa', calls: 'claude', lungs: false, guide: false, birth: false, mind: false, diff: 'standard', blood: globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'less' : 'full' }, truth: false,
   sit: null, recent: [], past: [], cases: {}, learn: LEARN.fresh(), practice: null, over: false, kit: new Set(), gear: new Set(), haul: [], left: true, // kit: bags you brought. left: you've set off from the first aid post
   // sit: the call being played, or null on the practice ground
 };
@@ -127,10 +130,11 @@ async function stage(sit) {
   S.t = { morning: 9, evening: 19, night: 21 }[at.time] ? { morning: 9, evening: 19, night: 21 }[at.time] * 3600 + Math.floor((at.seed % 3000) + 120) : sit ? START + (at.seed % 5400) : START;
   if (patient) { resetPatient(sit ? { ...sit, person } : { person }); } else { patient = new Human({ person, pose: 'supine' }); scene.add(patient.group); }
   const spots = [[-2.0, 0.9], [-1.5, -2.3]].slice(0, PLACES[sit?.place]?.helpers ?? 2);
-  const parent = sit?.parent ? await parentOf(sit, person) : null;
-  npcs = spots.map(([x, z], i) => { const h0 = world.near(x, z, 0.3, 1.5), p = parent && !i ? parent : nextPerson('bystander'), yaw = Math.atan2(-h0.x, -h0.z), h = new Human({ person: p, pos: [h0.x, world.height(h0.x, h0.z), h0.z], yaw }); scene.add(h.group); return { id: 'n' + (i + 1), pitch: i ? 0.8 : 1.2, short: p.short, real: p.name.split(' ')[0], h, home: h0, homeYaw: yaw, job: null, known: false, walkT: 0, ...(parent && !i && { parent: true }) }; });
+  const parent = sit?.parent ? await parentOf(sit, person) : null, kin = sit?.skill?.kin ? await kinOf(sit, person) : null;
+  npcs = spots.map(([x, z], i) => { const h0 = world.near(x, z, 0.3, 1.5), p = (parent ?? kin) && !i ? parent ?? kin : nextPerson('bystander'), yaw = Math.atan2(-h0.x, -h0.z), h = new Human({ person: p, pos: [h0.x, world.height(h0.x, h0.z), h0.z], yaw }); scene.add(h.group); return { id: 'n' + (i + 1), pitch: i ? 0.8 : 1.2, short: p.short, real: p.name.split(' ')[0], h, home: h0, homeYaw: yaw, job: null, known: false, walkT: 0, ...(parent && !i && { parent: true }), ...(kin && !i && { kin: sit.skill.kin }), ...(sit?.skill?.friend && i === spots.length - 1 && { speaks: sit.skill.lang }) }; });
+  skills.reset(); if (sit?.skill?.cane) { const w = world.near(0.75, 0.9, 0.2, 1.1); prop('cane', 'White cane', whiteCane(), w.x, w.z, 0.5, world.height(w.x, w.z)).use = () => no('It’s theirs. Leave it where they can reach it.'); }
   const C = (S.crowd = sit ? { ...crowdFor(sit, maker(sit.seed ^ 0x2f6b1), npcs.length, { low: view.name === 'low', want: sit.people }), spoke: 0 } : { moods: [], gather: 0 }); npcs.forEach((n, i) => (n.mood = C.moods[i]));
-  for (let i = 0; i < C.gather; i++) { const a = 0.9 + i * 1.5, h0 = world.near(Math.sin(a) * 5, Math.cos(a) * 4.6, 0.3, 4), p = nextPerson('bystander'), yaw = Math.atan2(-h0.x, -h0.z), h = new Human({ person: p, pos: [h0.x, world.height(h0.x, h0.z), h0.z], yaw }); scene.add(h.group); npcs.push({ id: 'g' + (i + 1), extra: true, mood: i === 1 && !C.moods.includes('film') ? 'film' : 'lean', pitch: 1, short: p.short, real: p.name.split(' ')[0], h, home: h0, homeYaw: yaw, job: null, known: false, walkT: 0 }); }
+  for (let i = 0; i < C.gather; i++) { const a = 0.9 + i * 1.5, h0 = world.near(Math.sin(a) * 5, Math.cos(a) * 4.6, 0.3, 4), p = nextPerson('bystander'), yaw = Math.atan2(-h0.x, -h0.z), h = new Human({ person: p, pos: [h0.x, world.height(h0.x, h0.z), h0.z], yaw }); scene.add(h.group); npcs.push({ id: 'g' + (i + 1), extra: true, mood: 'lean', pitch: 1, short: p.short, real: p.name.split(' ')[0], h, home: h0, homeYaw: yaw, job: null, known: false, walkT: 0 }); }
   if (npcs[1]?.home.distanceTo(npcs[0].home) < 0.8) { npcs[1].home = world.near(1.9, -1.6, 0.3, 1.5); npcs[1].h.pos.copy(npcs[1].home); npcs[1].homeYaw = npcs[1].h.yaw = Math.atan2(-npcs[1].home.x, -npcs[1].home.z); }
   if (S.duty) await joinPartner(); haul.hang(); { const ps = patient.person; V.cast('patient', { sex: ps.sex, age: ps.age, name: ps.name }); const used = { male: 0, female: 0, [ps.sex]: 1 }; for (const n of npcs) V.cast(n.id, { sex: n.h.person?.sex ?? 'male', age: n.h.person?.age, name: n.h.person?.name, n: used[n.h.person?.sex]++ }); readyVoices(); } mci.end(); S.incident = sit?.incident ?? null; if (sit?.casualties) await mci.begin(sit); else if (sit) { theirThings(sit); hideLate(sit); }
   if (!bagProp) { bagProp = prop('bag', 'First aid bag', firstAidBag(), 1.02, 0.72, 0.4); prop('jacket', 'Folded jacket', jacket(), 0, 0, 0.75); prop('bottle', 'Water bottle', bottle(), 0, 0); prop('boards', 'Two wooden boards', boards(), 0, 0, 0.5); }
@@ -143,10 +147,12 @@ async function stage(sit) {
 }
 /** A mother or father of about the right age, from the same family. */
 async function parentOf(sit, kid) { const p = makePerson({ role: 'bystander', age: Math.min(54, sit.age + 24 + (sit.seed % 12)), kin: kid.kin ?? kid.look?.kin }); await loadLook(p.look); return p; }
+/** Someone who knows an adult patient. Family looks like family. */
+async function kinOf(sit, them) { const k = sit.skill.kin, blood = !/husband|wife|partner|worker/.test(k.rel), p = makePerson({ role: 'bystander', age: k.age, sex: k.sex, ...(blood && { kin: them.kin ?? them.look?.kin }) }); await loadLook(p.look); return p; }
 /** Someone of the right age, dressed for the weather. */
 async function dressed(sit) {
   const swim = /drowning|dive|bends/.test(sit.condition), ok = (p) => !swim || !/suit|jacket|sweater|overalls/.test(p.look.clothes.map((c) => c.id).join(' '));
-  let p; for (let i = 0; i < 40; i++) { p = makePerson({ sex: sit.sex, age: sit.age, ...(sit.helmet && { helmet: sit.helmet }) }); if (ok(p)) break; } if (sit.large) p.look.weight = 0.95; if (sit.weeks) p.look.pregnant = Math.min(1, sit.weeks / 40); await loadLook(p.look); return p;
+  let p; for (let i = 0; i < 40; i++) { p = makePerson({ sex: sit.sex, age: sit.age, ...(sit.skill?.lang && { kin: SKILLS.LANG[sit.skill.lang].look }), ...(sit.helmet && { helmet: sit.helmet }) }); if (ok(p)) break; } if (sit.large) p.look.weight = 0.95; if (sit.weeks) p.look.pregnant = Math.min(1, sit.weeks / 40); await loadLook(p.look); return p;
 }
 /** On the practice ground, everything your level carries is already laid out. */
 function practiceKit() {
@@ -328,7 +334,7 @@ function getOut() {
   near('chest', () => task(help ? 'Easing them out together, head and neck in line' : 'Easing them out, with their head against your shoulder', 3.4, help ? 14 : 20, 2, () => { S.rolled = null; for (const k of ['door', 'key', 'lights', 'belt']) S.car[k].group.visible = false; const z = world.blaze; reposition('on their back', POSES.supine, 'Moved them out of the car'); S.out = true; for (const n of npcs) if (Math.hypot(n.home.x, n.home.z) < 1.5) { n.home = n.partner ? world.near(player.x > 0 ? -0.95 : 0.95, -0.95, 0.24, 1.05) : world.near(n.home.x * 1.6, n.home.z * 1.6 - 1, 0.3, 1.7); n.homeYaw = Math.atan2(-n.home.x, -n.home.z); } Object.assign(S.events.findLast((e) => e.id === 'move'), { car: true, ...(evac.ked && { ked: true }), ...(z && { clear: z.clear }) }); evac.outOfCar(); bringKit(); }));
 }
 function hurtBy(kind) {
-  if (S.over || !S.running) return; S.over = true; S.fast = false; sfx.crash(); [...S.holds].forEach(endHold); S.task = null; ui.task(null); document.body.classList.add('down'); log('hurt', kind === 'person' ? 'An aggressive bystander hit you.' : HURT[kind]);
+  if (S.over || !S.running) return; S.over = true; S.fast = false; sfx.crash(); [...S.holds].forEach(endHold); S.task = null; ui.task(null); document.body.classList.add('down'); log('hurt', kind === 'person' ? 'An aggressive bystander hit you.' : kind === 'patient' ? 'They hit you, because you stayed within reach while they were angry.' : HURT[kind]);
   after(() => S.over && finish(), 1500);
 }
 function build() {
@@ -1139,7 +1145,7 @@ function noises(dt) {
 /** What your care does to them. Only some of it shows, and only with time. */
 function affect(id, x) {
   if (id === 'walkers') mci.callWalkers(); if (id === 'report' && mci.on() && /casualt|\bred\b|immediate|\d+ (people|patients|hurt|injured)|several people/i.test(x.claim ?? '')) log('numbers', 'Told 911 how many are hurt', mci.numbers());
-  if (!P.did || mci.on()) return; const c = S.sit.condition; P.did.add(id); if (S.lash && /^(calm|reassure|explain)$/.test(id)) S.lash.calm = true; if (id === 'reassure' || id === 'coach') soothe(P); if (id === 'move') stir(P, 0.3);
+  if (!P.did || mci.on()) return; const c = S.sit.condition; P.did.add(id); skills.felt(id, x); if (S.lash && /^(calm|reassure|explain)$/.test(id)) S.lash.calm = true; if (id === 'reassure' || id === 'coach') soothe(P); if (id === 'move') stir(P, 0.3);
   if (id === 'report' && /threat|violen|police|aggress|attack|weapon/i.test(x.claim ?? '')) { log('police', 'Asked for the police'); if (S.angry) calmDown(S.angry, 'police'); }
   if (id === 'warm') warmUp(P); if (id === 'rinse' && P.base.temp > 37.4) cool(P); if (id === 'control' && c === 'fumes') { P.did.add('air'); relieve(P, 'air', 0.35, 420); }
   if (id === 'oxygen' && x.flow >= 10) { P.did.add('oxygen'); if (/^(fumes|smoke|chlorine)$/.test(c)) relieve(P, 'oxygen', 0.55, 360, 30); } else if (id === 'oxygen') P.did.delete('oxygen');
@@ -1154,8 +1160,8 @@ function affect(id, x) {
   if (isHands({ id, ...x, text: x.text ?? S.events.at(-1).text })) { const again = S.saidNo; no(); if (S.t - (S.told ?? -99) > 4) { S.told = S.t; after(() => { patientSays(again ? rand(['I said no. Take your hands off me.', 'No. Don’t touch me.']) : 'Hey. I’m fine. Don’t touch me.'); if (/firm|later/.test(S.sit?.refuses)) [...S.holds].filter((h) => h.hands && refusing()).forEach(endHold); }, 300); } }
 }
 /** Answers that depend on how they are at this moment. */
-function now(l) {
-  if (!S.sit) return; const e = P.eased ?? 0;
+function now(l, said = 0) {
+  if (!S.sit) return; const e = P.eased ?? 0; { const t = skills.twist(l, said); if (t !== undefined) return t; } if (l.id === 'hurtQ' && /^(assault|stab|gunshot|bite|humanBite)$/.test(S.sit.condition)) return S.sit.facts.story;
   { const no = refusalReply(S.sit.refuses, S.sit.condition, l.id, { agreed: S.agreed, quit: S.saidNo }); if (no) return no; }
   if (S.sit.condition === 'choking' && P.cleared && l.t === 'What are you feeling right now?') return 'My throat’s sore, but I can breathe.';
   if (l.t === 'What are you feeling right now?' || l.t === 'Is it hard to breathe?' && answer(S.sit, l) !== 'No, my breathing’s fine.') { if (P.shockLevel > 0.35) return 'I’m so cold. I feel like I’m going to pass out.'; if (P.o2 < 86) return 'Can’t… get… any air.'; if (e > 0.55) return 'Better. A lot better than before.'; if (e > 0.3) return 'It’s easing off a bit, I think.'; }
@@ -1320,13 +1326,14 @@ let jolt = 0;
 
 /* ================= talking ================= */
 /** What they'd say to a line: from this call's facts, or the usual reply. */
-const reply = (l, said = 0) => {
-  const set = (S.sit ? mindSays(S.sit, l.key === 'story' ? 'story' : l.id, S.events) : undefined) ?? now(l); if (set !== undefined || !S.sit) return set ?? (l.key ? STORY[l.key]() : l.a);
-  const a = answer(S.sit, l); return vary(S.sit, l.t, a ?? (l.key ? STORY[l.key]() : l.a), { said, base: a !== undefined || !!l.key, season: seasonOf(S.sit) });
+const reply = (l, said = 0, plain = false) => {
+  const set = (S.sit ? mindSays(S.sit, l.key === 'story' ? 'story' : l.id, S.events) : undefined) ?? now(l, said) ?? (l.id === 'sampleS' && !said && !plain && (P.eased ?? 0) < 0.3 && P.shockLevel < 0.35 ? modest(S.sit) ?? undefined : undefined); if (set !== undefined || !S.sit) return set ?? (l.key ? STORY[l.key]() : l.a);
+  const a = answer(S.sit, l); if (plain || /^(language|deaf|speech|dementia)$/.test(S.sit.skill?.id)) return a ?? (l.key ? STORY[l.key]() : l.a); return vary(S.sit, l.t, a ?? (l.key ? STORY[l.key]() : l.a), { said, base: a !== undefined || !!l.key, season: seasonOf(S.sit) });
 };
 /** Too young, or too upset, to use words. */
 const tiny = () => !!(S.sit?.kid && S.sit.mute);
-function patientSays(t) { if (mute()) return Promise.resolve(); if (tiny()) { if (S.t - (S.cried ?? -9) > 2) { S.cried = S.t; sfx.wail(0.8); patient.talk = 1.1; } log('answered', 'The child looked at you and cried'); return Promise.resolve(); } if (P.block) { sfx.cough(); t = rand(['Hhk… hhk…', 'Can’t… hhk…', 'Hrrk… stuck…']); } say(t, 'Patient'); const heard = audio.speak(t, 1.0, 'patient'); log('answered', 'The patient answered'); patient.talk = 0.5 + t.length * 0.05; return heard; }
+/** q: { id, said } when it's an answer to you. Someone who can't simply talk answers in another way: see skillplay.js. */
+function patientSays(t, q) { if (mute()) return Promise.resolve(); { const v = S.sit && !P.block && skills.voice(t, q); if (v) return v; } if (tiny()) { if (S.t - (S.cried ?? -9) > 2) { S.cried = S.t; sfx.wail(0.8); patient.talk = 1.1; } log('answered', 'The child looked at you and cried'); return Promise.resolve(); } if (P.block) { sfx.cough(); t = rand(['Hhk… hhk…', 'Can’t… hhk…', 'Hrrk… stuck…']); } say(t, 'Patient'); const heard = audio.speak(t, 1.0, 'patient'); log('answered', 'The patient answered'); patient.talk = 0.5 + t.length * 0.05; return heard; }
 const firstName = () => patient.person.name.split(' ')[0], partName = (x) => REGION_NAME[x.region].toLowerCase();
 const STORY = {
   story: () => (P.wound ? 'I fell on some broken glass.' : P.injury ? 'I tripped and came down hard.' : 'Nothing, really. I’m here so you can practise.'),
@@ -1342,14 +1349,15 @@ const STORY = {
 const CALL_ALL = [['walkers', 'If you can walk, get up and come over here to me.'], ['say', 'Everyone else, stay where you are. We’re coming to each of you.'], ['say', 'If you’re not hurt, please help someone who is.']];
 function openTalk() {
   const who = [['patient', 'Patient'], ...(mci.on() ? [['all', 'Everyone']] : []), ...npcs.filter((n) => !n.extra || n.id === S.talkTo).map((n) => [n.id, nName(n)])], all = mci.on() && S.talkTo === 'all', n = npcs.find((x) => x.id === S.talkTo), to = (id) => () => { S.talkTo = id; openTalk(); };
-  const topics = n?.partner ? npcRows(n).reduce((a, l) => (l.sec ? a.push({ topic: l.sec, lines: [] }) : a.at(-1).lines.push({ ...l, key: true }), a), []) : all ? [{ lines: CALL_ALL.map(([id, t]) => ({ label: t, key: true, run: () => { say(t, 'You'); hidePanels(); log(id, `Called out: “${t}”`); } })) }] : n ? [{ lines: npcRows(n).map((l) => ({ ...l, key: true })) }] : TALK.filter((t) => shown(t)).map((t) => ({ topic: t.topic, lines: t.lines.filter((l) => !l.mfr || S.level === 'mfr').map((l) => ({ label: l.t, run: () => speakLine(l) })) }));
+  const topics = n?.partner ? npcRows(n).reduce((a, l) => (l.sec ? a.push({ topic: l.sec, lines: [] }) : a.at(-1).lines.push({ ...l, key: true }), a), []) : all ? [{ lines: CALL_ALL.map(([id, t]) => ({ label: t, key: true, run: () => { say(t, 'You'); hidePanels(); log(id, `Called out: “${t}”`); } })) }] : n ? [{ lines: npcRows(n).map((l) => ({ ...l, key: true })) }] : [...skills.calming(), ...TALK.filter((t) => shown(t)).map((t) => ({ topic: t.topic, lines: t.lines.filter((l) => !l.mfr || S.level === 'mfr').map((l) => ({ label: l.t, run: () => speakLine(l) })) }))];
   show('T', { title: 'Talk', cls: n?.partner ? 'talk orders' : 'talk', make: (b) => PANEL.talk(b, who.map(([id, label]) => ({ label, on: id === (n ? n.id : 'patient'), run: to(id) })), topics) }).tab = to(who[(who.findIndex((w) => w[0] === (n ? n.id : 'patient')) + 1) % who.length][0]);
 }
 function speakLine(l) {
   if (l.move) return askCSM(l);
-  const said = (S.said[l.t] = (S.said[l.t] ?? -1) + 1); say(l.t, 'You'); log(l.id, `Said: “${l.t}”`); if (l.id === 'risks') log('repeatBack', ''); // the listed line asks for both
+  const said = (S.said[l.t] = (S.said[l.t] ?? -1) + 1); say(l.t, 'You'); const got = skills.got(l.t); if (!got.ok) { log('unheard', `Said: “${l.t}”`, { want: l.id }); return skills.missed(got.why, l.t); } if (got.via === 'lips') log('lips', 'Spoke briefly, where they could see your face');
+  log(l.id, `Said: “${l.t}”`, l.id === 'hurtQ' || l.id === 'safeQ' ? { near: skills.near() } : {}); if (l.id === 'hurtQ' && child()) log('accuse', 'Asked a child if somebody had hurt them'); if (l.id === 'risks') log('repeatBack', ''); // the listed line asks for both
   after(() => {
-    if (mute()) return; if (P.loc === 'A') return patientSays(reply(l, said));
+    if (mute()) return; if (P.loc === 'A') return patientSays(reply(l, said), { id: l.id, said: l.t });
     if (P.loc === 'V') { patient.lidHold = S.t + 2.4; return say(l.key === 'name' ? `${firstName().slice(0, 2)}… ${firstName()}.` : l.v && Math.random() < 0.5 ? l.v : rand(['Mmh…', 'Wha…?', 'Mm… tired…', 'I… no…', 'Huh…?', ...(/day/.test(l.t) ? ['Mmh… Monday?', 'What… day?'] : [])]), 'Patient'); }
   }, 900 + l.t.length * 22);
 }
@@ -1394,13 +1402,16 @@ function touchFact() {
 const JOB = { call: 'on the phone with 911', aed: 'away, fetching the AED', head: 'kneeling and holding the patient’s head', press: 'kneeling and pressing on the wound', roll: 'kneeling and holding the patient on their side', traffic: 'standing guard and holding everything back' };
 function patientFacts() {
   if (P.loc !== 'A' || P.arrest || P.block) return [];
-  return TALK.filter((t) => shown(t)).flatMap((t) => t.lines).filter((l) => l.key in STORY || /^(sample|orient|pain|moi|lossC|when|breathQ|consent|preg|fast|asaQ|bleedQ|injuryQ|doseQ|edQ)/.test(l.id)).map((l) => [l.t, reply(l)]);
+  return TALK.filter((t) => shown(t)).flatMap((t) => t.lines).filter((l) => l.key in STORY || /^(sample|orient|pain|moi|lossC|when|breathQ|consent|preg|fast|asaQ|bleedQ|injuryQ|doseQ|edQ)/.test(l.id)).map((l) => [l.t, reply(l, 0, true)]);
 }
 const sawWhat = (n) => (S.sit ? saw(S.sit, n?.parent, S.events.filter((e) => e.id === 'moi' && e.by === 'parent').length) : P.wound ? 'I heard glass break, then they were on the ground.' : P.injury ? 'They tripped on the edge and went down hard.' : 'No, they were just lying there when I got here.');
 /** Your words go to Claude, which answers as the person you meant and notes what you covered. */
 async function send(m, said) {
   const now = P, c = S.call, chat = S.chat.slice(-14), quote = `Said: “${said}”`, call = m.kind === '911', turns = mic.turns, turn = (mic.turn = {}), closing = call && wrapUp(c);
-  say(said, call ? 'You, to 911' : 'You'); mic.busy++; drawMic();
+  say(said, call ? 'You, to 911' : 'You');
+  const lines = call ? [] : PLAIN.linesFor(said, TALK.filter((t) => shown(t)).flatMap((t) => t.lines)), asked = { id: lines[0]?.id, said };
+  if (S.sit && (call ? skills.skill()?.id === 'language' && asksInterpreter(said) && (skills.interpreter(), log('report', 'Told 911: they don’t speak English', { claim: 'talking with them: doesn’t speak English', t: m.at }), true) : skills.heard(said, m.look, lines))) { if (S.lent && !ui.active && !mic.on) lookFreely(); return; }
+  mic.busy++; drawMic();
   { const a = S.angry, n = a && !a.over && a.n; if (n && !call && (m.look === n.id || Math.hypot(n.h.pos.x - player.x, n.h.pos.z - player.z) < 3.2 && m.look !== 'patient' && !npcs.some((x) => x.id === m.look && x !== n))) { const how = tone(said); if (how.length) { m.soothed = true; if (how[0] !== 'sting') log('calm', `Said: “${said}”`); const was = a.heat; settleDown(n, !!voice.ai, how.length === 1 ? how[0] : how); a.stung = a.heat > was; } } }
   if (partner && !call && !/\?/.test(said) && said.split(/\s+/).length <= 10 && !(m.look && m.look !== 'patient' && m.look !== partner.id)) { // a plain order: they just do it, with no wait
     const k = heardOrders(said, { partner: true }).filter((x) => x !== 'stop' || partner.job); if (k.length && k.every((x) => LABELS[x] || x === 'stop')) { mic.busy--; drawMic(); partnerDoes({ tags: k, say: '' }); if (S.lent && !ui.active && !mic.on) lookFreely(); return; }
@@ -1409,12 +1420,12 @@ async function send(m, said) {
   const prompt = call ? callPrompt({ ...c, chat, said })
     : scenePrompt({ said, chat, hands, enough: turns >= 2, lookingAt: m.look, aed: S.aed ? 'already here, beside the patient' : npcs.some((n) => n.job?.type === 'aed') ? 'someone is fetching it' : `${S.sit?.aed ?? 'there is one on the wall in the community hall'}, and the bystanders know that`,
       ...(S.sit && { place: `${S.sit.occasion}, ${S.sit.where}. ${S.sit.weather === 'indoor' ? 'Indoors' : `${S.sit.time}, ${S.sit.weather}`}` }),
-      patient: { name: p.name, manner: S.sit && P.loc === 'A' ? mannerOf(S.sit).tell : '', age: p.age < 1 ? ageText(p.age) : p.age, sex: p.sex, loc: P.arrest ? 'U' : tiny() && P.loc === 'A' ? 'tiny' : P.loc === 'A' && P.block ? (P.block.mild ? 'coughing' : 'mute') : P.loc, facts: patientFacts(), stance: P.loc === 'A' ? mindStance(S.sit, S.events) || stance(S.sit?.refuses, S.sit?.condition, S.agreed, S.saidNo) : '', pose: POSE[S.pose] ?? S.pose }, partner: partner && { id: partner.id, name: partner.real, doing: partner.job ? TASKS[partner.job.task]?.did ?? partner.job.type : S.walked ? 'kneeling nearby, ready' : 'walking with the trainee', bags: [...S.kit].map(kitName).join(', ') || 'none' }, people: npcs.filter((n) => !n.partner).map((n) => ({ id: n.id, look: n.short, name: n.real, doing: (n.job?.type === 'angry' ? (S.angry.temper === 'hostile' ? `aggressive and shouting at the trainee to get away from the patient. Won’t help yet. ${S.angry.deaf ? 'Nothing anyone says gets through to them' : S.angry.stung ? 'The trainee just made it worse: they snap back' : S.angry.heard.length ? 'They’re starting to listen: still tense, but quieter, and they ask one hard question back' : 'They haven’t been given a reason to listen'}` : 'very upset and shouting that the patient isn’t being helped. Softens if spoken to kindly or given something to do') : null) ?? JOB[n.job?.type] ?? { phone: 'on the phone with a relative, not with 911', film: 'filming the patient on their phone. Stops, a bit embarrassed, if asked', panic: 'panicking, pacing, close to tears. Steadier once spoken to kindly or given a job', worry: 'standing nearby, worried', lean: 'crowding in to see. Steps back if asked', calmed: 'was angry, and has just calmed down. Agrees, embarrassed, and stays back' }[n.mood] ?? 'standing nearby, watching', saw: sawWhat(n), ...(n.parent && { knows: S.sit.says, ...(S.sit.worry && { again: STORY_.again }) }) })), touch: m.touch });
+      patient: { name: p.name, manner: S.sit && P.loc === 'A' ? mannerOf(S.sit).tell : '', age: p.age < 1 ? ageText(p.age) : p.age, sex: p.sex, loc: P.arrest ? 'U' : tiny() && P.loc === 'A' ? 'tiny' : P.loc === 'A' && P.block ? (P.block.mild ? 'coughing' : 'mute') : P.loc, facts: patientFacts(), stance: P.loc === 'A' ? mindStance(S.sit, S.events) || [stance(S.sit?.refuses, S.sit?.condition, S.agreed, S.saidNo), SKILLS.stance(S.sit, S.ways), skills.raging() ? 'The patient is furious with everyone, for no medical reason. They tell the trainee to stay away.' : '', modestStance(S.sit)].filter(Boolean).join(' ') : '', pose: POSE[S.pose] ?? S.pose }, partner: partner && { id: partner.id, name: partner.real, doing: partner.job ? TASKS[partner.job.task]?.did ?? partner.job.type : S.walked ? 'kneeling nearby, ready' : 'walking with the trainee', bags: [...S.kit].map(kitName).join(', ') || 'none' }, people: npcs.filter((n) => !n.partner).map((n) => ({ id: n.id, look: n.short, name: n.real, doing: (n.job?.type === 'angry' ? (S.angry.temper === 'hostile' ? `aggressive and shouting at the trainee to get away from the patient. Won’t help yet. ${S.angry.deaf ? 'Nothing anyone says gets through to them' : S.angry.stung ? 'The trainee just made it worse: they snap back' : S.angry.heard.length ? 'They’re starting to listen: still tense, but quieter, and they ask one hard question back' : 'They haven’t been given a reason to listen'}` : 'very upset and shouting that the patient isn’t being helped. Softens if spoken to kindly or given something to do') : null) ?? JOB[n.job?.type] ?? { phone: 'on the phone with a relative, not with 911', film: 'filming the patient on their phone. Stops, a bit embarrassed, if asked', panic: 'panicking, pacing, close to tears. Steadier once spoken to kindly or given a job', worry: 'standing nearby, worried', lean: 'crowding in to see. Steps back if asked', calmed: 'was angry, and has just calmed down. Agrees, embarrassed, and stays back' }[n.mood] ?? 'standing nearby, watching', saw: sawWhat(n), ...(n.kin && { more: SKILLS.kinKnows(S.sit) }), ...(n.parent && { knows: S.sit.says, ...(S.sit.worry && { again: STORY_.again }) }) })), touch: m.touch });
   let who = null, heard = null;
   const hear = (r) => {
     if (clock.held()) return after(() => hear(r)); if (P !== now || (call && S.call !== c)) return; who = r.who; if (!r.say || !who) return;
     if (call) return (heard = disp(r.say));
-    if (who === 'patient') { if (P.arrest || mute() || !/[AV]/.test(P.loc)) return; if (P.loc === 'A') return (heard = patientSays(r.say)); patient.lidHold = S.t + 2.6; audio.speak(r.say, 1, 'patient'); return say(r.say, 'Patient'); }
+    if (who === 'patient') { if (P.arrest || mute() || !/[AV]/.test(P.loc)) return; if (P.loc === 'A') return (heard = patientSays(r.say, asked)); patient.lidHold = S.t + 2.6; audio.speak(r.say, 1, 'patient'); return say(r.say, 'Patient'); }
     const n = npcs.find((x) => x.id === who); if (n) heard = npcSay(n, r.say);
   };
   try {
@@ -1453,14 +1464,17 @@ async function plainly(m, said, hear) {
 function toBystander(n, said, want, lines, tag) {
   const q = PLAIN.askedOf(said), has = (id) => lines.some((l) => l.id === id), knows = { sampleA: 'allergies', sampleM: 'medications', sampleP: 'history', sampleL: 'lastMeal' };
   if (/^(call911|getAED|stopTraffic|witness|holdHead|pressHere)$/.test(want) && n.job?.type === 'call') return 'I’m on the phone with them now.';
+  if (asksMeet(said)) { tag('meet'); return ''; }
   if (want === 'called') return S.call?.sent ? 'Yes. They’re on their way.' : npcs.some((x) => x.job?.type === 'call') ? 'They’re on the phone now.' : 'No. Nobody has yet.';
   if (want === 'whereAED') return S.aed ? 'It’s right there, beside them.' : `${ui.cap(S.sit?.aed ?? 'there is one on the wall in the community hall')}.`;
   if (want === 'call911') { if (S.call?.sent) return 'They’re already coming.'; tag('call911'); return rand(['Okay, calling now.', 'Yes. I’m calling them.', 'On it. I’ll tell you what they say.']); }
   if (want === 'getAED') { if (S.aed || npcs.some((x) => x.job?.type === 'aed')) return 'I think there’s already one coming.'; tag('getAED'); return S.sit?.aedSay ?? 'There’s one at the hall. I’ll run.'; }
   if (want === 'holdHead') { tag('holdHead'); if (/like this|watch (me|my)|show|same as/i.test(said)) tag('shown'); return getHold('head') ? 'Okay. Like that? I’ve got it.' : 'Like this? I think I’ve got it.'; }
   if (want === 'pressHere') { if (!getHold('pressure')) return 'Press where? Show me first.'; tag('pressHere'); return 'Okay. I’ve got it.'; } if (want === 'stopTraffic') { tag('stopTraffic'); return 'Okay. I’ll keep them back.'; } if (want === 'witness') { tag('witness'); return ''; } if (want === 'stop' && n.job) { tag('stop'); return 'Okay. Letting go.'; }
-  if (q === 'name') return `I’m ${n.real}.`; if (q === 'with') return n.parent ? 'Yes. I’m their parent.' : rand(['No, I was just going by.', 'No. I don’t know them.']); if (q === 'saw' || has('moi')) { tag('moi'); return sawWhat(n); }
+  if (has('normalQ') || q === 'normal') { if (n.kin) tag('normalQ'); return n.kin ? SKILLS.normal(S.sit) : 'I don’t know. I’m not with them.'; }
+  if (q === 'name') return `I’m ${n.real}.`; if (q === 'with') return n.parent ? 'Yes. I’m their parent.' : n.kin ? SKILLS.hello(S.sit).split('. ')[0] + '.' : rand(['No, I was just going by.', 'No. I don’t know them.']); if (q === 'saw' || has('moi')) { tag('moi'); return sawWhat(n); }
   if (child()) { if (has('consent')) { if (!n.parent) return S.sit?.parent ? 'They’re not mine. That’s their parent, right there.' : 'They’re not mine. I haven’t seen their parents.'; tag('consent'); return 'Yes. Yes, please, do something.'; } for (const [id, key] of Object.entries(knows)) if (has(id)) { if (!n.parent) return 'I don’t know. I’m not with them.'; tag(id); return S.sit.says[key]; } if (/(did|has) (some|any|you|he|she|they)\w* (hurt|hit|do|done|shake)/i.test(said)) return n.parent ? 'What? What are you saying?' : 'I… I wouldn’t know.'; }
+  if (n.kin) { for (const [id, key] of Object.entries(knows)) if (has(id)) { tag(id); return n.kin.says[key]; } if (has('consent')) { tag('consent'); return S.sit.skill.id === 'disability' ? 'It’s not up to me. Ask them.' : 'Yes, please. Do whatever you need to.'; } if (has('hurtQ') || /(did|has) (some|any|you|he|she|they)\w* (hurt|hit|do|done)/i.test(said)) { if (S.sit.skill.id === 'abuse') tag('accuse'); return 'What? What are you saying?'; } }
   if (tone(said).some((k) => k === 'ack' || k === 'room')) { tag('calm'); return 'Okay. Thank you.'; } if (Object.keys(knows).some(has) || has('when') || has('sampleE')) return 'I don’t know. I’m not with them.'; if (has('identify')) return rand(['Oh, good.', 'Thank goodness. Tell me what you need.']);
   return /\b(thanks?|thank you|okay|ok|good)\b/i.test(said) ? '' : rand(['Sorry, I didn’t catch that.', 'I’m not sure what you mean.']);
 }
@@ -1468,7 +1482,7 @@ function carryOut(r, m, quote) {
   const heardAs = heardOrders(quote, { partner: !!partner }), helper = npcs.find((x) => x.id === r.who) ?? (heardAs.length ? npcs.find((x) => x.id === m.look) ?? (heardAs.includes('stop') ? (partner?.job ? partner : npcs.find((x) => x.job && !/angry|gone|call/.test(x.job.type))) : partner) : null);
   if (helper) for (const k of heardAs) if (!r.tags.includes(k) && (k === 'stop' ? !!helper.job : helper.partner)) r.tags.push(k); // plain orders always land, even when the answer didn't say so
   const has = (t) => r.tags.includes(t), n = helper, t = m.at;
-  for (const id of r.tags) if (id in COVERS && !/^(clear|crowd|push|pant|csm.*)$/.test(id)) log(id, quote, { t, ...(n?.parent && { by: 'parent' }) });
+  for (const id of r.tags) if (id in COVERS && !/^(clear|crowd|push|pant|csm.*)$/.test(id)) log(id, quote, { t, ...(n?.parent && { by: 'parent' }), ...(n?.kin && { by: 'kin' }), ...(/^(hurtQ|safeQ)$/.test(id) && { near: skills.near() }) }); if (has('hurtQ') && child() && r.who === 'patient') log('accuse', quote, { t });
   for (const id of ['push', 'pant']) if (has(id) && S.birth && !S.birth.baby) log('birth', DID[id], { do: id, t, ...((h) => h && { harm: h })(BIRTH.act(S.birth, id).harm) });
   if (has('csmMove')) logCSM(/toe|foot|feet|push/i.test(quote) ? 'foot' : 'hand', quote, t);
   if (has('csmFeel')) { const c = m.contact; log(c && /hand|foot/.test(c.part) ? 'csm' : 'say', quote, { t, region: c?.region, what: 'feel' }); }
@@ -1480,6 +1494,7 @@ function carryOut(r, m, quote) {
   if (!n) return;
   if (r.say && r.say.includes(n.real.split(' ')[0])) n.known = true;
   if (has('calm') && S.angry?.n === n && !m.soothed) settleDown(n, true);
+  if (!n.partner && (has('meet') || r.plain && asksMeet(quote))) { skills.meet(n, !r.plain); return; }
   if (!n.partner && has('call911') && !S.call?.sent && n.job?.type !== 'call') give(n, { type: 'call', until: S.t + 40 });
   else if (has('witness')) witness(n, true);
   else if (n.partner && partnerDoes(r)) return;
@@ -1519,10 +1534,9 @@ function settleDown(n, quiet, how = 'calm') {
   const a = S.angry; if (!a || a.over) return; for (const e of calmDown(a, how)) if (!quiet || e.ease) npcSay(n, e.say);
   if (a.over === 'calm') { if (a.temper === 'hostile') { log('talkedDown', 'Talked the aggressive bystander down'); turned('calmer', 'The aggressive bystander calmed down and stepped away'); } n.mood = 'calmed'; n.calmAt = S.t; n.home = world.near(Math.sign(n.h.pos.x || 1) * 2.9, n.h.pos.z > 0 ? 1.8 : -1.8, 0.3, 2.2); n.homeYaw = Math.atan2(-n.home.x, -n.home.z); }
 }
-/** Everyone who has crowded in moves well back, and stays there. */
+/** Ask any one of them, and everyone who has crowded in walks off. Whoever was here to help stays. */
 function clearCrowd() {
-  log('crowd', 'Asked people to step back and give you room'); const C = S.crowd, g = npcs.filter((n) => n.extra); if (!g.length || C.cleared) return false; C.cleared = true; const in_ = C.in; C.in = false; g.forEach((n, i) => { const [x, z] = ringAt(i, g.length, 1, player); n.home = world.near(x, z, 0.3, 3); n.homeYaw = Math.atan2(-n.home.x, -n.home.z); });
-  after(() => npcSay(g[0], rand(LINES.back)), in_ ? 500 : 900); return true;
+  log('crowd', 'Asked people to step back and give you room'); const C = S.crowd, g = npcs.filter((n) => n.extra); if (!g.length || C.cleared) return false; C.cleared = true; const in_ = C.in; C.in = false; after(() => npcSay(g[0], rand(LINES.back)), in_ ? 500 : 900); g.forEach((n, i) => after(() => npcs.includes(n) && give(n, { type: 'leave' }), 1400 + i * 700)); return true;
 }
 /** Ask whoever is filming to stop. n: someone in particular, or whoever it is. */
 function noFilming(n, quiet) {
@@ -1566,6 +1580,8 @@ function npcRows(n) {
     add('Can I help your child?', () => { if (!n.parent) return npcSay(n, S.sit?.parent ? 'They’re not mine. That’s their parent, right there.' : 'They’re not mine. I haven’t seen their parents.'); log('consent', 'Asked the parent if you could help', { by: 'parent' }); npcSay(n, 'Yes. Yes, please, do something.'); });
     knows('Do they have any allergies?', 'sampleA', 'allergies'); knows('Do they take any medications?', 'sampleM', 'medications'); knows('Do they have any medical conditions?', 'sampleP', 'history'); knows('When did they last eat or drink?', 'sampleL', 'lastMeal');
   }
+  add('Do you know them? Is this normal for them?', () => skills.normal(n));
+  if (n.kin && n.met) { for (const [label, id, key] of [['Do they have any allergies?', 'sampleA', 'allergies'], ['Do they take any medications?', 'sampleM', 'medications'], ['Do they have any medical conditions?', 'sampleP', 'history'], ['When did they last eat or drink?', 'sampleL', 'lastMeal']]) add(label, () => { log(id, `Asked someone who knows them: ${label}`, { by: 'kin' }); npcSay(n, n.kin.says[key]); }); add('Can I help them?', () => { log('consent', 'Asked the person with them if you could help', { by: 'kin' }); npcSay(n, S.sit.skill.id === 'disability' ? 'It’s not up to me. Ask them.' : 'Yes, please. Do whatever you need to.'); }); if (S.sit.skill.id === 'abuse') add('Did somebody do this to them?', () => { log('accuse', 'Asked the person with them if somebody had hurt them'); npcSay(n, 'What? What are you saying?'); }); }
   if (child()) add('Did somebody do this to them?', () => { log('accuse', 'Asked if somebody had hurt the child'); npcSay(n, n.parent ? 'What? What are you saying?' : 'I… I wouldn’t know.'); });
   add('Did you see what happened?', () => { const told = sawWhat(n); log('moi', 'Asked a bystander what happened', n.parent ? { by: 'parent' } : {}); npcSay(n, told); });
   add('Call 911, then come back and tell me what they said.', () => { npcSay(n, 'Okay, calling now.'); give(n, { type: 'call', until: S.t + 40 }); });
@@ -1578,6 +1594,8 @@ function npcRows(n) {
   add('Keep everyone back, please.', () => { if (!clearCrowd()) npcSay(n, rand(['Sure.', 'Got it. I’ll keep them back.', 'Okay. Everybody, give them space!'])); });
   add('Everyone, please step back and give us some room.', () => { if (!clearCrowd()) npcSay(n, rand(['Oh, sorry. Of course.', 'Sure. I’ll stay back.'])); });
   add('Please stop filming. They deserve some privacy.', () => noFilming(n));
+  add('Do you speak their language?', () => skills.tongue(n)); if (S.ways?.friend === n.id) add('Please tell me their exact words, all of them.', () => skills.exact(n));
+  add('Could you go and wait for the ambulance?', () => skills.meet(n));
   add('Stop anyone or anything from coming through here.', () => guard(n));
   add('Please sign here as a witness.', () => witness(n));
   add('Thanks, you can stop now.', () => { npcSay(n, 'Okay.'); give(n, null); });
@@ -1605,6 +1623,8 @@ function npcTarget(n) {
   if (j.type === 'do') { const d = (j.side ??= player.x > 0 ? -1 : 1), c = regionPos(j.region.replace(/[LR]$/, d > 0 ? 'L' : 'R')), top = /head|face/.test(j.region); return top && flat() ? { p: new V3(c.x, 0, c.z - 0.52), yaw: 0, kneel: true } : { p: new V3(d * Math.max(0.5, Math.abs(c.x) + 0.42), 0, c.z - (j.task === 'cpr' ? 0 : 0.06)), yaw: (-Math.PI / 2) * d, kneel: !UP.includes(S.pose) }; }
   if (j.type === 'angry') { const dx = h.pos.x - player.x, dz = h.pos.z - player.z, l = Math.hypot(dx, dz) || 1, r = S.angry?.heat > 2 && S.angry.temper === 'hostile' ? 0.95 : 1.9, q = l < r + 0.5 && l > r - 0.35 ? h.pos : world.resolve(player.x + (dx / l) * r, player.z + (dz / l) * r, 0.24), k = Math.min(1, 2.2 / (Math.hypot(q.x, q.z) || 1)); return { p: new V3(q.x * k, 0, q.z * k), yaw: Math.atan2(-dx, -dz) }; } // they stay by the patient, and don't chase you
   if (j.type === 'gone') return { p: goal(() => { const e = world.entryAt(); return new V3(e.x, 0, e.z); }), run: true };
+  if (j.type === 'leave') return { p: goal(() => { const e = world.entryAt(); return new V3(e.x, 0, e.z); }) };
+  if (j.type === 'meet') return { p: goal(() => { const e = world.entryAt(), l = Math.hypot(e.x, e.z) || 1, k = Math.min(1, 7.5 / l); return new V3(e.x * k, 0, e.z * k); }) };
   if (j.type === 'call') return { p: n.home, yaw: n.homeYaw };
   if (j.type === 'aed') return j.phase === 'go' ? { p: goal(world.aedAt), run: true } : { p: new V3(-1.05, 0, -0.75), run: true };
   if (j.type === 'traffic') return { p: goal(world.stopAt), run: true };
@@ -1646,6 +1666,7 @@ function tickNPC(n, dt) {
   const j = n.job; if (!j) return; if (j.again && j.also?.length) { const a = j.also; j.also = []; for (const x of a) alongside(n, x); }
   for (const x of j.extra ?? []) if (S.t - x.at > TASKS[x.task].secs) { j.extra = j.extra.filter((y) => y !== x); finishJob(n, x, TASKS[x.task]); }
   if (j.type === 'angry') { if (S.angry?.over === 'calm') give(n, null); return; }
+  if (j.type === 'leave') { h.group.visible = false; n.left = true; return; }
   if (j.type === 'roll') { if (!j.asked) { j.asked = true; rollNow(n, j); } return; }
   if (j.type === 'carry') return;
   if (j.type === 'do') return work(n, j, dt);
@@ -1664,7 +1685,7 @@ function openPhone() {
   const c = S.call ?? {}, live = !!c.live, q = (S.report ??= {}), told = (r) => r.map(([label, claim, line]) => ({ label, on: c.reports?.includes(claim), run: () => { say(line, 'You'); c.reports.push(claim); log('report', `Told 911: ${claim}`, { claim }); S.report = {}; after(() => c.live && disp(rand(['Okay, noted. Anything else?', 'Got it. What else can you tell me?', 'Thanks, I’ve added that.'])), 1300); openPhone(); } }));
   const tell = (k, label, reply) => ({ label, on: c.told?.[k], run: () => { say(label, 'You'); c.told[k] = true; after(() => { if (!c.live) return; disp(reply); if (c.told.svc && c.told.loc && !c.sent) { c.sent = S.t; log('911', 'Called 911'); after(() => disp('Paramedics are on their way.'), 1800); } }, 1100); openPhone(); } });
   show('P', { title: 'Phone', bare: true, cls: 'phone', make: (b) => PANEL.phone(b, { live, time: ui.time(S.t), dial: { run: () => { dial(); openPhone(); } }, hang: { run: () => { hidePanels(); hangUp(); } },
-    lines: live ? [tell('svc', 'Ambulance, please.', c.told.loc ? 'Okay.' : 'What’s the address?'), tell('loc', S.sit ? `We’re ${S.sit.where}.` : 'We’re in the park, on the plaza by the community hall.', 'Got it.'), tell('who', `One ${baby() ? 'infant' : child() ? 'child' : 'adult'}. I’m a first aider and I’m with them.`, 'Okay. How are they doing?')] : [],
+    lines: live ? [tell('svc', 'Ambulance, please.', c.told.loc ? 'Okay.' : 'What’s the address?'), tell('loc', S.sit ? `We’re ${S.sit.where}.` : 'We’re in the park, on the plaza by the community hall.', 'Got it.'), tell('who', `One ${baby() ? 'infant' : child() ? 'child' : 'adult'}. I’m a first aider and I’m with them.`, 'Okay. How are they doing?'), { label: 'They don’t speak English. Can you get an interpreter?', on: !!S.interp, run: () => { say('They don’t speak English. Can you get an interpreter?', 'You'); hidePanels(); after(() => c.live && skills.interpreter(), 1100); } }] : [], app: { run: () => skills.app() },
     report: [...(mci.on() ? [{ topic: 'Casualties', rows: told([['The numbers from your tags', `casualties: ${mci.sayNumbers()}`, mci.sayNumbers()]]) }] : []), ...Object.entries(REPORT).filter(([topic]) => topic !== 'Birth' || S.birth).map(([topic, rows]) => ({ topic, rows: told(rows.map(([l, t]) => [l, `${topic}: ${l.toLowerCase()}`, t])) }))], kinds: Object.keys(INJURY_LINE).map((k) => ({ label: k, on: q.kind === k, run: () => { S.report = { kind: k }; openPhone(); } })),
     parts: q.kind ? told(PARTS.map((w) => [ui.cap(w), `${q.kind.toLowerCase()}, ${w}`, `${INJURY_LINE[q.kind]} the ${w}.`])) : [] }) });
 }
@@ -1675,6 +1696,7 @@ const REPORT = {
   Pulse: [['Normal', 'Their pulse feels normal.'], ['Fast', 'Their pulse is fast.'], ['Slow', 'Their pulse is slow.'], ['Weak', 'Their pulse is weak.'], ['Irregular', 'Their pulse is irregular.'], ['No pulse', 'I can’t find a pulse.']],
   Birth: [['The baby is coming now', 'The baby is coming now.'], ['The cord is coming first', 'The cord is coming out before the baby.'], ['An arm is coming first', 'An arm is coming out before the baby.'], ['The baby’s bottom is coming first', 'The baby is coming bottom first.'], ['Born, and crying', 'The baby is born, and crying.'], ['Born, and not breathing', 'The baby is born, but isn’t breathing.'], ['Heavy bleeding after the birth', 'They’re bleeding heavily after the birth.']],
   Scene: [['Someone is threatening us', 'Someone here is threatening us. We need the police too.']],
+  'Talking with them': [['Doesn’t speak English', 'They don’t speak English.'], ['Deaf or hard of hearing', 'They’re deaf or hard of hearing.'], ['Can’t see', 'They’re blind, or can’t see well.'], ['Can’t speak, as usual', 'They can’t speak, and that’s normal for them.'], ['Has dementia', 'They have dementia. Some confusion is normal for them.'], ['Has a developmental disability', 'They have a developmental disability.']],
   Skin: [['Normal, warm and dry', 'Their skin is a normal colour, warm and dry.'], ['Pale', 'They’re pale.'], ['Pale, cool and damp', 'They’re pale, cool and damp.'], ['Blue around the lips', 'They’re blue around the lips.'], ['Flushed and hot', 'They’re flushed and hot.']],
 };
 const INJURY_LINE = { Bleeding: 'There’s bleeding from', 'Heavy bleeding': 'There’s heavy bleeding from', 'Possible broken bone': 'There may be a broken bone in', 'Swelling or bruising': 'There’s swelling or bruising on', Burn: 'There’s a burn on', Pain: 'They have pain in' };
@@ -1764,6 +1786,8 @@ function menuPages(redraw) {
       kinds: S.set.diff === 'mci' ? { value: 'Chosen by the incident', fixed: true } : { value: summary(S.set, level), ...fold_('kinds'), ...(S.set.off?.length || S.set.without?.length ? { reset: { label: 'Reset', tip: 'Turn everything on', run: () => set({ off: [], without: [] }) } } : {}),
         list: { set: S.set, level, open: openGroup, more: (id) => { openGroup = id; redraw(); }, flip: (g, on) => set(turnCalls(S.set, g.list, on, level)), on: (c, on) => set(turnCalls(S.set, [c], on, level)), only: (g) => { const x = { ...S.set, ...turnCalls(S.set, g.list, true, level) }; set(turnCalls(x, all.filter((c) => !g.list.includes(c)), false, level)); },
           extra: (id, on) => set(turnExtra(S.set, id, on, level)), note: { birth: 'Bleeding, seizures and births. People are always covered.', mind: `Conversations with people in distress, including thoughts of suicide. No one is hurt. ${MIND_NOTE}` } } },
+      people: S.set.diff === 'mci' ? { value: 'Not in a mass casualty', fixed: true } : { value: SKILLS.summary(S.set.skills), ...fold_('people'), ...(JSON.stringify({ ...SKILLS.fresh(), ...S.set.skills }) !== JSON.stringify(SKILLS.fresh()) ? { reset: { label: 'Reset', tip: 'Back to how it came', run: () => set({ skills: SKILLS.fresh() }) } } : {}),
+        list: { set: S.set.skills, flip: (id, on) => set({ skills: { ...S.set.skills, [id]: on } }), practise: (id) => newCall({ skill: id }) } },
       where: { value: PLACES[S.set.place]?.name ?? 'Anywhere', img: PLACES[S.set.place] && S.set.place, ...fold_('where'), ...(S.set.place ? { reset: { label: 'Reset', tip: 'Anywhere', run: () => place('') } } : {}),
         list: [{ id: '', name: 'Anywhere' }, ...Object.entries(PLACES).map(([id, p]) => ({ id, name: p.name }))].map((p) => ({ ...p, on: (S.set.place || '') === p.id, run: () => place(p.id) })) } }),
     O: (b) => MENU.settings(b, [
@@ -1855,18 +1879,18 @@ function apply() {
   audio.setVolume(S.set.vol); audio.setAround(S.set.around); audio.setVoice(S.set.speakers); if (apply.v !== undefined && apply.v !== S.set.speakers + '' + S.set.natural) wantVoices(); apply.v = S.set.speakers + '' + S.set.natural; if (apply.q !== S.set.quality) { view.set(S.set.quality); apply.q = S.set.quality; } blood.quality = view.name === 'low' ? 'low' : 'high'; blood.level = S.set.blood === 'less' ? 'less' : 'full'; if (apply.by !== S.set.input) { apply.by = S.set.input; suit(); } for (const b of moreBlood) Object.assign(b, { quality: blood.quality, level: blood.level }); resize();
   try { localStorage.setItem('onscene.settings', JSON.stringify(S.set)); } catch {}
 }
-const HELP = [['W A S D', 'Walk'], ['Mouse', 'Look around (or arrow keys)'], ['1–7', 'Do what’s listed beside the dot'], ['Q E R', 'Techniques for that part of the body'], ['Click', 'Palpate with your fingers, or go there'], ['T', 'Talk. Press again when you’re done, or just pause'], ['P', 'Call 911, then press again to talk to them'], ['X', 'Hang up'], ['B', 'Open the bag, or go back for more'], ['M', 'Turn or move them'], ['N', 'Write in the notebook'], ['H', 'Run your hands over the body'], ['G', 'Look at your hands or gloves'], ['C', 'Kneel or stand'], ['F', 'Hold to speed up time'], ['Tab', 'Quick or careful touch'], ['Esc', 'Back, close, let go or put away']];
+const HELP = [['W A S D', 'Walk'], ['Mouse', 'Look around (or arrow keys)'], ['1–7', 'Do what’s listed beside the dot'], ['Q E R', 'Techniques for that part of the body'], ['Click', 'Palpate with your fingers, or go there'], ['T', 'Talk. Press again when you’re done, or just pause'], ['P', 'Call 911, then press again to talk to them'], ['X', 'Hang up'], ['U', 'Gestures, writing, and a translation app'], ['B', 'Open the bag, or go back for more'], ['M', 'Turn or move them'], ['N', 'Write in the notebook'], ['H', 'Run your hands over the body'], ['G', 'Look at your hands or gloves'], ['C', 'Kneel or stand'], ['F', 'Hold to speed up time'], ['Tab', 'Quick or careful touch'], ['Esc', 'Back, close, let go or put away']];
 /** The things around the edge: what you carry, your hands, and the phone call. */
 function drawKit() {
   const busy = !free(), at = S.panel, live = S.call?.live, L = [], Rr = [];
-  drawKit.haul = haulNow(); ui.belt([['B', S.haul.length && !haul.near() ? 'Return' : haul.near() ? 'Supplies' : S.level === 'mfr' ? 'Equipment' : 'Bag', 'bag', busy || (S.left && !S.kit.size && !haul.trips().length), at === 'B' || at === 'G'], ['M', 'Move them', 'recovery', busy, at === 'M'], ['T', 'Talk', 'talk', false, at === 'T' || mic.on?.kind === 'people'], ['P', live ? 'Talk to 911' : 'Call 911', 'phone', false, at === 'P' || mic.on?.kind === '911'], ['N', 'Notebook', 'note', false, at === 'N'], ...(tap.on ? [['Menu', 'Menu', 'menu']] : S.holds.length || S.item || at ? [] : [['Esc', 'Menu', 'menu']])]);
+  drawKit.haul = haulNow(); ui.belt([['B', S.haul.length && !haul.near() ? 'Return' : haul.near() ? 'Supplies' : S.level === 'mfr' ? 'Equipment' : 'Bag', 'bag', busy || (S.left && !S.kit.size && !haul.trips().length), at === 'B' || at === 'G'], ['M', 'Move them', 'recovery', busy, at === 'M'], ['T', 'Talk', 'talk', false, at === 'T' || mic.on?.kind === 'people'], ['U', 'Gesture', 'press', false, at === 'U' || skills.using()], ['P', live ? 'Talk to 911' : 'Call 911', 'phone', false, at === 'P' || mic.on?.kind === '911'], ['N', 'Notebook', 'note', false, at === 'N'], ...(tap.on ? [['Menu', 'Menu', 'menu']] : S.holds.length || S.item || at ? [] : [['Esc', 'Menu', 'menu']])]);
   for (const h of S.holds) for (let i = 0; i < h.hands; i++) (Rr.length === 0 ? Rr : L).push(h.short); for (const t of S.haul.length ? haul.name() : []) (Rr.length === 0 ? Rr : L).push(t);
   ui.hands(L[0], Rr[0], S.item && { id: S.item, name: ITEM_NAME[S.item] }, S.gloves, tap.on ? (S.walked || !S.sit ? [...(aedHere() ? [['Aed', 'AED', !!S.task]] : []), ['Side', SEATED.includes(S.pose) || UP.includes(S.pose) ? 'Move round them' : 'Other side', busy || inCar()], ['Back', 'Step back', busy || aside()], ['Turn', 'Look around', S.holds.length > 0, !!turning_], ['H', 'Hands on', busy, !!getHold('hands')], ['Tab', `Touch: ${S.touch}`, busy], ['G', 'Check hands', busy], ['F', 'Speed up']] : []) : [['H', 'Hands on', busy], ['G', 'Check hands', busy], ['C', player.kneel ? 'Stand' : 'Kneel', false], ['Tab', S.touch === 'quick' ? 'Quick touch' : 'Careful touch', false]]); drawKit.kneel = player.kneel; drawKit.aed = tap.on && !!aedHere();
   drawCall();
 }
 const haulNow = () => `${S.haul.length}${haul.near()}`;
 const drawCall = () => ui.call(S.call?.live && S.panel !== 'P', S.t - (S.call?.at ?? S.t), [['P', 'Talk'], ['X', 'Hang up']]);
-const OPEN = { B: () => openBag(), T: openTalk, P: openPhone, N: openNotes, M: openMove, K: openPractice, O: () => openPause('O') };
+const OPEN = { U: () => skills.open(), B: () => openBag(), T: openTalk, P: openPhone, N: openNotes, M: openMove, K: openPractice, O: () => openPause('O') };
 function show(id, { rows, ...o }) {
   if (S.handing?.say) { const t = $('htext'); if (t) S.handing.text = t.value; } S.panel = id; drawSay();
   const el = $('pop'), same = el.dataset.id === id && !el.hidden, tops = same ? [el, ...el.querySelectorAll('.scroll')].map((e) => e.scrollTop) : [];
@@ -1997,13 +2021,13 @@ function tidy(f) { for (const k of Object.keys(f)) if (typeof f[k] === 'string' 
 /* ================= debrief ================= */
 /** Everything the marking looks at, as it stands. */
 const markFor = () => ({ sit: S.sit, events: S.events, notes: S.notes, end: S.t, kit: [...S.kit], turns: S.turns, lungs: lungsOn() ? lungTruth(P.lungs ?? lungsFor(null), { eased: P.eased, fluid: P.fluid }) : null, hazards: [...world.hazards.filter((z) => (z.kind !== 'fire' || z.control) && !(S.sit.trouble?.late?.kind === z.kind && !S.late)).map((z) => ({ kind: z.kind, control: z.control, ...(S.sit.trouble?.late?.kind === z.kind && { from: S.late }) })), ...(world.lanes.length && PLACES[S.sit.place].lanes?.spots.includes(S.sit.spot) ? [{ kind: PLACES[S.sit.place].lanes.hazard }] : [])] });
-/** After handing over a child, one last look at what's yours to do. The same choices for every child. */
+/** After handing over, one last look at what's yours to do. Only with the “Possible abuse” skill on, and the same choices whether or not anything is wrong. */
 function lastly() {
-  if (!child() || !S.handing || S.over) return finish(); const h = S.handing, done = (id) => S.events.some((e) => e.id === id && e.after), quit = { label: 'Finish the call', run: () => finish() };
-  const p = show('AFTER', { title: 'Before you finish', sub: 'The paramedics have them now. Is there anything else to do?', cls: 'after', close: menuOver(lastly), rows: [...AFTER.map(([id, label]) => ({ label, on: done(id), run: () => { afterCall(id); lastly(); } })), quit], ...(S.set.guide && { make: (b) => `<p class="txt">${ui.esc(worryHint(S.sit))}</p>${ui.rows(b, [...AFTER.map(([id, label]) => ({ label, on: done(id), run: () => { afterCall(id); lastly(); } })), quit])}` }) });
+  const kid = child(), list = kid ? AFTER : SKILLS.AFTER, tip = kid ? worryHint(S.sit) : SKILLS.hint(S.sit); if (!S.handing || S.over || !(S.sit?.skill?.id === 'abuse' || kid && SKILLS.active(S.set.skills).abuse)) return finish(); const h = S.handing, done = (id) => S.events.some((e) => e.id === id && e.after), quit = { label: 'Finish the call', run: () => finish() };
+  const p = show('AFTER', { title: 'Before you finish', sub: 'The paramedics have them now. Is there anything else to do?', cls: 'after', close: menuOver(lastly), rows: [...list.map(([id, label]) => ({ label, on: done(id), run: () => { afterCall(id, list); lastly(); } })), quit], ...(S.set.guide && { make: (b) => `<p class="txt">${ui.esc(tip)}</p>${ui.rows(b, [...list.map(([id, label]) => ({ label, on: done(id), run: () => { afterCall(id, list); lastly(); } })), quit])}` }) });
   p.outside = () => {}; menuButton();
 }
-function afterCall(id) { const [, , text, then] = AFTER.find((x) => x[0] === id); if (S.events.some((e) => e.id === id && e.after)) return; log(id, text, { after: true }); say(then, null, '', 4000); }
+function afterCall(id, list = AFTER) { const [, , text, then] = list.find((x) => x[0] === id); if (S.events.some((e) => e.id === id && e.after)) return; log(id, text, { after: true }); say(then, null, '', 4000); }
 function finish(why) {
   if (mci.on()) return finishMCI([]); endSay();
   const h = S.handing, c = markFor(); if (h?.f) c.handover = { ...gradeHandover(h.f, c, snapshot(P)), words: h.words, by: h.by }; S.ended = true; S.handing = h ?? { over: true }; { const m = mark(c); S.debrief = { m, c, tab: 'result', logged: S.kept ? S.debrief?.logged : logCase(m, S.sit) }; } remember(S.debrief.m, S.sit.condition, S.debrief.m.name); drawDebrief();
@@ -2024,18 +2048,20 @@ let calling = 0, staging = null;
 /** A list that belongs to an optional pack is only there with that pack, or on a call from it. */
 const shown = (t) => !t.pack || S.set[t.pack] || CONDITIONS[S.sit?.condition]?.pack === t.pack;
 const pickPack = (level) => { const o = choice(S.set, level), l = (o.only ?? []).filter((c) => CONDITIONS[c].pack && !S.recent.slice(-3).some((x) => x.condition === c)); return l.length ? roll({ ...o, level, difficulty: S.set.diff, recent: S.recent, want: { condition: rand(l) } }) : null; };
-async function newCall({ place, again, like, learn } = {}) {
-  endSay(); if (!again) S.practice = learn ?? null; const diff = S.practice && S.set.diff === 'mci' ? 'standard' : S.set.diff;
+async function newCall({ place, again, like, learn, skill } = {}) {
+  endSay(); if (!again) S.practice = learn ?? null; const diff = (S.practice || skill) && S.set.diff === 'mci' ? 'standard' : S.set.diff;
   const n = ++calling, level = again ? again.level ?? 'mfr' : S.practice?.level ?? (diff === 'mci' ? 'mfr' : S.set.level), w = $('wait'); $('wnote').textContent = ''; $('wmenu').onclick = toHome; const done = () => n !== calling; S.running = false; keys.clear(); freeCursor(); S.lent = false; hidePanels(); audio.start(); audio.setVolume(S.set.vol); V.quiet();
   $('start').hidden = true; $('hud').hidden = true; w.hidden = false; $('ready').disabled = true; $('wtitle').textContent = level === 'mfr' ? 'On duty' : 'Out and about'; $('wtext').textContent = ''; $('wbg').classList.remove('on'); const status = (t) => ($('wstat').textContent = t); let sit = again;
   if (!sit && diff === 'mci') sit = incident({ want: { place }, size: view.name === 'low' ? 5 : undefined });
   const o = choice(S.set, level), base = { ...o, level, difficulty: diff, recent: S.recent }, small = !sit && !like && !o.without.includes('kids') && voice.ai && S.set.calls === 'claude' && Math.random() < 0.1; // Claude only writes adults' calls, so now and then the game writes a child's
+  const may = S.practice ? {} : SKILLS.active(S.set.skills), luck = Math.floor(Math.random() * 2 ** 31), hit = sit ? null : skill ?? SKILLS.choose(luck, may); // whether this call is about the people, before anyone writes it
+  if (hit) { const x = roll({ ...base, seed: luck, want: { skill: hit, ...(like ? { condition: like } : place && !skill ? { place, fixed: true } : {}) } }); if (x.skill || !like) sit = x; }
   for (let i = 0; small && !sit && i < 400; i++) { const x = roll({ ...base, want: place ? { place, fixed: true } : {} }); if (x.kid) sit = x; }
   if (!sit && !like && o.packs.length && Math.random() < 0.12 + 0.12 * o.packs.length) { const x = PLACES[place] ? null : pickPack(level); if (x) sit = x; } // Claude never writes these
   if (!sit && !like && voice.ai && S.set.calls === 'claude') { const seed = Math.floor(Math.random() * 2 ** 31), ask = askPrompt({ ...base, seed, place }); if (ask) { status('Claude is thinking of a call…'); try { sit = readAnswer(await V.compose(ask, 25000), { ...base, seed }); } catch {} if (done()) return; } }
   sit ??= roll({ ...base, want: like ? { condition: like } : place ? { place, fixed: true } : {} }); if (!again) { S.recent.push({ condition: sit.condition, place: sit.place, spot: sit.spot }); S.recent = S.recent.slice(-12); try { localStorage.setItem('onscene.recent', JSON.stringify(S.recent)); } catch {} }
   S.whole = sit.casualties ? sit : null; status('Getting there…'); await new Promise((r) => setTimeout(r, 40));
-  try { await setUp(sit, () => !done()); } catch (e) { console.error(e); if (done()) return; status('This place didn’t load. Check your connection, then try again.'); $('ready').disabled = false; $('ready').onclick = () => newCall({ place, again, like, learn }); return; }
+  try { await setUp(sit, () => !done()); } catch (e) { console.error(e); if (done()) return; status('This place didn’t load. Check your connection, then try again.'); $('ready').disabled = false; $('ready').onclick = () => newCall({ place, again, like, learn, skill }); return; }
   if (done()) return; $('wbg').style.backgroundImage = `url(assets/ui/places/${sit.place}.jpg)`; $('wbg').classList.add('on'); $('wtitle').textContent = `${sit.occasion[0].toUpperCase()}${sit.occasion.slice(1)}, ${ui.time(S.t)}`; $('wtext').textContent = `“${sit.dispatch}”`; $('wtext').className = sit.dispatch.length > 200 ? 'xlong' : sit.dispatch.length > 110 ? 'long' : ''; $('wfrom').textContent = level === 'mfr' ? 'Radio' : 'Someone calls out'; $('wnote').textContent = place && !again && sit.place !== place ? `None of the calls you chose happen at ${PLACES[place].name}, so this one is somewhere else.` : ''; if (level === 'mfr') sfx.radio();
   status(''); $('ready').disabled = false; $('ready').onclick = arrive; $('ready').focus();
 }
@@ -2203,6 +2229,7 @@ $('holds').addEventListener('pointerdown', (e) => {
 });
 
 /* ================= medical first responder equipment ================= */
+const skills = createSkills({ S, say, npcSay, log, no, after, show, hidePanels, drawKit: () => drawKit(), reply, patientSays, disp, turned, give, shoved, hurtBy, player, audio, ui, PANEL, alive: () => P.loc === 'A' && !P.arrest && !P.block && !(P.fit > 0), talking: () => !!mic.on || !!mic.busy || S.t - (S.spoke ?? -9) < 2.5, get P() { return P; }, get patient() { return patient; }, get npcs() { return npcs; } });
 const evac = createEvac({ S, say, npcSay, log, no, sfx, task, near, choose, startHold, endHold, getHold, hidePanels, prop, player, scene, turned, give, helperHas, ouch, lower, slideAll, getOut, bringKit, POSES, unfocus: () => (walk = focus = null), letGo: dropping, get P() { return P; }, get patient() { return patient; }, get world() { return world; }, get npcs() { return npcs; }, get partner() { return partner; } });
 const haul = createHaul({ S, say, npcSay, log, no, sfx, prop, player, camera, scene, evac, cabinet: aedCabinet, model: (id) => (id === 'aed' ? aedUnit() : id === 'board' ? longBoard() : id === 'ked' ? kedFlat() : id === 'chair' ? stairChair(true) : kitBag(id)), busy: () => !!S.task || busyHolds().length > 0, claim: () => claim(2), putAway, unpack, placeAED, hidePanels, openPost: openKit, redraw: drawKit, walk: walkFar, face: (x, z, y = 0.7) => (focus = () => new V3(x, world.height(x, z) + y, z)), get props() { return props; }, get npcs() { return npcs; }, get partner() { return partner; }, get world() { return world; } });
 const gear = createGear({ monitor: () => monitor(true), airwayHeld: () => keeps(partner, 'tilt') || keeps(partner, 'jaw'), S, ui, sfx, log, say, no, near, task, startHold, endHold, getHold, spend, choose, show, hidePanels, get P() { return P; }, get patient() { return patient; }, get world() { return world; }, get props() { return props; }, player, prop, scene, camera, dropHands, patientSays, maskHold, breathe, tension, D, padPoint, bare, wounded, hurt, ouch, alert, regionPos, target, cuff,
@@ -2400,7 +2427,7 @@ function tick(dt, ms) {
   if (alone) { const was = alone.over; if (S.panel !== 'ALONE') alone = null; else tickAlone(alone, dt); $('faint').hidden = !alone; if (alone) { $('faint').style.setProperty('--f', fading(alone).toFixed(3)); if (alone.over !== was) drawAlone(); } }
   simulate(gdt, dt); mci.tick(S.running && S.walked ? gdt : 0, dt); bearing(); patient.update(dt); patient.group.updateMatrixWorld(true);
   npcs.forEach((n) => { n.going = null; tickNPC(n, S.fast ? Math.min(0.3, dt * 6) : T ? Math.min(0.3, dt * Math.min(6, rate)) : dt); setAct(n, n.going); n.h.update(dt); }); tickMedics(dt);
-  if (S.running && S.sit) { tickTrouble(gdt); tickCrowd(); } world.held = !!helperHas('traffic') || evac.shut; const live = S.running && !S.ended && !S.over && gdt > 0; world.tick(ms / 1000, live || !S.running ? dt : 0, live ? player : null, camera.position); if (live && world.lanes.length) audio.passing(world.loudest); audio.listening(!S.running || paused() ? 0.35 : duck({ steth: getHold('listen'), senses: S.holds.some((h) => /^(pulse|watch|cuff)$/.test(h.id)), speaking: mic.on || mic.busy || audio.speaking() })); flashT = Math.max(0, flashT - dt); tickFeel(dt); drawClose(dt); if (S.running) placeHands(dt);
+  if (S.running && S.sit) { tickTrouble(gdt); skills.tick(gdt); tickCrowd(); } world.held = !!helperHas('traffic') || evac.shut; const live = S.running && !S.ended && !S.over && gdt > 0; world.tick(ms / 1000, live || !S.running ? dt : 0, live ? player : null, camera.position); if (live && world.lanes.length) audio.passing(world.loudest); audio.listening(!S.running || paused() ? 0.35 : duck({ steth: getHold('listen'), senses: S.holds.some((h) => /^(pulse|watch|cuff)$/.test(h.id)), speaking: mic.on || mic.busy || audio.speaking() })); flashT = Math.max(0, flashT - dt); tickFeel(dt); drawClose(dt); if (S.running) placeHands(dt);
   const lid = bagProp.group.userData.lid; lid.rotation.x += ((S.panel === 'B' ? -1.9 : 0) - lid.rotation.x) * Math.min(1, dt * 7);
   if (S.running) {
     hover = T ? null : tap.on ? pinned() : drag?.moved ? null : pick(); if (tap.on) settle(dt); const by = getHold('hands'); const busy_ = by || (zoom && S.t < zoom.until) || S.feel, sp = spotUnderDot(ms), lit = sp && !busy_ && !SPOTS[sp.id].limb; const wide = lit && (S.touch === 'quick' ? WIDE_[areaOf(sp)] : HEAD_PARTS[partOfHead(sp.id)]?.glow); if (wide) patient.setSpotGlow(wide === 1 ? null : wide, wide[3] ?? 0, 0); else patient.setSpotGlow(lit ? SPOTS[sp.id].at ?? sp.rest : null, /head|face|neck/.test(sp?.region) ? 0.032 : 0.055, lit && (!SPOTS[sp.id].pair && !SPOTS[sp.id].at || free() < 2) ? (sp.side === 'L' ? 1 : -1) : 0); patient.setRegionGlow(busy_ || (lit && wide !== 1) ? null : hover?.region, !busy_ && S.sel && (T || S.panel === 'PICK') ? S.sel : null); canvas.classList.toggle('hot', !!hover && !by); canvas.classList.toggle('touch', !!by?.touch);
@@ -2487,7 +2514,7 @@ audio.setEars((who) => { // voices come from where people are
   const p = h.pos ?? h.group.position, dx = p.x - camera.position.x, dz = p.z - camera.position.z, d = Math.hypot(dx, dz) || 1, right = (dx * Math.cos(camera.rotation.y) - dz * Math.sin(camera.rotation.y)) / d; return { pan: right * 0.65 * Math.min(1, d / 1.2), near: 1 / (1 + Math.max(0, d - 2.5) * 0.11) };
 });
 ui.init();
-try { const s = JSON.parse(localStorage.getItem('onscene.settings') ?? '{}'); Object.assign(S.set, s, { quality: choiceOf(s) }); S.set.byHand = S.set.quality !== 'auto'; S.recent = JSON.parse(localStorage.getItem('onscene.recent') ?? '[]'); S.past = JSON.parse(localStorage.getItem('onscene.past') ?? '[]'); S.cases = JSON.parse(localStorage.getItem('onscene.cases') ?? 'null') ?? fromPast(S.past); S.learn = { ...LEARN.fresh(), ...JSON.parse(localStorage.getItem('onscene.learn') ?? '{}') }; } catch {}
+try { const s = JSON.parse(localStorage.getItem('onscene.settings') ?? '{}'); Object.assign(S.set, s, { quality: choiceOf(s), without: (s.without ?? []).filter((x) => x !== 'refuse'), skills: { ...SKILLS.fresh(), ...s.skills } }); S.set.byHand = S.set.quality !== 'auto'; S.recent = JSON.parse(localStorage.getItem('onscene.recent') ?? '[]'); S.past = JSON.parse(localStorage.getItem('onscene.past') ?? '[]'); S.cases = JSON.parse(localStorage.getItem('onscene.cases') ?? 'null') ?? fromPast(S.past); S.learn = { ...LEARN.fresh(), ...JSON.parse(localStorage.getItem('onscene.learn') ?? '{}') }; } catch {}
 fit(S.set.input); addEventListener('click', () => tap.on && audio.start(), true); ui.onpress = () => sfx.tap(); addEventListener('pointerdown', () => { if (!S.running) { audio.start(); apply.q && apply(); } }, { once: true }); drawHome('S');
 setTimeout(async () => {
   try { await load(); } catch (e) { loadText = 'The people or the park didn’t load. Check your connection, then refresh the page.'; drawHome(); return console.error(e); }

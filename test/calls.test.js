@@ -4,7 +4,7 @@ import { CONDITIONS, PLACES, roll, askPrompt, readAnswer } from '../src/situatio
 import { GROUPS, EXTRAS, pool, choice, share, turn, extra, summary, possible } from '../src/calls.js';
 
 test('every condition is in exactly one group', () => {
-  const all = GROUPS.flatMap((g) => g.list); assert.deepEqual([...all].sort(), Object.keys(CONDITIONS).sort());
+  const all = GROUPS.flatMap((g) => g.list); assert.deepEqual([...all].sort(), Object.keys(CONDITIONS).filter((c) => !CONDITIONS[c].worry).sort()); // the one that may not be an accident belongs to People skills
   for (const g of GROUPS) for (const c of g.list) assert.equal(CONDITIONS[c].pack, g.pack, c);
 });
 test('with nothing changed, calls are what they always were', () => { for (let seed = 0; seed < 150; seed++) for (const level of ['sfa', 'mfr']) assert.equal(JSON.stringify(roll({ seed, level })), JSON.stringify(roll({ seed, level, ...choice({}, level) }))); });
@@ -21,7 +21,7 @@ test('one single condition works, and the place gives way when it can’t happen
   }
 });
 test('the extras can be left out', () => {
-  const set = { without: EXTRAS.map((x) => x[0]) }; for (let seed = 0; seed < 700; seed++) { const s = roll({ seed, level: seed % 2 ? 'mfr' : 'sfa', difficulty: 'hard', ...choice(set, seed % 2 ? 'mfr' : 'sfa') }); assert.ok(s.age >= 18, `${seed} ${s.condition} ${s.age}`); assert.ok(!s.refuses && !s.evac && !s.leak && (!s.trap || s.condition === 'crash'), `${seed} ${s.condition}`); }
+  const set = { without: EXTRAS.map((x) => x[0]) }; for (let seed = 0; seed < 700; seed++) { const s = roll({ seed, level: seed % 2 ? 'mfr' : 'sfa', difficulty: 'hard', ...choice(set, seed % 2 ? 'mfr' : 'sfa') }); assert.ok(s.age >= 18, `${seed} ${s.condition} ${s.age}`); assert.ok(!s.evac && !s.leak && (!s.trap || s.condition === 'crash'), `${seed} ${s.condition}`); }
 });
 test('the last kind of call can’t be turned off, and packs follow their conditions', () => {
   const every = Object.keys(CONDITIONS); assert.equal(turn({}, every, false, 'sfa'), null); const one = turn({}, every.filter((c) => c !== 'mi'), false, 'sfa'); assert.deepEqual(pool(one, 'sfa'), ['mi']); assert.equal(turn(one, ['mi'], false, 'sfa'), null);

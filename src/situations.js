@@ -16,6 +16,7 @@ import { MORE, pointAt } from './more/index.js';
 import { plan as trouble } from './trouble.js';
 import { chestFor } from './chest.js';
 import { KID, suits, asChild } from './kids.js';
+import * as SKILLS from './skills.js';
 import { moreInjuries, pace, weightAt, levelOf } from './hard.js';
 import { belongings } from './treat.js';
 import { TORONTO } from './toronto/data.js';
@@ -205,17 +206,19 @@ export function fitPose(pose, spot, loc) {
 
 /**
  * A complete situation. Anything in `want` (condition, place, spot, pose, response, age, sex, time, weather, words…) is used when it makes sense and quietly replaced when it doesn't.
- * recent: situations played lately, so the next one is different. only: the conditions that may come up. without: parts of a call to leave out (kids, trap, evac, refuse). Neither changes a condition asked for by name.
+ * recent: situations played lately, so the next one is different. only: the conditions that may come up. without: parts of a call to leave out (kids, trap, evac). Neither changes a condition asked for by name.
+ * skills: the people skills that may come up, as { id: true } (see skills.js). want.skill asks for one by name.
  */
-export function roll({ seed = Math.floor(Math.random() * 2 ** 31), level = 'sfa', want = {}, recent = [], difficulty = 'standard', packs = [], only, without = [] } = {}) {
-  if (without.length) want = { ...(without.includes('kids') && !KIDS_ONLY.has(want.condition) && { adult: true }), ...(without.includes('trap') && want.condition !== 'crash' && { trap: null, leak: null }), ...(without.includes('evac') && { evac: null }), ...(without.includes('refuse') && { refuses: null }), ...want };
+export function roll({ seed = Math.floor(Math.random() * 2 ** 31), level = 'sfa', want = {}, recent = [], difficulty = 'standard', packs = [], only, without = [], skills } = {}) {
+  const skill = want.skill !== undefined ? want.skill : skills ? SKILLS.choose(seed, skills) : null; if (skill) { const x = withSkill(skill, { seed, level, want, recent, difficulty, packs, only, without }); if (x || want.skill) return x ?? roll({ seed, level, want: { ...want, skill: null }, recent, difficulty, packs, only, without }); }
+  if (without.length) want = { ...(without.includes('kids') && !KIDS_ONLY.has(want.condition) && { adult: true }), ...(without.includes('trap') && want.condition !== 'crash' && { trap: null, leak: null }), ...(without.includes('evac') && { evac: null }), ...want };
   const r = maker(seed), old = (k) => recent.slice(-4).map((x) => x[k]);
   let event = level === 'mfr' ? r() < 0.93 : r() < 0.5;
   if (PLACES[want.place]) { const P = PLACES[want.place]; if (typeof want.event === 'boolean') event = want.event; if (event && !P.event) event = false; if (!event && !P.daily) event = true; }
   // What happened
   let id = CONDITIONS[want.condition] ? want.condition : null; const inPlace = (c) => { const l = homes(c, { event }); return PLACES[want.place] ? l.filter((h) => h.place === want.place) : l; };
   if (id && !inPlace(id).length && PLACES[want.place] && !want.fixed) want = { ...want, place: null };
-  const may = (c) => !only || only.includes(c), rests = (l) => { const x = l.filter((c) => !old('condition').includes(c)); return x.length ? x : l; }, open = () => Object.keys(CONDITIONS).filter((c) => may(c) && inPlace(c).length && !(level === 'sfa' && CONDITIONS[c].mfr) && (!CONDITIONS[c].pack || packs.includes(CONDITIONS[c].pack)));
+  const may = (c) => (only ? only.includes(c) : true) && (!CONDITIONS[c].worry || only?.length === 1), rests = (l) => { const x = l.filter((c) => !old('condition').includes(c)); return x.length ? x : l; }, open = () => Object.keys(CONDITIONS).filter((c) => may(c) && inPlace(c).length && !(level === 'sfa' && CONDITIONS[c].mfr) && (!CONDITIONS[c].pack || packs.includes(CONDITIONS[c].pack)));
   let can = id ? [] : open(); const again = () => { can = open(); return can.length; };
   if (!id && only) { // chosen kinds of call: if none of them can happen here, or at this sort of time, look further
     if (!can.length && !(PLACES[want.place] && !(PLACES[want.place].event && PLACES[want.place].daily))) { event = !event; again(); }
@@ -252,7 +255,7 @@ export function roll({ seed = Math.floor(Math.random() * 2 ** 31), level = 'sfa'
   const noAspirin = id === 'mi' && q() < 0.2, internal = /height|struck/.test(id) && injury?.region === 'pelvis' ? 45 : k.internal ?? 0, opioid = id === 'opioid' ? (q() < 0.35 ? 2 : 1) : 0;
   const own = ['epi', 'inhaler', 'nitro'].some((m) => CASED[id] === m), meds = belongings(id, maker(seed ^ 0x51ab)), edDrug = sex === 'male' && age > 30 && r() < (/^(mi|angina)$/.test(id) ? 0.14 : 0.04), course = pace(plan(id, maker(seed ^ 0x2c9f)), difficulty, maker(seed ^ 0x7e1d));
   const no = maker(seed ^ 0x3d1f7), refuses = (soft) => (want.refuses !== undefined ? want.refuses : loc === 'A' && !k.mute ? refusal(id, soft, no, at.place !== 'home') : null), quits = 40 + maker(seed ^ 0x77ab1)() * 170;
-  const won = c.pack === 'birth' && want.refuses === undefined ? (r(), null) : refuses(loc === 'A' && !k.mute && r() < 0.12), rest = want.also ?? also(c.pack || /firm|later/.test(won)), vague = maker(seed ^ 0x6b3)() < levelOf(difficulty).vague, limbs = rest.map((x) => partOf((x.wound ?? x.injury).region)), told = rest.length && difficulty !== 'hard' && loc === 'A' ? ` And ${limbs.join(', and ')}.` : '', fell = rest.length && !k.injury && !k.wound;
+  const won = c.pack === 'birth' && want.refuses === undefined ? (r(), null) : refuses(loc === 'A' && !k.mute && r() < 0.05), rest = want.also ?? also(c.pack || /firm|later/.test(won)), vague = maker(seed ^ 0x6b3)() < levelOf(difficulty).vague, limbs = rest.map((x) => partOf((x.wound ?? x.injury).region)), told = rest.length && difficulty !== 'hard' && loc === 'A' ? ` And ${limbs.join(', and ')}.` : '', fell = rest.length && !k.injury && !k.wound;
   const out = {
     seed, level, difficulty, also: rest, ...(squash && { tissue: squash }), condition: id, place: at.place, spot: at.spot, event, occasion: title, time, weather, crowd: event ? 0.45 + r() * 0.55 : r() * 0.4, hazards, others: !!c.others,
     pose, sex, age, base: { loc, hr: num(k.hr, want.pulse), rr: num(k.rr, want.breathing), ...(k.o2 && { o2: Math.round(span(r, k.o2)) }), bp: Math.round(span(r, k.bp)), temp: Math.round(span(r, k.temp) * 10) / 10 }, arrest: !!k.arrest, volume: k.volume ? num(k.volume) : 5000, look: k.look ?? {}, mute: !!k.mute, ...(k.auto && { auto: true }), ...(k.helmet && { helmet: byTag(k.helmet) }), ...(k.solid && { solid: true }), ...(k.worry && { worry: true }), ...(k.load && { load: injury.region }), pin: !!k.pin, fluid, internal, opioid,
@@ -273,6 +276,12 @@ export function roll({ seed = Math.floor(Math.random() * 2 ** 31), level = 'sfa'
   { const leak = want.leak !== undefined ? want.leak : leakFor(out, maker(seed ^ 0x3ac5)); if (leak) out.leak = leak; }
   { const evac = evacFor(out, maker(seed ^ 0x2be11), want.evac); if (evac) out.evac = evac; }
   out.trouble = trouble(out, maker(seed ^ 0x4c1d), { ...(/firm|later/.test(won) && { lash: false }), ...((out.trap || out.leak || out.load || out.solid) && { angry: false, late: false }), ...((kid || c.pack === 'mind') && { angry: false, lash: false }), ...want.trouble }); return out;
+}
+/** The same call with a people skill in it. If this one doesn't suit it, others are tried. Null if none of them do. */
+function withSkill(id, o) {
+  const r = maker(o.seed ^ 0x1d3b7), { skill, skills, ...want } = o.want;
+  for (let i = 0; i < 90; i++) { const x = roll({ ...o, seed: i ? Math.floor(r() * 2 ** 31) : o.seed, want: { ...(id === 'abuse' && want.condition ? { refuses: null, also: [], ...want } : SKILLS.wants(id, want, r)), skill: null } }); if (SKILLS.suits(id, x) && (!o.without.includes('kids') || !x.kid) && (!o.only || o.only.includes(x.condition) || id === 'abuse')) return SKILLS.add(x, id, { skills }); }
+  return null;
 }
 const near = (d) => d.replace(/^lying or sitting /, '').split(',')[0];
 

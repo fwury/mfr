@@ -71,6 +71,6 @@ export const COVERAGE = {
 };
 test('every condition in the scope can come up, at both levels, and has something to do for it', () => {
   const seen = { sfa: new Set(), mfr: new Set() }, recent = { sfa: [], mfr: [] }; for (let i = 0; i < 24000; i++) { const level = i % 2 ? 'sfa' : 'mfr', x = roll({ seed: i * 6151, level, recent: recent[level], packs: i % 4 < 2 ? ['birth', 'mind'] : [] }); recent[level].push(x); seen[level].add(x.condition); }
-  for (const [name, ids] of Object.entries(COVERAGE)) for (const id of ids.split(' ')) { assert.ok(CONDITIONS[id], `${name}: ${id}`); assert.ok(homes(id).length); assert.ok(CASES[id].care.length, id); assert.ok((seen.sfa.has(id) || CONDITIONS[id].mfr) && seen.mfr.has(id), `${id} never came up`); assert.ok(!CASES[id].later?.some((x) => !/ASA|Naloxone/.test(x)), id); }
+  for (const [name, ids] of Object.entries(COVERAGE)) for (const id of ids.split(' ')) { assert.ok(CONDITIONS[id], `${name}: ${id}`); assert.ok(homes(id).length); assert.ok(CASES[id].care.length, id); assert.ok(CONDITIONS[id].worry || (seen.sfa.has(id) || CONDITIONS[id].mfr) && seen.mfr.has(id), `${id} never came up`); assert.ok(!CASES[id].later?.some((x) => !/ASA|Naloxone/.test(x)), id); }
   const used = new Set(Object.values(COVERAGE).flatMap((x) => x.split(' '))); for (const id in CONDITIONS) assert.ok(used.has(id) || ['stairs', 'sled'].includes(id), `${id} isn’t on the list`); assert.ok(Object.keys(LEFT_OUT).length);
 });

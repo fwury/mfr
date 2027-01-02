@@ -6,6 +6,8 @@ export const tidy = (t) => `${t}`.toLowerCase().replace(/[’‘]/g, "'").replac
 
 /* What the patient, or a child's parent, can be asked or told. [id in TALK, words that mean it, which of that id's lines, words that mean something else] */
 const SAID = [
+  ['langQ', /\b(speak|understand|know) (any |some |a little )?english\b/], ['wayYesNo', /\b(nod|blink|squeeze)\b.*\b(yes|no)\b|\bthumbs? (up|down) (for|if)\b/], ['normalQ', /\b(is|was) (this|that|it|he|she) (normal|usual|new|normally|usually|always)\b|normal for (you|him|her|them)|what('s| is) (normal|usual)|(usually|normally|always) (like this|confused|talk|speak|this way)|how (are|is|do|does) (you|he|she|they) (usually|normally)/],
+  ['safeQ', /safe at home|(afraid|scared) of (some|any)(one|body)|does any(one|body) (hurt|scare|hit)/], ['hurtQ', /\b(did|has|is|was) (some|any)(one|body)\b.*\b(hurt|hit|do|done|grab|push)\w* (this to )?you\b|\bwho (did this|hurt you|hit you)|did (he|she|they) (do this to you|hurt you|hit you|push you)/],
   ['edQ', /erectile|viagra|cialis|sildenafil|tadalafil|pulmonary hypertension/],
   ['asaQ', /allerg\w*.*(aspirin|\basa\b|ibuprofen|advil|pain ?(relie|kill))|(aspirin|\basa\b|ibuprofen|advil).*allerg/],
   ['sampleA', /allerg/, null, /aspirin|\basa\b|ibuprofen|advil|pain ?(relie|kill)/],
@@ -44,7 +46,7 @@ const SAID = [
   ['pain', /where\b.*(hurt|pain|sore)|what hurts|does (it|this|that|anything|your \w+|anywhere) hurt|\b(have|in|having|feel\w*|got|any) (any )?pain\b|hurts? (when|here|there|anywhere)|is (this|that|it) (sore|tender|painful)|show me where|point to/, null, /chest|how long|kind|type|out of|scale|spread|breath/],
   ['pregWeeks', /pregnan|how (many weeks|far along)/, null, /problem|complication|first/], ['pregFirst', /first (baby|child|pregnancy)/], ['pregProb', /(problems?|complications?)\b.*(pregnan|baby)|(pregnan\w*|baby).*(problem|complication)/], ['pregApart', /contraction/], ['pregPush', /(feel|need|urge|want|have)\b.*\bpush/], ['privacy', /keep you covered|privacy|cover you up|keep this private/],
   ['mindBad', /cheer up|snap out|(have|has|got) it (much )?worse|get over it|(isn't|is not|not|none of that is) real\b|(won't|will not|promise not to) tell|(keep|our) (it |this )?(a )?secret|it's all in your head|just relax/],
-  ['mindAsk', /suicid|kill(ing)? yourself|end(ing)? (your life|it all)|hurt(ing)? yourself|harm(ing)? yourself|want(ing)? to die/], ['mindSafe', /feel safe|are you safe/], ['mindHelp', /\b988\b|crisis (line|worker|centre)|help ?line|counsell?or|therapist/],
+  ['mindAsk', /suicid|kill(ing)? yourself|end(ing)? (your life|it all)|hurt(ing)? yourself|harm(ing)? yourself|want(ing)? to die/], ['mindSafe', /feel safe|are you safe/, null, /at home/], ['mindHelp', /\b988\b|crisis (line|worker|centre)|help ?line|counsell?or|therapist/],
   ['mindWho', /someone (you trust|we |i )|(friend|family|anyone|somebody|someone)\b.*\b(call|contact|phone|trust)/], ['mindQuiet', /quieter|somewhere quiet|quiet (place|spot)/], ['mindReal', /(don't|can't|do not) (see|hear) (it|that|them|what|any)/], ['mindStay', /(not going anywhere|stay(ing)? (right )?(here|with you)|won't leave|not leaving)/],
   ['mindListen', /take your time|i('m| am) (here to )?listen|i'm all ears|no rush/], ['mindValidate', /sounds? (like (it's|it is|that's) )?(really |very |so |pretty )?(hard|tough|difficult|awful|painful|scary|frightening)|makes? sense|understandable|that must/], ['mindOpen', /(want|like|need) to (talk|tell me)|what's been going on|talk (to me|about it|with me)/], ['mindNotice', /(worried|concerned) about you|(you|you're) (seem|look|sound)\w* (really |very |so |a bit |quite )?(upset|down|sad|scared|distressed|stressed|anxious|worried)|i('ve| have)? noticed/],
   ['cough', /\bcough/, null, /\b(do|did|have|been) you\b/], ['coach', /(slow|deep)\b.*\bbreath|breathe (with me|slow\w*|in|out|deep\w*|nice)|in through (your|the) nose/],
@@ -68,7 +70,7 @@ export function linesFor(said, lines) {
 export function covers(said) {
   const t = tidy(said), out = [], on = (k, re, not) => re.test(t) && !not?.test(t) && out.push(k);
   on('clear', /\b(stand|stay|everyone|everybody|all|i'm|we're|you're) clear\b|^clear\W*$|\bclear!|(nobody|no one|don't) touch (him|her|them|the patient)/, /clear (the )?(area|way|airway)/); on('walkers', /(if you can|(any|every)(one|body) who can|who can|who's able to|able to) (get up and )?walk/);
-  on('pant', /(don't|do not|stop) push|\bpant\b/); on('push', /^(okay,? |now,? |and )?push( now| hard)?\W*$|\bpush now\b|(go ahead and|you can|give me a big|big) push/, /(don't|do not|stop) push|feet|foot/); on('accuse', /(did|has) (somebody|someone|anyone|he|she|they) (hurt|hit|do|done|shake|shaken)\b.*(you|this|them|him|her)|did you (hurt|hit|shake|do this to) (him|her|them|your)\b(?! (head|arm|leg|back|neck|chest|face|knee|hand|foot|elbow|hip|shoulder))/);
+  on('pant', /(don't|do not|stop) push|\bpant\b/); on('push', /^(okay,? |now,? |and )?push( now| hard)?\W*$|\bpush now\b|(go ahead and|you can|give me a big|big) push/, /(don't|do not|stop) push|feet|foot/); on('accuse', /(did|has) (somebody|someone|anyone|he|she|they) (hurt|hit|do|done|shake|shaken)\b.*(this|them|him|her)/, /\b(to|hurt|hit|grab|push|shake|shaken) you\b/); on('accuse', /did you (hurt|hit|shake|do this to) (him|her|them|your)\b(?! (head|arm|leg|back|neck|chest|face|knee|hand|foot|elbow|hip|shoulder))/);
   on('csmFeel', /(which|what) (finger|toe)|(can|do|did) you feel (this|that|me|my|it)|feel (me|my)\b.*touch|am i touching/); for (const [k, v] of Object.entries(MOVE)) if (new RegExp(k === 'squeeze' ? 'squeeze' : k === 'feet' ? 'push\\b.*\\b(feet|foot)|(feet|foot)\\b.*push|gas pedal' : `(wiggle|move)\\b.*\\b${k}`).test(t)) out.push('csmMove', v);
   on('openMouth', /open (up )?(your )?mouth|(look|see) in(side)? your mouth/); return [...new Set(out)];
 }
@@ -85,7 +87,7 @@ export function favour(said) {
 }
 /** Questions for someone who was there. */
 export function askedOf(said) {
-  const t = tidy(said); if (/your name|who are you/.test(t)) return 'name'; if (/(do|did) you know (them|him|her|this|the)|(are|is) you (with|related|family|a friend|the|his|her|their|a)|are you (with|related|family|his|her|their|the)|who('s| is) (with|the parent)|your (child|kid|son|daughter|baby|friend)\?/.test(t) && !/help/.test(t)) return 'with';
+  const t = tidy(said); if (/normal for (him|her|them)|(usually|normally|always) (like this|confused|talk|speak|this way)|what('s| is) (normal|usual)|(is|was) (this|that|it|he|she) (normal|usual|normally|usually|new|always)\b/.test(t)) return 'normal'; if (/your name|who are you/.test(t)) return 'name'; if (/(do|did) you know (them|him|her|this|the)|(are|is) you (with|related|family|a friend|the|his|her|their|a)|are you (with|related|family|his|her|their|the)|who('s| is) (with|the parent)|your (child|kid|son|daughter|baby|friend)\?/.test(t) && !/help/.test(t)) return 'with';
   if (/what ('s|s|has)? ?(happened|going on)|what's (going on|wrong|happened)|(did|do) (you|anyone|anybody|somebody) (see|saw|know|hear|witness)|how did (it|this|they|he|she)|tell me what/.test(t)) return 'saw'; return null;
 }
 

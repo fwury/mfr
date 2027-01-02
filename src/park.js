@@ -307,6 +307,12 @@ export function bottle() {
   return g;
 }
 
+/** A long white cane, folded out and lying on the ground. */
+export function whiteCane() {
+  const g = new THREE.Group(), rod = (r, l, x, m) => mesh(new THREE.CylinderGeometry(r, r, l, 12).rotateZ(Math.PI / 2), m, x, 0.011, 0), white = std('#f2f3f1', { roughness: 0.35 });
+  g.add(rod(0.0062, 0.86, 0.02, white), rod(0.0063, 0.2, -0.51, std('#c62a22', { roughness: 0.4 })), rod(0.0095, 0.17, 0.53, std('#1b1c1e', { roughness: 0.85 })), rod(0.0105, 0.05, -0.63, white)); for (const x of [-0.26, 0.04, 0.32]) g.add(rod(0.0072, 0.022, x, std('#d9dbd8', { roughness: 0.4 }))); return g;
+}
+
 export function boards() {
   const g = new THREE.Group(), w = std('#f2dfc4', { map: T.wood_color, roughness: 0.78 });
   const plank = (l, y, z, r) => { const b = mesh(metres(box(l, 0.02, 0.09, 0.0025), 1.6, true), w, 0, y, z); b.rotation.y = r; for (const x of [-0.44, 0.41]) for (const d of [-0.022, 0.02]) b.add(mesh(new THREE.CylinderGeometry(0.0032, 0.0032, 0.0014, 10), std('#6d6a66', { metalness: 0.8, roughness: 0.5 }), x * l, 0.0103, d)); return b; };

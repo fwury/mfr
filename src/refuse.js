@@ -8,7 +8,7 @@ export const FIRM = {
   panic: 'It might not be nerves. It could be my heart.', assault: 'I could be bleeding inside and not know it.', concussion: 'My brain could be bleeding, and I could pass out and die.', nose: 'I could lose a lot of blood.', exhaustion: 'It could turn into heat stroke, and that can kill me.', electricBurn: 'My heart could stop, even hours from now.',
 };
 /** null, 'soft' (changes their mind once the risk is explained), 'firm' (never does while they're alert) or 'later' (agrees, then withdraws consent once care has begun). crowd: enough people to witness a signature. */
-export const refusal = (id, soft, r, crowd = true) => { const n = r(); return id in FIRM && n < 0.1 ? 'firm' : id in FIRM && n < 0.16 && crowd ? 'later' : soft ? 'soft' : null; };
+export const refusal = (id, soft, r, crowd = true) => { const n = r(); return id in FIRM && n < 0.08 ? 'firm' : id in FIRM && n < 0.12 && crowd ? 'later' : soft ? 'soft' : null; };
 /** What they say when they've had enough. */
 export const QUIT = ['Stop. Please stop. I’ve changed my mind. I just want to go home.', 'Okay, that’s enough. I don’t want any more of this.', 'No, stop. I don’t want you to do any more. Leave me be.'];
 
