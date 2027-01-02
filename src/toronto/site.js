@@ -1,10 +1,10 @@
 // The building site. The gate and street lie towards +z, the CN Tower behind the frame towards -z. See site.data.js for the facts.
 import * as THREE from 'three';
-import { parts as P, choose, CARS } from '../kit.js';
+import { parts as P, choose, CARS, real } from '../kit.js';
 import { Town, needs as need, line, cnTower, maples, gulls } from './parts-harbour.js';
 
 const PI = Math.PI, SLAB = 0.24, UP2 = 3.6, UP3 = 7.1;
-export const needs = need(['concrete', 'asphalt'], ['dirt', 'mud', 'form', 'ply', 'deck', 'corr']);
+export const needs = need([], ['dirt', 'mud', 'ply', 'corr'], ['asphalt', 'concrete', 'timber:1k', 'path:1k']);
 
 const YEL = '#e8b21c', STEEL = '#a9b0b3', RUST = '#8a5a40';
 /** A lattice of steel bars between two points: the crane's mast and jib. w: how wide; three: triangular. */
@@ -44,6 +44,7 @@ function mixer(z) {
 }
 
 export function build(b, v) {
+  real(b, 'concrete', 'asphalt', 'wood');
   const T = new Town(b, v), q = T.q, dim = v.dim, fine = q > 0;
 
   /* ground, hoarding and the shored cut behind */

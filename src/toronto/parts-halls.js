@@ -1,8 +1,11 @@
 // Shared by the big indoor places: tiled and stone surfaces with their light worked out beforehand, signs drawn into one picture, and station furniture.
 // Light: `Shell` multiplies every corner's colour by how much light reaches it from the lamps and windows it's told about, so a hall has pools of light and dark corners without real lamps.
+import { pictureSoon } from '../textures.js';
+import { roomPane, roomGlass, roomsReady } from '../rooms.js';
+import { surface, worn, has, loadSurfaces } from '../surfaces.js';
 import * as THREE from 'three';
 import { canvasTex } from '../park.js';
-import { fetched } from '../kit.js';
+import { pane, fetched } from '../kit.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const V3 = THREE.Vector3, PI = Math.PI;
@@ -11,9 +14,8 @@ export const line = (n, f) => Array.from({ length: n }, (_, i) => f(i));
 
 /* ---------- textures: a few files, the rest drawn once and kept ---------- */
 const kept = new Map(), once = (k, f) => { if (!kept.has(k)) kept.set(k, f()); return kept.get(k); };
-const loader = new THREE.TextureLoader();
 /** The place asks for these by name first ('../toronto/marble'), so by now they are ready to draw. */
-const file = (f, color = true) => fetched(f.replace('places/', '').replace('toronto/', '../toronto/')) ?? once(f, () => { const t = loader.load(`assets/${f}.jpg`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (color) t.colorSpace = THREE.SRGBColorSpace; return t; });
+const SCANNED = /ashlar|limestone|marble|boards/, file = (f, color = true) => (SCANNED.test(f) ? null : fetched(f.replace('places/', '').replace('toronto/', '../toronto/')) ?? once(f, () => { const { t } = pictureSoon(f); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (color) t.colorSpace = THREE.SRGBColorSpace; return t; })); // SCANNED: always from surfaces.js now
 const tiling = (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
 const noise = (s) => { let a = s; return () => ((a = (a * 16807) % 2147483647) - 1) / 2147483646; };
 /** A drawing in greys, as heights, turned into a normal map. */
@@ -54,11 +56,11 @@ const STUFF = {
   steel: () => ({ map: once('brushed', () => speck(256, 256, '#e9e9e9', 2600, (c, r) => { const v = 205 + r() * 50; c.fillStyle = `rgba(${v},${v},${v},0.4)`; const x = r() * 256, y = r() * 256; c.fillRect(x, y, 90, 1); c.fillRect(x - 256, y, 90, 1); })), roughness: 0.36, metalness: 0.82, k: [1, 1.6] }),
   ribbed: () => ({ normalMap: once('ribs', () => relief(16, 128, (c) => { const g = c.createLinearGradient(0, 0, 0, 128); for (let i = 0; i <= 8; i++) g.addColorStop(i / 8, i % 2 ? '#fff' : '#222'); c.fillStyle = g; c.fillRect(0, 0, 16, 128); }, 6)), roughness: 0.36, metalness: 0.82, k: [1, 4] }),
   tactile: () => ({ map: once('domeC', () => speck(256, 256, '#fff', 260, (c, r) => { c.fillStyle = `rgba(70,60,30,${r() * 0.12})`; c.beginPath(); c.arc(r() * 256, r() * 256, 2 + r() * 12, 0, 7); c.fill(); })), normalMap: once('domeN', () => relief(256, 256, (c) => { c.fillStyle = '#000'; c.fillRect(0, 0, 256, 256); for (let i = 0; i < 10; i++) for (let j = 0; j < 10; j++) { const x = 12.8 + i * 25.6, y = 12.8 + j * 25.6, g = c.createRadialGradient(x, y, 3, x, y, 9); g.addColorStop(0, '#fff'); g.addColorStop(0.55, '#ccc'); g.addColorStop(1, '#000'); c.fillStyle = g; c.fillRect(x - 10, y - 10, 20, 20); } }, 2.4)), roughness: 0.7, k: [1 / 0.6, 1 / 0.6] }),
-  plain: () => ({ roughness: 0.72 }), gloss: () => ({ roughness: 0.28 }), bronze: () => ({ roughness: 0.38, metalness: 0.78 }), needle: () => ({ roughness: 0.9, side: THREE.DoubleSide }), cloth: () => ({ roughness: 0.95, side: THREE.DoubleSide }), rubber: () => ({ roughness: 0.6 }),
-  glass: () => ({ roughness: 0.04, metalness: 0.3, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide }),
+  plain: () => ({ roughness: 0.72 }), gloss: () => ({ roughness: 0.28 }), bronze: () => ({ roughness: 0.38, metalness: 0.78 }), needle: () => ({ roughness: 0.62, side: THREE.DoubleSide }), cloth: () => ({ roughness: 0.95, side: THREE.DoubleSide }), rubber: () => ({ roughness: 0.6 }),
+  glass: () => ({ roughness: 0.04, metalness: 0.3, transparent: true, opacity: 0.27, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }),
   ink: () => ({ roughness: 0.1, metalness: 0.6 }),
 };
-const BARE = /^(glow|lit)$/; // not touched by the worked-out light
+const BARE = /^(glow|lit|room)$/; // not touched by the worked-out light
 
 /* ---------- geometry ---------- */
 /** A box with its edges taken off (44 triangles), so that they catch the light. */
@@ -85,24 +87,30 @@ export function quads(list, to) {
 }
 export const sheet = (f, nu, nv, to) => quads(line(nu * nv, (n) => { const i = n % nu, j = Math.floor(n / nu); return [f(i / nu, j / nv), f((i + 1) / nu, j / nv), f((i + 1) / nu, (j + 1) / nv), f(i / nu, (j + 1) / nv)]; }), to);
 
+/** Scanned stone for halls: new Shell(b, { ...o, real: HALL }), after loadSurfaces(HALL_SURFACES). */
+export const HALL = { ashlar: ['blocks'], stone: ['limestone'], marble: ['floor', { more: { roughness: 0.4 } }], slab: ['floor', { more: { roughness: 0.55 } }], boards: ['boards', { more: { roughness: 0.75 } }], plaster: ['plaster', { paint: 0.4, dirt: 0.05 }], oak: ['veneer', { paint: 0.75, more: { roughness: 0.8 } }], brickwork: ['brick', { tint: '#ffffff' }] }, HALL_SURFACES = ['blocks', 'limestone', 'floor', 'boards', 'plaster', 'veneer', 'scuffs'];
+/** What a hall fetches: pictures it still uses as they were, and more surfaces. */
+export const hallNeeds = (kit = [], surfaces = [], more = () => []) => Object.assign([...kit], { flatMap: (f) => [...kit].flatMap(f).concat(loadSurfaces([...HALL_SURFACES, ...surfaces]), more()) });
 export class Shell {
-  constructor(b, o) { this.b = b; this.g = grade(b, o); this.parts = new Map(); this.shelf = null; this.lamps = []; }
+  constructor(b, o) { this.b = b; this.real = o?.real ?? null; this.g = grade(b, o); this.parts = new Map(); this.shelf = null; this.lamps = []; }
   /** Any shape, in the builder's present frame. o: rx ry rz, s (scale), uv: 'keep' | 'own' (metres in its own frame) | metres in the room, k, rot, lit: extra brightness, cast */
   put(mat, g, color = '#ffffff', x = 0, y = 0, z = 0, o = {}) {
-    if (g.index) g = g.toNonIndexed(); for (const n of Object.keys(g.attributes)) if (!/^(position|normal|uv)$/.test(n)) g.deleteAttribute(n);
+    if (g.index) g = g.toNonIndexed(); const shade = g.attributes.shade; /* how light each point is, for things that aren't one flat colour */ for (const n of Object.keys(g.attributes)) if (!/^(position|normal|uv)$/.test(n)) g.deleteAttribute(n);
     const k = o.k ?? STUFF[mat]?.().k, own = o.uv === 'own', M = new THREE.Matrix4().compose(new V3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(o.rx ?? 0, o.ry ?? 0, o.rz ?? 0, 'YXZ')), Array.isArray(o.s) ? new V3(...o.s) : new V3(o.s ?? 1, o.s ?? 1, o.s ?? 1)); M.premultiply(this.b.m);
     if (own && k) metric(g, k, o.rot); g.applyMatrix4(M); if (!own && k && o.uv !== 'keep') metric(g, k, o.rot);
-    const c = new THREE.Color(color), n = g.attributes.position.count, a = new Float32Array(n * 3), v = (o.lit ?? 1) * (o.vary ? 1 + (this.b.rnd() - 0.5) * o.vary : 1); for (let i = 0; i < n; i++) { a[i * 3] = c.r * v; a[i * 3 + 1] = c.g * v; a[i * 3 + 2] = c.b * v; } g.setAttribute('color', new THREE.BufferAttribute(a, 3));
+    const c = new THREE.Color(color), n = g.attributes.position.count, a = new Float32Array(n * 3), v = (o.lit ?? 1) * (o.vary ? 1 + (this.b.rnd() - 0.5) * o.vary : 1); for (let i = 0; i < n; i++) { const q = shade ? v * shade.getX(i) : v; a[i * 3] = c.r * q; a[i * 3 + 1] = c.g * q; a[i * 3 + 2] = c.b * q; } g.setAttribute('color', new THREE.BufferAttribute(a, 3));
     const key = mat + (o.cast ? '|c' : o.mirror ? '|m' : ''); if (!this.parts.has(key)) this.parts.set(key, []); this.parts.get(key).push(g); return this;
   }
   /** A box standing on y. r: how much is taken off its edges. */
-  box(mat, w, h, d, color, x = 0, y = 0, z = 0, o = {}) { if (o.solid) this.b.solid(w, d, x, z, o.ry); return this.put(mat, o.r && !this.g.low ? chamfer(w, h, d, o.r) : new THREE.BoxGeometry(w, h, d), color, x, y + h / 2, z, o); }
+  box(mat, w, h, d, color, x = 0, y = 0, z = 0, o = {}) { if (o.solid) this.b.solid(w, d, x, z, o.ry); return this.put(mat, o.r && !this.g.low ? chamfer(w, h, d, o.r) : mat === 'glass' ? pane(w, h, d) : new THREE.BoxGeometry(w, h, d), color, x, y + h / 2, z, o); }
   /** A wall facing +z with its foot on y, cut into squares small enough to hold the light. */
   wall(mat, w, h, color, x, y, z, o = {}) { const s = (o.cell ?? 1) * (this.g.low ? 1.8 : 1); return this.put(mat, new THREE.PlaneGeometry(w, h, Math.max(1, Math.round(w / s)), Math.max(1, Math.round(h / s))), color, x, y + h / 2, z, o); }
   floor(mat, w, d, color, x, z, y = 0, o = {}) { const s = (o.cell ?? 0.8) * (this.g.low ? 1.8 : 1); return this.put(mat, new THREE.PlaneGeometry(w, d, Math.max(1, Math.round(w / s)), Math.max(1, Math.round(d / s))).rotateX(o.down ? PI / 2 : -PI / 2), color, x, y, z, o); }
   cyl(mat, r, h, color, x = 0, y = 0, z = 0, o = {}) { if (o.solid) this.b.solid(r * 1.8, r * 1.8, x, z); return this.put(mat, new THREE.CylinderGeometry(o.top ?? r, r, h, o.n ?? 16, o.rows ?? 1, !!o.open), color, x, y + h / 2, z, o); }
   bar(mat, a, c, r, color, o = {}) { const A = new V3(...a), B = new V3(...c), g = new THREE.CylinderGeometry(r, r, A.distanceTo(B), o.n ?? 8, 1, true); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new V3(0, 1, 0), B.clone().sub(A).normalize())); return this.put(mat, g, color, ...A.add(B).multiplyScalar(0.5).toArray(), o); }
   glow(w, h, d, color, x, y, z, k = 1.6, o = {}) { return this.put('glow', new THREE.BoxGeometry(w, h, d), color, x, y, z, { lit: k, ...o }); }
+  /** A window with a photographed room behind it; see rooms.js for o. */
+  room(w, h, x, y, z, room, o = {}) { if (!roomsReady()) return false; const g = roomPane(w, h, room).applyMatrix4(new THREE.Matrix4().makeRotationY(o.ry ?? 0).setPosition(x, y, z)).applyMatrix4(this.b.m), n = g.attributes.position.count; g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3)); if (!this.parts.has('room')) this.parts.set('room', []); this.parts.get('room').push(g); return true; }
   /** A soft dark patch where something meets the floor. */
   shade(w, d, x, z, y = 0, k = 0.5, ry = 0) { if (!this.g.low) this.put('soft', new THREE.PlaneGeometry(w, d).rotateX(-PI / 2), new THREE.Color(k, k, k), x, y + 0.004, z, { ry, uv: 'keep' }); return this; }
   /** Something drawn on the shared picture of signs. draw(c, w, h) works in pixels. glow: lit from behind. */
@@ -120,6 +128,7 @@ export class Shell {
   lamp(a, c, color, power, o = {}) { const n = c ? Math.max(1, Math.round(Math.hypot(c[0] - a[0], c[1] - a[1], c[2] - a[2]) / (o.step ?? 2))) : 1, q = new THREE.Color(color), at = new V3(); for (let i = 0; i < n; i++) { const t = c ? (i + 0.5) / n : 0; at.set(...a); if (c) at.lerp(new V3(...c), t); at.applyMatrix4(this.b.m); this.lamps.push({ x: at.x, y: at.y, z: at.z, r: q.r * power / n, g: q.g * power / n, b: q.b * power / n, reach: (o.reach ?? 14) ** 2, soft: o.soft ?? 1.2, down: !!o.down }); } return this; }
   /** Merge everything, with the light worked in. ambient(x, y, z) says how much light there is anyway. calm: how much of the lamps' colour to take out, 0 to 1. */
   finish({ ambient = () => 0.5, max = 2.1, mirror = null, calm = 0 } = {}) {
+    mirror = null; // polished floors mirror by themselves now: see mirror() in light.js
     const out = new THREE.Group(), L = this.lamps, cell = 4, grid = new Map(); // lamps by the strip of the hall they reach
     for (const l of L) { const r = Math.sqrt(l.reach); for (let i = Math.floor((l.x - r) / cell); i <= Math.floor((l.x + r) / cell); i++) { if (!grid.has(i)) grid.set(i, []); grid.get(i).push(l); } }
     const mats = new Map();
@@ -134,10 +143,12 @@ export class Shell {
   }
   material(name, mirror) {
     const low = this.g.low;
+    if (name === 'room') return roomGlass({ glow: this.roomGlow ?? 0.9 });
     if (name === 'glow') return new THREE.MeshBasicMaterial({ vertexColors: true });
     if (name === 'soft') { const m = new THREE.MeshBasicMaterial({ color: '#000', alphaMap: once('soft', () => canvasTex(64, 64, (c) => { const im = c.createImageData(64, 64); for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) { const f = (v) => { const t = Math.min(1, (1 - Math.abs(v / 31.5 - 1)) * 2.2); return t * t * (3 - 2 * t); }, v = 255 * f(x) * f(y), i = (y * 64 + x) * 4; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; } c.putImageData(im, 0, 0); }, false)), transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }); return m; }
     if (name === 'mark') { const t = this.paint.finish(), m = new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.4, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }); m.addEventListener('dispose', () => t.dispose()); return m; }
     if (/^(bill|lit|banner)$/.test(name)) { const t = this.shelf.finish(), m = name === 'banner' ? new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }) : name === 'lit' ? new THREE.MeshBasicMaterial({ map: t, vertexColors: true }) : new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.45 }); m.addEventListener('dispose', () => t.dispose()); return m; }
+    const R = this.real?.[name], see = (m) => { if (mirror?.on && mirror.floor === name) { m.transparent = true; m.opacity = mirror.opacity ?? 0.88; } return m; }; if (R && has(R[0])) return see(surface(R[0], { per: this.own?.[name]?.k?.[0] ?? STUFF[name]().k[0], ...R[1] })); if (this.real && !low && /^(bronze|gloss|steel)$/.test(name) && !STUFF[name]().map) return worn(new THREE.MeshStandardMaterial({ vertexColors: true, ...STUFF[name]() }), /bronze|steel/.test(name) ? 0.3 : 0.1);
     const { k, ...s } = STUFF[name](); if (low) delete s.normalMap; const m = new THREE.MeshStandardMaterial({ vertexColors: true, ...s }); if (mirror?.on && mirror.floor === name) { m.transparent = true; m.opacity = mirror.opacity ?? 0.88; } return m;
   }
 }

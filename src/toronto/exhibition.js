@@ -2,12 +2,12 @@
 import * as THREE from 'three';
 import { bust } from '../faces.js';
 import { parts as P, water } from '../kit.js';
-import { Dress, needs as fetches, street, streetTrees, litter, stain, block, cnTower, join, fit, stick, dice } from './parts-downtown.js';
+import { Dress, roomRect, needs as fetches, STREET, STREET_SURFACES, street, streetTrees, litter, stain, block, cnTower, join, fit, stick, dice } from './parts-downtown.js';
 import { fresh, fence, booth, bunting, bulbs, cable, canopy, balloon, bedding, Sheet, treeline } from './village.js';
 import { turbine } from './carnival.js';
 
 const PI = Math.PI, V2 = THREE.Vector2, V3 = THREE.Vector3, GZ = -27;
-export const needs = fetches([], ['walk', 'road', 'formed', 'slabs', 'stone']);
+export const needs = fetches([], ['slabs'], [...STREET_SURFACES, 'limestone:1k'], ['willow']);
 const FAIR = ['#e8323c', '#ffc93c', '#2b8fd6', '#ffffff', '#17a398', '#f2762e'];
 
 /* ---------- the gate ---------- */
@@ -79,7 +79,7 @@ function game(D, name, color, trimC, kind, open) {
 /** The food building: a long white hall with a tall glass entrance. Faces +z. */
 function foodHall(D, w) {
   const { b } = D, H = 8.4, dim = D.night || D.dusk, c = '#f0eadc'; D.box('matte', w, H, 12, c, 0, 0, -6, { solid: true, shadow: true }); D.box('stone', w + 0.1, 0.9, 0.2, '#dccfb6', 0, 0, 0.04); D.box('matte', w + 0.6, 0.5, 12.6, '#fbf7ec', 0, H, -6, { shadow: true }); D.box('gloss', w + 0.1, 0.24, 0.14, '#17a398', 0, 6.9, 0.04); D.box('gloss', w + 0.1, 0.12, 0.14, '#e8323c', 0, 6.65, 0.04);
-  const pane = D.shops.cell('foodhall', 360, 260, (g, W, h) => { const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#f8e6b8'); q.addColorStop(1, '#8a6a44'); g.fillStyle = q; g.fillRect(0, 0, W, h); const r = dice(8); for (let i = 0; i < 6; i++) { g.fillStyle = ['#c8372d', '#2b8f5a', '#e0a02a', '#2b6fa8', '#b8472f', '#6a3f86'][i]; g.fillRect(8 + i * 59, 92, 52, 22); g.fillStyle = '#fff6dc'; g.fillRect(16 + i * 59, 100, 34, 5); g.fillStyle = '#e9ddc4'; g.fillRect(8 + i * 59, 156, 52, 40); g.fillStyle = '#fff2c4'; g.fillRect(12 + i * 59, 120, 44, 30); } for (let i = 0; i < 13; i++) { const x = r() * W, y = 176 + r() * 22; bust(g, x, y - 9, 10.5, i * 3 + 1, { look: r() * 2 - 1, cut: 9 }); } g.fillStyle = 'rgba(200,220,230,.16)'; g.beginPath(); g.moveTo(40, 0); g.lineTo(130, 0); g.lineTo(20, h); g.lineTo(-60, h); g.fill(); });
+  const pane = roomRect(D, { kind: 'cafe', seed: 1, height: 6, depth: 9, width: 11 }, () => D.shops.cell('foodhall', 360, 260, (g, W, h) => { const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#f8e6b8'); q.addColorStop(1, '#8a6a44'); g.fillStyle = q; g.fillRect(0, 0, W, h); const r = dice(8); for (let i = 0; i < 6; i++) { g.fillStyle = ['#c8372d', '#2b8f5a', '#e0a02a', '#2b6fa8', '#b8472f', '#6a3f86'][i]; g.fillRect(8 + i * 59, 92, 52, 22); g.fillStyle = '#fff6dc'; g.fillRect(16 + i * 59, 100, 34, 5); g.fillStyle = '#e9ddc4'; g.fillRect(8 + i * 59, 156, 52, 40); g.fillStyle = '#fff2c4'; g.fillRect(12 + i * 59, 120, 44, 30); } for (let i = 0; i < 13; i++) { const x = r() * W, y = 176 + r() * 22; bust(g, x, y - 9, 10.5, i * 3 + 1, { look: r() * 2 - 1, cut: 9 }); } g.fillStyle = 'rgba(200,220,230,.16)'; g.beginPath(); g.moveTo(40, 0); g.lineTo(130, 0); g.lineTo(20, h); g.lineTo(-60, h); g.fill(); }));
   D.box('matte', 9.4, 10.6, 1.2, '#fbf7ec', 0, 0, 0.2, { shadow: true }); D.card('shops', pane, 7.4, 5.4, 0, 2.75, 0.83, { bright: dim ? 1 : 0.85 }); for (let i = 0; i <= 6; i++) D.box('metal', 0.09, 5.5, 0.12, '#3c464b', -3.7 + i * 1.2333, 0, 0.88); for (const y of [0.05, 2.35, 5.45]) D.box('metal', 7.5, 0.1, 0.12, '#3c464b', 0, y, 0.88); for (const x of [-1.6, -0.86, 0.86, 1.6]) D.box('metal', 0.04, 0.5, 0.1, '#d5d9da', x, 0.95, 0.96); D.box('gloss', 9, 0.28, 2.2, '#17a398', 0, 5.6, 1.7, { r: 0.05, shadow: true }); D.sign('FOOD BUILDING', 8.2, 1.3, 0, 7.6, 0.83, { bg: '#e8323c', fg: '#fff6d8', font: 'heavy', edge: '#ffc93c' }); if (dim) for (let i = 0; i < 7; i++) D.box('glow', 0.5, 0.03, 0.5, '#ffeccb', -3.6 + i * 1.2, 5.59, 1.9, { bright: 2 }); b.solid(9.4, 0.9, 0, 0.45);
   for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const x = s * (7.2 + i * 3.4); if (Math.abs(x) + 1.2 > w / 2) continue; D.box('matte', 0.6, H, 0.4, '#fbf7ec', x - s * 1.7, 0, 0.12); D.card('shops', pane, 2.4, 3.2, x, 3.1, 0.03, { bright: dim ? 1 : 0.7 }); for (const q of [-1.2, 0, 1.2]) D.box('metal', 0.07, 3.3, 0.09, '#3c464b', x + q, 1.45, 0.05); for (const y of [1.42, 4.7]) D.box('metal', 2.5, 0.09, 0.1, '#3c464b', x, y, 0.05); } for (let i = 0; i < 5; i++) { const x = -w / 2 + 2 + (i * (w - 4)) / 4; D.cyl('metal', 0.05, 4, '#e4e2da', x, H + 0.5, -0.6, { n: 5 }); D.put('cloth', new THREE.PlaneGeometry(1.8, 1, 5, 1), FAIR[i], x + 0.92, H + 3.9, -0.6); } D.ao(w, 1.4, 0, 0.14);
 }
@@ -94,7 +94,7 @@ function fountain(D, x, z, live) {
 }
 
 export function build(b, v, scene, { quality } = {}) {
-  const D = fresh(new Dress(b, v, { quality }), 'exhibition'), r = b.rnd, live = [], dim = D.night || D.dusk, open = v.event;
+  const D = fresh(new Dress(b, v, { quality, real: STREET }), 'exhibition'), r = b.rnd, live = [], dim = D.night || D.dusk, open = v.event;
   D.material = (k) => { const m = Dress.prototype.material.call(D, k); if (k === 'formed') { m.color.multiplyScalar(1.5); if (dim) Object.assign(m, { emissive: new THREE.Color('#ffe2b4'), emissiveMap: m.map, emissiveIntensity: D.night ? 0.42 : 0.14 }); } return m; }; // the gate is pale, and lit up after dark, so concrete is lighter here
   // the ground: paving down the middle, asphalt either side, grass at the edges, the city's road outside
   D.floor('slabs', 13, 76, 0, 2, { y: 0.004, color: '#f1e9d8' }); D.floor('road', 130, 110, 0, 14, { y: 0, bright: 1.45, color: '#f0ece4' }); for (const s of [-1, 1]) D.box('formed', 0.3, 0.012, 76, '#cfc7b4', s * 6.6, 0, 2); D.floor('road', 700, 300, 0, 190, { y: -0.07, k: 0.05, bright: 1.35, color: '#b9bf9c' }); D.floor('road', 700, 200, 0, -120, { y: -0.07, k: 0.05, bright: 1.3 }); D.floor('walk', 130, 12, 0, GZ - 9, { y: 0.006 }); b.floor('grass', 60, 30, -52, 44, { y: 0.01 }); for (const s of [-1, 1]) b.floor('grass', 30, 16, s * 46, GZ + 2, { y: 0.01 });

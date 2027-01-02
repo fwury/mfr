@@ -1,10 +1,10 @@
 // A backyard behind a brick house in the east end. The house is towards z-, the yard runs out to a back fence at z = 14; x runs along the house. A deck, a pool with paving round it, a shed, vegetables, and the backs of the neighbours' houses.
 import * as THREE from 'three';
-import { parts as P, water, shrubs, CANVAS, choose } from '../kit.js';
-import { tallGrass, stones } from '../nature.js';
+import { parts as P, water, shrubs, CANVAS, choose, real } from '../kit.js';
+import { tallGrass, stones, wild, bushy } from '../nature.js';
 import { dropFar } from './parts-downtown.js';
 
-const PI = Math.PI, DECK = 0.4, POOL = [2.6, 8.6, 3.6, 8.0], RIM = 1.25; export const needs = ['concrete', 'boards', 'asphalt'];
+const PI = Math.PI, DECK = 0.4, POOL = [2.6, 8.6, 3.6, 8.0], RIM = 1.25; export const needs = wild(['boards'], ['lawn', 'path', 'asphalt:1k', 'brick:1k', 'timber:1k']);
 
 /** Everything that glows is one mesh of boxes. */
 let lits = []; const glow = (b, w, h, d, c, x, y, z, k = 1.6) => lits.push([new THREE.Matrix4().makeScale(w, h, d).setPosition(x, y, z).premultiply(b.m), new THREE.Color(c).multiplyScalar(k)]);
@@ -18,7 +18,7 @@ function house(b, w, h, d, o = {}) {
   for (const [x, y, W, H] of o.windows ?? [[-w * 0.3, 3.5, 1.3, 1.3], [w * 0.05, 3.5, 0.8, 1], [w * 0.32, 3.5, 1.3, 1.3], [-w * 0.28, 0.95, 1.9, 1.35], [w * 0.3, 0.95, 1.5, 1.35]]) { b.box(W + 0.24, H + 0.2, 0.08, t, x, y - 0.1, 0.02); if (lit) glow(b, W, H, 0.03, '#ffc37a', x, y + H / 2, 0.06, 0.62); else { b.box(W, H, 0.03, '#33434c', x, y, 0.05, { mat: 'gloss' }); for (const e of [-1, 1]) b.box(W * 0.2, H, 0.012, '#c9c0ae', x + e * W * 0.39, y, 0.067, { mat: 'cloth' }); } b.box(0.05, H, 0.05, t, x, y, 0.07); b.box(W, 0.05, 0.05, t, x, y + H * 0.5, 0.07); b.box(W + 0.34, 0.07, 0.2, '#c9c2b4', x, y - 0.13, 0.06, { tex: 'concrete' }); }
 }
 
-export function build(b, v, scene) {
+export function build(b, v, scene) { real(b, 'grass', 'concrete', 'asphalt', 'brick', 'wood');
   lits = [];
   const r = b.rnd, low = b.low, dim = v.dim || v.time === 'evening', wet = v.weather === 'rain', [X0, X1, Z0, Z1] = POOL, G = '#f2f2d8';
   /* ---------- ground: grass and paving, with the pool cut out ---------- */
@@ -64,7 +64,7 @@ export function build(b, v, scene) {
   fence(-10.4, -6, -10.4, 14); fence(11.8, 14, 11.8, -6); fence(-10.4, 14, 11.8, 14); fence(-10.4, -6, -8.5, -6); fence(6.5, -6, 8.6, -6); fence(10.1, -6, 11.8, -6); fence(22, 14, 11.8, 14); fence(-10.4, 14, -22, 14); for (const [x, z, w, k, ro] of [[-16, -36, 9, '#f4dccc', '#4d4a48'], [-4, -37, 9, '#fff3d8', '#5a4a42'], [9, -36, 8.6, '#ecd0c2', '#454a4e'], [21, -37, 9, '#f0d2c4', '#4d4a48'], [33, -36, 9, '#ffe4d0', '#5a4a42']]) b.at(x, z, 0, () => house(b, w, 5.5, 8, { brick: k, roof: ro, lit: dim })); b.floor('asphalt', 120, 8, 0, -25, { y: 0.01 }); b.at(14.5, -14, PI / 2, () => P.car(b, '#8f9ba3', { solid: false })); b.at(8.8, -13, PI / 2, () => P.car(b, '#7a1f1c', { solid: false })); // the side gate is by the house
   b.box(1.2, 1.7, 0.04, '#8a6c4a', 10.0, 0.05, -5.45, { ry: PI / 2 - 0.1, tex: 'wood' }); /* the gate stands open */ b.solid(1.6, 0.14, 9.35, -6.3);
   for (const [x, z, w, k, ry, ro] of [[-19, 26, 9, '#f0d2c4', PI, '#5a4a42'], [-7, 27.5, 8.4, '#fff3d8', PI, '#4d4a48'], [5, 26.4, 9, '#e4c4b8', PI, '#3f4448'], [17.5, 27, 8.6, '#ffe4d0', PI, '#5a4a42'], [-19.4, -5, 9, '#f4dccc', 0, '#454a4e'], [20.6, -5.4, 9, '#ecd0c2', 0, '#5a4a42']]) b.at(x, z, ry, () => house(b, w, 5.5, 8, { brick: k, roof: ro, lit: dim }));
-  b.grove([[-13.6, 9.5, 0.95], [14.6, 3.2, 0.85], [15.5, -9, 0.7], [-14, -12, 0.8], [-2, 17.6, 0.9], [12, 18.4, 0.8], [-24, 16, 0.9], [25, 12, 0.9], [-15.5, 21, 0.8]].slice(0, low ? 4 : 9), v.season); b.extras.add(shrubs([...Array.from({ length: low ? 4 : 9 }, (_, i) => [-9.6 + i * 2.5 + r(), 13.2, 0.55 + r() * 0.3]).filter(([x]) => Math.abs(x - 8.6) > 2.3 && Math.abs(x + 3.4) > 1.8), [11.1, 10, 0.6], [11.1, 0.4, 0.6], [11.1, -2.4, 0.55]]));
+  b.grove([[-13.6, 9.5, 0.95], [14.6, 3.2, 0.85], [15.5, -9, 0.7], [-14, -12, 0.8], [-2, 17.6, 0.9], [12, 18.4, 0.8], [-24, 16, 0.9], [25, 12, 0.9], [-15.5, 21, 0.8]].slice(0, low ? 4 : 9), v.season); bushy(b, [...Array.from({ length: low ? 4 : 9 }, (_, i) => [-9.6 + i * 2.5 + r(), 13.2, 0.55 + r() * 0.3]).filter(([x]) => Math.abs(x - 8.6) > 2.3 && Math.abs(x + 3.4) > 1.8), [11.1, 10, 0.6], [11.1, 0.4, 0.6], [11.1, -2.4, 0.55]], shrubs);
   if (!low) tallGrass(b, Array.from({ length: 110 }, (_, i) => (i % 3 === 0 ? [-10.2 + r() * 0.25, -4 + r() * 17, 0.16 + r() * 0.14] : i % 3 === 1 ? [11.55 - r() * 0.25, -4 + r() * 17, 0.16 + r() * 0.14] : [-10 + r() * 21, 13.75 - r() * 0.25, 0.16 + r() * 0.14]))); stones(b, Array.from({ length: 5 }, (_, i) => [-10 + i * 0.36, 5.4 - (i % 2) * 0.24, 0.14 + r() * 0.08]));
   // wires and poles along the back lane
   for (const x of [-14, 16]) { b.cyl(0.13, 8.4, '#6b5a48', x, 0, 19.6, { top: 0.1, n: 10 }); b.box(1.6, 0.1, 0.1, '#6b5a48', x, 7.6, 19.6); b.cyl(0.22, 0.6, '#8d9496', x + 0.35, 6.4, 19.6, { mat: 'metal', n: 14 }); } for (const [y, z] of [[7.7, 19.1], [7.7, 20.1], [6.1, 19.6]]) for (let i = 0; i < 12; i++) { const f = (t) => [-44 + t * 90, y - 0.5 * Math.abs(Math.sin(((-44 + t * 90 + 14) / 30) * PI)), z]; b.bar(f(i / 12), f((i + 1) / 12), 0.012, '#1a1c1d', { n: 3 }); }

@@ -1,14 +1,14 @@
 // A twelve-lane-wide feeling of winter highway: x runs along it, eastbound traffic goes to x+. South (z+) of our three lanes are the shoulder, a guardrail, a snowbank and a noise wall; north (z-) the median wall and the lanes coming the other way.
 // A van was hit from behind and stands across the closed lane; the car that hit it is nosed into the snowbank; a transport truck pulled over ahead, a patrol truck behind.
 import * as THREE from 'three';
-import { parts as P, choose } from '../kit.js';
+import { parts as P, choose, scanned } from '../kit.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvasTex } from '../park.js';
 import { vehicle } from '../vehicles.js';
 import { conifers } from '../nature.js';
-import { Dress, needs as fetches, block, cnTower, dropFar } from './parts-downtown.js';
+import { Dress, needs as fetches, STREET, STREET_SURFACES, block, cnTower, dropFar } from './parts-downtown.js';
 
-const PI = Math.PI, { sin, cos, abs, max, min } = Math, LANE = [-1.9, -5.6, -9.3], MED = -12.2, OTHER = [-15.6, -19.3, -23]; export const needs = fetches(['asphalt', 'snow', 'concrete'], ['formed']);
+const PI = Math.PI, { sin, cos, abs, max, min } = Math, LANE = [-1.9, -5.6, -9.3], MED = -12.2, OTHER = [-15.6, -19.3, -23]; export const needs = fetches([], [], [...STREET_SURFACES, 'snow:1k', 'path:1k'], ['willow']);
 const ss = (a, b, x) => { const t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, wob = (x, k = 1) => sin(x * 0.9 * k) * 0.5 + sin(x * 2.3 * k + 1) * 0.3 + sin(x * 5.1 * k + 2) * 0.2;
 const RAIL = 4.1; // the guardrail; there is a gap in it for the spot in the snow
 /** Slush: a ragged strip, thick along the middle and worn to nothing at the edges. */
@@ -19,7 +19,8 @@ const land = (x, z) => { const bank = 0.95 * ss(4.6, 6.4, z) * (1 - 0.45 * ss(7.
 function crumpled(kind, look, end, deep) { const g = vehicle(kind, look).clone(), p = g.attributes.position; g.computeBoundingBox(); const E = end > 0 ? g.boundingBox.max.x : -g.boundingBox.min.x; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = ss(E - 1.25, E, x * end) * (y < 1.25 ? 1 : 0.35); if (!k) continue; const n = sin(y * 13 + z * 5) * 0.5 + sin(z * 9 + y * 3) * 0.5; p.setXYZ(i, x - end * k * (deep + 0.09 * n + 0.1 * z), y + k * (0.09 * sin(z * 7) + (y > 0.75 ? 0.14 : 0)), z * (1 + 0.05 * k * n)); } g.computeVertexNormals(); return g; }
 
 export function build(b, v, scene, o = {}) {
-  const D = new Dress(b, v, o), r = b.rnd, dim = D.night || D.dusk, low = b.low, snowing = v.weather === 'snow', white = '#eef2f7';
+  b.real = scanned('asphalt', 'snow', 'concrete');
+  const D = new Dress(b, v, { ...o, real: STREET }), r = b.rnd, dim = D.night || D.dusk, low = b.low, snowing = v.weather === 'snow', white = '#eef2f7';
   /* ---------- road, snow, walls ---------- */
   b.floor('asphalt', 260, 17.2, 0, -4.2, { tint: '#d3d7db', y: 0 }); b.floor('asphalt', 260, 14, 0, -19.4, { tint: '#d3d7db', y: 0 }); { const g = new THREE.PlaneGeometry(130, 30, low ? 90 : 190, low ? 24 : 44).rotateX(-PI / 2).translate(0, 0, 19.35), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, land(p.getX(i), p.getZ(i)) - 0.012 + (p.getZ(i) > 4.7 ? 0.05 * wob(p.getX(i) * 1.7 + p.getZ(i) * 3) : 0)); g.computeVertexNormals(); b.put(g, white, 0, 0, 0, { tex: 'snow', noShadow: true }); } for (const e of [-1, 1]) b.floor('snow', 150, 60, e * 140, 34.35, { tint: white, y: 0.4 }); b.floor('snow', 420, 120, 0, -86.4, { tint: white, y: 0.1 });
   for (const z of [-3.75, -7.45, -17.45, -21.15]) for (let x = -126; x < 126; x += 9) if (r() < 0.86) b.box(3, 0.006, 0.12, '#e4e3dc', x, 0.001, z); for (const [z, c] of [[-0.05, '#e4e3dc'], [-11.2, '#d9a92c'], [-13.4, '#d9a92c'], [-24.9, '#e4e3dc']]) b.box(256, 0.006, 0.13, c, 0, 0.001, z);

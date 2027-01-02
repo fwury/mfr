@@ -1,12 +1,12 @@
 // A curling club. x runs along the ice (-25 to 17), four sheets wide; the walkway is at x 17 to 20, and the lounge behind glass from x 20 to 31.
 import * as THREE from 'three';
-import { parts as P, choose, campfire } from '../kit.js';
+import { parts as P, choose, campfire, roomNeeds, scanned } from '../kit.js';
 
-const PI = Math.PI; export const needs = ['boards', 'concrete', 'plaster'];
+const PI = Math.PI; export const needs = roomNeeds(['concrete']);
 const stone = (b, x, z, c, y = 0) => { b.put(new THREE.LatheGeometry([[0, 0.012], [0.06, 0.004], [0.11, 0.018], [0.142, 0.055], [0.145, 0.072], [0.125, 0.105], [0.07, 0.118], [0, 0.119]].map((p) => new THREE.Vector2(...p)), 22), '#8f8d8c', x, y, z, { mat: 'gloss' }); b.cyl(0.075, 0.016, c, x, y + 0.115, z, { mat: 'gloss', n: 18 }); b.bar([x, y + 0.13, z], [x, y + 0.175, z], 0.014, c, { mat: 'gloss' }); b.bar([x, y + 0.175, z], [x + 0.1, y + 0.18, z + 0.02], 0.015, c, { mat: 'gloss' }); };
 const broom = (b, x, z, a, c) => b.at(x, z, a, () => { b.bar([0, 0.05, 0], [0, 0.05, 1.15], 0.013, c); b.round(0.2, 0.05, 0.06, 0.02, '#e2422e', 0, 0.01, -0.02); });
 
-export function build(b, v) {
+export function build(b, v) { b.real = scanned('boards', 'plaster');
   const L = 42, X = -4, W = 20, H = 6.2; b.floor('concrete', 46, W, -2.5, 0, { y: -0.03, tint: '#c9ced1' });
   P.room(b, 45, W, H, { wall: 'block', tint: '#eef0ee', dado: [1.3, '#7a2430'], trim: '#e9e4d6', door: '#7a2430', ceil: '#dfe3e4', ceilTex: 'ribs', doors: [['e', -1, 17, 1], ['e', 8.4, 1.4, 1]] }); b.at(0, -W / 2 + 0.01, 0, () => { P.pipe(b, -24, 17, 3.6, '#8a9193'); P.clock(b, 8.6, 3.1, 0.3); P.poster(b, 14.2, 1.5, 'GOOD CURLING', ['Shake hands first', 'Sweep to the line', 'Winners buy cocoa'], { color: '#7a2430' }); }); b.at(0, W / 2 - 0.01, PI, () => { P.pipe(b, -17, 24, 3.6, '#8a9193'); P.notices(b, -14.5, 1.5, 1.8, 1.05); P.poster(b, -12.4, 1.5, 'ON THE ICE', ['Two feet, slow steps', 'Never run', 'Helmets for new curlers'], { icon: 'helmet', color: '#1f5f8c' }); P.extinguisher(b, -16.4); });
   const ice = new THREE.Mesh(new THREE.PlaneGeometry(L, 18.6).rotateX(-PI / 2), new THREE.MeshPhysicalMaterial({ map: P.iceMap(L, 18.6), color: '#e8f0f4', roughness: 0.2, clearcoat: 0.35 })); ice.receiveShadow = true; b.add(ice, X, 0, 0);

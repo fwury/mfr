@@ -17,7 +17,7 @@ export const SWEAT = `
       float where = max(max(smoothstep(1.555, 1.575, p.y) * face, face * 0.45), max(exp(-pow((p.y - 1.4955) / 0.006, 2.0)) * face * step(ax, 0.022), smoothstep(1.16, 1.32, p.y) * step(ax, 0.17) * step(0.0, p.z) * 0.5)); where = max(where, 0.12);
       if (show > 0.0) for (int s = 0; s < 2; s++) {
         float cell = s == 0 ? 0.0040 : 0.0024; vec3 q = p / cell + float(s) * 11.3, id = floor(q); float z = h31(id + 5.0), r = 0.16 + 0.24 * h31(id + 9.0); vec3 o = q - id - 0.5 - 0.42 * (vec3(h31(id + 1.0), h31(id + 2.0), h31(id + 3.0)) - 0.5);
-        float d = length(o) / r, on = step(1.0 - uWet * where * 0.85, z) * show, b = on * (1.0 - smoothstep(0.75, 1.0, d)); gH += b * cell * r * 0.32 * sqrt(max(0.0, 1.0 - d * d)); gWet = max(gWet, b);
+        float d = length(o) / r, on = step(1.0 - uWet * where * 0.85, z) * show, b = on * (1.0 - smoothstep(0.75, 1.0, d)); gH += b * cell * r * 0.32 * sqrt(max(0.0, 1.0 - d * d)); gWet = max(gWet, b); c *= 1.0 - 0.34 * on * smoothstep(0.55, 0.95, d) * (1.0 - smoothstep(1.0, 1.4, d)); c *= 1.0 + 0.10 * b; // a dark rim and a lighter middle, so beads show under an even grey or snowy sky too
       }
       gWet = max(gWet, uWet * where * 0.36);
     }`;

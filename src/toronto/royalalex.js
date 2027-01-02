@@ -1,12 +1,12 @@
 // The Royal Alexandra: a horseshoe of cream, rose and gold round red seats, with two balconies and boxes, a painted ceiling, and a set on the stage; behind it, the marble lobby and its stairs.
 // z- is the stage, z+ the lobby and King Street. The front of the stage is at z = APR. The rows are curved round C, ten metres behind the curtain line, and the floor rises gently to the back.
 import * as THREE from 'three';
-import { F, line, words, choose, quads, sheet, moulding } from './parts-halls.js';
+import { F, line, words, choose, quads, sheet, moulding, HALL, hallNeeds } from './parts-halls.js';
 import { sitters } from '../kit.js';
 import { Hall, carpet, dice, street, sweep, outward } from './library.js';
 import { pierced, reveal } from './casaloma.js';
 
-export const needs = ['../toronto/marble', 'boards'];
+export const needs = hallNeeds([]);
 const PI = Math.PI, CZ = -10, R0 = 14.7, D = 0.93, ROWS = 13, AX = 0.19, UP = 0.9, SY = 0.95, APR = 1.2, HW = 11, BACK = 18.2, L0 = 18.8, L1 = 29.4, LX = 8.4, PW = 6.3, PH = 8.4, SX0 = 6.6, H = 13.4, LH = 5.6;
 const RISE = R0 + D * ROWS, ground = (x, z) => { if (z < APR) return SY; if (z < APR + 1.5 && Math.abs(Math.abs(x) - SX0) < 0.62) return SY * Math.min(1, Math.ceil(((APR + 1.5 - z) / 1.5) * 5) / 5); if (z >= BACK) return UP; const r = Math.hypot(x, z - CZ); return UP * Math.max(0, Math.min(1, (r - R0) / (RISE - R0))); };
 const xz = (r, a) => [r * Math.sin(a), CZ + r * Math.cos(a)], LIM = (i) => Math.min(10.1, 5.0 + i * 1.2), CREAM = '#efe3ca', ROSE = '#c9958a', GOLD = '#d2a84a', RED = '#7d1f2a', DEEP = '#4a141c', OAK = '#6b4024', MARB = '#e6e8e6', GREEN = '#6f8a7c', serif = { family: 'Georgia, "Times New Roman", serif', font: 500 };
@@ -27,7 +27,7 @@ const glassArt = (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); g.
 const bill = (k) => (c, w, h) => { const [bg, fg, t, u] = [['#1a2a42', '#f6e6bd', 'THE\nLAMPLIGHTERS', 'A new musical'], ['#7d1f2a', '#f3dca0', 'TWO ON\nTHE ICE', 'A comedy in three falls'], ['#e9dcc0', '#33453c', 'THE GULL\nAND THE\nGLASS', 'A play for five voices']][k]; c.fillStyle = bg; c.fillRect(0, 0, w, h); c.strokeStyle = fg; c.lineWidth = w * 0.012; c.strokeRect(w * 0.05, w * 0.05, w * 0.9, h - w * 0.1); c.fillStyle = fg; if (k === 0) { c.beginPath(); c.arc(w * 0.5, h * 0.62, w * 0.2, 0, 7); c.fill(); c.fillStyle = bg; c.fillRect(w * 0.485, h * 0.55, w * 0.03, h * 0.3); c.beginPath(); c.moveTo(w * 0.42, h * 0.55); c.lineTo(w * 0.45, h * 0.47); c.lineTo(w * 0.55, h * 0.47); c.lineTo(w * 0.58, h * 0.55); c.fill(); } else for (let i = 0; i < 9; i++) { c.beginPath(); c.arc(w * (0.2 + (i % 3) * 0.3), h * (0.52 + Math.floor(i / 3) * 0.12), w * (0.03 + ((i * k) % 4) * 0.014), 0, 7); c.fill(); } c.fillStyle = fg; c.save(); c.translate(0, h * 0.06); words(c, t, w, h * 0.32, { bg: null, fg, ...serif, font: 700, size: 0.84, pad: 0.82 }); c.restore(); c.save(); c.translate(0, h * 0.84); words(c, u, w, h * 0.07, { bg: null, fg, ...serif, pad: 0.8 }); c.restore(); };
 
 export function build(b, v, scene, o) {
-  const s = new Hall(b, o, { pile: { k: [2.2, 2.2], tex: carpet, roughness: 0.98 } }), { low, fine } = s.g, r = b.rnd, time = ['day', 'evening', 'night'].includes(v.time) ? v.time : 'evening', dark = time !== 'day', show = v.event, tour = !v.event && /tour/.test(v.occasion);
+  const s = new Hall(b, { ...o, real: HALL }, { pile: { k: [2.2, 2.2], tex: carpet, roughness: 0.98 } }), { low, fine } = s.g, r = b.rnd, time = ['day', 'evening', 'night'].includes(v.time) ? v.time : 'evening', dark = time !== 'day', show = v.event, tour = !v.event && /tour/.test(v.occasion);
   const lathe = (p, n) => new THREE.LatheGeometry(p.map((q) => new THREE.Vector2(...q)), low ? Math.ceil(n * 0.6) : n), run = (p, L, x, z, ry, c = CREAM, mat = 'plain', y = 0) => s.put(mat, moulding(p, L, Math.max(1, Math.round(L / 1.5))), c, x, y, z, { ry }), at = (R, a, fn, y = 0) => { const [x, z] = xz(R, a); b.at(x, z, a, fn, y); }, N = low ? 30 : 60;
   /** A panel on a wall: a gold frame round damask. */
   const panel = (x, y, w, h, c = RED) => { s.box('cloth', w, h, 0.02, c, x, y, 0.02); for (const [W, HH, X, Y] of [[w + 0.1, 0.07, x, y - 0.03], [w + 0.1, 0.07, x, y + h - 0.03]]) s.box('bronze', W, HH, 0.05, GOLD, X, Y, 0.04, { r: 0.015 }); for (const e of [-1, 1]) s.box('bronze', 0.07, h, 0.05, GOLD, x + e * w / 2, y, 0.04, { r: 0.015 }); };

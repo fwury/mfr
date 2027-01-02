@@ -1,7 +1,12 @@
 // Shared by the downtown Toronto places: photographed materials, painted signs and windows, trees, street furniture, towers on the skyline.
 // Everything still is merged by material (class Dress) and repeats are instanced, so a whole street draws in a few dozen calls.
+import { picture } from '../textures.js';
 import * as THREE from 'three';
-import { parts as P } from '../kit.js';
+import { loadSurfaces, surface, worn, has } from '../surfaces.js';
+import { loadProps } from '../props.js';
+import { loadPlants, plantsReady, plantTrees, plantBox } from '../plants.js';
+import { loadRooms, roomsReady, roomPane, roomGlass } from '../rooms.js';
+import { pane, parts as P } from '../kit.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { art, foliage, metres } from '../park.js';
 import { LETTERS } from './signs.js';
@@ -10,14 +15,21 @@ const V3 = THREE.Vector3, PI = Math.PI, UP = new V3(0, 1, 0);
 
 /* ---------- textures ---------- */
 // name: how many times it repeats per metre, roughness when dry
-const SCAN = { brick: [1 / 1.4, 0.92], stone: [1 / 3, 0.95], formed: [1 / 3, 0.88], slabs: [1 / 4.8, 0.86], walk: [1 / 4.8, 0.92], road: [1 / 6, 0.94] };
-const tex = new Map(), waiting = new Map(), loader = new THREE.TextureLoader();
+const SCAN = { brick: [1 / 1.4, 0.92], stone: [1 / 3, 0.95], formed: [1 / 3, 0.88], slabs: [1 / 4.8, 0.86], walk: [1 / 4.8, 0.92], road: [1 / 6, 0.94], deck: [1, 0.8] };
+const tex = new Map(), waiting = new Map();
 function load(n) {
-  if (!waiting.has(n)) waiting.set(n, Promise.all(['color', 'normal'].map((k) => loader.loadAsync(`assets/toronto/${n}_${k}.jpg`).then((t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (k === 'color') t.colorSpace = THREE.SRGBColorSpace; tex.set(`${n}_${k}`, t); }))).catch((e) => { waiting.delete(n); throw e; }));
+  if (!waiting.has(n)) waiting.set(n, Promise.all(['color', 'normal'].map((k) => picture(`toronto/${n}_${k}`).then((t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (k === 'color') t.colorSpace = THREE.SRGBColorSpace; tex.set(`${n}_${k}`, t); }))).catch((e) => { waiting.delete(n); throw e; }));
   return waiting.get(n);
 }
 /** What a place has to fetch: kit textures by name, and scans from assets/toronto/. loadGround() waits for whatever its list's flatMap returns, so ours go along with it. */
-export const needs = (kit, scans) => Object.assign([...kit], { flatMap: (f) => [...kit].flatMap(f).concat(scans.map(load)) });
+export const needs = (kit, scans, surfaces, barks, props) => Object.assign([...kit], { flatMap: (f) => [...kit].flatMap(f).concat(scans.map(load), surfaces ? [loadSurfaces(surfaces), ...(surfaces.includes('brick') ? [loadRooms()] : [])] : [], barks ? [loadPlants(barks)] : [], props ? [loadProps(props)] : []) });
+/** What the street materials are made of in places that use the scanned surfaces: new Dress(b, v, { quality, real: STREET }). Their names are in surfaces.js. */
+export const STREET = { brick: 'brick', paint: 'paintedbrick', road: 'asphalt', walk: 'sidewalk', formed: 'concrete', stone: 'limestone' }, STREET_SURFACES = ['brick', 'paintedbrick', 'asphalt', 'sidewalk', 'concrete', 'grunge'];
+
+/** Stands in for a cell of drawn windows: give it to D.card() and a photographed room appears there. room: as for rooms.js. */
+export const roomRect = (D, room, draw) => (D.real && roomsReady() ? Object.assign([0, 0, 1, 1], { room }) : draw());
+/** What a street of shops fetches: scans it still draws the older way (slabs), more surfaces, more things. */
+export const streetNeeds = (scans = [], surfaces = [], props = []) => needs([], scans, [...STREET_SURFACES, ...surfaces], ['willow'], ['aircon', 'table', 'chair', 'croissant', ...props]);
 
 /* ---------- drawing on canvases ---------- */
 export const dice = (s) => () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
@@ -43,8 +55,8 @@ export function fit(g, t, x, y, w, size, font = 'sans', o = {}) { g.font = `${o.
 const grime = (g, w, h, k = 0.12, s = 5) => { const r = dice(s); for (let i = 0; i < (w * h) / 900; i++) { g.fillStyle = `rgba(${r() < 0.7 ? '20,16,10' : '255,250,240'},${r() * k})`; g.fillRect(r() * w, r() * h, 1 + r() * 3, 1 + r() * 9); } };
 
 /* ---------- materials ---------- */
-const PLAIN = { matte: { roughness: 0.82 }, gloss: { roughness: 0.3, metalness: 0.05 }, metal: { roughness: 0.42, metalness: 0.75 }, cloth: { roughness: 0.95, side: THREE.DoubleSide }, dark: { roughness: 0.07, metalness: 0.6 }, glass: { roughness: 0.04, metalness: 0.3, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false } };
-const METRE = new Set(Object.keys(SCAN).concat('paint'));
+const PLAIN = { matte: { roughness: 0.82 }, gloss: { roughness: 0.3, metalness: 0.05 }, metal: { roughness: 0.42, metalness: 0.75 }, cloth: { roughness: 0.95, side: THREE.DoubleSide }, dark: { roughness: 0.07, metalness: 0.6 }, glass: { roughness: 0.04, metalness: 0.3, transparent: true, opacity: 0.28, side: THREE.DoubleSide, forceSinglePass: true, depthWrite: false } };
+const METRE = new Set(Object.keys(SCAN).concat('paint', 'deck'));
 const windowsTex = (kind, lit) => canvas(`win:${kind}:${lit}`, 1024, 1024, (g, w, h) => { // 32 bays by 16 floors, so that no two buildings show the same ones
   const r = dice(kind.length * 91 + 7), [wall, pane, mx, my, two] = { grid: ['#9a9d9e', '#45525c', 0.3, 0.36, 1], band: ['#bcb7ac', '#36434d', 0.06, 0.46, 0], glass: ['#6d8290', '#6f8897', 0.06, 0.12, 0], black: ['#2a2d31', '#1a2127', 0.2, 0.24, 0], stone: ['#ab9f8f', '#3a444c', 0.46, 0.38, 1] }[kind], W = 32, H = 64;
   g.fillStyle = lit ? '#000' : wall; g.fillRect(0, 0, w, h); if (!lit) for (let i = 0; i < 700; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '0,0,0' : '255,255,255'},.03)`; g.fillRect(r() * w, r() * h, 4 + r() * 60, 2 + r() * 60); }
@@ -57,28 +69,31 @@ const blobTex = () => canvas('blob', 64, 64, (g, n) => { const r = g.createRadia
 
 /** Collects what a place is built from. Uses the same frame as the Build it belongs to, so it works inside b.at(). */
 export class Dress {
-  constructor(b, v, { quality = 'high' } = {}) {
-    const q = b.quality ?? quality; this.lod = { low: 0, medium: 1, high: 2, ultra: 3 }[q] ?? 2; Object.assign(this, { b, v, low: b.low || q === 'low', parts: new Map(), sets: new Map(), zone: '', night: v.time === 'night', dusk: v.time === 'evening', wet: v.weather === 'rain' });
+  constructor(b, v, { quality = 'high', real = null, wear = 1 } = {}) { // wear: how stained and scuffed painted things are
+    this.wear = wear;
+    const q = b.quality ?? quality; this.lod = { low: 0, medium: 1, high: 2, ultra: 3 }[q] ?? 2; Object.assign(this, { b, v, low: b.low || q === 'low', parts: new Map(), sets: new Map(), zone: '', night: v.time === 'night', dusk: v.time === 'evening', wet: v.weather === 'rain', real }); if (real) b.planted = true;
     const k = this.low ? 0.5 : 1; this.signs = atlas('signs', 2048, k); this.shops = atlas('shops', 2048, k); this.art = atlas('art', 2048, k); this.names = atlas('names', 2720, k);
   }
   /** Skip clutter on slower machines: 1 = medium and up, 2 = high and up. */
   at(l) { return this.lod >= l; }
   material(k) {
     const S = SCAN[k === 'paint' ? 'brick' : k], glow = this.night ? 1.25 : this.dusk ? 0.8 : 0;
+    if (this.real?.[k] && has(this.real[k])) { const wall = /brick|paint/.test(k); return surface(this.real[k], { per: S[0], ...(wall && !this.low && { foot: 0.7 }), wet: this.wet && !wall }); }
     if (S) {
       const wet = this.wet && /slabs|walk|road|formed/.test(k), n = k === 'paint' ? 'brick' : k, m = new THREE.MeshStandardMaterial({ map: tex.get(`${n}_color`) ?? null, normalMap: this.low ? null : tex.get(`${n}_normal`) ?? null, roughness: wet ? (k === 'formed' ? 0.6 : 0.24) : S[1], vertexColors: true }); if (wet) m.color.setScalar(0.62); if (k === 'stone') m.normalScale.set(0.8, 0.8);
       if (k === 'brick') { m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '{ vec3 t = texture2D(map, vMapUv).rgb; diffuseColor.rgb *= mix(vec3(dot(t, vec3(0.3, 0.6, 0.1))) * vec3(1.18, 1.0, 0.88), t, 0.66) * 1.06; }'); }; m.customProgramCacheKey = () => 'mellowBrick'; }
       if (k === 'paint') { m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '{ vec3 t = texture2D(map, vMapUv).rgb; float l = dot(t, vec3(0.33)); diffuseColor.rgb *= clamp(0.62 + l * 2.6, 0.55, 1.08); }'); }; m.customProgramCacheKey = () => 'paintedBrick'; m.roughness = 0.7; }
       return m;
     }
-    if (PLAIN[k]) return new THREE.MeshStandardMaterial({ vertexColors: true, ...PLAIN[k] });
+    if (PLAIN[k]) { const m = new THREE.MeshStandardMaterial({ vertexColors: true, ...PLAIN[k] }); return this.real && !this.low && /^(matte|gloss|metal)$/.test(k) ? worn(m, (k === 'matte' ? 0.45 : 0.3) * this.wear) : m; }
+    if (k === 'room') return roomGlass({ glow: this.night ? 0.85 : this.dusk ? 0.7 : 0.42 });
     if (k === 'glow') return new THREE.MeshBasicMaterial({ vertexColors: true });
     if (k === 'signs') return new THREE.MeshStandardMaterial({ map: this.signs.t, vertexColors: true, roughness: 0.55, alphaTest: 0.5, side: THREE.DoubleSide, ...(glow && { emissive: '#ffffff', emissiveMap: this.signs.t, emissiveIntensity: glow * 0.32 }) });
     if (k === 'names') return new THREE.MeshStandardMaterial({ map: this.names.t, vertexColors: true, roughness: 0.5, alphaTest: 0.4, ...(glow && { emissive: '#ffffff', emissiveMap: this.names.t, emissiveIntensity: glow * 0.3 }) });
     if (k === 'nameslit') return new THREE.MeshStandardMaterial({ map: this.names.t, vertexColors: true, roughness: 0.3, alphaTest: 0.4, emissive: '#ffffff', emissiveMap: this.names.t, emissiveIntensity: glow ? glow * 0.95 : 0.16 });
     if (k === 'neon') return new THREE.MeshBasicMaterial({ map: this.names.t, vertexColors: true, alphaTest: 0.35 });
     if (k === 'shops') return new THREE.MeshStandardMaterial({ map: this.shops.t, vertexColors: true, roughness: 0.09, metalness: 0.12, ...(glow ? { emissive: '#ffffff', emissiveMap: this.shops.t, emissiveIntensity: glow * 1.1 } : { emissive: '#ffffff', emissiveMap: this.shops.t, emissiveIntensity: 0.12 }) });
-    if (k === 'art') return new THREE.MeshStandardMaterial({ map: this.art.t, vertexColors: true, roughness: 0.8 });
+    if (k === 'art') return new THREE.MeshStandardMaterial({ map: this.art.t, vertexColors: true, roughness: 0.8, ...(glow && { emissive: '#000', emissiveMap: this.art.t }) /* gives no light: it lets pictures and lit shops share a shader */ });
     if (k.startsWith('win:')) return new THREE.MeshStandardMaterial({ map: windowsTex(k.slice(4), 0), vertexColors: true, roughness: k === 'win:glass' ? 0.18 : 0.6, metalness: k === 'win:glass' ? 0.5 : 0.1, ...(glow && { emissive: '#ffffff', emissiveMap: windowsTex(k.slice(4), 1), emissiveIntensity: glow * 0.9 }) });
     if (k === 'soft' || k === 'blob') return new THREE.MeshBasicMaterial({ map: k === 'soft' ? softTex() : blobTex(), transparent: true, depthWrite: false, opacity: this.night ? 0.6 : 0.8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     if (k === 'puddle') return new THREE.MeshStandardMaterial({ map: this.signs.t, vertexColors: true, transparent: true, depthWrite: false, roughness: 0.03, metalness: 0.1, envMapIntensity: 1.7, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
@@ -86,13 +101,13 @@ export class Dress {
     return this.own?.[k]?.() ?? new THREE.MeshStandardMaterial({ vertexColors: true });
   }
   put(mat, g, color, x = 0, y = 0, z = 0, o = {}) {
-    let q = METRE.has(mat) && o.uv !== 'keep' ? metres(g, o.k ?? SCAN[mat === 'paint' ? 'brick' : mat][0], o.rot) : g.index ? g.toNonIndexed() : g; for (const n of Object.keys(q.attributes)) if (!/^(position|normal|uv)$/.test(n) && !(n === 'color' && o.painted)) q.deleteAttribute(n);
+    let q = METRE.has(mat) && o.uv !== 'keep' ? metres(g, o.k ?? SCAN[mat === 'paint' ? 'brick' : mat][0], o.rot) : g.index ? g.toNonIndexed() : g; for (const n of Object.keys(q.attributes)) if (!/^(position|normal|uv|room.*)$/.test(n) && !(n === 'color' && o.painted)) q.deleteAttribute(n);
     if (!o.painted) { const c = new THREE.Color(color), n = q.attributes.position.count, a = new Float32Array(n * 3); if (o.bright) c.multiplyScalar(o.bright); for (let i = 0; i < n; i++) a[i * 3] = c.r, a[i * 3 + 1] = c.g, a[i * 3 + 2] = c.b; q.setAttribute('color', new THREE.BufferAttribute(a, 3)); }
     q.applyMatrix4(new THREE.Matrix4().compose(new V3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(o.rx ?? 0, o.ry ?? 0, o.rz ?? 0, 'YXZ')), new V3(1, 1, 1))).applyMatrix4(this.b.m);
     const key = `${mat}|${o.zone ?? this.zone}|${o.shadow ? 1 : 0}`; if (!this.parts.has(key)) this.parts.set(key, []); this.parts.get(key).push(q); return this;
   }
   /** A box standing on y. o.r rounds its edges; o.shadow makes it cast one; o.solid makes people walk round it. */
-  box(mat, w, h, d, color, x = 0, y = 0, z = 0, o = {}) { if (o.solid) this.b.solid(w, d, x, z, o.ry); return this.put(mat, o.r && !this.low ? bevel(w, h, d, o.r) : new THREE.BoxGeometry(w, h, d), color, x, y + h / 2, z, o); }
+  box(mat, w, h, d, color, x = 0, y = 0, z = 0, o = {}) { if (o.solid) this.b.solid(w, d, x, z, o.ry); return this.put(mat, o.r && !this.low ? bevel(w, h, d, o.r) : mat === 'glass' ? pane(w, h, d) : new THREE.BoxGeometry(w, h, d), color, x, y + h / 2, z, o); }
   cyl(mat, r, h, color, x = 0, y = 0, z = 0, o = {}) { if (o.solid) this.b.solid(r * 1.8, r * 1.8, x, z); return this.put(mat, new THREE.CylinderGeometry(o.top ?? r, r, h, o.n ?? 12, 1, !!o.open), color, x, y + h / 2, z, o); }
   bar(a, b, r, color, mat = 'metal', o = {}) { const A = new V3(...a), B = new V3(...b), g = new THREE.CylinderGeometry(r, r, A.distanceTo(B), o.n ?? 6); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, B.clone().sub(A).normalize())); return this.put(mat, g, color, ...A.add(B).multiplyScalar(0.5).toArray(), o); }
   /** A line that sags, such as a wire. */
@@ -100,7 +115,9 @@ export class Dress {
   slab(mat, pts, d, color, x = 0, y = 0, z = 0, o = {}) { const s = pts instanceof THREE.Shape ? pts : new THREE.Shape(pts.map((p) => new THREE.Vector2(...p))); return this.put(mat, new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: !!o.bevel, bevelSize: o.bevel ?? 0, bevelThickness: o.bevel ?? 0, bevelSegments: 1, curveSegments: o.seg ?? 6 }).translate(0, 0, -d / 2), color, x, y, z, o); }
   floor(mat, w, d, x = 0, z = 0, o = {}) { return this.put(mat, new THREE.PlaneGeometry(w, d).rotateX(-PI / 2), o.color ?? '#ffffff', x, o.y ?? 0, z, o); }
   /** A picture from an atlas on a flat card facing +z. */
-  card(mat, rect, w, h, x, y, z, o = {}) { const g = new THREE.PlaneGeometry(w, h), u = g.attributes.uv; if (o.flat) g.rotateX(-PI / 2); for (let i = 0; i < u.count; i++) u.setXY(i, rect[0] + (rect[2] - rect[0]) * u.getX(i), rect[1] + (rect[3] - rect[1]) * u.getY(i)); return this.put(mat, g, o.color ?? '#ffffff', x, y, z, o); }
+  card(mat, rect, w, h, x, y, z, o = {}) { if (rect.room && this.room(w, h, x, y, z, { width: Math.max(w + 2.4, 4.4), y: 0.6 + h / 2, ...rect.room }, { ry: o.ry })) return this; const g = new THREE.PlaneGeometry(w, h), u = g.attributes.uv; if (o.flat) g.rotateX(-PI / 2); for (let i = 0; i < u.count; i++) u.setXY(i, rect[0] + (rect[2] - rect[0]) * u.getX(i), rect[1] + (rect[3] - rect[1]) * u.getY(i)); return this.put(mat, g, o.color ?? '#ffffff', x, y, z, o); }
+  /** A window with a photographed room behind it, in places with scanned surfaces; see rooms.js for o.room. False if there are no rooms to show. */
+  room(w, h, x, y, z, room, o = {}) { if (!this.real || !roomsReady()) return false; this.put('room', roomPane(w, h, room), o.color ?? '#ffffff', x, y, z, o); return true; }
   /** Painted sign. draw(g, w, h) fills it, or give text with colours. px: pixels per metre. */
   sign(t, w, h, x, y, z, o = {}) {
     const px = o.px ?? 110, W = Math.round(Math.min(1000, w * px)), H = Math.round(h * px), { bg = '#24473b', fg = '#f6f1e2', font = 'sans', edge } = o;
@@ -115,7 +132,7 @@ export class Dress {
   /** Something repeated: list = [[material, geometry]]; the returned function puts one down. */
   many(key, make) { if (!this.sets.has(key)) this.sets.set(key, { make, at: [], tint: [] }); const s = this.sets.get(key); return (x, y, z, ry = 0, k = 1, color = '#ffffff') => { s.at.push(new THREE.Matrix4().compose(new V3(x, y, z), new THREE.Quaternion().setFromAxisAngle(UP, ry), new V3(k, k, k)).premultiply(this.b.m)); s.tint.push(new THREE.Color(color)); return this; }; }
   finish() {
-    const out = [], cache = new Map(), mat = (k) => { if (!cache.has(k)) cache.set(k, k === 'shade' ? new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }) : this.material(k)); return cache.get(k); };
+    const out = [], cache = new Map(), mat = (k) => { if (!cache.has(k)) cache.set(k, k === 'shade' ? new THREE.MeshBasicMaterial({ vertexColors: true, colorWrite: false, depthWrite: false }) : this.material(k)); return cache.get(k); };
     for (const [key, list] of this.parts) { const [k, , s] = key.split('|'), m = new THREE.Mesh(mergeGeometries(list), mat(k)); list.forEach((g) => g.dispose()); m.castShadow = s === '1'; m.receiveShadow = !/glow|shade|soft|blob/.test(k); if (/soft|blob|stain|puddle/.test(k)) m.renderOrder = 1; if (k === 'glass') m.renderOrder = 3; m.name = key; out.push(m); }
     for (const [key, s] of this.sets) if (s.at.length) for (const [k, g, o = {}] of s.make()) { const im = new THREE.InstancedMesh(o.painted || g.attributes.color ? g : white(g), typeof k === 'string' ? mat(k) : k, s.at.length); s.at.forEach((m, i) => { im.setMatrixAt(i, m); if (o.tint) im.setColorAt(i, s.tint[i]); }); im.castShadow = !!o.shadow; im.receiveShadow = true; im.name = key; out.push(im); }
     if (this.night && !this.wet && this.v.weather !== 'snow') for (const [k, m] of cache) if (/^(win:|steel|rib|arches|clock|glow)/.test(k)) m.fog = false; // lit windows carry on a clear night
@@ -168,6 +185,7 @@ const LEAF = { summer: [0.6, 0.78, 0.34], autumn: [1.7, 0.95, 0.3] };
 /** Street trees. list: [x, z, size, y]. Winter trees keep only their branches. */
 export function streetTrees(D, list, season) {
   list = list.map(([x, z, s, ...a]) => [x, z, Math.max(s, 0.27), ...a]); // no smaller than lets people walk under the leaves
+  if (D.real && plantsReady()) { plantTrees(D.b, { spring: 'spring', autumn: 'maplegold', winter: 'bare' }[season] ?? 'elm', list.map(([x, z, s, y = 0]) => [x, z, s * 24, y - 0.04]), { clear: HEADROOM + 0.1, solid: false, ground: false }); for (const [x, z, , y = 0] of list) { D.b.solid(0.5, 0.5, x, z); D.blob(4.6, 4.6, x, z, { y: y + 0.014 }); } return; }
   const { T, GEO } = art(), M = new THREE.Matrix4(), q = new THREE.Quaternion(), S = [['trunk', GEO.tree.trunk, new THREE.MeshStandardMaterial({ map: T.bark_color, normalMap: D.low ? null : T.bark_normal, roughness: 0.95 })]];
   if (season === 'winter') S.push(['branch', winterBranches(), new THREE.MeshStandardMaterial({ color: '#6d6152', roughness: 1 })]); else S.push(['leaf', clearBelow(thinLeaves(), HEADROOM / Math.min(...list.map((t) => t[2]))), leaves(T.leaf, { color: new THREE.Color(...LEAF[season]), vertexColors: true }, 0.12)]);
   for (const [, g, m] of S) { const im = new THREE.InstancedMesh(g, m, list.length); list.forEach(([x, z, s, y = 0], i) => { const p = new V3(x, y - 0.04, z).applyMatrix4(D.b.m); im.setMatrixAt(i, M.compose(p, q.setFromAxisAngle(UP, x * 3.7 + z), new V3(s, s, s))); }); im.castShadow = im.receiveShadow = true; D.b.extras.add(im); }
@@ -193,14 +211,14 @@ export const street = {
   patchwork(D, x, z, y) { D.cyl('metal', 0.33, 0.012, '#4a4e50', x, y, z, { n: 20 }); D.cyl('metal', 0.27, 0.014, '#393c3e', x, y, z, { n: 16 }); },
 };
 /** A bed of leaves and small flowers, as crossed cards. */
-export function flowers(D, w, d, y, color = null) {
+export function flowers(D, w, d, y, color = null) { if (D.real) { D.box('matte', w * 0.94, 0.1, d * 0.94, '#33291f', 0, y - 0.04, 0); return plantBox(D.b, w, d, y + 0.04, { tall: 0.4 }); }
   if (!D.at(1)) return D.box('matte', w, 0.16, d, '#5d7a45', 0, y, 0); const r = D.b.rnd, n = Math.round(w * d * (D.lod > 1 ? 11 : 6)); D.box('matte', w * 0.94, 0.1, d * 0.94, '#43592f', 0, y, 0);
   for (let i = 0; i < n; i++) { const x = (r() - 0.5) * w * 0.9, z = (r() - 0.5) * d * 0.9, h = 0.14 + r() * 0.2, c = color ?? ['#d8465a', '#e9b53c', '#f3eee6', '#8c5fb5', '#e2733c'][Math.floor(r() * 5)]; D.put('matte', new THREE.ConeGeometry(0.11, h, 5).rotateX(PI), ['#57793f', '#6b8a48', '#48692f'][i % 3], x, y + h / 2 + 0.02, z); if (i % 2) D.put('matte', new THREE.IcosahedronGeometry(0.05 + r() * 0.03, 0), c, x + 0.03, y + h + 0.03, z); }
 }
 /** Leaflets, cups, puddles and oil on the ground. [x0, x1, z0, z1] */
 export function litter(D, [x0, x1, z0, z1], n, y = 0.006) { if (!D.at(1)) return; const r = D.b.rnd; for (let i = 0; i < n; i++) { const x = x0 + r() * (x1 - x0), z = z0 + r() * (z1 - z0), k = r(); if (k < 0.3) D.cyl('matte', 0.035, 0.1, ['#f1ece0', '#b8392e', '#3c6f8a'][i % 3], x, y - 0.015, z, { rx: PI / 2, ry: r() * 6, n: 7, top: 0.045 }); else if (k < 0.75) D.box('matte', 0.05 + r() * 0.12, 0.004, 0.04 + r() * 0.1, ['#e9e4d6', '#c9b48c', '#8f9b6a', '#a8653a'][i % 4], x, y, z, { ry: r() * 6 }); else D.box('matte', 0.016, 0.006, 0.05, '#d9c9a4', x, y, z, { ry: r() * 6 }); } }
 export function stain(D, kind, w, d, x, z, o = {}) {
-  const s = Math.floor((o.seed ?? 1) % 3), r = D.signs.cell(`stain:${kind}${s}`, 128, 128, (g, n) => { const R = dice(s * 77 + kind.length * 13); g.clearRect(-4, -4, n + 8, n + 8); const c = { puddle: '20,24,28', oil: '10,10,12', patch: '26,26,28', salt: '236,240,244' }[kind]; if (kind === 'patch') { g.fillStyle = `rgba(${c},.55)`; g.fillRect(6, 9, n - 12, n - 18); g.strokeStyle = 'rgba(8,8,8,.8)'; g.lineWidth = 3; g.strokeRect(6, 9, n - 12, n - 18); return; } for (let i = 0; i < 26; i++) { const a = R() * 6.28, q = R() * n * 0.24, rad = n * (0.08 + R() * 0.14), X = n / 2 + Math.cos(a) * q * 1.2, Y = n / 2 + Math.sin(a) * q, G = g.createRadialGradient(X, Y, 0, X, Y, rad); G.addColorStop(0, `rgba(${c},.2)`); G.addColorStop(kind === 'puddle' ? 0.8 : 0.4, `rgba(${c},.14)`); G.addColorStop(1, `rgba(${c},0)`); g.fillStyle = G; g.fillRect(0, 0, n, n); } });
+  const s = Math.floor((o.seed ?? 1) % 3), r = D.signs.cell(`stain:${kind}${s}`, 128, 128, (g, n) => { const R = dice(s * 77 + kind.length * 13); g.clearRect(-4, -4, n + 8, n + 8); const c = { puddle: '20,24,28', oil: '10,10,12', patch: '26,26,28', salt: '236,240,244' }[kind]; if (kind === 'tyre') { for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(12,12,13,${0.05 + R() * 0.08})`; const y = n * (0.24 + R() * 0.52), h = 2 + R() * 9, x = R() * n * 0.5; g.fillRect(x, y, n * (0.3 + R() * 0.5), h); } return; } if (kind === 'gum') { for (let i = 0; i < 16; i++) { const q = 1 + R() * 1.5; g.fillStyle = R() < 0.7 ? 'rgba(38,36,34,.55)' : 'rgba(214,208,196,.5)'; g.beginPath(); g.ellipse(6 + R() * (n - 12), 6 + R() * (n - 12), q, q * (0.7 + R() * 0.3), R() * 3, 0, 7); g.fill(); } return; } if (kind === 'patch') { g.fillStyle = `rgba(${c},.55)`; g.fillRect(6, 9, n - 12, n - 18); g.strokeStyle = 'rgba(8,8,8,.8)'; g.lineWidth = 3; g.strokeRect(6, 9, n - 12, n - 18); return; } for (let i = 0; i < 26; i++) { const a = R() * 6.28, q = R() * n * 0.24, rad = n * (0.08 + R() * 0.14), X = n / 2 + Math.cos(a) * q * 1.2, Y = n / 2 + Math.sin(a) * q, G = g.createRadialGradient(X, Y, 0, X, Y, rad); G.addColorStop(0, `rgba(${c},.2)`); G.addColorStop(kind === 'puddle' ? 0.8 : 0.4, `rgba(${c},.14)`); G.addColorStop(1, `rgba(${c},0)`); g.fillStyle = G; g.fillRect(0, 0, n, n); } });
   return D.card(kind === 'puddle' ? 'puddle' : 'stain', r, w, d, x, o.y ?? 0.008, z, { flat: true, ry: o.ry ?? 0 });
 }
 

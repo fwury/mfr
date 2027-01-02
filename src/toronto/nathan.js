@@ -1,13 +1,13 @@
 // Nathan Phillips Square, Toronto: x runs east and z south, in metres. City Hall and the blocks around it follow the City's own building footprints, brought closer and shrunk a little so they fit the sky.
 import * as THREE from 'three';
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
-import { parts as P, water, CANVAS } from '../kit.js';
-import { Dress, needs as fetches, street, streetTrees, flowers, litter, stain, block, cnTower, dropFar, canvas, fit, join, stick } from './parts-downtown.js';
+import { parts as P, water, CANVAS, scanned } from '../kit.js';
+import { Dress, needs as fetches, STREET, STREET_SURFACES, street, streetTrees, flowers, litter, stain, block, cnTower, dropFar, canvas, fit, join, stick } from './parts-downtown.js';
 import { foodTruck } from './parts-street.js';
 
 const PI = Math.PI, V2 = THREE.Vector2, V3 = THREE.Vector3;
-export const needs = fetches(['asphalt'], ['slabs', 'walk', 'road', 'formed', 'stone']);
-export const needsWinter = fetches(['snow', 'asphalt'], ['slabs', 'walk', 'road', 'formed', 'stone']);
+export const needs = fetches([], ['slabs'], [...STREET_SURFACES, 'lawn:1k', 'limestone:1k'], ['willow']);
+export const needsWinter = fetches([], ['slabs'], [...STREET_SURFACES, 'snow:1k', 'limestone:1k'], ['willow']);
 
 /* ---------- City Hall ---------- */
 // The two curved towers, from the footprints, round the middle of the council chamber: outer wall then inner wall, west to east.
@@ -94,7 +94,8 @@ function stairs(D, snow) { // up from +z to -z, with a landing you can stand on
 
 /* ---------- the square ---------- */
 export function square(b, v, quality, winter) {
-  const D = new Dress(b, v, { quality }), uT = { value: 0 }, dim = D.night || D.dusk, r = b.rnd; D.own = {}; const moving = []; let tick = null;
+  b.real = scanned('grass', 'asphalt', 'snow');
+  const D = new Dress(b, v, { quality, real: STREET }), uT = { value: 0 }, dim = D.night || D.dusk, r = b.rnd; D.own = {}; const moving = []; let tick = null;
   // ground: paving in four pieces round the pool, then the streets
   const X = 24, Z0 = 10, Z1 = 34, wet = winter ? '#e4e8ea' : '#ffffff'; D.floor('slabs', 94, 72 + Z0, 0, (Z0 - 72) / 2, { color: wet }); D.floor('slabs', 94, 45 - Z1, 0, (Z1 + 45) / 2, { color: wet }); for (const s of [-1, 1]) D.floor('slabs', 47 - X, Z1 - Z0, s * (X + 47) / 2, (Z0 + Z1) / 2, { color: wet });
   for (let x = -40; x <= 40; x += 8) if (Math.abs(x) > 1) D.box('matte', 0.22, 0.006, 80, '#8f8d88', x, 0.001, -31); // the dark bands that divide the square

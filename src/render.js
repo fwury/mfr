@@ -1,14 +1,15 @@
 // Draws the picture: quality presets, shadows, contact shading, bloom and colour. The rest of the game only calls draw().
 import * as THREE from 'three';
+import { LIT, whole } from './light.js';
 
 /* ---------- presets ----------
    pixels: the most that are drawn, whatever the screen. msaa: edge samples. ao: [directions, steps, steps towards the light] of contact shading and small shadows, at half size.
-   still: the shadow map for the place, drawn once. live: the one for people and cars, redrawn every `every` frames. */
+   still: the shadow map for the place, drawn once. live: the one for people and cars, redrawn every `every` frames. mirror: steps for reflections of what's on screen, for surfaces less rough than `shiny`. */
 export const PRESETS = {
   low: { name: 'Low', note: 'The smoothest, for everyday laptops. No shadows.', pixels: 1.1e6, ratio: 0.8, msaa: 2, still: 0, live: 0, every: 1, ao: null, bloom: 0, post: false },
   medium: { name: 'Medium', note: 'For newer laptops.', pixels: 1.3e6, ratio: 1, msaa: 2, still: 2048, live: 1024, every: 2, ao: [1, 4, 6], bloom: 0, post: true },
-  high: { name: 'High', note: 'Best with a separate graphics card.', pixels: 2.1e6, ratio: 1.5, msaa: 4, still: 4096, live: 2048, every: 1, ao: [2, 4, 9], bloom: 4, post: true },
-  ultra: { name: 'Ultra', note: 'For a gaming computer.', pixels: 5e6, ratio: 2, msaa: 4, still: 4096, live: 4096, every: 1, ao: [3, 6, 14], bloom: 5, post: true },
+  high: { name: 'High', note: 'Best with a separate graphics card.', pixels: 2.1e6, ratio: 1.5, msaa: 4, still: 4096, live: 2048, every: 1, ao: [2, 4, 9], bloom: 4, post: true, mirror: 20, shiny: 0.26 },
+  ultra: { name: 'Ultra', note: 'For a gaming computer.', pixels: 5e6, ratio: 2, msaa: 4, still: 4096, live: 4096, every: 1, ao: [3, 6, 14], bloom: 5, post: true, mirror: 36, shiny: 0.42 },
 };
 const DOWN = { ultra: 'high', high: 'medium', medium: 'low' };
 export const REACH = { live: 12, still: 34 }; // metres each shadow map covers, each way from the patient
@@ -34,6 +35,15 @@ ${part}
 	#endif
 	gl_FragColor.rgb = mix( gl_FragColor.rgb, haze, fogFactor );`);
 }
+
+/* ---------- from light to picture ----------
+   A film-like curve (after Uchimura, "HDR theory and practice"): a soft foot, an honest straight middle where skin lies, and a long shoulder, so bright things roll off instead of clipping.
+   Partly by colour channel, as film does it, partly by brightness alone, so a pale or blue face keeps its colour. */
+THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', `
+vec3 filmic( vec3 x ) { const float m = 0.20, a = 1.12, c = 1.22, l = 0.36; const float l0 = ( 1.0 - m ) * l / a, S0 = m + l0, S1 = m + a * l0, C2 = a / ( 1.0 - S1 );
+  vec3 w0 = 1.0 - smoothstep( 0.0, m, x ), w2 = step( vec3( S0 ), x ), w1 = 1.0 - w0 - w2; return m * pow( max( x, 1e-5 ) / m, vec3( c ) ) * w0 + ( m + a * ( x - m ) ) * w1 + ( 1.0 - ( 1.0 - S1 ) * exp( - C2 * ( x - S0 ) ) ) * w2; }
+vec3 CustomToneMapping( vec3 color ) { color = max( color * toneMappingExposure, 0.0 ); { float v = min( color.r, min( color.g, color.b ) ); color -= 0.68 * ( v < 0.08 ? v - 6.25 * v * v : 0.04 ); } /* the thin veil every surface throws back: without it dark skin turns grey, with all of it dark skin in the shade turns red, as if flushed */ float y = max( color.r, max( color.g, color.b ) ), t = filmic( vec3( y ) ).r; vec3 whole = color / max( y, 1e-5 ) * t; whole = mix( whole, vec3( t ), smoothstep( 1.5, 9.0, y ) * 0.8 ); return saturate( mix( whole, filmic( color ), 0.55 ) ); }`);
+if (!/filmic/.test(THREE.ShaderChunk.tonemapping_pars_fragment)) throw new Error('Three.js changed its tone mapping: look at render.js again');
 
 /* ---------- full-screen passes ---------- */
 const QUAD_V = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
@@ -90,7 +100,7 @@ void main() {
   #ifdef AO
   vec2 sh = shaded(); float ao = sh.x, lit = smoothstep(0.35, 1.6, dot(c, vec3(0.3, 0.6, 0.1)) * toneMappingExposure); ao = mix(ao, 1.0, 0.35 * lit); c *= mix(vec3(1.0), vec3(0.50, 0.52, 0.56), sh.y); c *= mix(vec3(ao), vec3(1.0), 0.12 * vec3(1.0, 0.75, 0.65) * (1.0 - ao)); // light bounces a little in the creases
   #endif
-  float eye = exp2(clamp((-2.6 - textureLod(tMeter, vec2(0.5), 0.0).r) * 0.42, -0.14, 0.8)); // dim places are opened up a little, bright ones held back
+  float eye = exp2(clamp((-2.6 - textureLod(tMeter, vec2(0.5), 0.0).r) * 0.5, -0.14, 1.0)); // dim places are opened up a little, bright ones held back
   gl_FragColor = vec4(c, 1.0);
   #ifdef BLOOM
   gl_FragColor.rgb += texture2D(tBloom, vUv).rgb * uBloom / max(toneMappingExposure, 0.01);
@@ -115,7 +125,8 @@ const coarse = () => !!globalThis.matchMedia?.('(pointer: coarse)').matches, KEP
 export function startFor(chip = '', { touch = false, cores = 8, memory = 8 } = {}) {
   if (/swiftshader|llvmpipe|softpipe|basic render|software/i.test(chip) || cores <= 2 || memory <= 2) return 'low'; if (touch) return 'medium';
   if (/intel/i.test(chip) && !/\barc\b.*\b[ab]\d{3}/i.test(chip)) return /iris|arc|xe\b/i.test(chip) ? 'medium' : 'low';
-  if (/radeon/i.test(chip) && !/\b(rx|pro)\b/i.test(chip)) return 'medium'; if (/geforce (mx\d*|\d{3}m)\b|adreno|mali|microsoft/i.test(chip)) return 'medium'; return 'high';
+  // High has grown dearer, so only chips known to be strong start there. Anything else, or a name the browser keeps to itself, starts on Medium.
+  return /\brtx\b|gtx (9[78]0|10[678]0|16\d0)|\brx (5[67]\d\d|[6-9]\d{3})|apple m\d+ (pro|max|ultra)|\barc\b.*\b[ab]\d{3}|quadro rtx/i.test(chip) ? 'high' : 'medium';
 }
 /** The chip's name, asked of a small canvas that's thrown away. */
 function chipName() { try { const g = document.createElement('canvas').getContext('webgl2', { powerPreference: 'high-performance' }), x = g.getExtension('WEBGL_debug_renderer_info'), n = String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER)); g.getExtension('WEBGL_lose_context')?.loseContext(); return n; } catch { return ''; } }
@@ -124,21 +135,23 @@ const automatic = () => { try { const q = localStorage.getItem(KEPT); if (PRESET
 export function createView(canvas, saved) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: saved === 'low', powerPreference: 'high-performance' }), smooth = renderer.getContext().getContextAttributes()?.antialias;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.info.autoReset = false;
-  let name = PRESETS[saved] ? saved : 'high', P = PRESETS[name], chosen = true, warm = 0, sharp = 1, slow = 0, frame = 0, main = null, ao = [], mips = [], world = null, read = 0; const meter = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
+  let name = PRESETS[saved] ? saved : 'high', P = PRESETS[name], chosen = true, warm = 0, sharp = 1, slow = 0, frame = 0, main = null, ao = [], mips = [], world = null, read = 0, copy = null, seen = null; const meter = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), room = new THREE.Scene(); quad.frustumCulled = false; room.add(quad); room.matrixWorldAutoUpdate = false;
   const pass = (fragmentShader, uniforms, o = {}) => new THREE.ShaderMaterial({ vertexShader: QUAD_V, fragmentShader, uniforms: Object.fromEntries(Object.entries(uniforms).map(([k, v]) => [k, { value: v }])), depthTest: false, depthWrite: false, toneMapped: false, ...o });
   const V2 = () => new THREE.Vector2(), view = new THREE.Vector4(), M = {
     ao: pass(AO_F, { tDepth: null, uView: view, uTexel: V2(), uSun: new THREE.Vector4() }, { defines: { SLICES: 2, STEPS: 4, RAY: 8 } }), blur: pass(BLUR_F, { tAO: null, uTexel: V2() }), down: pass(DOWN_F, { tMap: null, uTexel: V2(), uFirst: 0, uExposure: 1 }), up: pass(UP_F, { tMap: null, uTexel: V2() }, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, transparent: true }),
+    copy: pass('varying vec2 vUv; uniform sampler2D tMap; uniform vec2 uTexel; void main() { gl_FragColor = vec4( min( textureLod( tMap, vUv, 0.0 ).rgb, vec3( 16.0 ) ), 1.0 ); }', { tMap: null, uTexel: V2() }),
     meter: pass(METER_F, { tMap: null, uRate: 1, uExposure: 1 }, { transparent: true }), last: pass(LAST_F, { tMap: null, tMeter: null, tAO: null, tBloom: null, tDepth: null, uView: view, uTexel: V2(), uShade: new THREE.Vector3(1, 1, 1), uLight: new THREE.Vector3(1, 1, 1), uSat: 1, uCon: 0.1, uVig: 0.2, uBloom: 0.5 }, { toneMapped: true }),
   };
   const run = (m, to) => { quad.material = m; renderer.setRenderTarget(to); renderer.render(room, cam); };
-  const free = () => { main?.depthTexture?.dispose(); [main, ...ao, ...mips].forEach((t) => t?.dispose()); main = null; ao = []; mips = []; };
+  const free = () => { main?.depthTexture?.dispose(); [main, copy, ...ao, ...mips].forEach((t) => t?.dispose()); main = copy = seen = null; LIT.uMirN.value = 0; ao = []; mips = []; };
   const target = (w, h, o = {}) => new THREE.WebGLRenderTarget(Math.max(1, w), Math.max(1, h), { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, ...o });
   const posted = () => P.post || !smooth; // Low draws straight to the page if the page itself smooths edges
   function build() {
     free(); const s = renderer.getDrawingBufferSize(V2()), w = s.x, h = s.y; if (!posted()) return;
     main = target(w, h, { samples: P.msaa, depthBuffer: true, ...(P.ao && { depthTexture: new THREE.DepthTexture(w, h, THREE.UnsignedIntType) }) });
     if (P.ao) { const a = Math.ceil(w / 2), b = Math.ceil(h / 2), o = { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }; ao = [target(a, b, o), target(a, b, o)]; M.ao.uniforms.uTexel.value.set(1 / a, 1 / b); M.blur.uniforms.uTexel.value.set(1 / a, 1 / b); M.last.uniforms.uTexel.value.set(1 / a, 1 / b); Object.assign(M.ao.defines, { SLICES: P.ao[0], STEPS: P.ao[1], RAY: P.ao[2] }); M.ao.needsUpdate = true; }
+    if (P.mirror && P.ao) copy = target(w >> 1, h >> 1, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
     for (let i = 0; i < P.bloom; i++) mips.push(target(w >> (i + 2), h >> (i + 2)));
     M.last.defines = { ...(P.ao && { AO: '' }), ...(P.bloom && { BLOOM: '' }) }; M.last.needsUpdate = true;
   }
@@ -156,15 +169,18 @@ export function createView(canvas, saved) {
   function draw(scene, camera, W) {
     const G = { ...GRADE, ...W?.grade }; frame++; renderer.info.reset(); let still = null;
     if (W?.still) {
-      if (world !== W) { world = W; shadows(W); }
+      if (world !== W) { world = W; shadows(W); seen = null; }
       if (P.still) { W.sun.shadow.needsUpdate = frame % P.every === 0 || W.bake; if (W.bake) { still = W.fixed(); still.forEach((o) => (o.castShadow = true)); W.still.shadow.needsUpdate = true; W.bake = false; } }
     }
-    renderer.toneMappingExposure = 0.92 * G.exposure;
+    renderer.toneMappingExposure = 0.92 * G.exposure; renderer.toneMapping = globalThis.__tone ?? THREE.CustomToneMapping;
+    whole(P.mirror, scene); if (LIT.uLitOn.value) LIT.uLitOn.value = P.mirror ? 1 : 2; // Low and Medium work the light out more simply, also after stepping down
     if (!posted()) { renderer.setRenderTarget(null); renderer.render(scene, camera); still?.forEach((o) => (o.castShadow = false)); return; }
     if (!main) build();
-    renderer.setRenderTarget(main); renderer.render(scene, camera); still?.forEach((o) => (o.castShadow = false));
+    { const M = LIT; M.uMirN.value = copy && seen ? P.mirror : 0; M.uMirR.value = P.shiny ?? 0; if (seen) { M.uMirC.value = copy.texture; M.uMirZ.value = ao[1].texture; M.uMirM.value.copy(seen); } }
+    renderer.setRenderTarget(main); renderer.render(scene, camera); LIT.uMirN.value = 0; still?.forEach((o) => (o.castShadow = false));
     view.set(1 / camera.projectionMatrix.elements[0], 1 / camera.projectionMatrix.elements[5], camera.near, camera.far);
     if (P.ao) { const l = W?.sun, u = M.ao.uniforms.uSun.value; if (l && l.intensity > 0) { sunAt.setFromMatrixPosition(l.matrixWorld).sub(sunTo.setFromMatrixPosition(l.target.matrixWorld)).normalize().transformDirection(camera.matrixWorldInverse); u.set(sunAt.x, sunAt.y, sunAt.z, G.contact); } else u.set(0, 0, 0, 0); M.ao.uniforms.tDepth.value = M.last.uniforms.tDepth.value = main.depthTexture; run(M.ao, ao[0]); M.blur.uniforms.tAO.value = ao[0].texture; run(M.blur, ao[1]); M.last.uniforms.tAO.value = ao[1].texture; }
+    if (copy) { M.copy.uniforms.tMap.value = main.texture; M.copy.uniforms.uTexel.value.set(1 / main.width, 1 / main.height); run(M.copy, copy); seen ??= new THREE.Matrix4(); seen.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); }
     if (mips.length) {
       const D = M.down.uniforms, U = M.up.uniforms, auto = renderer.autoClear; let from = main; D.uExposure.value = renderer.toneMappingExposure;
       mips.forEach((m, i) => { D.tMap.value = from.texture; D.uTexel.value.set(1 / from.width, 1 / from.height); D.uFirst.value = i ? 0 : 1; run(M.down, m); from = m; });

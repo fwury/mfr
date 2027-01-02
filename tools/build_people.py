@@ -296,7 +296,8 @@ def item(args):
             while nxt.get(loop[-1], s0) != s0 and len(loop) < 60 and nxt[loop[-1]] not in loop: loop.append(nxt[loop[-1]])
             if s0 in done or nxt.get(loop[-1]) != s0: continue
             done |= set(loop); print('open edge', len(loop), gv[loop].min(0).round(2), gv[loop].max(0).round(2), mask[loop].min().round(2), flush=True)
-            if mask[loop].min() > .05 and len(loop) < 30:
+            c_ = gv[loop].mean(0); w_ = np.ptp(gv[loop], axis=0); pocket = .04 < abs(c_[0]) < .24 and c_[2] > .03 and .78 < c_[1] < 1.36 and w_[0] < .25 and w_[1] < .28 and len(loop) < 60  # the coat has nothing behind its pockets
+            if (mask[loop].min() > .05 and len(loop) < 30) or pocket:
                 n_ = len(r); r = np.r_[r, loop]; t = np.r_[t, [t[np.where(r[:n_] == loop[0])[0][0]]] * len(loop)]; a, b = 0, len(loop) - 1
                 while b - a > 1: tr = np.r_[tr, n_ + b, n_ + a, n_ + a + 1]; a += 1; tr = np.r_[tr, *([n_ + b, n_ + a, n_ + b - 1] if b - a > 1 else [])].astype(int); b -= 1
         T_ = r[tr].reshape(-1, 3); ed = np.sort(np.concatenate([T_[:, [0, 1]], T_[:, [1, 2]], T_[:, [2, 0]]]), 1); ue = np.unique(ed, axis=0); ue = ue[ue[:, 0] != ue[:, 1]]; A_ = np.r_[ue[:, 0], ue[:, 1]]; B_ = np.r_[ue[:, 1], ue[:, 0]]; deg = np.maximum(np.bincount(A_, minlength=len(v)), 1)[:, None]

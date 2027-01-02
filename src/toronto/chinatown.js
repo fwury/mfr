@@ -2,12 +2,12 @@
 // The Chinese characters are drawn stroke by stroke below, so that they look right on computers without a Chinese font.
 import * as THREE from 'three';
 import { parts as P } from '../kit.js';
-import { Dress, needs as fetches, street, streetTrees, litter, stain, block, cnTower, join, fit, dice } from './parts-downtown.js';
+import { STREET, streetNeeds, Dress, street, streetTrees, litter, stain, block, cnTower, join, fit, dice } from './parts-downtown.js';
 import { shopfront, streetcar, mural, bill } from './parts-street.js';
 import { fresh, fence, booth, bulbs, cable, Sheet } from './village.js';
 
 const PI = Math.PI, V2 = THREE.Vector2, V3 = THREE.Vector3, EDGE = 10, FRONT = 14.6, Y = 0.14, G0 = 8, G1 = 18, AZ0 = 25.4, AZ1 = 29.4; // half the road, the shop fronts, the sidewalk, the side street's walls, the alley
-export const needs = fetches([], ['brick', 'walk', 'road', 'formed', 'slabs']);
+export const needs = streetNeeds(['slabs']);
 const RED = '#b81f1c', GOLD = '#e8b43a', JADE = '#1f7f5c';
 
 /* ---------- lettering ---------- */
@@ -65,7 +65,7 @@ function boxes(D, list) { for (const [x, z, k] of list) for (let i = 0; i < k; i
 function blade(D, text, color, x, y, k = 1, en = null) { const n = text.length, w = 0.95 * k, h = (n * 1.0 + 0.35 + (en ? 0.3 : 0)) * k, rect = D.signs.cell(`blade${text}${color}`, 88, Math.round((88 * h) / w), (g, W0, H0) => { const W = 130, H = (130 * H0) / W0; g.scale(W0 / 130, W0 / 130); g.fillStyle = '#171013'; g.fillRect(0, 0, W, H); g.strokeStyle = color; g.globalAlpha = 0.35; g.lineWidth = 9; g.strokeRect(9, 9, W - 18, H - 18); g.globalAlpha = 1; g.lineWidth = 3.4; g.strokeRect(9, 9, W - 18, H - 18); han(g, text, W / 2, H / 2 - (en ? 16 : 0), 96, color, { neon: true }); if (en) { g.fillStyle = '#fff6e2'; fit(g, en, W / 2, H - 30, W * 0.74, 26, 'heavy'); } }); D.box('matte', 0.16, h, w, '#17181a', x, y, 0.35 + w / 2, { r: 0.02, shadow: true }); for (const s of [-1, 1]) D.card('neon', rect, w, h, x + s * 0.086, y + h / 2, 0.35 + w / 2, { ry: (s * PI) / 2 }); for (const q of [0.2, 0.8]) D.bar([x, y + h * q, 0], [x, y + h * q, 0.4], 0.025, '#3a3f42'); }
 
 export function build(b, v, scene, { quality } = {}) {
-  const D = fresh(new Dress(b, v, { quality }), 'chinatown'), r = b.rnd, dim = D.night || D.dusk, market = v.event, GM = (G0 + G1) / 2, hang = lantern(D); D.own.neon = () => new THREE.MeshBasicMaterial({ map: D.signs.t, vertexColors: true, color: new THREE.Color().setScalar(D.night ? 1.5 : D.dusk ? 1.25 : 0.8) }); D.material = (k) => { const m = Dress.prototype.material.call(D, k); if (k === 'formed') m.color.multiplyScalar(1.3); return m; };
+  const D = fresh(new Dress(b, v, { quality, real: STREET }), 'chinatown'), r = b.rnd, dim = D.night || D.dusk, market = v.event, GM = (G0 + G1) / 2, hang = lantern(D); D.own.neon = () => new THREE.MeshBasicMaterial({ map: D.signs.t, vertexColors: true, color: new THREE.Color().setScalar(D.night ? 1.5 : D.dusk ? 1.25 : 0.8) }); D.material = (k) => { const m = Dress.prototype.material.call(D, k); if (k === 'formed') m.color.multiplyScalar(1.3); return m; };
   for (const k of ['puddle', 'oil', 'patch']) for (let i = 0; i < 3; i++) stain(D, k, 0.01, 0.01, 0, -60, { seed: i }); // room on the sheet for these first
   // the avenue: two lanes each way, the streetcar's own lane raised between them
   D.floor('road', 260, EDGE * 2, 0, 0, { y: 0 }); for (const s of [-1, 1]) D.floor('road', 700, 260, 0, s * 156, { y: -0.12, k: 0.05, bright: 1.35 }); for (const s of [-1, 1]) { const z = s * 1.65; D.floor('walk', 240, 2.6, 0, z, { y: 0.004, color: '#cbc7bf' }); for (const q of [-1, 1]) { D.box('metal', 240, 0.014, 0.07, '#a9adb0', 0, 0.002, z + q * 0.7475); D.box('matte', 240, 0.006, 0.05, '#17181a', 0, 0.004, z + q * 0.69); } if (D.at(1)) for (let x = -80; x < 80; x += 7.5) D.box('matte', 0.03, 0.004, 2.6, '#6e6c67', x, 0.004, z); }
