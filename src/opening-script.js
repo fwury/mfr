@@ -23,6 +23,6 @@ export const SAID = [
 /** Sounds that carry meaning, written for people who can't hear them. */
 export const HEARD = [[T.push, 14.2, '[The street comes back to life]'], [23.0, 24.5, '[The defibrillator charges]'], [T.breath, 32.65, '[A huge breath]'], [37.2, 38.8, '[Siren]']];
 /** The filmed part, and the one with less movement. size: in bytes. tools/opening/render.mjs makes them. */
-export const REEL = { url: 'assets/opening/film.mp4', size: 18859272, end: T.park }, CALM_REEL = { url: 'assets/opening/calm.mp4', size: 11805470, end: T.park };
+export const REEL = { url: 'assets/opening/film.mp4', size: 18863072, end: T.park }, CALM_REEL = { url: 'assets/opening/calm.mp4', size: 11811655, end: T.park };
 /** When each compression starts going down. */
 export const pushes = (from, to) => { const out = []; for (let i = 0; T.push + i * BEAT < to; i++) if (T.push + i * BEAT >= from - 1e-6) out.push(T.push + i * BEAT); return out; };
